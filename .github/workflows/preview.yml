@@ -1,5 +1,4 @@
-# DRAFT — not active. Copy to .github/workflows/preview.yml in the setup session with Marcel
-# (docs/process/PREVIEW-NEXT.md §4). Agent PRs may not touch .github/ (policy.yml).
+# Plan, setup and testing rules: docs/process/PREVIEW-NEXT.md.
 #
 # Publishes the current `next` (or any branch, by hand) as a preview site on https://next.citchen.de,
 # a separate origin: its own IndexedDB, localStorage, caches and service worker, so testing there

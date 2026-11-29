@@ -76,12 +76,25 @@ only (NO-GO, #a, #b)`; the next run keys on it (step 0). P2/P3 findings → issu
 1. **Bump PR:** commit (`chore(release): v<version>`), push, open a PR `release-bump/<version>` →
    `next`. Wait for CI (poll check-runs every 60 s, max 20 min). If green, squash-merge it.
    (Agent-merging a bump PR is allowed: it contains only version, docs and findings files.)
+   Then wait for the **preview** of the new `next` HEAD (`docs/process/PREVIEW-NEXT.md`; poll every
+   60 s, max 10 min):
+   `gh api "$R/actions/workflows/preview.yml/runs?branch=next&event=push&per_page=1" --jq '.workflow_runs[0] | {head_sha, status, conclusion}'`
+   until `head_sha` equals `git rev-parse origin/next` and `conclusion` is `success`. If it fails or
+   times out, still open the release PR, with "⚠ Preview deploy failed: test on live after merging,
+   as before." as the first line of its body.
 2. **Release PR:** open a PR `next` → `main`, title `Release v<version> — <theme>`, label `release`.
    Body:
    - `Closes #a, #b, …` (every included issue; GitHub closes them when this merges into `main`)
    - Changelog (user language) and the release-captain verdict (GO + the check table)
+   - **Test on the preview first:** "Open the *Preview* icon (`https://next.citchen.de/v2/`, after the
+     V3 rename `/app/`), close and reopen it once, and check the footer reads
+     `Build <BUILD> · preview <first 7 chars of next HEAD>`. Run the checklist there with the test
+     account. All green → merge. Anything red → comment here and don't merge."
    - **Device test checklist** for Marcel's phone, built from each issue's acceptance criteria as
-     concrete taps (`Open … → tap … → expect …`), grouped by screen, with a total time estimate
+     concrete taps (`Open … → tap … → expect …`), grouped by screen, with a total time estimate.
+     Tag each item: no tag = on the preview with the test account · `real account ok` (only if the
+     diff doesn't touch `v2/src/data/`, `store.js` or `features/shopping/`) · `after merge` (needs the
+     live origin or two real accounts: partner sharing, the move from the old address)
    - Manual steps, if any (for example "apply migration X in Supabase before merging")
    - **How to merge:** "Create a merge commit" (not squash). **Rollback:** "Revert" on this PR;
      Pages redeploys the previous version in about 1 min.

@@ -129,6 +129,7 @@ new modules in the SW `SHELL` · **no** BUILD/CACHE/CHANGELOG/roadmap edits (rel
 | `build/<N>-<slug>` | One issue | Builder | — |
 | `release-bump/v2.N` | Version bump + roadmap update | Release-prep | — |
 | `hotfix/<slug>` | Urgent fix on live (you + Claude, interactive) | You | Afterwards open a PR `main → next` |
+| `Citchen-preview` (separate repo) | Copy of `next` on `next.citchen.de` (`docs/process/PREVIEW-NEXT.md`) | Only the `Preview` workflow (deploy key) | — |
 
 **Release** (Wednesday + Saturday, each sized to one ~1 h device test): release-prep merges the bump into `next`, then
 opens a PR `next → main`. Merge it with **"Create a merge commit"** (not squash), so `next` stays an
@@ -146,7 +147,7 @@ a minute.
 | **Reviewer** `/review-pr` | Every morning | Independent review of up to 2 agent PRs: CI, AC, mutation spot check, scope; bug-hunter subagent if the data/sync path is touched → merge into `next` / changes / needs-human | Write code, merge to `main`, merge red or pending CI |
 | **Release-prep** `/release-prep` | Wednesday + Saturday morning | Guard pass (bug-hunter + test-warden; data-guardian when the data layer changed), version bump, roadmap update rule, release-captain GO, release PR with device checklist | Merge to `main` |
 | **Proposer digest** `/propose` | 1st of the month | Architect + simplifier + ux-curator in DELTA mode over the month → at most 5 `status:proposed` issues; stops if more than 8 proposals are already waiting | Write files, set any status but proposed |
-| **Marcel** | When you like | **(1)** label `status:planned` on proposals you want · **(2)** answer needs-input questions in the issue (reply `ok` = accept the defaults) · **(3)** merge the release PR and do the device test | — |
+| **Marcel** | When you like | **(1)** label `status:planned` on proposals you want · **(2)** answer needs-input questions in the issue (reply `ok` = accept the defaults) · **(3)** do the device test **on the preview** (`next.citchen.de`), then merge the release PR | — |
 
 Interactive sessions stay the place for: needs-human issues (migrations, auth), spikes (R1),
 the full QA fleet before a big release, and hotfixes.
@@ -267,3 +268,11 @@ release PR has to be merged (or closed) before the next run, or that run stops a
 
 Still open, for Marcel to decide (see `docs/questions/2026-11-10/`): release from a frozen
 `release/v2.x` branch so the freeze no longer idles the Reviewer while a release waits for the device test.
+
+## 13. Preview of `next` (2026-11-29)
+
+Every merge into `next` is published to `https://next.citchen.de` by `.github/workflows/preview.yml`
+(a second Pages repository, `Citchen-preview`, on its own origin). The release device test now runs
+there **before** the release PR is merged; `/release-prep` waits for the preview of the release
+candidate and puts the preview instructions at the top of the checklist. Details, setup and testing
+rules: `docs/process/PREVIEW-NEXT.md`.
