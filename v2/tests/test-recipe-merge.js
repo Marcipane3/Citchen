@@ -169,6 +169,34 @@ test("mergeRecipes twin: Drive hat ♥/Bewertung, lokal nichts → Drive-Wert bl
   assertEqual(t.favorite, true);
 });
 
+test("#91: Drive-lastCooked \"\" gilt als leer, lokales Datum bleibt", () => {
+  const base = [r("a", "A")];
+  const local = [r("n1", "Zwilling", { lastCooked: "12. November 2026", cookedCount: 3 }), r("a", "A")];
+  const remote = [r("a", "A"), r("n1", "Zwilling", { lastCooked: "" })];
+  const t = mergeRecipes({ base, local, remote }).merged.find((x) => x.id === "n1");
+  assertEqual(t.lastCooked, "12. November 2026");
+  assertEqual(t.cookedCount, 3);
+});
+
+test("#91: beide Seiten haben lastCooked → Drive gewinnt", () => {
+  const base = [r("a", "A")];
+  const local = [r("n1", "Zwilling", { lastCooked: "12. November 2026" }), r("a", "A")];
+  const remote = [r("a", "A"), r("n1", "Zwilling", { lastCooked: "1. Dezember 2026" })];
+  const t = mergeRecipes({ base, local, remote }).merged.find((x) => x.id === "n1");
+  assertEqual(t.lastCooked, "1. Dezember 2026");
+});
+
+test("#91: lastCooked auf beiden Seiten leer oder fehlend → bleibt leer, kein \"undefined\"", () => {
+  for (const lc of ["", undefined]) {
+    const base = [r("a", "A")];
+    const local = [r("n1", "Zwilling", lc === undefined ? {} : { lastCooked: lc }), r("a", "A")];
+    const remote = [r("a", "A"), r("n1", "Zwilling", { lastCooked: "" })];
+    const t = mergeRecipes({ base, local, remote }).merged.find((x) => x.id === "n1");
+    assert(!t.lastCooked, "leer");
+    assert(String(t.lastCooked) !== "undefined");
+  }
+});
+
 test("mergeRecipes twin: anderer Inhalt bleibt Fork (Lücken füllen gilt nur bei gleichem Inhalt)", () => {
   const base = [r("a", "A")];
   const local = [r("n1", "Lokal", { favorite: true, rating: 4 }), r("a", "A")];
