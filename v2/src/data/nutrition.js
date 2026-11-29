@@ -61,3 +61,25 @@ export function estimateNutrition(recipe, master) {
   const perServing = s ? Object.fromEntries(KEYS.map((k) => [k, round1(sum[k] / s.count)])) : null;
   return { perServing, per: s ? s.per : null, total, matched, approx: matched < MATCHED_EXACT_FROM, none: false };
 }
+
+const nf = (lang) => new Intl.NumberFormat(lang || "de", { maximumFractionDigits: 0 });
+const nf1 = (lang) => new Intl.NumberFormat(lang || "de", { maximumFractionDigits: 1 });
+
+/** „520 kcal“ / „≈ 520 kcal“ pro Portion (oder Stück); leer, wenn es nichts zu zeigen gibt (none, null, keine Portionen). */
+export function formatKcal(est, lang) {
+  if (!est || est.none || !est.perServing || !Number.isFinite(est.perServing.kcal)) return "";
+  return `${est.approx ? "≈ " : ""}${nf(lang).format(est.perServing.kcal)} kcal`;
+}
+
+/** Detail-Ansicht: { kcal, protein, carbs, fat } als fertige Strings („≈ 520“, „18,5“), oder null. Einheit „g“ bei den Makros. */
+export function formatMacros(est, lang) {
+  if (!est || est.none || !est.perServing) return null;
+  const p = est.perServing, a = est.approx ? "≈ " : "";
+  return {
+    kcal: `${a}${nf(lang).format(p.kcal)} kcal`,
+    protein: `${a}${nf1(lang).format(p.protein)} g`,
+    carbs: `${a}${nf1(lang).format(p.carbs)} g`,
+    fat: `${a}${nf1(lang).format(p.fat)} g`,
+    per: est.per,
+  };
+}
