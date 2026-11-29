@@ -43,6 +43,9 @@ export function setItemIndex(index) {
   emit();
 }
 
+/** Aktueller Zutaten-Stamm-Index (oder null, solange er nicht geladen ist). */
+export function getItemIndex() { return itemIndex; }
+
 export function setRecipes(recipes, meta) {
   recipesDe = recipes;
   if (meta) state.meta = meta;
