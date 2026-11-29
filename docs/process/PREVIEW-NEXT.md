@@ -1,10 +1,10 @@
-# Preview of `next` on `next.citchen.de` (draft)
+# Preview of `next` on `next.citchen.de`
 
-- **Status:** draft (2026-11-28). Becomes active in one interactive setup session with Marcel (§4).
+- **Status:** active since 2026-11-29 (drafted 2026-11-28, set up with Marcel, §4).
 - **Goal:** the device checklist of a release PR runs **before** the merge into `main`, on a real
   phone, against exactly the code that will go live. Today it runs after the merge, on production
   (`ROADMAP-V2.md`: "v2.18 live 18 Nov · device checklist open"), and a failure means "Revert".
-- **Draft workflow:** [`preview/preview.yml`](preview/preview.yml) → copy to `.github/workflows/preview.yml`.
+- **Workflow:** [`.github/workflows/preview.yml`](../../.github/workflows/preview.yml).
 
 ---
 
@@ -124,13 +124,12 @@ the app once; the same "second open" rule as live applies).
 
 ---
 
-## 6. Changes in the setup PR (exact text, applied with Marcel)
+## 6. Changes made in the setup PR (2026-11-29)
 
-These files are protected for agents (`policy.yml`), so they change only in the setup session.
+These files are protected for agents (`policy.yml`), so they changed only in the setup session.
 
-**a) `.github/workflows/preview.yml`**: copy of [`preview/preview.yml`](preview/preview.yml), with the
-draft header (first two comment lines) removed. Then delete `docs/process/preview/` and this file's
-"draft" status line becomes "active since <date>".
+**a) `.github/workflows/preview.yml`**: the workflow, moved from its draft place
+`docs/process/preview/preview.yml`.
 
 **b) `.claude/skills/release-prep/SKILL.md`**, step 4, item 2 (release PR): before opening the PR,
 wait for the preview of the release candidate:
@@ -174,9 +173,9 @@ and in §6 the Marcel row: "(3) run the device test **on the preview**, then mer
 
 ---
 
-## 8. Checked in this draft (2026-11-28)
+## 8. Checked before activation (2026-11-28)
 
-The build step of `preview/preview.yml` was run against `origin/next` (`b372bbb`):
+The build step of the workflow was run against `origin/next` (`b372bbb`):
 
 - The copy differs from `next` in exactly the five planned places (CNAME, robots.txt, `sw.js`,
   `version.js`, manifest); `.github/` is gone.
