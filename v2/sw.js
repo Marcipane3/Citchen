@@ -72,6 +72,7 @@ const SHELL = [
   "./src/data/ingredientMatch.js",
   "./src/data/nutrition.js",
   "./src/data/items.js",
+  "./src/data/ingredientLine.js",
   "./src/features/shopping/logic.js",
   "./src/features/shopping/shopping.js",
   "./src/features/shopping/listMerge.js",
