@@ -1,6 +1,6 @@
 // Tests: data/nutritionGoal.js + Speicherung in data/settings.js — M1 (#138).
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { GOAL_PRESETS, cleanGoal } from "../src/data/nutritionGoal.js";
+import { GOAL_PRESETS, GOAL_KEY, cleanGoal, goalRangeErrors } from "../src/data/nutritionGoal.js";
 import { getNutritionGoal, setNutritionGoal, resetNutritionGoal, getProfile, setProfile } from "../src/data/settings.js";
 import { buildSystemPrompt } from "../src/ai/prompts.js";
 import { DICT } from "../src/i18n.js";
@@ -92,4 +92,19 @@ test("M1: i18n — Ziel-Texte in DE/EN/ES/DA vollständig, ohne Abnehm-Wortwahl"
     for (const p of GOAL_PRESETS) { assert(typeof s.goalPresets[p] === "string" && s.goalPresets[p].trim(), `${lang}.goalPresets.${p}`); assert(!BAD.test(s.goalPresets[p]), `${lang}.${p} Wortwahl`); }
     assertEqual(Object.keys(s.goalPresets).length, GOAL_PRESETS.length, lang + " keine überzähligen Presets");
   }
+});
+
+test("TW-31: cleanGoal Grenzen", () => {
+  assertEqual(GOAL_KEY, "nutritionGoal");
+  for (const [kcal, prot] of [[6000, 400], [800, 10]]) assertDeepEqual(cleanGoal({ dailyKcal: kcal, dailyProtein: prot }), { preset: "balanced", dailyKcal: kcal, dailyProtein: prot });
+  for (const [kcal, prot] of [[6001, 401], [799, 9]]) assertDeepEqual(cleanGoal({ dailyKcal: kcal, dailyProtein: prot }), { preset: "balanced", dailyKcal: null, dailyProtein: null });
+});
+
+test("TW-31: goalRangeErrors meldet nur ausgefüllte, ungültige Felder", () => {
+  assertDeepEqual(goalRangeErrors({ dailyKcal: "7000", dailyProtein: "120" }), { dailyKcal: true, dailyProtein: false });
+  assertDeepEqual(goalRangeErrors({ dailyKcal: "2000", dailyProtein: "401" }), { dailyKcal: false, dailyProtein: true });
+  assertDeepEqual(goalRangeErrors({ dailyKcal: "", dailyProtein: null }), { dailyKcal: false, dailyProtein: false }, "leer = gültig");
+  assertDeepEqual(goalRangeErrors({ dailyKcal: "800", dailyProtein: "10" }), { dailyKcal: false, dailyProtein: false });
+  assertDeepEqual(goalRangeErrors({ dailyKcal: "abc", dailyProtein: "9" }), { dailyKcal: true, dailyProtein: true });
+  assertDeepEqual(goalRangeErrors(null), { dailyKcal: false, dailyProtein: false });
 });

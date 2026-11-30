@@ -22,3 +22,11 @@ export function cleanGoal(input) {
     dailyProtein: intIn(g.dailyProtein, PROTEIN_RANGE),
   };
 }
+
+/** Welche Felder sind ausgefüllt, aber außerhalb des erlaubten Bereichs? Leer = gültig (kein Ziel). */
+export function goalRangeErrors(input) {
+  const g = input && typeof input === "object" ? input : {};
+  const blank = (v) => v == null || (typeof v === "string" && v.trim() === "");
+  const bad = (v, range) => !blank(v) && intIn(v, range) === null;
+  return { dailyKcal: bad(g.dailyKcal, KCAL_RANGE), dailyProtein: bad(g.dailyProtein, PROTEIN_RANGE) };
+}
