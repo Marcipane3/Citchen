@@ -396,6 +396,9 @@ label.check input { width: auto; }
 .similar-note, .bulk-row .bulk-similar { color: var(--accent-fill); font-weight: 600; }
 .similar-note { margin: 12px 0 0; }
 .bulk-row .bulk-similar { font-size: 12px; display: block; }
+.bulk-row .bulk-unmatched { font-size: 12px; color: var(--muted); }
+.bulk-row .bulk-unmatched-btn { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; min-height: 32px; }
+.bulk-row .bulk-unmatched-list { margin: 2px 0 0; padding-left: 18px; }
 .bulk-row .bulk-edit { padding: 5px 10px; font-size: 12px; }
 
 /* ---------- Guide ---------- */

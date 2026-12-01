@@ -7,7 +7,7 @@
 import { FLAGS } from "../../flags.js";
 import { complete, visionMessage, blobToBase64, WEB_FETCH_TOOL } from "../../ai/client.js";
 import { extractJson, coerceRecipe } from "../../ai/parse.js";
-import { compressImage } from "../../ui/helpers.js";
+import { compressImage, esc } from "../../ui/helpers.js";
 import { CATEGORIES } from "../../data/schema.js";
 import { profileBlock, shopMarkerRule } from "../../ai/prompts.js";
 
@@ -143,4 +143,15 @@ export async function parseCapture(input = {}) {
     return runAndCoerce([{ role: "user", content: prompt }], { tools: [WEB_FETCH_TOOL], action: "capture.url" });
   }
   throw new CaptureParseError("noInput");
+}
+
+/**
+ * R5.2: Hinweis „n Zeilen nicht zugeordnet“ für die Erfassungs-Prüfung (HTML, Zeilen escaped).
+ * Knopf + eingeklappte Liste; "" ohne Zeilen. Rein informativ — ändert nie Rezeptdaten.
+ */
+export function unmatchedNoteHtml(lines, t) {
+  if (!Array.isArray(lines) || !lines.length) return "";
+  const label = lines.length === 1 ? t("capture.unmatchedNote1") : t("capture.unmatchedNote", { n: lines.length });
+  return `<button type="button" class="bulk-unmatched-btn" aria-expanded="false">${esc(label)}</button>`
+    + `<ul class="bulk-unmatched-list" hidden>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
 }
