@@ -5,6 +5,7 @@
 import { CATEGORIES } from "../data/schema.js";
 import { getTotalMinutes } from "../data/derive.js";
 import { CONTENT_FIELDS } from "./parse.js";
+import { cleanGoal, DEFAULT_PRESET } from "../data/nutritionGoal.js";
 
 // A3: Koch-Profil — früher im System-Prompt hartkodiert, jetzt nutzereditierbar
 // (Settings → data/settings.js). Diese Defaults sind Marcels Ausgangswerte; sie
@@ -51,6 +52,42 @@ export function profileBlock(profile = DEFAULT_PROFILE) {
 - Wochentags: ${p.weekday}. Wochenende: ${p.weekend}.
 ${p.shopping ? `- Einkauf: ${p.shopping}.\n` : ""}- Ausstattung: ${p.equipment}. Kein Spezialgerät voraussetzen.
 ${p.notes ? `- ${p.notes}\n` : ""}`;
+}
+
+// M3 (#156): Ernährungsziel als Prompt-Text. Nur Orientierung für Vorschläge, kein Plan (Leitplanke Epic M).
+const GOAL_TEXT = {
+  de: {
+    head: "ERNÄHRUNGSZIEL (Orientierung):", preset: "Schwerpunkt", kcal: "Tagesziel Kalorien", protein: "Tagesziel Protein",
+    presets: { balanced: "ausgewogen", highProtein: "eiweißreich", lowCarb: "kohlenhydratarm", lowFat: "fettarm", keto: "keto", calorieAware: "kalorienbewusst" },
+    guard: "Nutze das Ziel nur als Vorliebe für Vorschläge: keine medizinischen Aussagen, keine Diät- oder Abnehmpläne.",
+  },
+  en: {
+    head: "NUTRITION GOAL (guidance):", preset: "Focus", kcal: "Daily calories", protein: "Daily protein",
+    presets: { balanced: "balanced", highProtein: "high protein", lowCarb: "low carb", lowFat: "low fat", keto: "keto", calorieAware: "calorie aware" },
+    guard: "Use the goal only as a preference for suggestions: no medical claims, no diet or weight-loss plans.",
+  },
+  es: {
+    head: "OBJETIVO NUTRICIONAL (orientación):", preset: "Enfoque", kcal: "Calorías diarias", protein: "Proteína diaria",
+    presets: { balanced: "equilibrado", highProtein: "alto en proteínas", lowCarb: "bajo en carbohidratos", lowFat: "bajo en grasa", keto: "keto", calorieAware: "atento a las calorías" },
+    guard: "Usa el objetivo solo como preferencia para las sugerencias: sin afirmaciones médicas, sin planes de dieta ni de adelgazamiento.",
+  },
+  da: {
+    head: "ERNÆRINGSMÅL (rettesnor):", preset: "Fokus", kcal: "Daglige kalorier", protein: "Dagligt protein",
+    presets: { balanced: "afbalanceret", highProtein: "proteinrig", lowCarb: "lav kulhydrat", lowFat: "lavt fedtindhold", keto: "keto", calorieAware: "kaloriebevidst" },
+    guard: "Brug målet kun som præference for forslag: ingen medicinske påstande, ingen diæt- eller vægttabsplaner.",
+  },
+};
+
+/** M3 (#156): Ziel-Block für den Profil-Slot. Standardziel (balanced, ohne kcal/Protein) → "". */
+export function goalBlock(goal, lang = "de") {
+  const g = cleanGoal(goal);
+  if (g.preset === DEFAULT_PRESET && g.dailyKcal === null && g.dailyProtein === null) return "";
+  const x = GOAL_TEXT[lang] || GOAL_TEXT.de;
+  const lines = [x.head, `- ${x.preset}: ${x.presets[g.preset]}`];
+  if (g.dailyKcal !== null) lines.push(`- ${x.kcal}: ${g.dailyKcal} kcal`);
+  if (g.dailyProtein !== null) lines.push(`- ${x.protein}: ${g.dailyProtein} g`);
+  lines.push(x.guard);
+  return lines.join("\n");
 }
 
 /** C3: 🛒-Regel — Zutaten außerhalb des Vorrats markieren (die Einkaufsliste nutzt die Marker). */
@@ -119,11 +156,12 @@ export function addBackVariables(text, missing) {
   return base + (base === "" || base.endsWith("\n") ? "" : "\n") + missing.map((v) => "{" + v + "}").join("\n");
 }
 
-export function buildSystemPrompt({ recipes, staples, fridge = [], profile = DEFAULT_PROFILE, lang = "de", template = null }) {
+export function buildSystemPrompt({ recipes, staples, fridge = [], profile = DEFAULT_PROFILE, goal = null, lang = "de", template = null }) {
   const p = { ...DEFAULT_PROFILE, ...(profile || {}) };
+  const goalText = goalBlock(goal, lang);
   const custom = typeof template === "string" && template.trim() !== "" && template !== DEFAULT_INSTRUCTIONS;
   const blocks = {
-    profile: profileBlock(p),
+    profile: profileBlock(p) + (goalText ? goalText + "\n" : ""),
     stock: `VORRAT (immer da — alles andere muss gekauft werden):
 ${(staples || []).join(", ")}
 Gewürze nur: ${p.spices}. Andere Gewürze gelten als zu kaufen.`,

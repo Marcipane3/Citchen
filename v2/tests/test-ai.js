@@ -10,7 +10,7 @@ import {
 import {
   buildSystemPrompt, buildCollectionContext, suggestUserPrompt, fromStockUserPrompt, planUserPrompt,
   profileBlock, DEFAULT_PROFILE, DEFAULT_INSTRUCTIONS, TEMPLATE_VARIABLES, missingVariables,
-  appendedFixedPart, addBackVariables, attachedRecipeBlock, changeUserPrompt,
+  appendedFixedPart, addBackVariables, attachedRecipeBlock, changeUserPrompt, goalBlock,
 } from "../src/ai/prompts.js";
 import { getInstructions, setInstructions, resetInstructions } from "../src/data/settings.js";
 import { validateRecipe, PERSONAL_FIELDS } from "../src/data/schema.js";
@@ -852,4 +852,65 @@ test("#74: coerceDelete — gleicher Check beim Tippen: Karte von früher lösch
   const nowStored = [{ id: "r02", name: "Eigenes" }]; // inzwischen ohne origin gespeichert
   assertEqual(coerceDelete({ id: card.recipe.id }, nowStored).reason, "notUser");
   assertEqual(coerceDelete({ id: card.recipe.id }, []).reason, "unknown"); // schon gelöscht
+});
+
+/* ---------- M3 (#156): Ernährungsziel im System-Prompt ---------- */
+
+const GOAL_ARGS = { recipes: R.slice(0, 2), staples: ["Mehl"] };
+const GUARD = { de: "keine medizinischen Aussagen", en: "no medical claims", es: "sin afirmaciones médicas", da: "ingen medicinske påstande" };
+
+test("M3: goalBlock — Standardziel/ungültig/leer → \"\"", () => {
+  assertEqual(goalBlock({ preset: "balanced", dailyKcal: null, dailyProtein: null }, "de"), "");
+  assertEqual(goalBlock(null, "en"), "");
+  assertEqual(goalBlock(undefined), "");
+  assertEqual(goalBlock({ preset: "unsinn" }, "de"), "");
+});
+
+test("M3: goalBlock — highProtein + 2000 kcal + 120 g enthält alle drei; kcal allein ohne Protein-Zeile", () => {
+  const full = goalBlock({ preset: "highProtein", dailyKcal: 2000, dailyProtein: 120 }, "en");
+  assert(full.includes("high protein") && full.includes("2000 kcal") && full.includes("120 g"), full);
+  const kcalOnly = goalBlock({ preset: "balanced", dailyKcal: 1800, dailyProtein: null }, "en");
+  assert(kcalOnly.includes("1800 kcal"), kcalOnly);
+  assert(!/protein/i.test(kcalOnly), "keine Protein-Zeile: " + kcalOnly);
+  const lines = full.split("\n");
+  assert(lines.length >= 2 && lines.length <= 5, "kurz: " + lines.length);
+  for (const lang of ["de", "en", "es", "da", "xx"]) {
+    for (const g of [{ preset: "keto" }, { preset: "lowFat", dailyKcal: 2200 }, { dailyProtein: 90 }, { preset: "highProtein", dailyKcal: 2000, dailyProtein: 120 }]) {
+      const b = goalBlock(g, lang);
+      assert(b && !/undefined|\[object Object\]|null|NaN/.test(b), lang + ": " + b);
+    }
+  }
+});
+
+test("M3: goalBlock — Leitplanke steht in jeder Sprache immer dabei", () => {
+  for (const lang of ["de", "en", "es", "da"]) {
+    assert(goalBlock({ preset: "keto" }, lang).includes(GUARD[lang]), lang);
+    assert(goalBlock({ dailyProtein: 80 }, lang).includes(GUARD[lang]), lang);
+  }
+});
+
+test("M3: buildSystemPrompt — Standardziel byte-identisch zu ohne Ziel; Ziel kommt über {profile}", () => {
+  const base = buildSystemPrompt(GOAL_ARGS);
+  assertEqual(buildSystemPrompt({ ...GOAL_ARGS, goal: { preset: "balanced", dailyKcal: null, dailyProtein: null } }), base);
+  assertEqual(buildSystemPrompt({ ...GOAL_ARGS, goal: null }), base);
+  const goal = { preset: "highProtein", dailyKcal: 2000, dailyProtein: 120 };
+  const sys = buildSystemPrompt({ ...GOAL_ARGS, goal, lang: "en" });
+  const block = goalBlock(goal, "en");
+  assert(sys.includes(profileBlock() + block + "\n"), "Block direkt hinter dem Profil");
+  assert(sys.indexOf(block) < sys.indexOf("VORRAT"), "vor dem Vorrat");
+  // eigene Vorlage ohne neue Variable bekommt das Ziel trotzdem
+  const custom = buildSystemPrompt({ ...GOAL_ARGS, goal, template: "Koch. {profile}{stock}{fridge}{recipes}{language}" });
+  assert(custom.includes(goalBlock(goal, "de")), "eigene Vorlage");
+  assertEqual(TEMPLATE_VARIABLES.join(), "profile,stock,fridge,recipes,language");
+  // Vorlage ohne {profile}: kein Ziel, nichts bricht
+  assert(!buildSystemPrompt({ ...GOAL_ARGS, goal, template: "nur {language}" }).includes("highProtein"));
+});
+
+test("M3: Sync-Payload-Builder lesen das Ziel nicht (GOAL_KEY)", async () => {
+  const { readdirSync } = await import("node:fs");
+  const dir = join(__dirname, "..", "src", "data");
+  for (const f of ["sync.js", "syncCore.js", "syncRules.js", "listSync.js", "friendInbox.js", "recipeFile.js", "listFile.js"]) {
+    if (!readdirSync(dir).includes(f)) continue;
+    assert(!/GOAL_KEY|nutritionGoal/.test(readFileSync(join(dir, f), "utf8")), f);
+  }
 });

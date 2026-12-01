@@ -9,7 +9,7 @@ import * as gate from "../../ai/gate.js";
 import { complete, AiError } from "../../ai/client.js";
 import { buildSystemPrompt, suggestUserPrompt, leftoverUserPrompt, fromStockUserPrompt, generateUserPrompt, elaborateUserPrompt, changeUserPrompt } from "../../ai/prompts.js";
 import { extractJson, coerceRecipe, coerceSuggestions, coerceUpdate, coerceChange, coerceDelete, recipeChanges, makeUpdatePatch, applyUpdatePatch } from "../../ai/parse.js";
-import { getStaples, getProfile, getInstructions } from "../../data/settings.js";
+import { getStaples, getProfile, getInstructions, getNutritionGoal } from "../../data/settings.js";
 import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
 import { openSheet, closeAllSheets } from "../../ui/sheet.js";
 import { openDetail, removeRecipe } from "../cookbook/detail.js";
@@ -160,10 +160,10 @@ async function ask(container, displayText, apiPrompt) {
   container.querySelector("#ai-busy").style.display = "";
 
   try {
-    const [staples, profile, template, { getFridge }] = await Promise.all([getStaples(), getProfile(), getInstructions(), import("../../data/lager.js")]);
+    const [staples, profile, goal, template, { getFridge }] = await Promise.all([getStaples(), getProfile(), getNutritionGoal(), getInstructions(), import("../../data/lager.js")]);
     const fridge = await getFridge();
     // Q4.2: eigene Anweisungen aus den Einstellungen (Default = unverändert); der Planner nutzt sie nicht.
-    const system = buildSystemPrompt({ recipes: state.recipes, staples, fridge, profile, lang: getLang(), template });
+    const system = buildSystemPrompt({ recipes: state.recipes, staples, fridge, profile, goal, lang: getLang(), template });
     history.push({ role: "user", content: apiPrompt });
     if (history.length > 12) history = history.slice(-12); // Verlauf begrenzen
     // Q2: System-Prompt (Profil + Vorrat + Kochbuch) bleibt im Gespräch gleich → aus dem Cache.
