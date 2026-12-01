@@ -257,3 +257,42 @@ test("#79: Assistent auf dem Standardmodell — Haiku 5.5 mit effort, ohne Fallb
   expect(body.fallbacks).toBeUndefined();
   expect(headers["anthropic-beta"]).toBeUndefined();
 });
+
+const UNMATCHED = { ...DRAFT, name: "Drachen-Salat", ingredients: ["1 TL Salz", "1 Drachenfrucht", "<b>Sternfrucht</b>"] };
+const MATCHED = { ...DRAFT, name: "Nur Salz", ingredients: ["1 TL Salz"] };
+
+test("bulk review flags lines that match no ingredient", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page);
+  await menu(page, "capture");
+  ai.reply(JSON.stringify({ recipes: [UNMATCHED, MATCHED] }));
+  await page.locator("#cap-bulk").fill("Drachen … Salz …");
+  await page.locator("#cap-bulk-text").click();
+
+  const rows = page.locator("#bulk-list .bulk-row");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0).locator(".bulk-unmatched-btn")).toHaveText("2 Zeilen nicht zugeordnet");
+  await expect(rows.nth(1).locator(".bulk-unmatched-btn")).toHaveCount(0);
+
+  const list = rows.nth(0).locator(".bulk-unmatched-list");
+  await expect(list).toBeHidden();
+  await rows.nth(0).locator(".bulk-unmatched-btn").click();
+  await expect(list.locator("li")).toHaveText(["1 Drachenfrucht", "<b>Sternfrucht</b>"]);
+  await expect(list.locator("b")).toHaveCount(0);
+  await expect(rows.nth(0).locator(".bulk-cb")).toBeChecked();
+});
+
+test("saving works with unmatched lines", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page);
+  await menu(page, "capture");
+  ai.reply(JSON.stringify({ recipes: [UNMATCHED] }));
+  await page.locator("#cap-bulk").fill("Drachen …");
+  await page.locator("#cap-bulk-text").click();
+  await expect(page.locator("#bulk-list .bulk-unmatched-btn")).toHaveCount(1);
+  await page.locator("#bulk-save").click();
+  await expect(page.locator("#card-bulk .cap-slot")).toContainText("1 Rezept(e) gespeichert");
+  const saved = (await idb(page, "recipes")).find((r) => r.name === UNMATCHED.name);
+  expect(saved.ingredients).toEqual(UNMATCHED.ingredients);
+  expect(saved.items).toBeUndefined();
+});
