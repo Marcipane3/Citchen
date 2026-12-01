@@ -158,3 +158,24 @@ test("Q4.2: Planner-Anfrage bleibt bei den Default-Anweisungen", async ({ page, 
   expect(sys).not.toContain("Pirat");
   expect(sys).toContain("Du bist der Koch-Assistent");
 });
+
+test("M3: gespeichertes Ernährungsziel steht im System-Prompt der nächsten Assistenten-Anfrage", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page);
+  // ohne Ziel: nichts davon im Prompt
+  expect(systemText(await ask(page, ai, "Was koche ich heute?"))).not.toContain("ERNÄHRUNGSZIEL");
+
+  await menu(page, "settings");
+  await page.locator("#goal-preset").selectOption("highProtein");
+  await page.locator("#goal-kcal").fill("2000");
+  await page.locator("#goal-protein").fill("120");
+  await page.locator("#goal-save").click();
+  await expect(page.locator("#goal-status")).toHaveText(/gespeichert/i);
+
+  const sys = systemText(await ask(page, ai, "Und morgen?"));
+  expect(sys).toContain("ERNÄHRUNGSZIEL");
+  expect(sys).toContain("eiweißreich");
+  expect(sys).toContain("2000 kcal");
+  expect(sys).toContain("120 g");
+  expect(sys).toContain("keine medizinischen Aussagen");
+});
