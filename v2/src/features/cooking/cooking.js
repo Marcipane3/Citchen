@@ -106,6 +106,36 @@ export function renderCook(container, id) {
       btn.classList.toggle("fired", done);
       btn.textContent = run ? "⏱ " + fmt(timers.remaining(i, now)) : done ? t("cooking.timerDone") : timerBaseLabel(btn);
     });
+    refreshChips();
+  }
+
+  // UX-02 (#178): Chips in der Kopfleiste für Timer anderer Schritte (laufend oder abgelaufen).
+  let chipSig = "";
+  function refreshChips() {
+    const box = view.querySelector(".timer-chips");
+    if (!box) return;
+    const now = Date.now();
+    const list = timers.active(now).filter((i) => !(mode === "pager" && i === cur));
+    const sig = list.map((i) => i + ":" + (timers.running(i, now) ? fmt(timers.remaining(i, now)) : "x")).join("|");
+    if (sig === chipSig && box.dataset.ready) return;
+    chipSig = sig; box.dataset.ready = "1";
+    box.replaceChildren(...list.map((i) => {
+      const done = timers.fired(i, now);
+      const b = document.createElement("button");
+      b.className = "timer-chip" + (done ? " fired" : "");
+      b.dataset.chip = i;
+      b.textContent = done ? `✓ ${i + 1}` : `⏱ ${i + 1} · ${fmt(timers.remaining(i, now))}`;
+      b.setAttribute("aria-label", t("cooking.chipJump", { a: i + 1 }));
+      return b;
+    }));
+  }
+
+  function onChipClick(i) {
+    if (timers.fired(i, Date.now())) timers.tap(i, Date.now()); // abgelaufen: quittieren
+    if (mode === "pager") { cur = i; paint(); return; }
+    const el = view.querySelector(`.cook-step[data-step="${i}"]`);
+    if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+    refreshTimers();
   }
 
   function tick() {
@@ -117,8 +147,8 @@ export function renderCook(container, id) {
 
   function onTimerClick(btn) {
     const i = +btn.dataset.timer;
-    if (timers.running(i, Date.now())) {
-      timers.stop(i);
+    if (timers.tap(i, Date.now()) !== "idle") {
+      // läuft → gestoppt; abgelaufen → quittiert (kein Neustart)
     } else {
       let m = parseInt(btn.dataset.mins, 10) || null;
       if (!m) {
@@ -215,6 +245,7 @@ export function renderCook(container, id) {
     view.innerHTML = `
       <div class="cook-top">
         <span class="ct">${t("cooking.title")}</span>
+        <div class="timer-chips" aria-live="polite"></div>
         <div style="display:flex;gap:8px;align-items:center">
           <div class="modeswitch">
             <button class="ms ${mode === "list" ? "on" : ""}" data-mode="list">${t("cooking.overview")}</button>
@@ -231,6 +262,11 @@ export function renderCook(container, id) {
   }
 
   function wire() {
+    chipSig = "";
+    view.querySelector(".timer-chips").onclick = (e) => {
+      const b = e.target.closest("[data-chip]");
+      if (b) onChipClick(+b.dataset.chip);
+    };
     view.querySelector(".close").onclick = exit;
     view.querySelector(".done-btn").onclick = exit;
     view.querySelectorAll(".ms").forEach((b) => {
