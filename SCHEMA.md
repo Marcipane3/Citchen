@@ -276,9 +276,13 @@ Einstellungen → „Umzug auf die neue Adresse“; Code: `v2/src/data/moveFile.
 - **Dabei:** Vorrat, Kühlschrank, Koch-Profil, Assistenten-Anweisungen, Wochenplan (+ Rotation, Reste),
   Einkaufsliste, Verbindung der Einkaufsliste mit dem Partner (nur Drive-Datei-IDs), Freunde-Link
   **mit Besitzer-Token** (die Datei ist deshalb privat), Rezept-Matches, Theme, Sprache, Modellwahl,
-  Sortierungen, Portions-Faktoren, KI-Verbrauchsprotokoll.
+  Sortierungen, Portions-Faktoren, KI-Verbrauchsprotokoll, Ernährungsziel (`nutritionGoal`, beim Import
+  durch `cleanGoal`), Gerätekennung (`deviceId`; eine schon vorhandene Kennung der neuen Adresse bleibt, sie wird nie ersetzt).
 - **Nie dabei:** Anthropic-Schlüssel, Google-Token, Entwickler-Weiche `koch.supabase`, Rezepte und
-  ihr Sync-Zustand (die trägt Drive — vor dem Export synchronisieren; die App fragt).
+  ihr Sync-Zustand (die trägt Drive — vor dem Export synchronisieren; die App fragt), Kochfortschritt
+  (`progress:*`) und „Neu seit deinem Besuch“ (`listNews`). Jeder Speicherschlüssel in `v2/src` steht entweder
+  in `ENTRIES` oder in `EXCLUDED` (mit Grund); der Test `every storage key is carried or declared excluded`
+  fällt sonst durch.
 - **Import = fremder Kanal:** größer als 2 MB, kein JSON, falsches `kind`, `version` keine Zahl → abgelehnt;
   `version` > 1 → abgelehnt (neuere App). Jeder Wert wird nach seiner Regel geprüft; Unbekanntes und
   Kaputtes fällt weg, der Rest wird übernommen.
