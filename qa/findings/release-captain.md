@@ -1,25 +1,25 @@
 # Release-Captain — VERDICT: GO ✅
-_2026-11-28 (UTC) · baseline ed0a8b3 (v2.19 release commit on origin/main, BUILD 2026-11-21-v2.19, CACHE koch-v2.19-1) → candidate HEAD e39acc6 + uncommitted v2/src/version.js and v2/sw.js · BUILD 2026-11-28-v2.20 · CACHE koch-v2.20-1 · tests 718/718_
+_2026-12-02 (UTC) · baseline origin/main b22c75e (merge of PR #153, v2.20, BUILD 2026-11-28-v2.20, CACHE koch-v2.20-1) → candidate HEAD 9e9d5be (= origin/next) + uncommitted v2/src/version.js and v2/sw.js · BUILD 2026-12-02-v2.21 · CACHE koch-v2.21-1 · tests 779/779_
 
-Compared `git diff origin/main -- v2/` (HEAD, 37 files) plus the uncommitted bump. Branch: release-bump/2.20-r2.
+Compared `git diff origin/main -- v2/` (38 files incl. tests) plus the uncommitted bump. Branch: release-bump/2.21.
 
 ## Gate
-- [✅] 1. Suite green: `node v2/tests/run.js` 718 passed, 0 failed. e2e not run: `v2/e2e/node_modules` is missing (see warnings).
-- [✅] 2. BUILD bumped: `2026-11-21-v2.19` to `2026-11-28-v2.20` (v2/src/version.js:2). `APP_VERSION "2.20"` (:3) is consistent. CHANGELOG has a v2.20 entry at the top (:8).
-- [✅] 3. SW cache bumped: `koch-v2.19-1` to `koch-v2.20-1` (v2/sw.js:21).
-- [✅] 4. Shell completeness: a loop over every tracked `v2/src/**/*.js` against the literal SHELL strings found 0 missing. The three new modules (`data/moveFile.js`, `features/settings/move.js`, `data/nutritionGoal.js`) are in SHELL. `data/ingredients.json`, the snapshots and styles are listed. `add.html` stays deliberately excluded and documented (v2/sw.js:23-25).
+- [✅] 1. Suite green: `node v2/tests/run.js` 779 passed, 0 failed. e2e not run: `v2/e2e/node_modules` is missing (warning).
+- [✅] 2. BUILD bumped: `2026-11-28-v2.20` to `2026-12-02-v2.21` (v2/src/version.js:2). `APP_VERSION "2.21"` (:3) consistent. CHANGELOG has a v2.21 entry at the top (:8).
+- [✅] 3. SW cache bumped: `koch-v2.20-1` to `koch-v2.21-1` (v2/sw.js:21).
+- [✅] 4. Shell completeness: a loop over every tracked `v2/src/**/*.js` against the literal SHELL strings found 0 missing. The two new modules (`data/nutrition.js`, `data/ingredientLine.js`) were added to SHELL. Styles, snapshots, `ingredients.json`, `index.html` and icons are listed. `add.html` stays deliberately excluded and is documented (v2/sw.js:23-25).
 - [✅] 5. Manifest & icons: manifest parses. `start_url "./"`, `scope "./"`. `icon-192.png` and `icon-512.png` exist.
-- [✅] 6. Paper trail: CHANGELOG v2.20 is present. ROADMAP.md and ROADMAP-V2.md mark v2.20 shipped, with the release PR open. The queue is refilled.
-- [✅] 7. Secrets / debris: the diff has no `service_role`, `client_secret`, `eyJ`, `console.log` or `debugger`. There are two `sk-ant-` hits, both test fixtures: `sk-ant-e2e-not-a-real-key` in the e2e spec, and `sk-ant-api03-GEHEIM-nicht-in-die-datei` in `v2/tests/test-move-file.js`. The second is a fake value that checks the move file excludes keys.
-- [✅] 8. Uncommitted noise: under `v2/` only version.js and sw.js, both intended bump files. No untracked files. Changes outside `v2/` (ROADMAP*.md, qa/findings/*) don't affect the deploy.
+- [✅] 6. Paper trail: CHANGELOG v2.21 is present. ROADMAP.md and ROADMAP-V2.md mark v2.21 as release PR open, the shipped items are ticked, and the queue is refilled.
+- [✅] 7. Secrets / debris: no `sk-ant-`, `client_secret`, `service_role` or `eyJ` in added lines. The only `console.log` hits are in the new CLI tool `v2/tools/nutrition-outliers.mjs`, which is not under `v2/src` and not part of the app.
+- [✅] 8. Uncommitted noise: under `v2/` only version.js and sw.js, both intended bump files. No untracked files. ROADMAP*.md and qa/findings/*.md are outside `v2/` and don't affect the deploy.
 
 ## Blocking (fix before push)
 none
 
 ## Warnings (won't block)
-- e2e not run: `v2/e2e/node_modules` is missing. Run `npm --prefix v2/e2e ci && npm --prefix v2/e2e test`, or confirm CI is green on the release PR. This release adds the specs 16-assistant-edit, 17-move and 18-nutrition-goal, and extends 14-import-file.
-- The SW activate step now only deletes caches whose names start with `koch-v2` (v2/sw.js, around the `retired` filter). This looks deliberate, since the move helper shares an origin, but it is unusual. Check that it is intended.
+- e2e not run: `v2/e2e/node_modules` is missing. Run `npm --prefix v2/e2e ci && npm --prefix v2/e2e test`, or confirm CI is green on the release PR.
 - `test-sw-shell.js` still doesn't guard `data/*.json` (carried over from RC-02, optional, effort S).
+- ROADMAP-V2.md notes the open BH-19 outlier-tool bug (#183). It affects the dev tool only, not the shipped app.
 
 ## Definition drift
 none
