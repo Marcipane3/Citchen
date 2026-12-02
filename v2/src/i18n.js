@@ -213,6 +213,7 @@ export const DICT = {
       screenOn: "📱 Bildschirm bleibt an. Fortschritt wird gemerkt.", reset: "zurücksetzen",
       resetConfirm: "Abgehakten Fortschritt zurücksetzen?", timerPrompt: "Countdown – wie viele Minuten?",
       timerDone: "✓ fertig!", countdown: "⏱ Countdown",
+      chipJump: "Zu Schritt {a} springen",
     },
     match: {
       title: "Koch-Match", subtitle: "Swipe dich durch deine Rezepte",
@@ -527,6 +528,7 @@ export const DICT = {
       screenOn: "📱 Screen stays on. Progress is remembered.", reset: "reset",
       resetConfirm: "Reset checked-off progress?", timerPrompt: "Countdown – how many minutes?",
       timerDone: "✓ done!", countdown: "⏱ Countdown",
+      chipJump: "Jump to step {a}",
     },
     match: {
       title: "Cook-Match", subtitle: "Swipe through your recipes",
@@ -841,6 +843,7 @@ export const DICT = {
       screenOn: "📱 La pantalla queda encendida. Se recuerda el progreso.", reset: "reiniciar",
       resetConfirm: "¿Reiniciar el progreso marcado?", timerPrompt: "Cuenta atrás – ¿cuántos minutos?",
       timerDone: "✓ ¡listo!", countdown: "⏱ Cuenta atrás",
+      chipJump: "Ir al paso {a}",
     },
     match: {
       title: "Cook-Match", subtitle: "Desliza por tus recetas",
@@ -1155,6 +1158,7 @@ export const DICT = {
       screenOn: "📱 Skærmen forbliver tændt. Fremskridt huskes.", reset: "nulstil",
       resetConfirm: "Nulstil afkrydset fremskridt?", timerPrompt: "Nedtælling – hvor mange minutter?",
       timerDone: "✓ færdig!", countdown: "⏱ Nedtælling",
+      chipJump: "Gå til trin {a}",
     },
     match: {
       title: "Kok-Match", subtitle: "Swipe gennem dine opskrifter",

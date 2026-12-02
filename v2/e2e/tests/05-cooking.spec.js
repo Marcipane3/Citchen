@@ -245,3 +245,35 @@ test("Kochmodus mit unbekannter id → zurück zum Kochbuch", async ({ page }) =
   await openApp(page, "cook/gibt-es-nicht");
   await expect(page).toHaveURL(/#\/cookbook$/);
 });
+
+// UX-02 (#178)
+test("Kochmodus: running timer on another step shows a chip that jumps there", async ({ page }) => {
+  await page.clock.install();
+  await openApp(page, "cook/r01");
+  await page.locator('.ms[data-mode="pager"]').click();
+  await page.locator(".pg-next").click();
+  await page.locator(".pg-next").click();
+  await page.locator(".pager-timer").click();
+  await expect(page.locator(".timer-chip")).toHaveCount(0); // aktueller Schritt: kein Chip
+  await page.locator(".pg-next").click();
+  const chip = page.locator(".timer-chip");
+  await expect(chip).toHaveCount(1);
+  await expect(chip).toHaveText(/3 · 0:\d\d|3 · 1:00/);
+  await expect(page.locator(".timer-chips")).toHaveAttribute("aria-live", "polite");
+  await chip.click();
+  await expect(page.locator(".pager-count")).toHaveText(`Schritt 3 / ${R.steps.length}`);
+});
+
+test("Kochmodus: fired timer stays done until tapped, tap clears without restart", async ({ page }) => {
+  await page.clock.install();
+  await openApp(page, "cook/r01");
+  const timer = page.locator('.cook-step[data-step="2"] .step-timer');
+  await timer.click();
+  await page.clock.runFor(61_000);
+  await expect(timer).toHaveClass(/fired/);
+  await expect(page.locator(".timer-chip.fired")).toHaveCount(1);
+  await timer.click();
+  await expect(timer).not.toHaveClass(/fired/);
+  await expect(timer).not.toHaveClass(/running/);
+  await expect(page.locator(".timer-chip")).toHaveCount(0);
+});
