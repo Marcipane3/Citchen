@@ -162,7 +162,7 @@ label.check input { width: auto; }
 .foldhead { cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
 .foldhead .chev { font-size: 14px; color: var(--muted); }
 .cook-step .cook-text { flex: 1; }
-.step-timer { flex-shrink: 0; align-self: center; background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 9px; font-weight: 700; font-size: 13px; color: var(--accent); white-space: nowrap; }
+.step-timer { flex-shrink: 0; align-self: center; min-width: 44px; min-height: 44px; margin-left: 4px; background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 9px; font-weight: 700; font-size: 13px; color: var(--accent); white-space: nowrap; }
 .step-timer.running, .pager-timer.running { background: var(--accent-fill); color: var(--on-accent); border-color: var(--accent-fill); }
 .step-timer.fired, .pager-timer.fired { background: var(--ok); color: #fff; border-color: var(--ok); }
 .reset-prog { background: none; border: none; color: var(--accent); font-weight: 700; font-size: 12px; text-decoration: underline; padding: 0; margin-left: 6px; }

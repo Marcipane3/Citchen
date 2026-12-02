@@ -114,6 +114,37 @@ test("Kochmodus: Schritt-Timer zählt herunter und meldet „fertig“", async (
   await expect(page.locator('.cook-step[data-step="2"]')).not.toHaveClass(/done/);
 });
 
+// UX-01 (#177): Timer-Tippfläche ≥ 44 px, ≥ 8 px Abstand zum Schritttext.
+test("step timer button is at least 44 px", async ({ page }) => {
+  await openApp(page, "cook/r01");
+  const timer = page.locator('.cook-step[data-step="2"] .step-timer');
+  const box = await timer.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  const text = await page.locator('.cook-step[data-step="2"] .cook-text').boundingBox();
+  expect(box.x - (text.x + text.width)).toBeGreaterThanOrEqual(8);
+});
+
+test("tapping a timer does not strike the step", async ({ page }) => {
+  await page.clock.install();
+  await openApp(page, "cook/r01");
+  const step = page.locator('.cook-step[data-step="2"]');
+  const timer = step.locator(".step-timer");
+  await timer.scrollIntoViewIfNeeded();
+  const box = await timer.boundingBox();
+  // Tipp auf die Mitte des Knopfs: startet den Timer, hakt den Schritt nicht ab.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(timer).toHaveClass(/running/);
+  await expect(step).not.toHaveClass(/done/);
+  // Tipp in die Lücke neben dem Knopf (Knopf ist laufend breiter): stoppt den Timer nicht.
+  const run = await timer.boundingBox();
+  const text2 = await step.locator(".cook-text").boundingBox();
+  expect(run.x - 4).toBeGreaterThan(text2.x + text2.width);
+  await page.mouse.click(run.x - 4, run.y + run.height / 2);
+  await page.clock.runFor(1_000); // Neuzeichnen nach dem Antippen der Lücke
+  await expect(timer).toHaveClass(/running/);
+});
+
 // QW-8 (#64): Timer-Zustand lebt außerhalb des DOM — Neuzeichnen stoppt keinen Timer mehr.
 // Zählt Vibrationen statt echter Töne: der Alarm (Piepton + Vibration) ist ein Aufruf.
 async function countAlarms(page) {
