@@ -15,6 +15,7 @@ import { recipeSync, RECIPE_STATUS } from "./syncRules.js";
 import { t } from "../i18n.js";
 
 const META_KEY = "collection";       // { version, updated, fileId, dirty, lastSync, source }
+const MINTED_KEY = "recipesMinted"; // #176: hier vergebene ids (Herkunft für verlorene Bestätigung)
 const PENDING_KEY = "recipesPendingBase"; // #90: Stand vor dem Drive-Schreiben (verlorene Bestätigung)
 const BASE_KEY = "recipesBase";      // T1: letzter mit Drive geeinigter Stand (Basis für den Drei-Wege-Merge)
 const BACKUP_KEY = "recipesBackup";  // T2: eine Sicherung des lokalen Stands, bevor ein Abgleich ihn ersetzt
@@ -70,7 +71,12 @@ const engine = createSyncEngine({
       getBase: () => db.kvGet(BASE_KEY, null),
       getPendingBase: () => db.kvGet(PENDING_KEY, null),
       setPendingBase: (r) => db.kvSet(PENDING_KEY, r),
-      setBase: async (r) => { await db.kvSet(BASE_KEY, r); await db.kvDel(PENDING_KEY); },
+      getMinted: () => db.kvGet(MINTED_KEY, []),
+      setBase: async (r) => {
+        await db.kvSet(BASE_KEY, r); await db.kvDel(PENDING_KEY);
+        const inBase = new Set(r.map((x) => x.id)); // bestätigt → Herkunft nicht mehr nötig
+        await db.kvUpdate(MINTED_KEY, (l) => l.filter((id) => !inBase.has(id)), []);
+      },
       backup: (r) => db.kvSet(BACKUP_KEY, { at: new Date().toISOString(), recipes: r }),
     },
     // T2: würde Drive auffällig viele Rezepte löschen → fragen statt still übernehmen.
@@ -113,6 +119,11 @@ export async function loadLocal() {
  */
 export function syncWithDrive() {
   return engine.sync();
+}
+
+/** #176: ids merken, die auf DIESEM Gerät vergeben wurden (nicht: importierte oder von Drive gekommene). */
+export function markMinted(ids) {
+  return db.kvUpdate(MINTED_KEY, (l) => [...new Set([...l, ...ids])], []);
 }
 
 /**
