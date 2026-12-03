@@ -7,6 +7,7 @@ If this file and the code disagree, the code wins. Note the drift in your final 
 A personal cooking PWA ("Koch v2", becoming **Citchen** in V3) for Marcel, his partner and friends.
 Live at `https://marcipane3.github.io/Citchen/v2/`. The root `index.html` is the legacy v1 app; leave
 it alone unless asked.
+Preview of `next`: `https://next.citchen.de/v2/` (test account only; `docs/process/PREVIEW-NEXT.md`).
 Plans: `ROADMAP.md` (what's next, index) → `ROADMAP-V2.md` (v2.x line) · `ROADMAP-V3.md` (V3 line) ·
 `docs/v3/` (decisions, ADRs). Data contract: `SCHEMA.md`.
 

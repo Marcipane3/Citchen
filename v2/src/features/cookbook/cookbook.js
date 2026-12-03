@@ -3,7 +3,8 @@
 // F2: Chips sind mehrfach wählbar (ODER innerhalb einer Facette), Facetten werden
 // per UND/ODER-Schalter verknüpft; Küche/Saison im ausklappbaren „Mehr Filter“-Panel.
 
-import { state } from "../../store.js";
+import { state, getItemIndex } from "../../store.js";
+import { estimateNutrition, formatKcal } from "../../data/nutrition.js";
 import * as sync from "../../data/sync.js";
 import * as drive from "../../data/drive.js";
 import { updateRecipe } from "../../store.js";
@@ -12,7 +13,7 @@ import { availableChips, chipLabel, filterRecipes, distinctValues, activeFilterC
 import { openDetail } from "./detail.js";
 import { openForm } from "./form.js";
 import { BUILD } from "../../version.js";
-import { t, tn, tCat, tCuisine, tSeason, tLastCooked } from "../../i18n.js";
+import { t, tn, tCat, tCuisine, tSeason, tLastCooked, getLang } from "../../i18n.js";
 
 // Filterzustand überlebt Re-Renders (Modul-Scope)
 let query = "";
@@ -42,6 +43,11 @@ function toggleIn(arr, val) {
   if (i >= 0) arr.splice(i, 1); else arr.push(val);
 }
 
+function kcalSpan(r) {
+  const k = formatKcal(estimateNutrition(r, getItemIndex()), getLang());
+  return k ? `<span class="kcal">${esc(k)}</span>` : "";
+}
+
 function cardHTML(r) {
   const hasImg = (r.photos && r.photos.length) || r.image;
   return `
@@ -50,7 +56,7 @@ function cardHTML(r) {
       ${hasImg ? `<div class="card-thumb" data-hero="${esc(r.id)}"></div>` : ""}
       <div class="cat-label">${esc(tCat(r.category))}</div>
       <div class="rname">${esc(r.name)}</div>
-      <div class="rmeta">${r.time ? `⏱ ${esc(r.time)}` : ""} ${r.lastCooked ? `· ${esc(tLastCooked(r.lastCooked))}` : ""} ${starsMini(r.rating)}</div>
+      <div class="rmeta">${r.time ? `⏱ ${esc(r.time)}` : ""} ${r.lastCooked ? `· ${esc(tLastCooked(r.lastCooked))}` : ""} ${starsMini(r.rating)} ${kcalSpan(r)}</div>
       ${metaBadges(r, true) ? `<div class="card-badges">${metaBadges(r, true)}</div>` : ""}
     </div>`;
 }

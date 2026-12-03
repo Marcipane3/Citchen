@@ -1,7 +1,10 @@
 // Tests: data/moveFile.js — P5 (#108) Umzugs-Datei (alte Adresse exportiert, neue importiert).
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import {
-  ENTRIES, MOVE_KIND, MOVE_VERSION, MAX_BYTES, MoveRejected,
+  ENTRIES, EXCLUDED, MOVE_KIND, MOVE_VERSION, MAX_BYTES, MoveRejected,
   collectValues, writeValues, buildMoveFile, parseMoveFile, moveFileName,
   planMoveImport, writesFor, exportWarning,
 } from "../src/data/moveFile.js";
@@ -46,7 +49,7 @@ function oldOrigin() {
       theme: "dark",
       shopSort: "alpha",
       // gehört Drive bzw. ist Sync-Zustand — darf nicht mit
-      collection: { dirty: false, fileId: "x" }, recipesBase: [{ id: "r01" }], deviceId: "d-123",
+      collection: { dirty: false, fileId: "x" }, recipesBase: [{ id: "r01" }], listNews: [{ name: "Milch" }],
     },
     ls: {
       kochv2_lang: "es",
@@ -232,5 +235,74 @@ test("#108 moveFile: jeder Ablehnungs-Code und jeder Rückfrage-Bereich hat Text
     const m = DICT[lang].settings.move;
     for (const code of ["notText", "tooBig", "notJson", "notMove", "newer"]) assert(typeof m.err[code] === "string" && m.err[code], `${lang}: err.${code} fehlt`);
     for (const s of sections) assert(typeof m.section[s] === "string" && m.section[s], `${lang}: section.${s} fehlt`);
+  }
+});
+
+/* ---------- #174: Ernährungsziel + deviceId, und ein Inventar aller Speicherschlüssel ---------- */
+
+test("#174 moveFile: nutritionGoal round-trips through build/parse", async () => {
+  const goal = { preset: "highProtein", dailyKcal: 2200, dailyProtein: 140 };
+  const o = fakeOrigin({ kv: { nutritionGoal: goal } });
+  const file = buildMoveFile(await collectValues(o.io));
+  assertDeepEqual(file.data.nutritionGoal, goal);
+  const parsed = parseMoveFile(JSON.stringify(file));
+  assertDeepEqual(parsed.data.nutritionGoal, goal);
+  const n = fakeOrigin();
+  await writeValues(writesFor(planMoveImport(parsed.data, await collectValues(n.io)), false), n.io);
+  assertDeepEqual(n.K.get("nutritionGoal"), goal);
+  // Import läuft durch cleanGoal: ungültige Werte werden bereinigt
+  const dirty = parseMoveFile(JSON.stringify({ kind: MOVE_KIND, version: 1, data: { nutritionGoal: { preset: "x", dailyKcal: 5, dailyProtein: "140" } } }));
+  assertDeepEqual(dirty.data.nutritionGoal, { preset: "balanced", dailyKcal: null, dailyProtein: 140 });
+});
+
+test("#174 moveFile: deviceId is carried", async () => {
+  const o = fakeOrigin({ kv: { deviceId: "d-abc123xy" } });
+  const file = buildMoveFile(await collectValues(o.io));
+  assertEqual(file.data.deviceId, "d-abc123xy");
+  const n = fakeOrigin();
+  const parsed = parseMoveFile(JSON.stringify(file));
+  await writeValues(writesFor(planMoveImport(parsed.data, await collectValues(n.io)), false), n.io);
+  assertEqual(n.K.get("deviceId"), "d-abc123xy");
+  assertDeepEqual(buildMoveFile({ deviceId: "<script>" }).data, {}, "ungültige Kennung fällt weg");
+});
+
+test("#174 moveFile: imported deviceId does not replace an existing one", async () => {
+  const plan = planMoveImport({ deviceId: "d-old00000" }, { deviceId: "d-new11111" });
+  assertDeepEqual(plan.fill, {});
+  assertDeepEqual(plan.replace, {});
+  assertDeepEqual(plan.conflicts, [], "keine Rückfrage");
+  assertDeepEqual(plan.unchanged, ["deviceId"]);
+  assertDeepEqual(writesFor(plan, true), {}, "auch mit Zustimmung zum Ersetzen nicht");
+});
+
+/** Alle Speicherschlüssel im App-Code: *_KEY-Konstanten und Literal-Schlüssel von kv-Aufrufe und localStorage. */
+function storageKeysInSrc() {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
+  const keys = new Set();
+  const walk = (dir) => {
+    for (const d of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, d.name);
+      if (d.isDirectory()) { walk(p); continue; }
+      if (!d.name.endsWith(".js") || p.endsWith("moveFile.js")) continue;
+      const text = readFileSync(p, "utf8");
+      for (const m of text.matchAll(/\b[A-Z][A-Z_]*KEY\s*=\s*"([^"]+)"/g)) keys.add(m[1]);
+      for (const m of text.matchAll(/(?:kv(?:Get|Set|Update|Del)|(?:local|session)Storage\.\w+Item)\(\s*"([^"]+)"/g)) keys.add(m[1]);
+      for (const m of text.matchAll(/Key\s*=\s*\(\w*\)\s*=>\s*"([^"]+)"/g)) keys.add(m[1]);
+    }
+  };
+  walk(root);
+  return [...keys].sort();
+}
+
+test("#174 moveFile: every storage key is carried or declared excluded", () => {
+  const carried = new Set(ENTRIES.map((e) => e.src.kv || e.src.ls || e.src.store));
+  const excluded = Object.keys(EXCLUDED);
+  const found = storageKeysInSrc();
+  assert(found.length >= 20, "Scanner findet zu wenige Schlüssel: " + found.length);
+  const missing = found.filter((k) => !carried.has(k) && !excluded.some((x) => x === k || (x.endsWith(":") && k.startsWith(x))));
+  assertDeepEqual(missing, [], "Schlüssel weder in ENTRIES noch in EXCLUDED: " + missing.join(", "));
+  for (const [k, why] of Object.entries(EXCLUDED)) {
+    assert(["secret", "sync", "transient"].includes(why), `${k}: Grund „${why}“ unbekannt`);
+    assert(!carried.has(k), `${k} ist gleichzeitig getragen und ausgeschlossen`);
   }
 });

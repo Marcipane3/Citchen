@@ -6,9 +6,10 @@
 
 import * as gate from "../../ai/gate.js";
 import { VISION_MODEL, AiError } from "../../ai/client.js";
-import { parseCapture, draftFromInput, parseBulk, CaptureDisabledError, CaptureParseError } from "./parse.js";
+import { parseCapture, draftFromInput, parseBulk, unmatchedNoteHtml, CaptureDisabledError, CaptureParseError } from "./parse.js";
 import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
-import { addRecipe } from "../../store.js";
+import { addRecipe, getItemIndex } from "../../store.js";
+import { unmatchedLines } from "../../data/items.js";
 import { getTotalMinutes } from "../../data/derive.js";
 import { getProfile, getStaples } from "../../data/settings.js";
 import { openForm, similarNoteHtml } from "../cookbook/form.js";
@@ -211,11 +212,24 @@ export function renderCapture(container) {
     const sub = [esc(r.category), mins ? esc(t("capture.bulkMins", { n: mins })) : "", esc(t("capture.bulkIngs", { n: r.ingredients.length }))]
       .filter(Boolean).join(" · ");
     const similar = similarNoteHtml(r.name);
+    const unmatched = unmatchedNoteHtml(unmatchedLines(r, getItemIndex()), t);
     return `<label class="bulk-row" data-row="${i}">
       <input type="checkbox" class="bulk-cb" data-i="${i}" checked />
-      <span class="bulk-meta"><span class="bulk-name">${esc(r.name)}</span>${similar ? `<span class="bulk-similar">${similar}</span>` : ""}<span class="bulk-sub">${sub}</span></span>
+      <span class="bulk-meta"><span class="bulk-name">${esc(r.name)}</span>${similar ? `<span class="bulk-similar">${similar}</span>` : ""}<span class="bulk-sub">${sub}</span>${unmatched ? `<span class="bulk-unmatched">${unmatched}</span>` : ""}</span>
       <button type="button" class="btn-sec bulk-edit" data-i="${i}">${t("capture.bulkEdit")}</button>
     </label>`;
+  }
+
+  // Knopf klappt die Liste der nicht zugeordneten Zeilen auf/zu (im <label>: kein Haken-Wechsel).
+  function wireUnmatched(root) {
+    root.querySelectorAll(".bulk-unmatched-btn").forEach((b) => {
+      b.onclick = (e) => {
+        e.preventDefault();
+        const list = b.nextElementSibling;
+        list.hidden = !list.hidden;
+        b.setAttribute("aria-expanded", String(!list.hidden));
+      };
+    });
   }
 
   function renderBulkReview(recipes) {
@@ -226,6 +240,7 @@ export function renderCapture(container) {
 
     // C2-Fix: „Bearbeiten“ speichert NICHT mehr sofort (vorher → Duplikat beim Sammel-Speichern),
     // sondern übernimmt die Änderungen in die Liste; gespeichert wird nur über „Ausgewählte speichern“.
+    wireUnmatched(bulkReview);
     bulkReview.querySelectorAll(".bulk-edit").forEach((b) => {
       b.onclick = (e) => {
         e.preventDefault();
@@ -240,6 +255,7 @@ export function renderCapture(container) {
             const fresh = bulkReview.querySelector(`[data-row="${i}"]`);
             fresh.querySelector(".bulk-cb").checked = checked;
             fresh.querySelector(".bulk-edit").onclick = b.onclick;
+            wireUnmatched(fresh);
             say(bulkSlot, "✓ " + t("capture.bulkEdited"));
           },
         });

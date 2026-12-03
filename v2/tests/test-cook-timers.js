@@ -117,3 +117,24 @@ test("QW-8: ungültige Dauer startet keinen Timer", () => {
   }
   assert(tm.start(0, 1, T0) === true);
 });
+
+test("UX-02: tapping a fired timer clears it and does not restart", () => {
+  const tm = createTimers();
+  tm.start(2, 5, T0);
+  assertEqual(tm.tap(2, T0 + 1_000), "stopped", "laufend → stoppt");
+  assertEqual(tm.running(2, T0 + 1_000), false);
+  tm.start(2, 5, T0);
+  assertEqual(tm.fired(2, T0 + 6_000), true);
+  assertEqual(tm.tap(2, T0 + 6_000), "cleared");
+  assertEqual(tm.running(2, T0 + 6_000), false, "kein Neustart");
+  assertEqual(tm.fired(2, T0 + 6_000), false, "quittiert");
+  assertEqual(tm.tap(2, T0 + 7_000), "idle");
+});
+
+test("UX-02: active listet laufende und abgelaufene Timer aufsteigend", () => {
+  const tm = createTimers();
+  tm.start(4, 60, T0); tm.start(1, 5, T0);
+  assertDeepEqual(tm.active(T0 + 10_000), [1, 4]);
+  tm.tap(1, T0 + 10_000);
+  assertDeepEqual(tm.active(T0 + 10_000), [4]);
+});

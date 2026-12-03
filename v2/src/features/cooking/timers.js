@@ -32,6 +32,14 @@ export function createTimers() {
     running,
     fired,
     stop(stepIndex) { byStep.delete(stepIndex); },
+    /** Antippen (UX-02, #178): läuft → stoppt; abgelaufen → wird nur quittiert (kein Neustart); sonst "idle". */
+    tap(stepIndex, now) {
+      if (running(stepIndex, now)) { byStep.delete(stepIndex); return "stopped"; }
+      if (fired(stepIndex, now)) { byStep.delete(stepIndex); return "cleared"; }
+      return "idle";
+    },
+    /** Schritte mit laufendem oder abgelaufenem (noch nicht quittiertem) Timer, aufsteigend. */
+    active(now) { return [...byStep.keys()].sort((a, b) => a - b); },
     clear() { byStep.clear(); },
     anyRunning(now) {
       for (const tm of byStep.values()) if (now < tm.end) return true;

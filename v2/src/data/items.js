@@ -56,3 +56,16 @@ export function withItems(recipe, index) {
   if (Array.isArray(recipe.items) && stable(recipe.items) === stable(items)) return recipe;
   return { ...recipe, items };
 }
+
+/**
+ * R5.1: Zeilen von `ingredients`, die nicht (vollständig) auf den Stamm passen — frei von Zuordnung,
+ * in Zeilenreihenfolge, jede Zeile einmal. Ohne Index (Stamm nicht geladen) lässt sich nichts beurteilen → [].
+ * Das Rezept bleibt unverändert; es wird nichts nach `items` geschrieben.
+ */
+export function unmatchedLines(recipe, index) {
+  if (!index?.byName?.size || !Array.isArray(recipe?.ingredients)) return [];
+  const lines = recipe.ingredients.filter((l) => typeof l === "string");
+  const items = relinkItems(recipe, index);
+  const free = new Set(items.filter((it) => !it.ing).map((it) => it.text));
+  return [...new Set(lines)].filter((l) => free.has(l));
+}

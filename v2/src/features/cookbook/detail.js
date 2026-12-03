@@ -1,7 +1,7 @@
 // detail.js — Rezept-Detailansicht (Bottom-Sheet). v1-Parität P5.1–P5.13
 // plus v2: strukturierte Tipps prominent (Priorität laut Spec).
 
-import { state, getRecipe, getRecipeDe, updateRecipe, deleteRecipe } from "../../store.js";
+import { state, getItemIndex, getRecipe, getRecipeDe, updateRecipe, deleteRecipe } from "../../store.js";
 import * as drive from "../../data/drive.js";
 import { parseTipps, hasStructuredTipps } from "../../data/derive.js";
 import { esc, metaBadges, loadHeroInto, compressImage } from "../../ui/helpers.js";
@@ -11,7 +11,8 @@ import { recipeToMarkdown, shareRecipeText } from "./export.js";
 import { openForm } from "./form.js";
 import { navigate } from "../../router.js";
 import { isPremium } from "../../ai/gate.js";
-import { t, tn, tCat, tLastCooked } from "../../i18n.js";
+import { t, tn, tCat, tLastCooked, getLang } from "../../i18n.js";
+import { estimateNutrition, formatMacros } from "../../data/nutrition.js";
 
 function tippsHTML(r) {
   if (!r.tips) return "";
@@ -30,6 +31,13 @@ function tippsHTML(r) {
     </div>`;
 }
 
+function nutritionHTML(r) {
+  const m = formatMacros(estimateNutrition(r, getItemIndex()), getLang());
+  if (!m) return "";
+  const cells = ["kcal", "protein", "carbs", "fat"].map((k) => `<span class="nut-cell"><b>${esc(m[k])}</b> ${esc(t("detail.nut." + k))}</span>`).join(" · ");
+  return `<p class="nutrition" style="font-size:13px;color:var(--muted);margin-top:4px">${cells} <span class="nut-per">(${esc(t(m.per === "piece" ? "detail.nut.perPiece" : "detail.nut.perServing"))})</span></p>`;
+}
+
 export function openDetail(id) {
   const r = getRecipe(id);
   if (!r) return;
@@ -46,6 +54,7 @@ export function openDetail(id) {
     <div class="detail-name">${esc(r.name)}</div>
     <div class="stars" data-rate>${[1, 2, 3, 4, 5].map((i) => `<span class="star ${i <= r.rating ? "on" : ""}" data-v="${i}">★</span>`).join("")}</div>
     <div class="rmeta">${r.time ? `⏱ ${esc(r.time)}` : ""} ${r.servings ? `· ${t("detail.servings", { v: esc(r.servings) })}` : ""} ${r.cookedCount ? `· ${t("detail.timesCooked", { n: r.cookedCount })}` : ""}</div>
+    ${nutritionHTML(r)}
     ${metaBadges(r) ? `<div class="badges">${metaBadges(r)}</div>` : ""}
     ${(r.prepTime || r.cookTime || r.totalTime) ? `<p style="font-size:13px;color:var(--muted);margin-top:4px">⏱ ${[r.prepTime ? `${r.prepTime}′` : "", r.cookTime ? `${r.cookTime}′` : "", r.totalTime ? `Σ ${r.totalTime}′` : ""].filter(Boolean).join(" · ")}</p>` : ""}
     ${r.lastCooked ? `<p style="font-size:13px;color:var(--muted);font-style:italic;margin-top:4px">${t("detail.lastCooked", { v: esc(tLastCooked(r.lastCooked)) })}</p>` : ""}

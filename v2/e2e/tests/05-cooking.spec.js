@@ -114,6 +114,37 @@ test("Kochmodus: Schritt-Timer zählt herunter und meldet „fertig“", async (
   await expect(page.locator('.cook-step[data-step="2"]')).not.toHaveClass(/done/);
 });
 
+// UX-01 (#177): Timer-Tippfläche ≥ 44 px, ≥ 8 px Abstand zum Schritttext.
+test("step timer button is at least 44 px", async ({ page }) => {
+  await openApp(page, "cook/r01");
+  const timer = page.locator('.cook-step[data-step="2"] .step-timer');
+  const box = await timer.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  const text = await page.locator('.cook-step[data-step="2"] .cook-text').boundingBox();
+  expect(box.x - (text.x + text.width)).toBeGreaterThanOrEqual(8);
+});
+
+test("tapping a timer does not strike the step", async ({ page }) => {
+  await page.clock.install();
+  await openApp(page, "cook/r01");
+  const step = page.locator('.cook-step[data-step="2"]');
+  const timer = step.locator(".step-timer");
+  await timer.scrollIntoViewIfNeeded();
+  const box = await timer.boundingBox();
+  // Tipp auf die Mitte des Knopfs: startet den Timer, hakt den Schritt nicht ab.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(timer).toHaveClass(/running/);
+  await expect(step).not.toHaveClass(/done/);
+  // Tipp in die Lücke neben dem Knopf (Knopf ist laufend breiter): stoppt den Timer nicht.
+  const run = await timer.boundingBox();
+  const text2 = await step.locator(".cook-text").boundingBox();
+  expect(run.x - 4).toBeGreaterThan(text2.x + text2.width);
+  await page.mouse.click(run.x - 4, run.y + run.height / 2);
+  await page.clock.runFor(1_000); // Neuzeichnen nach dem Antippen der Lücke
+  await expect(timer).toHaveClass(/running/);
+});
+
 // QW-8 (#64): Timer-Zustand lebt außerhalb des DOM — Neuzeichnen stoppt keinen Timer mehr.
 // Zählt Vibrationen statt echter Töne: der Alarm (Piepton + Vibration) ist ein Aufruf.
 async function countAlarms(page) {
@@ -213,4 +244,36 @@ test("Kochmodus verlassen stoppt alle Timer — kein Alarm mehr danach (QW-8)", 
 test("Kochmodus mit unbekannter id → zurück zum Kochbuch", async ({ page }) => {
   await openApp(page, "cook/gibt-es-nicht");
   await expect(page).toHaveURL(/#\/cookbook$/);
+});
+
+// UX-02 (#178)
+test("Kochmodus: running timer on another step shows a chip that jumps there", async ({ page }) => {
+  await page.clock.install();
+  await openApp(page, "cook/r01");
+  await page.locator('.ms[data-mode="pager"]').click();
+  await page.locator(".pg-next").click();
+  await page.locator(".pg-next").click();
+  await page.locator(".pager-timer").click();
+  await expect(page.locator(".timer-chip")).toHaveCount(0); // aktueller Schritt: kein Chip
+  await page.locator(".pg-next").click();
+  const chip = page.locator(".timer-chip");
+  await expect(chip).toHaveCount(1);
+  await expect(chip).toHaveText(/3 · 0:\d\d|3 · 1:00/);
+  await expect(page.locator(".timer-chips")).toHaveAttribute("aria-live", "polite");
+  await chip.click();
+  await expect(page.locator(".pager-count")).toHaveText(`Schritt 3 / ${R.steps.length}`);
+});
+
+test("Kochmodus: fired timer stays done until tapped, tap clears without restart", async ({ page }) => {
+  await page.clock.install();
+  await openApp(page, "cook/r01");
+  const timer = page.locator('.cook-step[data-step="2"] .step-timer');
+  await timer.click();
+  await page.clock.runFor(61_000);
+  await expect(timer).toHaveClass(/fired/);
+  await expect(page.locator(".timer-chip.fired")).toHaveCount(1);
+  await timer.click();
+  await expect(timer).not.toHaveClass(/fired/);
+  await expect(timer).not.toHaveClass(/running/);
+  await expect(page.locator(".timer-chip")).toHaveCount(0);
 });

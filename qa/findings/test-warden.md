@@ -1,7 +1,7 @@
-# Test-Warden — findings (2026-11-28T00:00:00Z)
-_Build 2026-11-21-v2.19 (bump to 2.20 not yet applied) · CACHE koch-v2.19-1 · tests 718/718 · HEAD e39acc6 · mode DELTA (origin/main..HEAD, release-bump/2.20-r2)_
+# Test-Warden — findings (2026-12-02T00:00:00Z)
+_Build 2026-11-28-v2.20 · CACHE koch-v2.20-1 · tests 779/779 · HEAD 9e9d5be · mode DELTA (origin/main..HEAD, release candidate v2.21)_
 
-Suite green: 718 passed, 0 failed (was 689 at the last pass). **No new P0/P1.** Since 7076063 the diff added `data/nutritionGoal.js` (#138), `searchIngredients` (#139), same-origin isolation (#137), the DG-22 pendingBase fix (#136) and the twin-merge decision test (#149). Each one comes with tests in the same diff.
+Suite green: 779 passed, 0 failed (718 at the last pass). **No new P0/P1.** The diff added `ingredientLine.js` (compose/split), `nutrition.js`, `unmatchedLines` (R5.1), `unmatchedNoteHtml` (R5.2), `moveFile` EXCLUDED/nutritionGoal/deviceId (#174) and `timers.tap/active` (#178). Each has tests in the same diff.
 
 ## Field reports
 FR-01 is fixed in code, and the shopping modules are not in this diff. No open report touches the changed modules.
@@ -18,7 +18,7 @@ FR-01 is fixed in code, and the shopping modules are not in this diff. No open r
 | TW-30 | `shopMarkerRule` / `leftoverUserPrompt` / `generateUserPrompt` / `elaborateUserPrompt` untested | ⏳ open (low) | grep count is still 0 for all four. |
 | TW-25, TW-07, TW-08, TW-14 | older low items | ⏳ open (low) | Not touched in this diff. |
 
-## New findings
+## New findings (previous pass)
 
 ### TW-31 `v2/src/data/nutritionGoal.js` constants and `data/settings.js` `getStaples`, theme helpers · risk: low · evidence: E1
 - **Covered today:** `test-nutrition-goal.js` M1 cases cover `cleanGoal` and the `get/set/resetNutritionGoal` round trip. `GOAL_KEY`, `DEFAULT_PRESET`, `KCAL_RANGE` and `PROTEIN_RANGE` are not named in any test. They are only used indirectly.
@@ -33,7 +33,13 @@ FR-01 is fixed in code, and the shopping modules are not in this diff. No open r
   - `GOAL_KEY === "nutritionGoal"` (storage-name contract).
 - **Guards against:** a boundary regression, or a silent loss of a user's stored goal.
 
-## Checked and refuted
+## Checked and refuted (this pass)
+- `timers.tap` and `active`: tests at `test-cook-timers.js:124-139` pin stopped, cleared, idle and the ordering. No gap.
+- `unmatchedNoteHtml` / `unmatchedLines` have tests in `test-capture.js` and `test-items-relink.js`.
+- `moveFile` `fillOnly` and `deviceId` are pinned at `test-move-file.js:241-265`. The EXCLUDED inventory test guards new storage keys.
+- `composeLine` / `splitLineParts` have a 30-line round trip over the base snapshot.
+
+## Checked and refuted (earlier)
 - `cleanGoal` rejects non-integer, boolean and NaN input and prototype-named presets (probe above).
 - `searchIngredients` guards an empty or non-string query and `limit <= 0`. It escapes regex metacharacters, and ties are ordered deterministically by rank, length and id. Tests at `test-ingredient-match.js:385-400` cover this.
 - `GOAL_PRESETS` and the DE/EN/ES/DA wording are pinned by M1 tests.
@@ -59,3 +65,5 @@ None. `BUILD` and `CACHE` still read 2.19 because release-prep has not applied t
 
 ## Summary
 P0 0 · P1 0 · P2 0 · P3 4 (TW-28, TW-29, TW-30, TW-31 are all low-risk). Carried over: TW-21 (med), TW-22 and TW-24. The suite is green and coverage of the new code is good. The most valuable item is TW-28, the sync-path lost-ack case.
+
+**Update 2026-12-02 (DELTA, v2.21 candidate):** 779/779 green. New this pass: 0 P0, 0 P1, 0 P2, 1 P3 (TW-32). Carried open: TW-21 (med) and the low items TW-22, 24, 25, 28, 29, 30, 31, 07, 08, 14. The changed modules (`ingredientLine`, `nutrition`, `timers`, `moveFile`, `unmatchedLines`) ship with tests.

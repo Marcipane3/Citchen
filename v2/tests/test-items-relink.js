@@ -1,7 +1,7 @@
 // Tests: items.js (R3.2, #107) — relinkItems / withItems.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import { buildIndex } from "../src/data/ingredientMatch.js";
-import { relinkItems, withItems } from "../src/data/items.js";
+import { relinkItems, withItems, unmatchedLines } from "../src/data/items.js";
 
 const ing = (id, de, extra = {}) => ({ id, names: { de, en: id, es: id, da: id }, base: "g", shop: "g", ...extra });
 const index = buildIndex({ ingredients: [
@@ -157,4 +157,37 @@ test("relink #112: ungleichmäßig teilbarer Bestand wird neu abgeleitet", () =>
   const base = withItems(recipe([line, line]), index).items;
   const out = relinkItems({ ...recipe([line, line, line]), items: base }, index);
   assertEqual(out.length, 6);
+});
+
+test("unmatchedLines lists only lines without ing", () => {
+  const r = recipe(["200 g Reis", "Zitronenschale", "Salz", "Drachenfrucht"]);
+  assertDeepEqual(unmatchedLines(r, index), ["Zitronenschale", "Drachenfrucht"]);
+});
+
+test("unmatchedLines is empty without an index", () => {
+  const r = recipe(["200 g Reis", "Zitronenschale"]);
+  assertDeepEqual(unmatchedLines(r, undefined), []);
+  assertDeepEqual(unmatchedLines(r, buildIndex({ ingredients: [] })), []);
+});
+
+test("unmatchedLines is empty without ingredients", () => {
+  assertDeepEqual(unmatchedLines({ id: "r1", name: "X" }, index), []);
+  assertDeepEqual(unmatchedLines(null, index), []);
+});
+
+test("unmatchedLines treats a partly matched line as unmatched", () => {
+  assertDeepEqual(unmatchedLines(recipe(["Zitronenschale, Reis"]), index), ["Zitronenschale, Reis"]);
+  assertDeepEqual(unmatchedLines(recipe(["Reis, Salz"]), index), []);
+});
+
+test("unmatchedLines leaves the recipe unchanged", () => {
+  const r = recipe(["200 g Reis", "Zitronenschale"]);
+  const before = JSON.stringify(r);
+  unmatchedLines(r, index);
+  assertEqual(JSON.stringify(r), before);
+  assert(!("items" in r), "no items written");
+});
+
+test("unmatchedLines lists a repeated line once", () => {
+  assertDeepEqual(unmatchedLines(recipe(["Zitronenschale", "Salz", "Zitronenschale"]), index), ["Zitronenschale"]);
 });

@@ -3,7 +3,7 @@
 // nur die reinen Bausteine.
 import { test, assert, assertEqual } from "./runner.js";
 import { FLAGS } from "../src/flags.js";
-import { guessNameFromUrl, draftFromInput, buildCapturePrompt } from "../src/features/capture/parse.js";
+import { guessNameFromUrl, draftFromInput, buildCapturePrompt, unmatchedNoteHtml } from "../src/features/capture/parse.js";
 import { validateRecipe, CATEGORIES } from "../src/data/schema.js";
 
 test("captureParse-Flag ist jetzt aktiv", () => {
@@ -37,4 +37,15 @@ test("buildCapturePrompt: nennt die 16 Kategorien + flaches JSON-Schema", () => 
   assert(p.includes('"ingredients"'));
   for (const c of CATEGORIES) assert(p.includes(c), `Kategorie fehlt im Prompt: ${c}`);
   assert(p.includes("web") === false || p.includes("JSON"), "JSON-Anweisung vorhanden");
+});
+
+test("capture review escapes unmatched lines", () => {
+  const t = (k, v) => k + (v ? ":" + v.n : "");
+  assertEqual(unmatchedNoteHtml([], t), "");
+  assertEqual(unmatchedNoteHtml(undefined, t), "");
+  const html = unmatchedNoteHtml(["2 <b>Drachenfrucht</b>", "Zitronenschale"], t);
+  assert(!html.includes("<b>"), "rohes <b> darf nicht im HTML stehen");
+  assert(html.includes("&lt;b&gt;Drachenfrucht&lt;/b&gt;"));
+  assert(html.includes("capture.unmatchedNote:2"));
+  assert(unmatchedNoteHtml(["x"], t).includes("capture.unmatchedNote1"));
 });

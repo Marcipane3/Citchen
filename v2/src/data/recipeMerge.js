@@ -107,8 +107,10 @@ function fillPersonalGaps(r, l) {
   const rd = withDefaults(r), ld = withDefaults(l), dflt = withDefaults({});
   const out = { ...r };
   for (const k of PERSONAL_FIELDS) {
-    const empty = rd[k] === undefined || stable(rd[k]) === stable(dflt[k]);
-    if (empty && ld[k] !== undefined && stable(ld[k]) !== stable(dflt[k])) out[k] = l[k] !== undefined ? l[k] : ld[k];
+    // #150: Drive-lastCooked "" = kein Wert (withDefaults kennt dafür keinen Standard)
+    const emptyStr = k === "lastCooked" && rd[k] === "";
+    const empty = rd[k] === undefined || emptyStr || stable(rd[k]) === stable(dflt[k]);
+    if (empty && ld[k] !== undefined && ld[k] !== "" && stable(ld[k]) !== stable(dflt[k])) out[k] = l[k] !== undefined ? l[k] : ld[k];
   }
   return out;
 }

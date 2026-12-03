@@ -8,7 +8,7 @@ import { getUsageLog, summarizeUsage, clearUsage } from "../../ai/usage.js";
 import * as drive from "../../data/drive.js";
 import * as sync from "../../data/sync.js";
 import { getTheme, setTheme, getProfile, setProfile, resetProfile, getInstructions, setInstructions, resetInstructions, getNutritionGoal, setNutritionGoal, resetNutritionGoal } from "../../data/settings.js";
-import { GOAL_PRESETS } from "../../data/nutritionGoal.js";
+import { GOAL_PRESETS, KCAL_RANGE, PROTEIN_RANGE, goalRangeErrors } from "../../data/nutritionGoal.js";
 import { TEMPLATE_VARIABLES, missingVariables, addBackVariables, appendedFixedPart } from "../../ai/prompts.js";
 import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
 import { moveCardHtml, wireMove } from "./move.js";
@@ -179,11 +179,20 @@ ${moveCardHtml()}
   };
   getNutritionGoal().then(fillGoal);
   container.querySelector("#goal-save").onclick = async () => {
-    fillGoal(await setNutritionGoal({
+    const input = {
       preset: container.querySelector("#goal-preset").value,
       dailyKcal: container.querySelector("#goal-kcal").value,
       dailyProtein: container.querySelector("#goal-protein").value,
-    }));
+    };
+    const err = goalRangeErrors(input);
+    if (err.dailyKcal || err.dailyProtein) {
+      const hints = [];
+      if (err.dailyKcal) hints.push(t("settings.goalKcalRange", { min: KCAL_RANGE[0], max: KCAL_RANGE[1] }));
+      if (err.dailyProtein) hints.push(t("settings.goalProteinRange", { min: PROTEIN_RANGE[0], max: PROTEIN_RANGE[1] }));
+      goalStatus.textContent = hints.join(" · ");
+      return;
+    }
+    fillGoal(await setNutritionGoal(input));
     goalStatus.textContent = t("settings.goalSaved");
   };
   container.querySelector("#goal-reset").onclick = async () => {

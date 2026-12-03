@@ -20,6 +20,7 @@ import { CHAT_MODELS, CHAT_MODEL_SUCCESSORS } from "../ai/models.js";
 import { LANGS } from "../i18n.js";
 import { SORTS } from "../features/cookbook/filter.js";
 import { sanitizeItem } from "./listFile.js";
+import { GOAL_KEY, cleanGoal } from "./nutritionGoal.js";
 import { adoptLegacy, mergeList, sameItems } from "../features/shopping/listMerge.js";
 
 export const MOVE_KIND = "citchen-move";
@@ -138,6 +139,12 @@ function usageEntry(x) {
   return out;
 }
 
+/** Ernährungsziel: nur ein echtes Objekt; Werte laufen durch cleanGoal (ungültig → Standard / null). */
+function goal(v) { return isObj(v) ? cleanGoal(v) : undefined; }
+
+/** Gerätekennung (listSync.deviceId): "d-…", kurz und ohne Sonderzeichen. */
+const deviceId = (v) => (isStr(v) && /^d-[a-z0-9]{1,40}$/.test(v) ? v : undefined);
+
 const MODEL_IDS = [...CHAT_MODELS.map((m) => m.id), ...Object.keys(CHAT_MODEL_SUCCESSORS)];
 const oneOf = (allowed) => (v) => (allowed.includes(v) ? v : undefined);
 
@@ -167,11 +174,13 @@ function mergeUsage(current, incoming) {
  * src     — woher: { kv } (IndexedDB kv) · { ls, json? } (localStorage) · { store, id } (IndexedDB-Store)
  * check   — Prüfer für Export UND Import (dieselbe Regel in beide Richtungen)
  * merge   — statt Rückfrage zusammenführen: (aktuell, Datei) → Ergebnis
+ * fillOnly — ein vorhandener Wert der neuen Adresse gewinnt immer (kein Ersetzen, keine Rückfrage)
  */
 export const ENTRIES = Object.freeze([
   { name: "pantry", section: "lager", src: { kv: "lagerPantry" }, check: (v) => list(v, 2000, pantryItem) },
   { name: "fridge", section: "lager", src: { kv: "lagerFridge" }, check: (v) => list(v, 2000, fridgeItem) },
   { name: "profile", section: "profile", src: { kv: "cookProfile" }, check: profile },
+  { name: "nutritionGoal", section: "profile", src: { kv: GOAL_KEY }, check: goal },
   { name: "instructions", section: "instructions", src: { kv: "assistantInstructions" }, check: (v) => nonEmpty(v, 50000) },
   { name: "plan", section: "planner", src: { store: "plans", id: "current" }, check: plan },
   { name: "plannerRecent", section: "planner", src: { kv: "plannerRecent" }, check: strList(50, 100) },
@@ -179,6 +188,7 @@ export const ENTRIES = Object.freeze([
   { name: "shoppingList", section: "shopping", src: { store: "lists", id: "current" }, check: shoppingList, merge: mergeShopping },
   { name: "shoppingLink", section: "shoppingLink", src: { kv: "listMeta" }, check: shoppingLink },
   { name: "friendsLink", section: "friends", src: { kv: "friendInbox" }, check: friendsLink },
+  { name: "deviceId", section: "prefs", src: { kv: "deviceId" }, check: deviceId, fillOnly: true },
   { name: "matches", section: "matches", src: { kv: "matches" }, check: strList(5000, 100) },
   { name: "theme", section: "prefs", src: { kv: "theme" }, check: oneOf(["system", "light", "dark"]) },
   { name: "language", section: "prefs", src: { ls: "kochv2_lang" }, check: oneOf(LANGS.map((l) => l.code)) },
@@ -188,6 +198,24 @@ export const ENTRIES = Object.freeze([
   { name: "cookPortions", section: "prefs", src: { ls: "kochv2_cookPortions", json: true }, check: portions },
   { name: "aiUsage", section: "usage", src: { ls: "kochv2_usage", json: true }, check: (v) => list(v, MAX_USAGE, usageEntry), merge: mergeUsage },
 ]);
+
+/**
+ * Speicherschlüssel, die BEWUSST nicht in die Datei kommen (Schlüssel → Grund). Ein Test prüft, dass
+ * jeder Schlüssel in v2/src entweder in ENTRIES oder hier steht — ein neuer Schlüssel fällt so auf.
+ * Gründe: secret · sync (Sync-Zustand, Drive trägt es) · transient (Cache/Fortschritt, kein Verlust).
+ */
+export const EXCLUDED = Object.freeze({
+  kochv2_apikey: "secret",
+  kochv2_token: "secret",
+  kochv2_connected: "secret",
+  "koch.supabase": "secret",
+  collection: "sync",
+  recipesBase: "sync",
+  recipesPendingBase: "sync",
+  recipesBackup: "sync",
+  listNews: "transient",
+  "progress:": "transient", // Kochfortschritt je Rezept (Präfix)
+});
 
 const BY_NAME = new Map(ENTRIES.map((e) => [e.name, e]));
 
@@ -292,7 +320,7 @@ export function planMoveImport(incoming, current = {}) {
     const inc = incoming[e.name];
     const cur = e.name in current ? e.check(current[e.name]) : undefined;
     if (cur === undefined) { fill[e.name] = inc; continue; }
-    if (same(cur, inc)) { unchanged.push(e.name); continue; }
+    if (e.fillOnly || same(cur, inc)) { unchanged.push(e.name); continue; }
     if (e.merge) {
       const m = e.merge(cur, inc);
       if (same(m, cur)) unchanged.push(e.name); else merge[e.name] = m;
