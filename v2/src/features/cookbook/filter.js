@@ -13,11 +13,27 @@ const SPECIAL_KEYS = {
   "__fav": "chip.fav", "__alltag": "chip.alltag", "__besonders": "chip.besonders",
   "__mealprep": "chip.mealprep", "__totry": "chip.totry",
   "__t15": "chip.t15", "__quick": "chip.quick", "__t60": "chip.t60",
+  "__protein": "chip.protein", "__light": "chip.light", "__lowcarb": "chip.lowcarb",
 };
 
 /** Zeit-Chips → Höchstdauer in Minuten (`__quick` = ≤ 30 bleibt der alte Schlüssel). */
 const TIME_CHIPS = { "__t15": 15, "__quick": 30, "__t60": 60 };
 const withinMinutes = (r, max) => { const m = getTotalMinutes(r); return m !== null && m <= max; };
+
+/**
+ * M2 (#165): Nährwert-Chips, nur aus der Schätzung abgeleitet (nie gespeichert).
+ * Pro Portion: ≥ 25 g Eiweiß · < 500 kcal · ≤ 20 g Kohlenhydrate. „≈“-Schätzungen zählen mit;
+ * „pro Stück“, keine Schätzung oder keine Portionen → kein Chip.
+ */
+export function nutritionChips(est) {
+  if (!est || est.none || est.per !== "serving" || !est.perServing) return [];
+  const { kcal, protein, carbs } = est.perServing;
+  const out = [];
+  if (Number.isFinite(protein) && protein >= 25) out.push("__protein");
+  if (Number.isFinite(kcal) && kcal < 500) out.push("__light");
+  if (Number.isFinite(carbs) && carbs <= 20) out.push("__lowcarb");
+  return out;
+}
 
 /** Ist der Chip ein Spezial-Chip (♥/⚡/✨/🍱/🆕/≤30) statt einer Kategorie? */
 export function isSpecialChip(chip) {
@@ -25,7 +41,7 @@ export function isSpecialChip(chip) {
 }
 
 /** Chip-Liste abhängig von den Daten (v1-Verhalten: nur, was vorkommt). */
-export function availableChips(recipes) {
+export function availableChips(recipes, estOf = null) {
   const chips = ["Alle", "__fav"];
   if (recipes.some((r) => r.effort === "alltag")) chips.push("__alltag");
   if (recipes.some((r) => r.effort === "besonders")) chips.push("__besonders");
@@ -36,6 +52,10 @@ export function availableChips(recipes) {
   for (const [chip, max] of Object.entries(TIME_CHIPS)) {
     const n = recipes.filter((r) => withinMinutes(r, max)).length;
     if (n > 0 && n !== shown) { chips.push(chip); shown = n; }
+  }
+  if (estOf) {
+    const have = new Set(recipes.flatMap((r) => nutritionChips(estOf(r))));
+    for (const c of ["__protein", "__light", "__lowcarb"]) if (have.has(c)) chips.push(c);
   }
   for (const c of CATEGORIES) if (recipes.some((r) => r.category === c)) chips.push(c);
   return chips;
@@ -48,7 +68,7 @@ export function chipLabel(chip) {
   return tCat(chip).split(":")[0].split(" & ")[0].split(" ")[0];
 }
 
-function matchesChip(r, chip) {
+function matchesChip(r, chip, estOf = null) {
   switch (chip) {
     case "Alle": return true;
     case "__fav": return !!r.favorite;
@@ -57,6 +77,8 @@ function matchesChip(r, chip) {
     case "__mealprep": return !!r.mealPrep;
     case "__totry": return !!r.toTry;
     case "__t15": case "__quick": case "__t60": return withinMinutes(r, TIME_CHIPS[chip]);
+    case "__protein": case "__light": case "__lowcarb":
+      return !!estOf && nutritionChips(estOf(r)).includes(chip);
     default: return r.category === chip;
   }
 }
@@ -129,12 +151,12 @@ function normalizeSelection({ chip = "Alle", cuisine = null, season = null,
  * Rückwärtskompatibel zur alten Einzel-Signatur.
  */
 export function filterRecipes(recipes, opts = {}) {
-  const { query = "", mode = "and" } = opts;
+  const { query = "", mode = "and", estOf = null } = opts;
   const { cats, specials, cuisineSel, seasonSel } = normalizeSelection(opts);
 
   const facets = [];
   if (cats.length) facets.push((r) => cats.includes(r.category));
-  if (specials.length) facets.push((r) => specials.some((s) => matchesChip(r, s)));
+  if (specials.length) facets.push((r) => specials.some((s) => matchesChip(r, s, estOf)));
   if (cuisineSel.length) facets.push((r) => cuisineSel.includes(r.cuisine));
   if (seasonSel.length) facets.push((r) => seasonSel.includes(r.season));
 
