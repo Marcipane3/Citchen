@@ -31,7 +31,7 @@ export const DIFFICULTY_VALUES = Object.freeze(["", "einfach", "mittel", "aufwä
 export const RECIPE_FIELDS = Object.freeze([
   "id", "name", "category", "time", "servings", "lastCooked", "rating", "favorite", "cookedCount",
   "image", "photos", "feedback", "ingredients", "steps", "tips", "effort", "difficulty", "cuisine",
-  "prepTime", "cookTime", "totalTime", "mealPrep", "toTry", "season", "tags", "origin", "items",
+  "prepTime", "cookTime", "totalTime", "mealPrep", "toTry", "season", "tags", "origin", "forkedFrom", "items",
 ]);
 
 /**
@@ -60,6 +60,42 @@ export function envelopeProblem(json) {
 export const ORIGIN_USER = "user";
 export function isUserRecipe(recipe) { return !!recipe && recipe.origin === ORIGIN_USER; }
 
+/**
+ * Eigene Version (R6.1, #142): wird der INHALT eines Grundrezepts (kein String-`origin`) bearbeitet, wird es
+ * an Ort und Stelle zur eigenen Version: `origin: "user"` + `forkedFrom: <seine id>`. ♥, Bewertung, Notiz,
+ * Fotos, Koch-Daten und die abgeleiteten `items` sind kein Inhalt. `origin` und `forkedFrom` gehören dieser
+ * Regel, nie der Bearbeitung: danach gilt wieder der Wert von vorher (nur Strings), dann die Regel.
+ */
+const NOT_EDITED_CONTENT = new Set(["id", "origin", "forkedFrom", "items", ...PERSONAL_FIELDS]);
+/** Leer und fehlend sind gleich ("" · false · [] · null), Leerraum zählt nicht: das Formular schreibt
+ *  `season: ""` oder `mealPrep: false` auch in Rezepte ohne das Feld — Speichern ohne Änderung ist keine Bearbeitung. */
+function editValue(v) {
+  if (typeof v === "string") return v.trim() || undefined;
+  if (Array.isArray(v)) {
+    const a = v.map((x) => (typeof x === "string" ? x.trim() : x)).filter((x) => x !== "" && x !== undefined && x !== null);
+    return a.length ? JSON.stringify(a) : undefined;
+  }
+  if (v === false || v === null || v === undefined) return undefined;
+  return JSON.stringify(v);
+}
+export function contentEdited(before, after) {
+  for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (!NOT_EDITED_CONTENT.has(k) && editValue(before[k]) !== editValue(after[k])) return true;
+  }
+  return false;
+}
+export function withOwnership(before, after) {
+  const out = { ...after };
+  for (const k of ["origin", "forkedFrom"]) {
+    if (typeof before[k] === "string") out[k] = before[k]; else delete out[k];
+  }
+  if (out.origin === undefined && contentEdited(before, after)) {
+    out.origin = ORIGIN_USER;
+    out.forkedFrom = before.id;
+  }
+  return out;
+}
+
 const isStr = (v) => typeof v === "string";
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const isBool = (v) => typeof v === "boolean";
@@ -77,7 +113,7 @@ export function validateRecipe(r) {
 
   // Optionale Felder: nur Typen prüfen, wenn vorhanden
   // origin: nur der Typ zählt — ein späterer Wert macht eine Datei in dieser App nie ungültig (#72).
-  const optStr = ["time", "servings", "lastCooked", "image", "feedback", "tips", "cuisine", "season", "origin"];
+  const optStr = ["time", "servings", "lastCooked", "image", "feedback", "tips", "cuisine", "season", "origin", "forkedFrom"];
   for (const f of optStr) {
     if (r[f] !== undefined && !isStr(r[f])) errors.push(`${f} muss String sein`);
   }

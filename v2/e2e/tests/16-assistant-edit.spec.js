@@ -79,7 +79,8 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
   expect(await idb(page, "recipes", "r01")).toEqual(before);
   expect((await idb(page, "recipes")).length).toBe(snapshot().recipes.length);
 
-  // Übernehmen → Inhalt geändert; Herz, Bewertung, Koch-Daten und (fehlendes) origin unverändert.
+  // Übernehmen → Inhalt geändert; Herz, Bewertung, Koch-Daten unverändert. Inhalt eines Grundrezepts
+  // geändert → eigene Version (#142); das "shared" des Modells zählt nie.
   await card.locator("[data-apply-update]").click();
   await expect(card.locator("[data-apply-update]")).toHaveText("✓ Übernommen");
   await expect.poll(async () => (await idb(page, "recipes", "r01")).name).toBe(BASE.name + " und Quinoa");
@@ -87,7 +88,8 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
   expect(after.ingredients).toContain("Quinoa als Beilage <b>bio</b>");
   expect(after.ingredients).not.toContain("Reis als Beilage");
   for (const f of ["favorite", "rating", "cookedCount", "lastCooked", "photos", "feedback"]) expect(after[f]).toEqual(before[f]);
-  expect("origin" in after).toBe(false);
+  expect(after.origin).toBe("user");
+  expect(after.forkedFrom).toBe("r01");
   expect((await idb(page, "recipes")).length).toBe(snapshot().recipes.length);
 });
 

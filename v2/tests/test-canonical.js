@@ -3,7 +3,7 @@
 // Anzeige-Sicht `state.recipes`. Das schützt die deutsche Quelle (geteilt mit v1 +
 // Projekt-Claude) gegen eine künftige Regression, die Übersetzungen nach Drive durchsickern
 // lässt. Reiner Node-Test (Logik + Quelltext-Wächter), kein DOM, keine IndexedDB.
-import { test, assert, assertEqual } from "./runner.js";
+import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import { buildLangMap, localizeRecipes } from "../src/data/baseLang.js";
 import { buildExportFile } from "../src/data/recipeExport.js";
 import { exportMarkdown } from "../src/features/cookbook/export.js";
@@ -134,12 +134,15 @@ test("origin: addRecipe speichert immer origin \"user\", egal was die Felder sag
   }
 });
 
-test("origin: updateRecipe fügt bei einem Grundrezept nie origin hinzu", async () => {
+// #142 (R6.1) ersetzt die #72-Regel „Bearbeiten ändert die Herkunft nie“: Inhalt bearbeiten macht ein
+// Grundrezept zur eigenen Version. Was bleibt: die Bearbeiten-Funktion selbst setzt origin nie.
+test("origin: updateRecipe — die Bearbeiten-Funktion selbst setzt bei einem Grundrezept kein origin", async () => {
   await withFakeDisk([BASE72, MINE72], async (box) => {
-    await updateRecipe("r01", (x) => { x.name = "Geändert"; x.origin = "user"; });
+    await updateRecipe("r01", (x) => { x.favorite = true; x.origin = "user"; x.forkedFrom = "r09"; });
     const got = box.stored.find((x) => x.id === "r01");
-    assertEqual(got.name, "Geändert");
+    assertEqual(got.favorite, true);
     assert(!("origin" in got), "Grundrezept bleibt ohne origin");
+    assert(!("forkedFrom" in got), "Grundrezept bleibt ohne forkedFrom");
   });
 });
 
@@ -192,7 +195,9 @@ test("#73: Assistenten-Änderung wird gegen das deutsche Original gebaut und deu
     assertEqual(got.steps[0], "Reis aufsetzen.", "deutsche Schritte bleiben");
     assert(!JSON.stringify(got).includes("Sweet potato"), "nichts Englisches in der Datei");
     assertEqual(got.favorite, true); assertEqual(got.rating, 4); assertEqual(got.cookedCount, 3); assertEqual(got.lastCooked, "Mai 2026");
-    assert(!("origin" in got), "Grundrezept bleibt Grundrezept");
+    // #142: Inhalt geändert → eigene Version (vorher #72: „Grundrezept bleibt Grundrezept“)
+    assertEqual(got.origin, "user", "bearbeitetes Grundrezept wird eigene Version");
+    assertEqual(got.forkedFrom, "r01");
   });
 });
 
@@ -207,4 +212,89 @@ test("#73 B4: der Recipe-Zweig von renderAnswer speichert das ganze Rezept, kein
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "features", "assistant", "assistant.js"), "utf8");
   const branch = src.slice(src.indexOf('json.type === "recipe"'), src.indexOf("function renderUpdate"));
   assert(branch.length > 50 && !/makeUpdatePatch/.test(branch), "recipe-Zweig nutzt makeUpdatePatch");
+});
+
+// ---- R6.1 (#142): Inhalt eines Grundrezepts bearbeiten = eigene Version (origin "user" + forkedFrom) ----
+import { readFileSync as readSnap142 } from "node:fs";
+
+test("editing base content marks the recipe as user version", async () => {
+  await withFakeDisk([BASE72, MINE72], async (box) => {
+    const ret = await updateRecipe("r01", (x) => { x.ingredients = ["2 Eier"]; });
+    const got = box.stored.find((x) => x.id === "r01");
+    assertEqual(got.origin, "user", "gespeichert: origin");
+    assertEqual(got.forkedFrom, "r01", "gespeichert: forkedFrom = eigene id");
+    assertEqual(ret.origin, "user", "Rückgabe: origin");
+    assertEqual(ret.forkedFrom, "r01", "Rückgabe: forkedFrom");
+  });
+});
+
+test("rating a base recipe never forks", async () => {
+  const edits = [
+    (x) => { x.rating = 4; }, (x) => { x.favorite = true; }, (x) => { x.cookedCount = 3; x.lastCooked = "Dezember 2026"; },
+    (x) => { x.feedback = "weniger Salz"; }, (x) => { x.photos = [{ id: "f1", added: "2026-12-03" }]; },
+    (x) => { x.items = [{ text: "Salz", buy: false, optional: false }]; }, // Neu-Zuordnung, kein Inhalt
+  ];
+  for (const fn of edits) {
+    await withFakeDisk([BASE72], async (box) => {
+      await updateRecipe("r01", fn);
+      const got = box.stored.find((x) => x.id === "r01");
+      assert(!("origin" in got), "kein origin nach " + fn);
+      assert(!("forkedFrom" in got), "kein forkedFrom nach " + fn);
+    });
+  }
+});
+
+test("user version keeps origin and forkedFrom on later edits", async () => {
+  await withFakeDisk([{ ...BASE72, name: "Meine", origin: "user", forkedFrom: "r01" }], async (box) => {
+    await updateRecipe("r01", (x) => { x.name = "Meine 2"; x.forkedFrom = "r77"; });
+    await updateRecipe("r01", (x) => { delete x.forkedFrom; delete x.origin; x.tips = "mehr"; });
+    const got = box.stored.find((x) => x.id === "r01");
+    assertEqual(got.origin, "user");
+    assertEqual(got.forkedFrom, "r01", "forkedFrom nie geändert oder entfernt");
+  });
+});
+
+test("editing an own user recipe never adds forkedFrom", async () => {
+  await withFakeDisk([MINE72], async (box) => {
+    await updateRecipe("r02", (x) => { x.name = "Anders"; x.steps = ["Kochen"]; });
+    const got = box.stored.find((x) => x.id === "r02");
+    assertEqual(got.origin, "user");
+    assert(!("forkedFrom" in got), "eigenes Rezept ist keine Version eines Grundrezepts");
+  });
+});
+
+test("fresh user recipe gets no forkedFrom", async () => {
+  await withFakeDisk([BASE72], async (box) => {
+    const saved = await addRecipe({ name: "Kopie", category: "Pasta & Nudeln", forkedFrom: "r01" });
+    assertEqual(saved.origin, "user");
+    assert(!("forkedFrom" in saved), "Rückgabe ohne forkedFrom");
+    assert(!("forkedFrom" in box.stored.find((x) => x.id === saved.id)), "gespeichert ohne forkedFrom");
+  });
+});
+
+test("form save without changes never forks a base recipe (all snapshot recipes)", async () => {
+  // Wie form.js: Felder aus dem Rezept vorbelegen, getrimmt zurücklesen, per Object.assign speichern.
+  const snap = JSON.parse(readSnap142(new URL("../data/rezepte.snapshot.json", import.meta.url), "utf8")).recipes;
+  const formFields = (p) => ({
+    name: (p.name || "").trim(), category: p.category, time: (p.time || "").trim(), servings: (p.servings || "").trim(),
+    image: (p.image || "").trim(), ingredients: (p.ingredients || []).map((s) => s.trim()).filter(Boolean),
+    steps: (p.steps || []).map((s) => s.trim()).filter(Boolean), tips: (p.tips || "").trim(),
+    effort: p.effort || "", difficulty: p.difficulty || "", cuisine: (p.cuisine || "").trim(), season: (p.season || "").trim(),
+    mealPrep: !!p.mealPrep, toTry: !!p.toTry,
+  });
+  await withFakeDisk(snap, async (box) => {
+    for (const r of snap) await updateRecipe(r.id, (x) => Object.assign(x, formFields(r)));
+    const forked = box.stored.filter((x) => x.origin === "user" || x.forkedFrom).map((x) => x.id);
+    assertDeepEqual(forked, [], "ohne Änderung gespeichert → bleibt Grundrezept");
+  });
+});
+
+test("form save with a real change forks the base recipe; whitespace alone does not", async () => {
+  await withFakeDisk([{ ...BASE72, time: "30 Min", ingredients: ["1 Ei"] }], async (box) => {
+    await updateRecipe("r01", (x) => Object.assign(x, { time: "30 Min ", ingredients: [" 1 Ei", ""], season: "", mealPrep: false }));
+    assert(!("origin" in box.stored[0]), "nur Leerraum/leere Felder → kein Fork");
+    await updateRecipe("r01", (x) => Object.assign(x, { time: "45 Min" }));
+    assertEqual(box.stored[0].origin, "user");
+    assertEqual(box.stored[0].forkedFrom, "r01");
+  });
 });

@@ -165,3 +165,26 @@ test("export/import: items überleben die Runde unverändert (#107)", async () =
   assertEqual(back.errors.length, 0, back.errors.join(";"));
   assertDeepEqual(back.recipes[0].items, items);
 });
+
+// ---- forkedFrom (R6.1, #142): Vertragsfeld, reist mit Export und Import ----
+import { parseImportFile, planImport } from "../src/data/recipeImport.js";
+test("export/import: forkedFrom bleibt in der Datei und kommt beim Import wieder an (#142)", () => {
+  assert(!PERSONAL_FIELDS.includes("forkedFrom"), "forkedFrom darf kein persönliches Feld sein");
+  const file = buildExportFile([{ ...full(), origin: "user", forkedFrom: "r1" }, { ...full(), id: "r2" }]);
+  const [mine, baseRecipe] = file.recipes;
+  assertEqual(mine.forkedFrom, "r1", "Export behält forkedFrom");
+  assert(!("forkedFrom" in baseRecipe), "Grundrezept bekommt beim Export kein forkedFrom");
+  const { recipes, errors } = parseImportFile(JSON.stringify(file));
+  assertDeepEqual(errors, []);
+  const plan = planImport(recipes, []);
+  const back = plan.toAdd.find((x) => x.name === mine.name && x.forkedFrom);
+  assertEqual(back && back.forkedFrom, "r1", "Import behält forkedFrom");
+  assertEqual(back.origin, "user");
+});
+
+test("import: gleiche id, Unterschied nur in origin/forkedFrom → „bereits vorhanden“ (#142)", () => {
+  const existing = [{ ...full(), origin: "user", forkedFrom: "r1" }];
+  const plan = planImport([{ ...full() }], existing);
+  assertEqual(plan.toAdd.length, 0, "nichts hinzugefügt");
+  assertEqual(plan.skipped.length, 1, "als vorhanden übersprungen");
+});
