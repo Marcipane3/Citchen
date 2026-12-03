@@ -66,7 +66,7 @@ iPhone), *stranger* (found it in the Play Store).
 |----|-------|------------|-----|
 | US-01 | As **Marcel**, I want Koch listed in the Google Play Store so that it is a real, showable app. | Public production listing · installs and opens full screen without a browser bar · starts offline · Lighthouse ≥ 80 · listing has screenshots, description, privacy policy link | M |
 | US-02 | As **any user**, I want to open Koch at its own web address and install it from the browser, so that it works on iPhone and laptop too. | Custom domain serves the app over HTTPS · "Add to Home Screen" works on a current iOS · same data as the Play build | M |
-| US-03 | As a **stranger**, I want a guided tour on first start that clicks through the features with me, so that I understand how everything works. ② | Starts on first run · walks through recipes, cooking mode, shopping list, capture, AI · explains what Google sign-in and an AI key add · ends with "understood" · can be skipped and reopened from the menu · all 4 languages · the app is usable without a Google account or AI key afterwards | M |
+| US-03 | As a **stranger**, I want a guided tour on first start that clicks through the features with me, so that I understand how everything works. ② | Starts on first run · walks through recipes, cooking mode, shopping list, capture, AI · explains what Google sign-in and an AI key add · ends with "understood" · can be skipped and reopened from the menu · English only (D8-A, 2026-12-03) · *the classic click-through: dimmed screen, highlighted real button, short bubble, Back / Next / Skip (epic #203)* · the app is usable without a Google account or AI key afterwards | M |
 | US-04 | As a **v2 user**, I want to move to the new address without losing anything. | "Move to the new app" helper exports local-only data (stock, fridge, profile, settings) · warns if edits are unsynced · AI key is re-entered, and the app says so | M |
 | US-05 | As **Marcel**, I want v1 gone, so that there is one app. | v1 redirects to the current app · v2 stays reachable for 30 days after launch | S |
 
@@ -121,8 +121,8 @@ iPhone), *stranger* (found it in the Play Store).
 | ID | Story | Acceptance | Pri |
 |----|-------|------------|-----|
 | US-26 | As a **user**, I want the assistant inside the app to create and update my recipes when I ask it to. ② | The in-app assistant can add a recipe and change an existing one · changes are shown for confirmation before saving · no other Claude needs write access to the recipe file (the "project-Claude" contract is dropped) · details: question E6 | M |
-| US-27 | As a **new user outside Germany**, I want the app to be English first. ② | *Open — decision D8 in `04-OPTIONS.md`.* Staged proposal: English default for interface and store; English as the stored language of the base recipes; language-neutral category keys | ? |
-| US-28 | As a **visitor**, I want a landing page that explains the app and the project and has a button to start it. ② | On the custom domain · what the app does, screenshots, project story, short documentation, privacy policy · "Open app" and Play Store buttons · 4 languages | M |
+| US-27 | As a **new user outside Germany**, I want the app to be English first. ② | *Decided: D8 (2026-10-04), amended D8-A (2026-12-03): English is the only language, interface and stored data (epic #202).* Was: Staged proposal: English default for interface and store; English as the stored language of the base recipes; language-neutral category keys | ? |
+| US-28 | As a **visitor**, I want a landing page that explains the app and the project and has a button to start it. ② | On the custom domain · what the app does, screenshots, project story, short documentation, privacy policy · "Open app" and Play Store buttons · English only (D8-A) | M |
 
 ### Later (explicitly not v3.0)
 

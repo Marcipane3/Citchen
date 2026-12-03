@@ -236,7 +236,7 @@ Guardrail: no medical claims, no weight-loss plans. *M4 (planner), M5 (protein-b
 
 - `rezepte.json` stays **flat-v3** per `SCHEMA.md`; additive fields only.
 - **Canonical German** in stored data; `category` stays the German enum; translations are display
-  overlays and never persist (guarded by `test-canonical.js`). **Decided for V3 (D8, 2026-10-04): English becomes canonical** (format 4); until P6 ships, nothing changes here.
+  overlays and never persist (guarded by `test-canonical.js`). **Decided for V3 (D8, 2026-10-04): English becomes canonical.** *Amended 2026-12-03 (D8-A): English is the only language; stored text turns English in v3.0-a2 (#196, #197), not with format 4; until then nothing changes here.*
 - Shopping list = item-level merge set; **every edit calls `touch()`**, deletes are tombstones.
 - Drive scope stays `drive.file`. The only server is the Supabase project (D9: a proper backend from v3.0). Today: I3 inbox, token-checked RPCs, no table access, no recipe data. Hardening is P7; scope beyond sharing is D10.
 - No third-party scripts (the BYOK key lives in `localStorage`).
@@ -289,6 +289,6 @@ Full detail lives in the git history, the in-app changelog (`v2/src/version.js`)
 **Architecture decisions worth remembering** (details in the linked files):
 - Sharing models (Epic I): couples = shared Drive file + Google Picker, no backend; friends without
   Google = Supabase inbox + shop window, Drive stays the source of truth. `v2/docs/SHARING.md`.
-- Translation: pre-translated bundled snapshots for the base recipes only; user recipes stay in
+- Translation (*retired by epic #202, D8-A 2026-12-03: English only; the overlay goes in v3.0-a6*): pre-translated bundled snapshots for the base recipes only; user recipes stay in
   their input language. Generator `v2/tools/build-snapshots.mjs`.
 - QA fleet is read-only: agents write to `qa/findings/`, Marcel promotes findings into a roadmap.
