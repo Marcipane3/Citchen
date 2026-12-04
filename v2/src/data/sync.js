@@ -74,8 +74,7 @@ const engine = createSyncEngine({
       getMinted: () => db.kvGet(MINTED_KEY, []),
       setBase: async (r) => {
         await db.kvSet(BASE_KEY, r); await db.kvDel(PENDING_KEY);
-        const inBase = new Set(r.map((x) => x.id)); // bestätigt → Herkunft nicht mehr nötig
-        await db.kvUpdate(MINTED_KEY, (l) => l.filter((id) => !inBase.has(id)), []);
+        await dropConfirmedMinted(r); // bestätigt → Herkunft nicht mehr nötig
       },
       backup: (r) => db.kvSet(BACKUP_KEY, { at: new Date().toISOString(), recipes: r }),
     },
@@ -124,6 +123,12 @@ export function syncWithDrive() {
 /** #176: ids merken, die auf DIESEM Gerät vergeben wurden (nicht: importierte oder von Drive gekommene). */
 export function markMinted(ids) {
   return db.kvUpdate(MINTED_KEY, (l) => [...new Set([...l, ...ids])], []);
+}
+
+/** #176: ids, die jetzt in der bestätigten Basis stehen, aus der Herkunftsliste streichen; der Rest bleibt. */
+export function dropConfirmedMinted(base) {
+  const inBase = new Set(base.map((x) => x.id));
+  return db.kvUpdate(MINTED_KEY, (l) => l.filter((id) => !inBase.has(id)), []);
 }
 
 /**

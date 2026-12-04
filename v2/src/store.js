@@ -155,7 +155,8 @@ export async function addRecipe(fields) {
   recipesDe = [recipe, ...recipesDe];
   recomputeView();
   emit();
-  await sync.markMinted([recipe.id]); // #176: Herkunft merken (verlorene Drive-Bestätigung)
+  // #176: Herkunft merken (verlorene Drive-Bestätigung). Best effort: ohne IndexedDB nie das Speichern verhindern.
+  await Promise.resolve().then(() => sync.markMinted([recipe.id])).catch(() => {});
   await persist((list) => [recipe, ...list.filter((r) => r.id !== recipe.id)]);
   return recipe;
 }
