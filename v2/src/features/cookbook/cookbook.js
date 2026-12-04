@@ -34,8 +34,11 @@ function saveSort(v) {
   try { localStorage.setItem(SORT_KEY, v); } catch (e) { /* privater Modus: gilt nur für diese Sitzung */ }
 }
 
+// M2: Nährwert-Chips aus der Schätzung (nur im Speicher, nie gespeichert).
+const estOf = (r) => estimateNutrition(r, getItemIndex());
+
 function filterOpts() {
-  return { query, chips: activeChips, cuisines: activeCuisines, seasons: activeSeasons, mode: filterMode };
+  return { estOf, query, chips: activeChips, cuisines: activeCuisines, seasons: activeSeasons, mode: filterMode };
 }
 
 function toggleIn(arr, val) {
@@ -92,7 +95,7 @@ function paintCards(container) {
 
 /** HTML der Filterleiste (Chips + Mehr-Panel + Zusammenfassung). */
 function controlsHTML() {
-  const chips = availableChips(state.recipes);
+  const chips = availableChips(state.recipes, estOf);
   const cuisines = distinctValues(state.recipes, "cuisine");
   const seasons = distinctValues(state.recipes, "season");
   const nActive = activeFilterCount(filterOpts());

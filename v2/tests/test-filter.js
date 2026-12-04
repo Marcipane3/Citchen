@@ -2,7 +2,7 @@
 import { test, assert, assertEqual } from "./runner.js";
 import {
   availableChips, chipLabel, filterRecipes, distinctValues, isSpecialChip, activeFilterCount,
-  sortRecipes, cookedMonthKey, searchNorm, SORTS, similarRecipe, similarShown,
+  sortRecipes, cookedMonthKey, searchNorm, SORTS, similarRecipe, similarShown, nutritionChips,
 } from "../src/features/cookbook/filter.js";
 import { exportMarkdown, recipeToMarkdown, CATEGORY_LABELS_EN, shareRecipeText } from "../src/features/cookbook/export.js";
 import { setLang, DE_MONTHS } from "../src/i18n.js";
@@ -446,4 +446,57 @@ test("#65 similarNoteHtml: vorhandener Name wird escaped, Text in DE/EN/ES/DA mi
     setLang("de");
     setRecipes([]);
   }
+});
+
+/* ---------- M2 (#165): Nährwert-Chips ---------- */
+
+const estN = (perServing, extra = {}) => ({ perServing, per: "serving", approx: false, none: false, ...extra });
+const mkN = (id, perServing, extra) => ({ id, name: id, category: "Pasta & Nudeln", _est: estN(perServing, extra) });
+const estOfN = (r) => r._est;
+
+test("chips at the thresholds (25 g / 500 kcal / 20 g, both sides)", () => {
+  assertEqual(nutritionChips(estN({ kcal: 500, protein: 24.9, carbs: 20.1 })).join(), "");
+  assertEqual(nutritionChips(estN({ kcal: 499.9, protein: 25, carbs: 20 })).join(), "__protein,__light,__lowcarb");
+  assertEqual(nutritionChips(estN({ kcal: 499.9, protein: 24.9, carbs: 20.1 })).join(), "__light");
+  assertEqual(nutritionChips(estN({ kcal: 500, protein: 25, carbs: 20.1 })).join(), "__protein");
+  assertEqual(nutritionChips(estN({ kcal: 500, protein: 10, carbs: 20 })).join(), "__lowcarb");
+});
+
+test("piece recipes get no chip", () => {
+  assertEqual(nutritionChips(estN({ kcal: 100, protein: 30, carbs: 5 }, { per: "piece" })).length, 0);
+  assertEqual(nutritionChips(estN(null, { per: null })).length, 0);
+  assertEqual(nutritionChips({ perServing: null, per: null, none: true }).length, 0);
+  assertEqual(nutritionChips(null).length, 0);
+});
+
+test("approx estimate still gets chips", () => {
+  assertEqual(nutritionChips(estN({ kcal: 300, protein: 30, carbs: 10 }, { approx: true })).length, 3);
+});
+
+test("nutrition chip hidden when nothing matches", () => {
+  const rs = [mkN("a", { kcal: 700, protein: 10, carbs: 80 }), mkN("b", { kcal: 450, protein: 30, carbs: 40 })];
+  const chips = availableChips(rs, estOfN);
+  assert(chips.includes("__protein") && chips.includes("__light"), "protein + light vorhanden");
+  assert(!chips.includes("__lowcarb"), "lowcarb ohne Treffer ausgeblendet");
+  assert(!availableChips(rs).some((c) => ["__protein", "__light", "__lowcarb"].includes(c)), "ohne Schätzung keine Chips");
+});
+
+test("filterRecipes applies nutrition chips (OR within the facet)", () => {
+  const rs = [mkN("a", { kcal: 700, protein: 10, carbs: 80 }), mkN("b", { kcal: 450, protein: 30, carbs: 40 }),
+    mkN("c", { kcal: 800, protein: 40, carbs: 90 })];
+  assertEqual(filterRecipes(rs, { chips: ["__protein"], estOf: estOfN }).map((r) => r.id).join(), "b,c");
+  assertEqual(filterRecipes(rs, { chips: ["__light"], estOf: estOfN }).map((r) => r.id).join(), "b");
+  assertEqual(filterRecipes(rs, { chips: ["__light", "__protein"], estOf: estOfN }).map((r) => r.id).join(), "b,c");
+  assertEqual(filterRecipes(rs, { chips: ["__light"] }).length, 0);
+});
+
+test("nutrition chip labels exist in DE/EN/ES/DA", () => {
+  try {
+    for (const lang of ["de", "en", "es", "da"]) {
+      setLang(lang);
+      for (const c of ["__protein", "__light", "__lowcarb"]) {
+        assert(chipLabel(c) && !chipLabel(c).startsWith("chip."), `${lang} ${c}`);
+      }
+    }
+  } finally { setLang("de"); }
 });

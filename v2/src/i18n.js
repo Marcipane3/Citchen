@@ -164,6 +164,7 @@ export const DICT = {
       all: "Alle", fav: "♥ Favoriten", alltag: "⚡ Alltag", besonders: "✨ Besonders",
       mealprep: "🍱 Meal-Prep", totry: "🆕 Probieren", quick: "⏱ ≤ 30 Min",
       t15: "⏱ ≤ 15 Min", t60: "⏱ ≤ 60 Min",
+      protein: "💪 ≥ 25 g Eiweiß", light: "🪶 < 500 kcal", lowcarb: "🥑 ≤ 20 g Kohlenhydrate",
     },
     badge: { alltag: "⚡ Alltag", besonders: "✨ Besonders", mealprep: "🍱 Meal-Prep", totry: "🆕 Zu probieren" },
     detail: {
@@ -479,6 +480,7 @@ export const DICT = {
       all: "All", fav: "♥ Favorites", alltag: "⚡ Everyday", besonders: "✨ Special",
       mealprep: "🍱 Meal prep", totry: "🆕 To try", quick: "⏱ ≤ 30 min",
       t15: "⏱ ≤ 15 min", t60: "⏱ ≤ 60 min",
+      protein: "💪 ≥ 25 g protein", light: "🪶 < 500 kcal", lowcarb: "🥑 ≤ 20 g carbs",
     },
     badge: { alltag: "⚡ Everyday", besonders: "✨ Special", mealprep: "🍱 Meal prep", totry: "🆕 To try" },
     detail: {
@@ -794,6 +796,7 @@ export const DICT = {
       all: "Todas", fav: "♥ Favoritos", alltag: "⚡ Diario", besonders: "✨ Especial",
       mealprep: "🍱 Meal prep", totry: "🆕 Probar", quick: "⏱ ≤ 30 min",
       t15: "⏱ ≤ 15 min", t60: "⏱ ≤ 60 min",
+      protein: "💪 ≥ 25 g proteínas", light: "🪶 < 500 kcal", lowcarb: "🥑 ≤ 20 g hidratos",
     },
     badge: { alltag: "⚡ Diario", besonders: "✨ Especial", mealprep: "🍱 Meal prep", totry: "🆕 Probar" },
     detail: {
@@ -1109,6 +1112,7 @@ export const DICT = {
       all: "Alle", fav: "♥ Favoritter", alltag: "⚡ Hverdag", besonders: "✨ Særlig",
       mealprep: "🍱 Meal prep", totry: "🆕 Prøv", quick: "⏱ ≤ 30 min",
       t15: "⏱ ≤ 15 min", t60: "⏱ ≤ 60 min",
+      protein: "💪 ≥ 25 g protein", light: "🪶 < 500 kcal", lowcarb: "🥑 ≤ 20 g kulhydrat",
     },
     badge: { alltag: "⚡ Hverdag", besonders: "✨ Særlig", mealprep: "🍱 Meal prep", totry: "🆕 Prøv" },
     detail: {
