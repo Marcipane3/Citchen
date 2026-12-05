@@ -92,7 +92,7 @@ export function renderCook(container, id) {
   function timerBaseLabel(btn) {
     const m = parseInt(btn.dataset.mins, 10) || null;
     return btn.classList.contains("pager-timer")
-      ? (t("cooking.countdown") + (m ? ` (${m} Min)` : ""))
+      ? (t("cooking.countdown") + (m ? ` (${t("cooking.countdownMin", { m })})` : ""))
       : ("⏱" + (m ? ` ${m}′` : ""));
   }
 
