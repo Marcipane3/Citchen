@@ -68,7 +68,7 @@ export const test = base.extend({
      * lang = vorgewählte UI-Sprache (null = echter Erststart mit Sprachauswahl),
      * server = eigener Server aus `startServer()` (Service-Worker-Tests: echtes Offline, Deploys).
      */
-    async function device({ user = "marcel", lang = "de", server = null } = {}) {
+    async function device({ user = "marcel", lang = "en", server = null } = {}) {
       if (server) local.push(server.url);
       const context = await browser.newContext({ baseURL: server ? server.url : baseURL, serviceWorkers, viewport });
       await wireNetwork(context, { drive, ai, local, server });
