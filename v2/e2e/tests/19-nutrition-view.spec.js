@@ -1,6 +1,6 @@
 // Flow 19 — Nährwerte anzeigen (L2.2, #126): kcal auf der Karte, kcal + Makros im Detail; ohne Schätzung keine Zahl.
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, card, sheet, idb } from "../support/app.js";
+import { openApp, card, sheet, idb, waitForCookbook } from "../support/app.js";
 
 const base = snapshot().recipes;
 const curry = base.find((r) => r.id === "r01");               // „~4“, alle Zutaten im Stamm → exakt
@@ -25,4 +25,21 @@ test("L2.2: Rezept ohne Schätzung zeigt keine Zahl", async ({ page }) => {
   await card(page, starter.name).click();
   const d = await sheet(page);
   await expect(d.locator(".nutrition")).toHaveCount(0);
+});
+
+test("M2: Nährwert-Chip schränkt die Liste ein; nichts wird gespeichert", async ({ page }) => {
+  await openApp(page);
+  await waitForCookbook(page);
+  const all = await page.locator("#cards .rcard").count();
+  const chip = page.locator('[data-chip="__light"]');
+  await expect(chip).toBeVisible();
+  await expect(chip).toContainText("500 kcal");
+  await chip.click();
+  const n = await page.locator("#cards .rcard").count();
+  expect(n).toBeGreaterThan(0);
+  expect(n).toBeLessThan(all);
+  for (const k of await page.locator("#cards .rcard .kcal").allTextContents()) {
+    expect(parseFloat(k.replace(/[^\d.,]/g, "").replace(".", "").replace(",", "."))).toBeLessThan(500);
+  }
+  expect(JSON.stringify(await idb(page, "recipes", curry.id))).not.toMatch(/__light|protein/);
 });
