@@ -32,7 +32,8 @@ export const RECIPE_STATUS = Object.freeze({
  * store = {
  *   readAll() → recipes[] · replaceAll(recipes)
  *   getBase() → recipes[] | null — letzter mit Drive geeinigter Stand
- *   getPendingBase?() · setPendingBase?(recipes) — #90: Stand VOR dem Drive-Schreiben (setBase räumt ihn weg)
+ *   getPendingBase?() · setPendingBase?(entries) — #90: Stand VOR dem Drive-Schreiben (setBase räumt ihn weg);
+ *     Einträge { recipe, minted } (#176) · getMinted?() → ids, die auf diesem Gerät vergeben wurden
  *   setBase(recipes) · backup(recipes) — eine Sicherung des lokalen Stands vor dem Ersetzen
  * }
  * approveDrop({ count, total }) → bool — Rückfrage, bevor auffällig viele Rezepte lokal verschwinden
@@ -94,7 +95,8 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
       // verlorener Schreibvorgang sie später als "lokal gelöscht" lesen und von Drive entfernen.
       if (write && store.setPendingBase) {
         const localIds = new Set(local.map((r) => r.id)), remoteIds = new Set(collection.recipes.map((r) => r.id));
-        await store.setPendingBase(merged.filter((r) => localIds.has(r.id) && !remoteIds.has(r.id)));
+        const minted = new Set(store.getMinted ? await store.getMinted() : []);
+        await store.setPendingBase(merged.filter((r) => localIds.has(r.id) && !remoteIds.has(r.id)).map((recipe) => ({ recipe, minted: minted.has(recipe.id) })));
       }
       return {
         write: write ? toFileString({ updated: now, recipes: merged }) : null,

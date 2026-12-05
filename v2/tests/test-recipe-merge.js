@@ -418,6 +418,29 @@ test("mergeRecipes #90: lost ack, local edit + other device favorite → both su
   assertEqual(out.merged[0].favorite, true);
 });
 
+/* ---------- #176: Herkunft (minted) statt Inhaltsvergleich ---------- */
+
+test("#176 lost ack then partner edit: one recipe, partner's name", () => {
+  const mine = r("x", "X"), theirs = r("x", "X korrigiert");
+  const out = mergeRecipes({ base: [], local: [mine], remote: [theirs], pendingBase: [{ recipe: mine, minted: true }], now: () => 5000 });
+  assertDeepEqual(out.forked, []);
+  assertEqual(out.merged.length, 1);
+  assertEqual(out.merged[0].name, "X korrigiert");
+});
+
+test("#176 minted flag does not bypass the collision fork", () => {
+  const mine = r("x", "Mein Import"), theirs = r("x", "Anderes Rezept vom Partner");
+  const out = mergeRecipes({ base: [], local: [mine], remote: [theirs], pendingBase: [{ recipe: mine, minted: false }], now: () => 5000 });
+  assertEqual(out.forked.length, 1);
+  assertDeepEqual(names(out.merged).sort(), ["Anderes Rezept vom Partner", "Mein Import"]);
+});
+
+test("#176 pendingBase without minted flag keeps the content rule", () => {
+  const out = mergeRecipes({ base: [], local: [r("x", "X", { time: "15 Min" })], remote: [r("x", "X neu")], pendingBase: [r("x", "X")], now: () => 5000 });
+  assertEqual(out.forked.length, 1);
+  assertEqual(out.merged.length, 2);
+});
+
 /* ---------- forkedFrom (R6.1, #142) ---------- */
 test("forkedFrom (#142): sameContent ignoriert origin + forkedFrom, aber nicht den Inhalt", () => {
   assert(sameContent(r("a", "A"), r("a", "A", { origin: "user", forkedFrom: "a" })), "nur origin/forkedFrom anders → gleicher Inhalt");
