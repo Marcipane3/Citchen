@@ -213,7 +213,7 @@ export const DICT = {
       step: "Schritt {a} / {b}", check: "Abhaken", checked: "✓ erledigt", finish: "Fertig — zurück",
       screenOn: "📱 Bildschirm bleibt an. Fortschritt wird gemerkt.", reset: "zurücksetzen",
       resetConfirm: "Abgehakten Fortschritt zurücksetzen?", timerPrompt: "Countdown – wie viele Minuten?",
-      timerDone: "✓ fertig!", countdown: "⏱ Countdown",
+      timerDone: "✓ fertig!", countdown: "⏱ Countdown", countdownMin: "{m} Min",
       chipJump: "Zu Schritt {a} springen",
     },
     match: {
@@ -529,7 +529,7 @@ export const DICT = {
       step: "Step {a} / {b}", check: "Check off", checked: "✓ done", finish: "Done — back",
       screenOn: "📱 Screen stays on. Progress is remembered.", reset: "reset",
       resetConfirm: "Reset checked-off progress?", timerPrompt: "Countdown – how many minutes?",
-      timerDone: "✓ done!", countdown: "⏱ Countdown",
+      timerDone: "✓ done!", countdown: "⏱ Countdown", countdownMin: "{m} min",
       chipJump: "Jump to step {a}",
     },
     match: {
@@ -845,7 +845,7 @@ export const DICT = {
       step: "Paso {a} / {b}", check: "Marcar", checked: "✓ hecho", finish: "Listo — volver",
       screenOn: "📱 La pantalla queda encendida. Se recuerda el progreso.", reset: "reiniciar",
       resetConfirm: "¿Reiniciar el progreso marcado?", timerPrompt: "Cuenta atrás – ¿cuántos minutos?",
-      timerDone: "✓ ¡listo!", countdown: "⏱ Cuenta atrás",
+      timerDone: "✓ ¡listo!", countdown: "⏱ Cuenta atrás", countdownMin: "{m} min",
       chipJump: "Ir al paso {a}",
     },
     match: {
@@ -1161,7 +1161,7 @@ export const DICT = {
       step: "Trin {a} / {b}", check: "Afkryds", checked: "✓ færdig", finish: "Færdig — tilbage",
       screenOn: "📱 Skærmen forbliver tændt. Fremskridt huskes.", reset: "nulstil",
       resetConfirm: "Nulstil afkrydset fremskridt?", timerPrompt: "Nedtælling – hvor mange minutter?",
-      timerDone: "✓ færdig!", countdown: "⏱ Nedtælling",
+      timerDone: "✓ færdig!", countdown: "⏱ Nedtælling", countdownMin: "{m} min",
       chipJump: "Gå til trin {a}",
     },
     match: {

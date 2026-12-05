@@ -58,7 +58,7 @@ const recipe = (id, name, extra = {}) => ({
 function recipeDevice(drive, { recipes = [], meta = { updated: T(0), source: "snapshot", dirty: false }, base = "snapshot", approve = false } = {}) {
   const kv = fakeKv();
   kv.m.set("collection", meta);
-  const local = { recipes: structuredClone(recipes), base: base === "snapshot" ? structuredClone(recipes) : base, backup: null, pending: null };
+  const local = { recipes: structuredClone(recipes), base: base === "snapshot" ? structuredClone(recipes) : base, backup: null, pending: null, minted: [] };
   const dv = drive.device();
   const asked = [];
   let retries = 0;
@@ -72,6 +72,7 @@ function recipeDevice(drive, { recipes = [], meta = { updated: T(0), source: "sn
         getBase: async () => structuredClone(local.base),
         getPendingBase: async () => structuredClone(local.pending),
         setPendingBase: async (r) => { local.pending = structuredClone(r); },
+        getMinted: async () => [...local.minted],
         setBase: async (r) => { local.base = structuredClone(r); local.pending = null; },
         backup: async (r) => { local.backup = structuredClone(r); },
       },
@@ -87,8 +88,9 @@ function recipeDevice(drive, { recipes = [], meta = { updated: T(0), source: "sn
     names: () => local.recipes.map((r) => r.name).sort(),
     get: (id) => local.recipes.find((r) => r.id === id),
     /** wie sync.saveChange: Änderung in der Warteschlange auf den AKTUELLEN Stand, dann Abgleich */
-    save(change, { online = true } = {}) {
+    save(change, { online = true, minted = [] } = {}) {
       return engine.run(async ({ sync, patchMeta }) => {
+        local.minted.push(...minted);
         local.recipes = change(structuredClone(local.recipes));
         await patchMeta({ updated: new Date().toISOString(), dirty: true });
         if (!online) return {};
@@ -240,7 +242,7 @@ test("#90: Schreiben ohne Bestätigung, dann lokal bearbeiten, erneut abgleichen
   A.dv.updateFile = async (id, content) => { await realUpdate.call(A.dv, id, content); throw new Error("Antwort verloren"); };
   await A.save((l) => [recipe("rX", "Neu"), ...l]);          // Drive hat es, apply lief nie
   assert(driveNames(drive).includes("Neu"), "Drive hat das Rezept");
-  assert(A.local.pending && A.local.pending.some((r) => r.id === "rX"), "pendingBase gemerkt");
+  assert(A.local.pending && A.local.pending.some((e) => e.recipe.id === "rX"), "pendingBase gemerkt");
   A.dv.updateFile = realUpdate;
   await A.save(edit("rX", { tips: "danach bearbeitet" }));
   assertEqual(A.local.recipes.filter((r) => r.name === "Neu").length, 1, "lokal nur eine Kopie");
@@ -846,4 +848,19 @@ test("Zwei Kerne nebeneinander (Rezepte + Liste) stören sich nicht", async () =
   assertEqual(drive.byName("einkaufsliste-a.json").length, 1);
   assertEqual(R.engine.getStatus(), RECIPE_STATUS.synced);
   assertEqual(L.engine.getStatus(), "synced");
+});
+
+test("#176 lost ack then partner edit via Drive: one recipe, partner's name (minted id)", async () => {
+  const drive = fakeDrive();
+  const A = recipeDevice(drive, { recipes: BASE3 });
+  await A.engine.sync();
+  const realUpdate = A.dv.updateFile;
+  A.dv.updateFile = async (id, content) => { await realUpdate.call(A.dv, id, content); throw new Error("Antwort verloren"); };
+  await A.save((l) => [recipe("r9", "Neu"), ...l], { minted: ["r9"] });
+  A.dv.updateFile = realUpdate;
+  externalWrite(drive, (j) => ({ ...j, recipes: j.recipes.map((x) => (x.id === "r9" ? { ...x, name: "Neu (Tippfehler korrigiert)" } : x)) }));
+  await A.engine.sync();
+  assertEqual(A.local.recipes.filter((r) => r.id === "r9" || r.name.startsWith("Neu")).length, 1, "lokal nur eine Kopie");
+  assertEqual(A.get("r9").name, "Neu (Tippfehler korrigiert)");
+  assertEqual(driveRecipes(drive).filter((r) => r.name.startsWith("Neu")).length, 1, "auf Drive nur eine Kopie");
 });

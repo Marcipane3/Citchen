@@ -1,9 +1,9 @@
 # 🍳 Koch — Roadmap index
 
 > Start here. This page says **what is next** and where everything else lives.
-> **Last updated: 2026-12-03** (**English only**, D8-A: epic #202 E1–E3 placed; click-through tour sharpened, epic #203) · *2026-12-02:* (replan with Marcel: **launch 26 Feb 2027**, closed test from **12 Dec**,
+> **Last updated: 2026-12-05** (*3 Dec:* **English only**, D8-A: epic #202 E1–E3 placed; click-through tour sharpened, epic #203 · replan with Marcel: **launch 26 Feb 2027**, closed test from **12 Dec**,
 > domain switch **5 Dec**, scope freeze **15 Dec**, two releases a week; D10/D11 decided) · Live: **v2.18**
-> (release PR #98 merged 18 Nov) · v2.19 merged 21 Nov · v2.20 merged 28 Nov · **v2.21 merged 3 Dec** (#187)
+> (release PR #98 merged 18 Nov) · v2.19 merged 21 Nov · v2.20 merged 28 Nov · v2.21 merged 3 Dec · **v2.22 release PR open** (5 Dec, waits for Marcel)
 
 ## The two roadmaps
 
@@ -43,11 +43,11 @@ below every time an item is crossed off.
 
 | # | Item | Line | Owner | Why now | Effort | Unblocks |
 |---|------|------|-------|---------|--------|----------|
-| 1 | ~~v2.21 release PR~~ ✅ merged 3 Dec (#187) · **v2.18 device checklist + P3 two-account proof + P4 live friend test** (this week) | V2 | Marcel (Claude guides) | Live beats new (rule 1) and gates beat features (rule 2): P3/P4 are the **last V2 gate items** before the domain switch on 5 Dec. v2.18 checks are in its release PR (#98); still open from earlier releases: v2.16 capture check on 10 real photos/URLs, keep-alive *Run workflow* once. P3 needs the Picker API key + partner as OAuth test user (`v2/docs/SHARING.md`) | ~1.5 h | V3 gate, US-06, closes I3 |
+| 1 | **v2.22 release PR (5 Dec): ~15 min device check on the preview, merge with "Create a merge commit"** · **v2.18 device checklist + P3 two-account proof + P4 live friend test** (this week) | V2 | Marcel (Claude guides) | Live beats new (rule 1) and gates beat features (rule 2): P3/P4 are the **last V2 gate items** before the domain switch on 5 Dec. v2.18 checks are in its release PR (#98); still open from earlier releases: v2.16 capture check on 10 real photos/URLs, keep-alive *Run workflow* once. P3 needs the Picker API key + partner as OAuth test user (`v2/docs/SHARING.md`) | ~1.5 h | V3 gate, US-06, closes I3 |
 | 2 | **Finish the Play identity check · support e-mail on `citchen.de` · DNS access for GitHub Pages** | V3 | Marcel | Nothing else can start the 14-day clock on 12 Dec. Google's identity check can take days | ~30 min + waiting | Slice 1, slice 3 |
-| 3 | **P5 move helper: device check + export window 2–5 Dec** (P5 ✅ in v2.20, #174 ✅ v2.21; spikes **C-1** TWA, **C-8** Google sign-in production still open; C-20 and ADRs D10/D11/hosting ✅ in v2.20) | V2 + V3 | Marcel + Claude | The domain switch on Sat 5 Dec redirects the whole old address; the helper must be proven on a phone first | S | v3.0-a1 |
-| 4 | **E1 English for the testers** (#191 → #192, #193, #194; epic #202) | V3 | Claude | Decided 3 Dec (D8-A). Testers start 12 Dec and should never see a language switch, German aisles or "2 TL". #191 (e2e in English) must land before #192 | M | closed test, E2 |
-| 5 | **R4 recipe editor with ingredient picker** (R4.1 ✅ v2.20, R4.2 ✅ v2.21; R6 ownership first) | V2 | Claude | Due Sat 12 Dec, before the scope freeze. M2 chips (#165) are already in review | L | v2.19b, v2.19c |
+| 3 | **Fix BH-21 timer reads German words as hours (#208) · DG-25 stale edit form overwrites Drive edit (#209)** (M2 ✅ and BH-19 ✅ in v2.22) | V2 | Claude | Both hit data Marcel edits daily; fix before the scope freeze | S | v2.19b |
+| 4 | **P5 move helper: device check + export window 2–5 Dec** (P5 ✅ in v2.20, #174 ✅ v2.21; spikes **C-1** TWA, **C-8** Google sign-in production still open; C-20 and ADRs D10/D11/hosting ✅ in v2.20) | V2 + V3 | Marcel + Claude | The domain switch on Sat 5 Dec redirects the whole old address; the helper must be proven on a phone first | S | v3.0-a1 |
+| 5 | **R4 recipe editor with ingredient picker** (R4.1 ✅ v2.20, R4.2 ✅ v2.21; R6 ownership first) · **E1 English for the testers** (epic #202: #191 → #192, #194; #193 ✅ v2.22) | V2 + V3 | Claude | Both due Sat 12 Dec, before the scope freeze. E1 (D8-A, 3 Dec): testers should never see a language switch or German aisles; #191 (e2e in English) must land before #192 | L + M | v2.19b, v2.19c, closed test, E2 |
 
 **Waiting on Marcel — 5-minute answers / actions:**
 - **Release prep twice a week:** the skill is updated (19 Nov); set the *Citchen · Release prep* task to `CRON_TZ=Europe/Berlin 23 9 * * 3,6` and paste its new prompt from `docs/process/SCHEDULED-TASKS.md`. Don't re-create *Release retry*. Until then releases stay weekly and the December dates slip.

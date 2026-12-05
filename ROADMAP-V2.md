@@ -5,9 +5,9 @@
 > **Not here:** domain, Play Store, onboarding tour, default photos, clean-up, anything after
 > v3.0 → see **[ROADMAP-V3.md](ROADMAP-V3.md)**. What to do next → **[ROADMAP.md](ROADMAP.md)**.
 >
-> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-11-21** (replan with Marcel: two
+> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-05** (replan with Marcel: two
 > releases a week, scope freeze **15 Dec**, P6 → v3.1, M1–M3 in, E3/QW-6/QW-7 → v3.x; dates in §2) ·
-> Live: **v2.18** (`/v2`, release PR #98 merged 18 Nov) · v2.19 merged 21 Nov · v2.20 merged 28 Nov · v2.21 release PR open (2 Dec).
+> Live: **v2.18** (`/v2`, release PR #98 merged 18 Nov) · v2.19 merged 21 Nov · v2.20 merged 28 Nov · v2.21 merged 3 Dec · v2.22 release PR open (5 Dec).
 
 ---
 
@@ -45,11 +45,11 @@ M1–M3 move to v3.1 (R2, R3, R6, L2 are protected).
 | **v2.19** | Assistant edits + ingredient master + structured items | G3.2 ✅ (#73) · R2.2 ✅ (#105, 113 entries; Marcel spot-checks 20) · R3.2 ✅ (#107 `items[]` re-link) · DG-19/TW-22 ✅ (#89 #92) · R2.3 (to ~150) left | **Sat 28 Nov** | ✅ release PR open 21 Nov (R2.1/R3.1 live in v2.18) | ✅ R1 accepted 10 Nov |
 | **v2.21** | ★ Move to the new address | P5 move helper · (P8 ✅ in v2.18 · P6 → v3.1, Marcel 18 Nov) | **Wed 2 Dec** — must be live **before** the switch on 5 Dec | ✅ P5 move helper shipped in v2.20 (#108); #174 deviceId + nutritionGoal in the move file ✅ v2.21 (2 Dec) | — |
 | *(V3)* | *Domain switch = v3.0-a1* | *`ROADMAP-V3.md` slice 1; export window for existing users 2–5 Dec* | *Sat 5 Dec* | — | P5 |
-| **v2.19a** | Calories | L2 `estimateNutrition` + "≈ 520 kcal" · L3 outlier tool (R1-Q7 split) | **Wed 9 Dec** | ✅ L2.1 (#124), L2.2 (#126), L3 (#125) shipped early in v2.21 (2 Dec); BH-19 tool fix open (#183) | R3 |
-| **v2.19b** | Structured editor + ownership | R6 `origin`/`forkedFrom` + "reset to original" · R4 editor with ingredient picker | **Sat 12 Dec** | in progress: R4.2 line model (#162) ✅ v2.21 | R3 |
+| **v2.19a** | Calories | L2 `estimateNutrition` + "≈ 520 kcal" · L3 outlier tool (R1-Q7 split) | **Wed 9 Dec** | ✅ L2.1 (#124), L2.2 (#126), L3 (#125) shipped early in v2.21 (2 Dec); BH-19 tool fix ✅ v2.22 (#183, 5 Dec) | R3 |
+| **v2.19b** | Structured editor + ownership | R6 `origin`/`forkedFrom` + "reset to original" · R4 editor with ingredient picker | **Sat 12 Dec** | in progress: R4.2 line model (#162) ✅ v2.21 · R6.1 `origin`/`forkedFrom` fork rule ✅ v2.22 (#142, 5 Dec) | R3 |
 | — | **Scope freeze** | no new v2 features after this | **Tue 15 Dec 2026** | — | — |
 | **v2.19c** | Capture maps to the master | R5 + capture check on 10 real samples | **Wed 16 Dec** | in progress: R5.1 (#169) + R5.2 (#170) ✅ v2.21 | R3 |
-| **v2.22** | Nutrition goal | M1 ✅ (#138, v2.20) · M3 ✅ (#156, v2.21) · M2 left (Marcel 18 Nov: in before the freeze) | **Sat 19 Dec** | in progress | L2 |
+| **v2.22** | Nutrition goal | M1 ✅ (#138, v2.20) · M3 ✅ (#156, v2.21) · M2 ✅ v2.22 (#165, 5 Dec) | **Sat 19 Dec** | ✅ shipped early in v2.22 (5 Dec) | L2 |
 | v2.17b | Photo grid | F4 (a) | → **v3.1** with the default photos | moved | photos |
 | v2.x final | Last v2-named release | After 19 Dec every release is `v3.0-…` (`ROADMAP-V3.md` §3); 19 Dec – 6 Jan fixes only | Dec 2026 | — | — |
 
@@ -138,7 +138,7 @@ core, end-to-end tests."
 | **R3** | **Structured ingredient items, additive** | New optional `items[]` beside the existing `ingredients` strings; a matcher fills it from the strings, unmatched stay free text. `SCHEMA.md` + round-trip + canonical tests. v2 and the fallback keep working. G2 export/import carries `items`. *R3.1 matcher live in v2.18; R3.2 re-link + schema + export/import ✅ v2.19 (2026-11-21).* | P1 | M–L | v2.19, Sat 28 Nov |
 | **R4** | **Recipe editor with ingredient picker** | Type-ahead over the master, amount + unit, free-text fallback always available; recipe form stays usable without picking. Cooking mode scales by amounts. | P1 | L | v2.19b, Sat 12 Dec |
 | **R5** | **Capture and AI map to the master** | Photo/URL/AI recipes arrive as structured items with a "not matched" list for review; capture check re-run on 10 real samples (like Q1). | P1 | M | v2.19c, Wed 16 Dec |
-| **R6** | **Ownership fields + personal-state split** | `origin` (base · user · shared) and `forkedFrom`; editing a base recipe's content creates a user copy, favourites/notes never do. Gives G3 its delete guard. | P1 | S–M | v2.19b, Sat 12 Dec |
+| **R6** | ◐ **Ownership fields + personal-state split** | `origin` (base · user · shared) and `forkedFrom`; editing a base recipe's content creates a user copy, favourites/notes never do. Gives G3 its delete guard. | P1 | S–M | v2.19b, Sat 12 Dec |
 
 Risk: this is the biggest data change before V3. Cut order if time runs out: R5 → R4 (free-text editor stays) → R6. R1–R3 are protected because format 4 depends on them.
 
@@ -196,7 +196,7 @@ Risk: this is the biggest data change before V3. Cut order if time runs out: R5 
 | # | Item | Detail & acceptance | Pri | Eff | Target |
 |---|------|---------------------|-----|-----|--------|
 | M1 | **Nutrition goal in the cook profile** | Preset (Ausgewogen · High Protein · Low Carb · Low Fat · High Fat/Keto · Kalorienbewusst) + optional daily kcal/protein target. Local only. | P2 | S | v2.22, Sat 19 Dec |
-| M2 | **Macro filter chips** | "💪 ≥ 25 g Protein", "🪶 < 500 kcal", "🥑 Low Carb", derived in memory from L2, never written to Drive. | P2 | S | v2.22, Sat 19 Dec |
+| M2 | ✅ **Macro filter chips** *(v2.22, #165)* | "💪 ≥ 25 g Protein", "🪶 < 500 kcal", "🥑 Low Carb", derived in memory from L2, never written to Drive. | P2 | S | v2.22, Sat 19 Dec |
 | M3 | **Goal-aware AI** | The goal flows into the assistant system prompt (already reads the profile). | P2 | S | v2.22, Sat 19 Dec |
 
 Guardrail: no medical claims, no weight-loss plans. *M4 (planner), M5 (protein-boost tips) → v3.x.*
@@ -285,6 +285,7 @@ Full detail lives in the git history, the in-app changelog (`v2/src/version.js`)
 | v2.19 (2026-11-21) | G3.2 assistant proposes recipe changes, nothing saved before confirm (#73) · R2.2 ingredient master 70 → 113 (#105) · R3.2 `items[]` re-link on load, schema, export/import (#107) · DG-19 re-import of own export no longer duplicates (#89) · TW-22 `sameCollection` truth table (#92) |
 | v2.21 (2026-12-02) | L2.1 `estimateNutrition` (#124) · L2.2 kcal on card and detail (#126) · L3 outlier tool (#125) · M3 goal-aware assistant (#156) · AR-15 move file carries nutritionGoal + deviceId (#174) · UX-01/UX-02 cook-mode timer buttons 44 px and timer chip (#177 #178) · R4.2 ingredient line model (#162) · R5.1/R5.2 unmatched lines (#169 #170) · DG-24 twin merge lastCooked (#150) · TW-31 goal limits + hint (#151) |
 | v2.20 (2026-11-28) | G3.3 assistant deletes only user-created recipes, guard in code (#74) · P5 move helper (#108) · M1 nutrition goal in the cook profile (#138) · R2.3 ingredient master 113 → 150 (#106) · R4.1 `searchIngredients` type-ahead core (#139) · BH-16/DG-22 lost Drive ack no longer forks a recipe or drops another device's ♥/rating/photos (#90 #130) · DG-20/DG-21 import `items[]` cleaned, doubled items fixed (#111 #112) · TW-23/26/27 month parsing, `coerceUpdate` tips, pinned behaviour (#93 #113 #114) · TW-20 twin merge decision (#91) · BH-14 import sheet in UI language (#84) · C-5 same-origin isolation (#135) · ADRs: hosting/URL layout (#141), accounts and sharing D10/D11 (#140) |
+| v2.22 (2026-12-05) | R6.1 editing a base recipe makes your version (#142) · M2 nutrition filter chips (#165) · BH-19 outlier tool fix (#183) · AR-18 lost-ack recovery by id provenance (#176) · E1.3 clean English starter recipes (#193) |
 
 **Architecture decisions worth remembering** (details in the linked files):
 - Sharing models (Epic I): couples = shared Drive file + Google Picker, no backend; friends without
