@@ -1,3 +1,62 @@
+# Test-Warden — findings (2026-12-05T00:00:00Z)
+_Build 2026-12-02-v2.21 (bump not yet applied) · CACHE koch-v2.21-1 · tests 818/818 · HEAD 59fbb3e · mode DELTA (origin/main..HEAD, release candidate v2.22)_
+
+Suite green: 818 passed, 0 failed. **No new P0/P1/P2.** Pure logic changed in `schema.js` (`contentEdited`, `withOwnership`), `recipeMerge.js` + `syncRules.js` + `sync.js` (#176 minted provenance), `derive.js` (`formatTime`, `parseMinutes` hours), `filter.js` (`nutritionChips`), `ai/parse.js` (`coerceDelete` forkedBase). All ship with tests in the same diff (test-schema, test-minted, test-recipe-merge, test-derive, test-filter, test-ai, test-canonical).
+
+## Field reports
+No open report touches the changed modules.
+
+## New findings
+
+### TW-33 `v2/src/data/schema.js` `contentEdited` / `withOwnership` · risk: low · evidence: E1
+- **Covered today:** only indirectly through `store.updateRecipe` (`test-canonical.js:141`, `test-ai.js:952-968`, `test-schema.js` additions). Neither export name appears in any test (grep count 0).
+- **Gap:** Probe results (all correct): personal-only change -> not edited; whitespace-only -> not edited; user recipe stays `origin:"user"` without gaining `forkedFrom`; a stray `forkedFrom` without `origin` is re-minted as a fork. Undocumented behaviour to pin: reordering `tags` counts as an edit (-> a base recipe becomes the user's version), and an object value with different key order counts as an edit (`JSON.stringify`).
+- **Proposed cases:**
+  - `contentEdited: favorite/rating/note/photos/items change only -> false`.
+  - `contentEdited: "" / false / [] / null / missing are equal; whitespace ignored`.
+  - `contentEdited: tags reordered -> true` (pins current behaviour, or flips it deliberately).
+  - `withOwnership: before.origin "x" (foreign string) + content edit -> origin stays "x", no forkedFrom`.
+  - `withOwnership: before.origin = 7 (broken) -> origin deleted, then rule applies`.
+- **Guards against:** a silent change to the #142 fork rule that would make a plain save of a base recipe fork it.
+
+### TW-34 `v2/src/data/derive.js` `parseMinutes` · risk: low · evidence: E1
+- **Covered today:** `test-derive.js:206` (h, hr, hour(s)).
+- **Gap:** Probe: `"1 h 30 Min"` -> 30 (the Min branch wins, the hour part is dropped); `"3 Stunden"` -> null; `"4 hamburgers"` and `"10 hot"` -> null (the `(?![a-z])` guard works). Only the last two are pinned.
+- **Proposed cases:** `parseMinutes("4 hamburgers") === null`; `parseMinutes("1 h 30 Min")` documents 30 (or fixes to 90); `parseMinutes("3 Stunden")` documents null.
+- **Guards against:** a wrong total time and a wrong time chip for mixed hour and minute strings. Fix direction: sum the hour and minute parts. Effort S.
+
+## Status of previous findings
+| ID | Title | Status | Note |
+|---|---|---|---|
+| TW-21 | empty envelope outcome (BH-14) | ⏳ open (med) | not re-verified, `recipeImport.js` unchanged |
+| TW-22, 24, 25, 28, 29, 30, 31, 07, 08, 14 | low items | ⏳ open (low) | modules not in this diff (`parseMoveFile`, `prompts`, `nutritionGoal`, pendingBase no-write case). TW-28 is partly addressed by the #176 tests in `test-minted.js`, but the no-write case is still not named. |
+| TW-32 | (2026-12-02 pass) | carried | no change |
+
+## Checked and refuted
+- `nutritionChips` boundaries: 500 kcal -> no `__light`, 499 -> yes; protein 25 -> yes, 24.9 -> no; carbs 20 -> yes, 20.1 -> no; `per:"piece"` and empty `perServing` -> none. Correct, and named in test-filter.
+- `markMinted`, `dropConfirmedMinted`, `coerceDelete` `forkedBase` and `formatTime` all have tests.
+- `recipesMinted` is registered in `EXCLUDED` (`moveFile.js`), and the inventory test passes.
+- `mergeRecipes` accepts the legacy pendingBase shape (plain recipe) and the new `{recipe, minted}` shape (`recipeMerge.js:146`). `test-recipe-merge.js` adds cases.
+
+## Verified clean
+`syncRules`, `recipeMerge` and `ai/parse` changes are covered. `filter` nutrition chips are covered.
+
+## Definition drift
+None.
+
+## If you add three tests, add these
+1. TW-33: direct `contentEdited` / `withOwnership` unit cases (foreign origin string, tags reorder, broken origin).
+2. TW-34: `parseMinutes("1 h 30 Min")` and `"3 Stunden"` pins.
+3. TW-28: a lost ack followed by a no-write sync leaves pendingBase unchanged.
+
+## Already well-covered
+#176 minted provenance, #142 fork rule via the store, nutrition chips, `coerceDelete`.
+
+## Summary
+P0 0 · P1 0 · P2 0 · P3 2 new (TW-33, TW-34). Carried: TW-21 (med) and the low items. Most valuable: TW-33.
+
+---
+## Earlier report (2026-12-02, kept for history)
 # Test-Warden — findings (2026-12-02T00:00:00Z)
 _Build 2026-11-28-v2.20 · CACHE koch-v2.20-1 · tests 779/779 · HEAD 9e9d5be · mode DELTA (origin/main..HEAD, release candidate v2.21)_
 
