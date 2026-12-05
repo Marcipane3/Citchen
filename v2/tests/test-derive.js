@@ -191,3 +191,50 @@ test("parseServings: '~4' -> 4, '12 Stücke' -> 12, Freitext -> null", () => {
   assertEqual(parseServings(4), 4);
   assertEqual(parseServings(""), null);
 });
+
+/* ---------- #193 Englische Zeitangaben ---------- */
+import { formatTime } from "../src/data/derive.js";
+import { readFileSync } from "node:fs";
+
+test("formatTime: \"35 Min\" wird \"35 min\", \"Std\" wird \"h\"", () => {
+  assertEqual(formatTime("35 Min"), "35 min");
+  assertEqual(formatTime("24 Std (inkl. Gehzeit)"), "24 h (inkl. Gehzeit)");
+  assertEqual(formatTime("1 h"), "1 h");
+  assertEqual(formatTime(undefined), "");
+});
+
+test("parseMinutes: liest h, hr, hour(s) wie Std", () => {
+  assertEqual(parseMinutes("Let it rise for 2 h"), 120);
+  assertEqual(parseMinutes("proof 1 hr"), 60);
+  assertEqual(parseMinutes("rest 2 hours"), 120);
+  assertEqual(parseMinutes("stretch and fold over 2–3 h"), 180);
+  assertEqual(parseMinutes("cook 12–15 min"), 15);
+  assertEqual(parseMinutes("add the herbs"), null);
+});
+
+test("english snapshot has no German tokens", () => {
+  const snap = JSON.parse(readFileSync(new URL("../data/rezepte.snapshot.en.json", import.meta.url), "utf8"));
+  const re = /\b(Min|Std|TL|EL|Prise|Stk|Bund|Zehe)\b|[äöüßÄÖÜ]/;
+  const bad = [];
+  for (const r of snap.recipes) {
+    const txt = [r.name, r.time, r.tips, ...(r.ingredients || []), ...(r.steps || [])].filter((x) => typeof x === "string");
+    for (const x of txt) if (re.test(x)) bad.push(`${r.id}: ${x.slice(0, 60)}`);
+  }
+  assertDeepEqual(bad, []);
+});
+
+test("english snapshot: same amount per ingredient line as the German line", () => {
+  const de = JSON.parse(readFileSync(new URL("../data/rezepte.snapshot.json", import.meta.url), "utf8"));
+  const en = JSON.parse(readFileSync(new URL("../data/rezepte.snapshot.en.json", import.meta.url), "utf8"));
+  const enById = new Map(en.recipes.map((r) => [r.id, r]));
+  const bad = [];
+  for (const b of de.recipes) {
+    const e = enById.get(b.id);
+    assertEqual(e.ingredients.length, b.ingredients.length);
+    b.ingredients.forEach((line, i) => {
+      const a = parseIngredient(line), c = parseIngredient(e.ingredients[i]);
+      if (a.amount !== c.amount) bad.push(`${b.id}[${i}] ${line} / ${e.ingredients[i]}`);
+    });
+  }
+  assertDeepEqual(bad, []);
+});

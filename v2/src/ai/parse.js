@@ -119,12 +119,12 @@ export function coercePlanDays(raw, knownIds) {
 }
 
 /**
- * G3.2 (#73): Inhaltsfelder, die der Assistent bei einer Änderung anfassen darf. id, origin, image,
+ * G3.2 (#73): Inhaltsfelder, die der Assistent bei einer Änderung anfassen darf. id, origin, forkedFrom (#142), image,
  * items (abgeleitet, R3.2) und die persönlichen Felder (PERSONAL_FIELDS) gehören nicht dazu:
  * die kommen immer aus dem gespeicherten Rezept. Abgeleitet aus RECIPE_FIELDS, damit ein neues Inhaltsfeld automatisch mitläuft.
  */
 export const CONTENT_FIELDS = Object.freeze(RECIPE_FIELDS.filter((f) =>
-  !["id", "origin", "image", "items"].includes(f) && !PERSONAL_FIELDS.includes(f)));
+  !["id", "origin", "forkedFrom", "image", "items"].includes(f) && !PERSONAL_FIELDS.includes(f)));
 
 /** Inhaltsfelder von `source` auf `target` übertragen (fehlt eins in source, fällt es in target weg). */
 export function applyContentFields(target, source) {
@@ -243,12 +243,15 @@ export function coerceChange(json, knownIds) {
  * G3.3 (#74): Löschen-Antwort {"type":"delete","id","intro"} → {recipe, intro} oder {recipe:null, reason}.
  * `recipesDe` = gespeicherte deutsche Rezepte. Nur ein EXISTIERENDES Rezept mit origin "user" (isUserRecipe)
  * darf gelöscht werden; Grundrezepte (kein origin) und jeder andere origin-Wert werden verweigert.
- * Genau EINE id als String — eine Liste ist ungültig. reason: "invalid" | "unknown" | "notUser".
+ * Eine eigene Version eines Grundrezepts (origin "user" + forkedFrom, #142) wird ebenfalls verweigert:
+ * Löschen würde das Grundrezept aus dem Kochbuch nehmen.
+ * Genau EINE id als String — eine Liste ist ungültig. reason: "invalid" | "unknown" | "notUser" | "forkedBase".
  */
 export function coerceDelete(json, recipesDe) {
   if (!json || typeof json !== "object" || typeof json.id !== "string" || !json.id.trim()) return { recipe: null, reason: "invalid" };
   const recipe = (recipesDe || []).find((r) => r && r.id === json.id.trim());
   if (!recipe) return { recipe: null, reason: "unknown" };
   if (!isUserRecipe(recipe)) return { recipe: null, reason: "notUser" };
+  if (typeof recipe.forkedFrom === "string") return { recipe: null, reason: "forkedBase" };
   return { recipe, intro: toStr(json.intro) };
 }

@@ -914,3 +914,57 @@ test("M3: Sync-Payload-Builder lesen das Ziel nicht (GOAL_KEY)", async () => {
     assert(!/GOAL_KEY|nutritionGoal/.test(readFileSync(join(dir, f), "utf8")), f);
   }
 });
+
+/* ---------- R6.1 (#142): eigene Version eines Grundrezepts ---------- */
+import { DICT as DICT142 } from "../src/i18n.js";
+import { updateRecipe as update142, setRecipes as setRecipes142, setSaveChangeForTest as setSave142, getRecipeDe as getDe142 } from "../src/store.js";
+
+test("delete guard refuses a forked base recipe", () => {
+  const list = [
+    { id: "r01", name: "Meine Version", origin: "user", forkedFrom: "r01" },
+    { id: "r02", name: "Eigenes", origin: "user" },
+  ];
+  const r = coerceDelete({ type: "delete", id: "r01" }, list);
+  assertEqual(r.recipe, null);
+  assertEqual(r.reason, "forkedBase");
+  assertEqual(coerceDelete({ type: "delete", id: "r02" }, list).recipe.id, "r02", "eigenes Rezept bleibt löschbar");
+});
+
+test("#142: Ablehnung „forkedBase“ hat einen Text in allen vier Sprachen", () => {
+  for (const lang of ["de", "en", "es", "da"]) {
+    const msg = DICT142[lang].assistant.deleteRefused.forkedBase;
+    assert(typeof msg === "string" && msg.length > 10, "Text fehlt: " + lang);
+  }
+});
+
+test("#142: der Assistent kann forkedFrom weder setzen noch ändern", () => {
+  assert(!CONTENT_FIELDS.includes("forkedFrom"), "forkedFrom ist kein Inhaltsfeld");
+  const body = { category: "Pasta & Nudeln", ingredients: ["200 g Nudeln"], steps: ["Kochen."] };
+  const stored = { id: "r01", name: "Alt", ...body, origin: "user", forkedFrom: "r01" };
+  const { recipe } = coerceUpdate({ type: "update", id: "r01", recipe: { name: "Neu", ...body, forkedFrom: "r99" } }, stored);
+  assertEqual(recipe.name, "Neu");
+  assertEqual(recipe.forkedFrom, "r01", "Wert aus dem gespeicherten Rezept");
+  const { recipe: added } = coerceRecipe({ name: "Neu", ...body, forkedFrom: "r01" });
+  assert(added, "Rezept angenommen");
+  assert(!("forkedFrom" in added), "neues Rezept vom Modell ohne forkedFrom");
+});
+
+test("assistant update on a base recipe returns origin user + forkedFrom after store apply", async () => {
+  const stored = { id: "r01", name: "Grundrezept", category: "Pasta & Nudeln", ingredients: ["200 g Nudeln"], steps: ["Kochen."] };
+  const disk = [stored];
+  setRecipes142(disk.map((x) => ({ ...x })), null);
+  let written = null;
+  setSave142(async (change) => { written = change(disk.map((x) => ({ ...x }))); return { meta: {}, recipes: written }; });
+  try {
+    const { recipe } = coerceUpdate({ type: "update", id: "r01", recipe: { ...stored, ingredients: ["250 g Nudeln"] } }, stored);
+    const patch = makeUpdatePatch(stored, recipe);
+    let res;
+    await update142("r01", (x) => { res = applyUpdatePatch(x, patch); });
+    assert(res.applied, "Patch angewendet");
+    const got = getDe142("r01");
+    assertDeepEqual(got.ingredients, ["250 g Nudeln"]);
+    assertEqual(got.origin, "user");
+    assertEqual(got.forkedFrom, "r01");
+    assertEqual(written.find((x) => x.id === "r01").forkedFrom, "r01", "so auch gespeichert");
+  } finally { setSave142(null); }
+});

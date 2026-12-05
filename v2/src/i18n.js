@@ -164,6 +164,7 @@ export const DICT = {
       all: "Alle", fav: "♥ Favoriten", alltag: "⚡ Alltag", besonders: "✨ Besonders",
       mealprep: "🍱 Meal-Prep", totry: "🆕 Probieren", quick: "⏱ ≤ 30 Min",
       t15: "⏱ ≤ 15 Min", t60: "⏱ ≤ 60 Min",
+      protein: "💪 ≥ 25 g Eiweiß", light: "🪶 < 500 kcal", lowcarb: "🥑 ≤ 20 g Kohlenhydrate",
     },
     badge: { alltag: "⚡ Alltag", besonders: "✨ Besonders", mealprep: "🍱 Meal-Prep", totry: "🆕 Zu probieren" },
     detail: {
@@ -212,7 +213,7 @@ export const DICT = {
       step: "Schritt {a} / {b}", check: "Abhaken", checked: "✓ erledigt", finish: "Fertig — zurück",
       screenOn: "📱 Bildschirm bleibt an. Fortschritt wird gemerkt.", reset: "zurücksetzen",
       resetConfirm: "Abgehakten Fortschritt zurücksetzen?", timerPrompt: "Countdown – wie viele Minuten?",
-      timerDone: "✓ fertig!", countdown: "⏱ Countdown",
+      timerDone: "✓ fertig!", countdown: "⏱ Countdown", countdownMin: "{m} Min",
       chipJump: "Zu Schritt {a} springen",
     },
     match: {
@@ -294,7 +295,7 @@ export const DICT = {
       changePlaceholder: "Was soll sich ändern? z.B. „mach es vegan“", attached: "Angehängt: „{name}“",
       changeThis: "✨ „{name}“ mit Assistent ändern", applyChange: "✅ Änderung übernehmen", changeApplied: "✓ Übernommen", changeStale: "Das Rezept hat sich inzwischen geändert — bitte den Vorschlag neu anfragen.",
       updateNoChange: "Der Vorschlag ändert nichts am Rezept — es bleibt, wie es ist.", updateOrder: "Reihenfolge geändert",
-      deleteRefused: { notUser: "Der Assistent löscht nur Rezepte, die du selbst angelegt hast. Grundrezepte kannst du im Rezept selbst löschen.", unknown: "Dieses Rezept gibt es nicht (mehr) — es wurde nichts gelöscht.", invalid: "Das war keine gültige Löschanfrage — es wurde nichts gelöscht." }, deleteRecipe: "Rezept löschen", deleted: "✓ Gelöscht",
+      deleteRefused: { notUser: "Der Assistent löscht nur Rezepte, die du selbst angelegt hast. Grundrezepte kannst du im Rezept selbst löschen.", unknown: "Dieses Rezept gibt es nicht (mehr) — es wurde nichts gelöscht.", invalid: "Das war keine gültige Löschanfrage — es wurde nichts gelöscht.", forkedBase: "Das ist deine Version eines Grundrezepts. Der Assistent löscht sie nicht, damit das Rezept im Kochbuch bleibt." }, deleteRecipe: "Rezept löschen", deleted: "✓ Gelöscht",
       field: { prepTime: "Vorbereitung (Min)", cookTime: "Kochzeit (Min)", totalTime: "Gesamtzeit (Min)", tags: "Tags", mealPrep: "Meal-Prep", toTry: "Zu probieren" },
     },
     capture: {
@@ -479,6 +480,7 @@ export const DICT = {
       all: "All", fav: "♥ Favorites", alltag: "⚡ Everyday", besonders: "✨ Special",
       mealprep: "🍱 Meal prep", totry: "🆕 To try", quick: "⏱ ≤ 30 min",
       t15: "⏱ ≤ 15 min", t60: "⏱ ≤ 60 min",
+      protein: "💪 ≥ 25 g protein", light: "🪶 < 500 kcal", lowcarb: "🥑 ≤ 20 g carbs",
     },
     badge: { alltag: "⚡ Everyday", besonders: "✨ Special", mealprep: "🍱 Meal prep", totry: "🆕 To try" },
     detail: {
@@ -527,7 +529,7 @@ export const DICT = {
       step: "Step {a} / {b}", check: "Check off", checked: "✓ done", finish: "Done — back",
       screenOn: "📱 Screen stays on. Progress is remembered.", reset: "reset",
       resetConfirm: "Reset checked-off progress?", timerPrompt: "Countdown – how many minutes?",
-      timerDone: "✓ done!", countdown: "⏱ Countdown",
+      timerDone: "✓ done!", countdown: "⏱ Countdown", countdownMin: "{m} min",
       chipJump: "Jump to step {a}",
     },
     match: {
@@ -609,7 +611,7 @@ export const DICT = {
       changePlaceholder: "What should change? e.g. “make it vegan”", attached: "Attached: “{name}”",
       changeThis: "✨ Change “{name}” with assistant", applyChange: "✅ Apply change", changeApplied: "✓ Applied", changeStale: "The recipe has changed in the meantime — please ask for the change again.",
       updateNoChange: "The suggestion changes nothing in the recipe — it stays as it is.", updateOrder: "Order changed",
-      deleteRefused: { notUser: "The assistant only deletes recipes you created yourself. You can delete base recipes in the recipe itself.", unknown: "That recipe doesn’t exist (any more) — nothing was deleted.", invalid: "That was not a valid delete request — nothing was deleted." }, deleteRecipe: "Delete recipe", deleted: "✓ Deleted",
+      deleteRefused: { notUser: "The assistant only deletes recipes you created yourself. You can delete base recipes in the recipe itself.", unknown: "That recipe doesn’t exist (any more) — nothing was deleted.", invalid: "That was not a valid delete request — nothing was deleted.", forkedBase: "This is your version of a base recipe. The assistant doesn’t delete it, so the recipe stays in your cookbook." }, deleteRecipe: "Delete recipe", deleted: "✓ Deleted",
       field: { prepTime: "Prep (min)", cookTime: "Cook time (min)", totalTime: "Total time (min)", tags: "Tags", mealPrep: "Meal prep", toTry: "To try" },
     },
     capture: {
@@ -794,6 +796,7 @@ export const DICT = {
       all: "Todas", fav: "♥ Favoritos", alltag: "⚡ Diario", besonders: "✨ Especial",
       mealprep: "🍱 Meal prep", totry: "🆕 Probar", quick: "⏱ ≤ 30 min",
       t15: "⏱ ≤ 15 min", t60: "⏱ ≤ 60 min",
+      protein: "💪 ≥ 25 g proteínas", light: "🪶 < 500 kcal", lowcarb: "🥑 ≤ 20 g hidratos",
     },
     badge: { alltag: "⚡ Diario", besonders: "✨ Especial", mealprep: "🍱 Meal prep", totry: "🆕 Probar" },
     detail: {
@@ -842,7 +845,7 @@ export const DICT = {
       step: "Paso {a} / {b}", check: "Marcar", checked: "✓ hecho", finish: "Listo — volver",
       screenOn: "📱 La pantalla queda encendida. Se recuerda el progreso.", reset: "reiniciar",
       resetConfirm: "¿Reiniciar el progreso marcado?", timerPrompt: "Cuenta atrás – ¿cuántos minutos?",
-      timerDone: "✓ ¡listo!", countdown: "⏱ Cuenta atrás",
+      timerDone: "✓ ¡listo!", countdown: "⏱ Cuenta atrás", countdownMin: "{m} min",
       chipJump: "Ir al paso {a}",
     },
     match: {
@@ -924,7 +927,7 @@ export const DICT = {
       changePlaceholder: "¿Qué debe cambiar? p. ej. “hazla vegana”", attached: "Adjunta: “{name}”",
       changeThis: "✨ Cambiar “{name}” con el asistente", applyChange: "✅ Aplicar cambio", changeApplied: "✓ Aplicado", changeStale: "La receta ha cambiado mientras tanto — pide el cambio de nuevo.",
       updateNoChange: "La propuesta no cambia nada de la receta — se queda como está.", updateOrder: "Orden cambiado",
-      deleteRefused: { notUser: "El asistente solo elimina recetas que has creado tú. Las recetas base puedes eliminarlas en la propia receta.", unknown: "Esa receta no existe (ya) — no se ha eliminado nada.", invalid: "Eso no era una solicitud de eliminación válida — no se ha eliminado nada." }, deleteRecipe: "Eliminar receta", deleted: "✓ Eliminada",
+      deleteRefused: { notUser: "El asistente solo elimina recetas que has creado tú. Las recetas base puedes eliminarlas en la propia receta.", unknown: "Esa receta no existe (ya) — no se ha eliminado nada.", invalid: "Eso no era una solicitud de eliminación válida — no se ha eliminado nada.", forkedBase: "Esta es tu versión de una receta base. El asistente no la elimina, para que la receta siga en tu recetario." }, deleteRecipe: "Eliminar receta", deleted: "✓ Eliminada",
       field: { prepTime: "Preparación (min)", cookTime: "Cocción (min)", totalTime: "Tiempo total (min)", tags: "Etiquetas", mealPrep: "Meal prep", toTry: "Por probar" },
     },
     capture: {
@@ -1109,6 +1112,7 @@ export const DICT = {
       all: "Alle", fav: "♥ Favoritter", alltag: "⚡ Hverdag", besonders: "✨ Særlig",
       mealprep: "🍱 Meal prep", totry: "🆕 Prøv", quick: "⏱ ≤ 30 min",
       t15: "⏱ ≤ 15 min", t60: "⏱ ≤ 60 min",
+      protein: "💪 ≥ 25 g protein", light: "🪶 < 500 kcal", lowcarb: "🥑 ≤ 20 g kulhydrat",
     },
     badge: { alltag: "⚡ Hverdag", besonders: "✨ Særlig", mealprep: "🍱 Meal prep", totry: "🆕 Prøv" },
     detail: {
@@ -1157,7 +1161,7 @@ export const DICT = {
       step: "Trin {a} / {b}", check: "Afkryds", checked: "✓ færdig", finish: "Færdig — tilbage",
       screenOn: "📱 Skærmen forbliver tændt. Fremskridt huskes.", reset: "nulstil",
       resetConfirm: "Nulstil afkrydset fremskridt?", timerPrompt: "Nedtælling – hvor mange minutter?",
-      timerDone: "✓ færdig!", countdown: "⏱ Nedtælling",
+      timerDone: "✓ færdig!", countdown: "⏱ Nedtælling", countdownMin: "{m} min",
       chipJump: "Gå til trin {a}",
     },
     match: {
@@ -1239,7 +1243,7 @@ export const DICT = {
       changePlaceholder: "Hvad skal ændres? fx „gør den vegansk“", attached: "Vedhæftet: „{name}“",
       changeThis: "✨ Ændr „{name}“ med assistenten", applyChange: "✅ Anvend ændring", changeApplied: "✓ Anvendt", changeStale: "Opskriften er ændret i mellemtiden — bed om ændringen igen.",
       updateNoChange: "Forslaget ændrer intet i opskriften — den forbliver som den er.", updateOrder: "Rækkefølge ændret",
-      deleteRefused: { notUser: "Assistenten sletter kun opskrifter, du selv har oprettet. Grundopskrifter kan du slette i selve opskriften.", unknown: "Den opskrift findes ikke (længere) — intet blev slettet.", invalid: "Det var ikke en gyldig sletteanmodning — intet blev slettet." }, deleteRecipe: "Slet opskrift", deleted: "✓ Slettet",
+      deleteRefused: { notUser: "Assistenten sletter kun opskrifter, du selv har oprettet. Grundopskrifter kan du slette i selve opskriften.", unknown: "Den opskrift findes ikke (længere) — intet blev slettet.", invalid: "Det var ikke en gyldig sletteanmodning — intet blev slettet.", forkedBase: "Det er din version af en grundopskrift. Assistenten sletter den ikke, så opskriften bliver i din kogebog." }, deleteRecipe: "Slet opskrift", deleted: "✓ Slettet",
       field: { prepTime: "Forberedelse (min)", cookTime: "Tilberedning (min)", totalTime: "Samlet tid (min)", tags: "Tags", mealPrep: "Meal prep", toTry: "Skal prøves" },
     },
     capture: {

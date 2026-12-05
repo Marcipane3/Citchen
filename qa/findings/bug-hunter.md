@@ -1,102 +1,104 @@
-# Bug-Hunter — findings (2026-12-02T00:00:00Z)
-_Build 2026-11-28-v2.20 · CACHE koch-v2.20-1 · tests 779/779 · HEAD 9e9d5be · mode DELTA (origin/main..HEAD, release candidate v2.21)_
+# Bug-Hunter — findings (2026-12-05T08:26:27Z)
+_Build 2026-12-02-v2.21 · CACHE koch-v2.21-1 · tests 818/818 · HEAD 59fbb3e · mode DELTA (origin/main..HEAD, release candidate v2.22)_
 
 ## Δ since origin/main
-`git diff origin/main..HEAD -- v2/src v2/sw.js`; the working tree is clean. Changed and hunted: `ai/prompts.js` (#156 `goalBlock`),
-`data/ingredientLine.js` (new, #162, no UI caller yet), `data/items.js` (#169 `unmatchedLines`), `data/moveFile.js` (#174
-nutritionGoal + deviceId + `EXCLUDED`), `data/nutrition.js` (new, #124), `data/nutritionGoal.js` (#151 `goalRangeErrors`),
-`data/recipeMerge.js` (#150), `features/assistant/assistant.js`, `features/capture/{capture,parse}.js` (#170),
-`features/cookbook/{cookbook,detail}.js` (#126 kcal), `features/cooking/{cooking,timers}.js` (#177/#178 chips, tap),
-`features/settings/settings.js`, `i18n.js`, `store.js` (`getItemIndex`), `sw.js` (SHELL), plus `tools/nutrition-outliers.mjs` (#125).
-Importers checked: `app.js:77-79` (loads the ingredient master, then `setItemIndex`), `store.js:33-36` (`recomputeView` → `withItems`),
-`baseLang.js:75-90` (`localizeRecipes` keeps `items`, leaves `servings` alone).
+Commits: a27a6b0 (#142 own version of a base recipe), 21ed5d9 (#165 nutrition chips), c1cf565 (#183 BH-19), 63860e6 (#176 lost-ack by id
+provenance), 59fbb3e (#193 EN starter recipes). Working tree clean. Changed and hunted: `ai/parse.js`, `data/derive.js`, `data/moveFile.js`,
+`data/recipeMerge.js`, `data/schema.js`, `data/sync.js`, `data/syncRules.js`, `features/cookbook/{cookbook,detail,filter}.js`,
+`features/cooking/cooking.js`, `i18n.js`, `store.js`, `tools/nutrition-outliers.mjs`, `data/rezepte.snapshot.en.json`.
+Importers checked: every `updateRecipe(` caller (`detail.js:103/111/129/143/158/214`, `form.js:120`, `cookbook.js:91`, `assistant.js:310`),
+every `addRecipe(` caller (`assistant.js:379/396`, `capture.js:269`, `form.js:124`), every `parseMinutes`/`getTotalMinutes` caller,
+`filterRecipes`/`availableChips` callers (only `cookbook.js`), `baseLang.localizeRecipes` (no `origin` dependency).
+`check-snapshots.mjs`: "ALLES SAUBER".
 
-New: P0 0 · P1 0 · P2 1 · P3 1.
+New: P0 0 · P1 0 · P2 1 · P3 0.
 
 ## Field reports
 FR-01 (Ingwer): no shopping-list code changed in this range (`features/shopping/*`, `listSync.js`, `listMerge.js`, `friendMerge.js`,
-`friendInbox.js`, `derive.js` untouched). Status unchanged: waiting for Marcel's device check.
+`friendInbox.js` untouched; `derive.js` change is `parseMinutes`/`formatTime` only, not `parseIngredient`). Status unchanged: waiting for
+Marcel's device check.
 
 ## Status of previous findings
 | ID | Title | Status | Note |
 |---|---|---|---|
 | BH-01 | Offline edit silently dropped by LWW | ✅ fixed | 9019e8c (v2.7), unchanged |
 | BH-02 | Match "Nochmal" shows recipes you already matched | ⏳ still open | `features/match/match.js:120` still shuffles all `state.recipes`; `:91` filters. P3 · E2 · S |
-| BH-03 | Pager / scaler stops running step timers | ✅ fixed | e9b2b9b (#64); still holds with #178 (`timers.js` state outside the DOM) |
+| BH-03 | Pager / scaler stops running step timers | ✅ fixed | e9b2b9b (#64), unchanged |
 | BH-04 … BH-11 | Shopping identity / merge / horizon | ✅ fixed | 41e5ea0 / 2eab1bb, unchanged |
 | BH-12 | Whole-cookbook import doubles the base recipes | ✅ fixed | 2b27980, unchanged |
 | BH-13 | Import accepts any `version` | ✅ fixed | 6dd0c52, unchanged |
-| BH-14 | Assistant `schemaFail` shows raw German validator text | ⏳ still open (narrowed) | `assistant.js:219`, `:262`; `ai/parse.js:146` "Unbekanntes Rezept". P3 · E2 · S |
+| BH-14 | Assistant `schemaFail` shows raw German validator text | ⏳ still open | `assistant.js:219`, `:262`. P3 · E2 · S |
 | BH-15 | Export: no download fallback | ✅ fixed | 653dcb9, unchanged |
-| BH-16 | Lost Drive ack + later edit → fork | ✅ fixed | #90, unchanged |
-| BH-17 | Lost ack drops another device's ♥/rating/cooked/photo | ✅ fixed | 4e1913b (#130), unchanged |
-| BH-18 | After the move, own shopping rows labelled "from another device" | ✅ fixed | cc249fd (#174): `moveFile.js:191` + `:214` carry `deviceId`. Remaining gap by design (`fillOnly`, `:248`): if the new address already made its own id (shopping tab opened before the import, `listSync.js:32-36`), the old id is not adopted and the old rows still show as foreign. Pinned by test "#174 imported deviceId does not replace an existing one". Not re-opened |
+| BH-16 | Lost Drive ack + later edit → fork | ✅ fixed | #90; #176 (63860e6) extends it for ids minted on this device |
+| BH-17 | Lost ack drops another device's ♥/rating/cooked/photo | ✅ fixed | 4e1913b (#130), `ownWrite` unchanged |
+| BH-18 | After the move, own rows labelled "from another device" | ✅ fixed | cc249fd (#174), unchanged |
+| BH-19 | `nutrition-outliers` marks every recipe "no number" | ✅ fixed | c1cf565 (#183). Re-run: `105 recipes · 1 none · 0 approx · 13 outliers` (was 105 none) |
+| BH-20 | Cook-mode timer chips rebuilt every second; tap can be lost | ⏳ still open | `cooking.js:119` `sig` still contains `m:ss`, `:122` `replaceChildren`. P3 · E2 · S |
 
 ## New findings
 
-### BH-19 [P2] `nutrition-outliers` tool marks every real recipe as "no number" · confidence: high · evidence: E1
-- **Where:** `v2/tools/nutrition-outliers.mjs:52-53` → `:24` `estimateNutrition(r, index)` → `v2/src/data/nutrition.js:295` (`!recipe.items.length` → null).
-- **What breaks:** `node v2/tools/nutrition-outliers.mjs` (the #125 plausibility check) reports `105 recipes · 105 none · 0 approx · 105 outliers`
-  and exits 0. The person checking kcal plausibility gets a list of all recipes with "no number" and no real outlier.
-- **Why:** the snapshot (`rezepte.snapshot.json`) has no `items[]` (0 of 105). The app derives them at runtime
-  (`store.js:34` `withItems(r, itemIndex)`); the tool passes the raw recipes and never calls `withItems`.
-  `test-nutrition-tool.js:12` builds fixtures that already carry `items`, so the suite does not see it.
-- **Proof:** probe `p1.mjs` (scratchpad):
+### BH-21 [P2] Step timer reads "2 Hähnchenbrüste" / "2 Hälften" as 2 hours · confidence: high · evidence: E1
+- **Where:** `v2/src/data/derive.js:16` (new hour regex `(\d+)\s*(?:…)?(?:Std|hours?|hrs?|h)(?![a-z])` with `/i`) →
+  `v2/src/features/cooking/cooking.js:212` (list mode) and `:222` (pager) put the result into `data-mins` → `:153` a tap with `data-mins`
+  starts the countdown directly, no prompt.
+- **What breaks:** a German step that names a count followed by a word starting with H + umlaut, and has no "Min"/"Std" in it
+  (e.g. "2 Hähnchenbrüste salzen und pfeffern", "Paprika in 2 Hälften schneiden", "3 Hühnerschenkel …") gets a "⏱ 120′" / "180′" step timer.
+  Tapping it starts a 2-hour countdown. The `__t15/__quick/__t60` time chips are affected the same way if the `time` field has such text
+  (unlikely). Danish "2 hånd…" likewise.
+- **Why:** `/i` makes `h` match `H`, and the negative lookahead `(?![a-z])` only blocks ASCII letters, so `ä/ö/ü/å/ø` after the H pass.
+  Before this change only "Std" was matched, so German text was safe.
+- **Proof:** probe `p3.mjs` (scratchpad):
   ```
-  tool raw:      105 recipes · 105 none · 0 approx · 105 outliers
-  tool w/ items: 105 recipes · 1 none · 0 approx · 13 outliers
-  cards with kcal 93 / 105 NaN 0
+  "2 Hähnchenbrüste anbraten" 120
+  "3 Hühnerschenkel" 180
+  "1,5 h" 300            (same as the old "1,5 Std" behaviour, not new)
+  "4 Handvoll" null · "200 g Hähnchen" null · "2 hours" 120
   ```
-  With items, the only real kcal outlier is "Gurkensalat mit Buttermilch 43.5 kcal/serving < 100"; the other 12 are unparseable
-  servings ("1 Laib", "1 Blech", "2 Pizzen", "1 Glas").
-- **Fix:** in `findOutliers` (or `main`), map recipes through `withItems(r, index)` from `data/items.js` before estimating.
-- **Regression test:** "outliers: recipes without items[] are linked against the master first": recipe `{servings:"2", ingredients:["200 g Mehl"]}`
-  without `items` + master with Mehl → not "no number", kcal > 0.
-- **Effort:** S
-
-### BH-20 [P3] Cook-mode timer chips are rebuilt every second; a tap can be lost · confidence: med · evidence: E2 (+E3 browser behaviour)
-- **Where:** `features/cooking/cooking.js:141-146` `tick` (every 250 ms) → `:100-109` `refreshTimers` → `:113-128` `refreshChips`:
-  `sig` holds the remaining `m:ss`, so it changes every second and `box.replaceChildren(...)` creates new `<button>` nodes; `:265-268` delegated click handler.
-- **What breaks:** while any timer runs, tapping a chip (jump to step / dismiss a fired timer) sometimes does nothing. If the pointerdown hits
-  the old chip and the 1-second rebuild removes it before pointerup, the browser gives no `click` on a `[data-chip]` element
-  (target is gone or is the container), so `closest("[data-chip]")` is null. With a ~100 ms tap that is roughly 1 tap in 10.
-  The step buttons are not affected (they only change `textContent`).
-- **Why:** the whole chip list is rebuilt when only the label text changed.
-- **Proof:** traced path above. How to confirm: Chromium device, start two step timers, tap a chip repeatedly near the second boundary.
-- **Fix:** rebuild only when the set of steps or their fired state changes; otherwise update each chip's `textContent` in place.
-- **Regression test:** e2e "timer chip node survives a tick": start a timer on step 2, read the chip element, wait 1.2 s, the same element
-  is still connected and its text changed.
+  Current snapshots: 0 German/ES/DA steps change value; 7 EN lines change, all correctly (e.g. "4–6 hrs" → 360). So the bug is latent for
+  the shipped base recipes but hits user recipes, Drive edits and AI-written recipes in German.
+- **Fix:** make `h` case-sensitive and require a word end in Unicode terms, e.g. split into `/(\d+)\s*(?:[–\-]\s*(\d+)\s*)?(?:Std|[Hh]ours?|hrs?)(?![\p{L}])/iu`
+  plus a separate lowercase-only `/…\s*h(?![\p{L}])/u`; or simply `(?![\p{L}])` with the `u` flag and no `/i` on the bare `h`.
+- **Regression test:** `test-derive.js` "parseMinutes: German words starting with H are not hours": `"2 Hähnchenbrüste salzen"` → null,
+  `"Paprika in 2 Hälften schneiden"` → null, `"3 Hühnerschenkel"` → null; still `"2 h"` → 120, `"2 hrs"` → 120.
 - **Effort:** S
 
 ## Checked and refuted
-- **kcal never shows because `state.recipes` has no `items`, or translated recipes lose them:** refuted (E1/E2). `recomputeView`
-  (`store.js:33-36`) runs `withItems` before `localizeRecipes`, which spreads `{...r}` and only overlays text fields (`baseLang.js:80-88`).
-  Probe: 93/105 snapshot recipes show a kcal value, no NaN. `servings` is not translated in en/es/da, so `parseServings` sees German.
-- **`goalBlock` throws or emits an empty block on junk goals:** refuted (E1). `null`, `undefined`, `"x"` → `""`; bogus preset → balanced;
-  `" 2000 "` → 2000; a custom template with `{profile}` gets the goal block, one without `{profile}` gets no goal (the existing
-  missing-variables warning covers this).
-- **`goalRangeErrors` lets a value through that `cleanGoal` then silently drops:** refuted (E1). `"2000,5"`, `"1e3"`, `"7000"`, `"abc"` → flagged;
-  blank → not flagged and stored as null. Fixes the earlier cross-lens note (silent clear).
-- **Timer tap on a fired timer restarts it / chip in pager shows the current step:** refuted (E2). `timers.tap` returns `"cleared"` → no restart
-  (`cooking.js:150`); pager filters `i === cur` (`:117`); `chipSig` is reset in `wire()` and the new box has no `data-ready`, so every `paint()` repaints.
-- **Unmatched-lines note writes into the recipe:** refuted (E2). `unmatchedLines` (`items.js:164-170`) only reads; output goes through `esc()`
-  (`parse.js:488-489`); without a loaded master it returns `[]`. After "Bearbeiten" the row is re-rendered and `wireUnmatched(fresh)` re-wires it.
-- **#150 `fillPersonalGaps` copies a local `""` lastCooked over Drive:** refuted (E2). `recipeMerge.js:110-113` skips `ld[k] === ""`; Drive `""` counts as empty.
-- **moveFile `nutritionGoal` import of a hostile value:** refuted (E2). `check: goal` runs `cleanGoal` on import and export (`moveFile.js:188`).
+- **#142 `withOwnership` flips a base recipe to "your version" on a save without changes:** refuted (E1, probe `p1.mjs`). Simulated the edit
+  form round trip (`form.js:99-114`: input values lose line breaks, selects fall back to the first option, list editors trim and drop empties)
+  over all 105 snapshot recipes + seed: 0 flips. ♥, rating, cooked (`detail.js:214`), photos, feedback, `tags: []` → no flip.
+  Toggling `toTry`, changing `image` or a nonzero `prepTime` does flip; `toTry`/`image` are content in `recipeMerge.NOT_CONTENT` too, so this is
+  consistent with the spec ("♥, Bewertung, Notiz, Fotos, Koch-Daten und items sind kein Inhalt"). → ux-curator if "to try" should count as personal.
+- **Forked base recipe loses its edits under the language overlay:** refuted (E2). `baseLang.localizeRecipes` (`baseLang.js:76-93`) keeps every field
+  that differs from the German snapshot (`edited`), independent of `origin`.
+- **#176 `minted` turns two independent recipes with the same id into one (field-merge instead of fork):** refuted (E2). Ids are
+  `"r" + Date.now()` (`schema.js:189-199`), so two devices minting the same id is a same-millisecond event; imported recipes are deliberately not
+  marked (`store.js` `importRecipes`), so a file imported on two devices still forks. `markMinted` runs before `persist`
+  (`store.js:158`), so any sync that sees the recipe in local IDB also sees it in `recipesMinted`.
+- **Old-format `pendingBase` (plain recipes) breaks after the update:** refuted (E2). `recipeMerge.js:147` maps plain entries to `{recipe, minted:false}`.
+  (A downgrade to v2.21 would read the new `{recipe, minted}` entries as id-less and fall back to the twin fork: duplicate, no loss; not reported.)
+- **Nutrition chips show/filter wrongly before the ingredient master is loaded:** refuted (E1/E2). `estimateNutrition(r, null)` → null →
+  `nutritionChips` → [] → chips simply absent; with the master: `__light` 63, `__lowcarb` 11, `__protein` 4 recipes, no NaN; `filterRecipes`
+  without `estOf` returns 0 for a nutrition chip instead of throwing.
+- **Recipes created before #72 (no `origin`) become "forkedFrom" themselves after an edit:** true but harmless: they were already treated as base
+  (`isUserRecipe` false); the only visible effect is the assistant refusal text switching from `notUser` to `forkedBase` (both refuse).
 
 ## Verified clean
-- i18n: all new literal keys (`detail.nut.*`, `cooking.chipJump`, `capture.unmatchedNote(1)`, `settings.goalKcalRange/ProteinRange`) resolve in de/en/es/da (E1, probe `p3.mjs`).
-- SHELL contains `data/nutrition.js` and `data/ingredientLine.js`; suite green 779/779.
-- `ingredientLine.js`: no UI caller yet; round-trip pinned by `test-ingredient-line.js` over 30 snapshot lines.
+- i18n: `chip.protein/light/lowcarb`, `cooking.countdownMin`, `assistant.deleteRefused.forkedBase` resolve in de/en/es/da (E1, `p4.mjs`).
+- `recipesMinted` is listed in `moveFile.EXCLUDED` as `sync`; `dropConfirmedMinted` runs in `setBase` (`sync.js:74`); covered by `test-minted.js`.
+- `formatTime` is display-only (`cookbook.js:63`, `detail.js:56`), output escaped; stored `time` untouched.
+- `coerceDelete` forkedBase refusal reaches `assistant.js:289/301` through the dict.
+- Suite 818/818 green; `check-snapshots.mjs` clean.
 
 ## Definition drift
 The agent file names `decideSync.js` as the recipe-sync decision point; recipe sync runs through `syncCore.js` + `syncRules.js` +
-`recipeMerge.js` (`decideSync` only as fallback without a base).
+`recipeMerge.js`.
 
 ## Cross-lens notes
-- → ux-curator: `.timer-chips` has `aria-live="polite"` and its text changes every second while a timer runs (`cooking.js:248`), so screen readers announce the countdown non-stop.
-- → test-warden: `test-nutrition-tool.js` fixtures already carry `items`, which hides BH-19; add a case over the real snapshot without `items`.
+- → test-warden: `test-derive.js:206-210` pins only the positive English cases of the new hour regex; add the negative German cases from BH-21.
+- → ux-curator: an in-place "own version" (#142) is not visible anywhere in the UI (`forkedFrom` is never read outside `ai/parse.js`), and ticking
+  "Zu probieren" in the form is enough to make a base recipe "yours".
 
 ## Summary
-P0 0 · P1 0 · P2 1 (BH-19) · P3 1 (BH-20) new. Still open: BH-02 (P3), BH-14 (P3). BH-18 ✅ fixed by #174.
-**No new P0/P1.** Most valuable item: BH-19. The kcal outlier tool is blind on real data (105/105 "no number"), so the #125 plausibility check has never run on the real recipes.
+P0 0 · P1 0 · P2 1 (BH-21) · P3 0 new. Still open: BH-02 (P3), BH-14 (P3), BH-20 (P3). BH-19 ✅ fixed by #183.
+**No new P0/P1.** Most valuable item: BH-21. The new hour parser reads "2 Hähnchenbrüste" as 2 hours, so the step timer offers 120 minutes and
+starts it with one tap. It is latent in the shipped snapshots but will hit German user recipes. One-line regex fix.

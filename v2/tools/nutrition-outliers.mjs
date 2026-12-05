@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { estimateNutrition } from "../src/data/nutrition.js";
 import { buildIndex } from "../src/data/ingredientMatch.js";
+import { withItems } from "../src/data/items.js";
 
 export const KCAL_LOW = 100;
 export const KCAL_HIGH = 1200;
@@ -45,10 +46,19 @@ export function findOutliers(recipes, master) {
   return { rows, counts, summary: `${list.length} recipes · ${none} none · ${approx} approx · ${rows.length} outliers` };
 }
 
+/** Der Snapshot hat kein items[] — wie die App (store.js) vorher mit dem Stamm verknüpfen. Pur. */
+export function linkRecipes(recipes, master) {
+  const index = buildIndex(master);
+  return (Array.isArray(recipes) ? recipes : []).map((r) => withItems(r, index));
+}
+
 function main() {
   const data = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
   const read = (f) => JSON.parse(readFileSync(join(data, f), "utf8"));
-  const { rows, summary } = findOutliers(read("rezepte.snapshot.json").recipes, read("ingredients.json"));
+  const { rows, summary } = (() => {
+    const master = read("ingredients.json");
+    return findOutliers(linkRecipes(read("rezepte.snapshot.json").recipes, master), master);
+  })();
   console.log(["id", "name", "kcal/serving", "matched %", "reason"].join("\t"));
   for (const r of rows) {
     console.log([r.id, r.name, r.kcal == null ? "–" : r.kcal, Math.round(r.matched * 100), r.reason].join("\t"));

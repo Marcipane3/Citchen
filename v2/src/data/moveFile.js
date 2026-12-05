@@ -212,6 +212,7 @@ export const EXCLUDED = Object.freeze({
   collection: "sync",
   recipesBase: "sync",
   recipesPendingBase: "sync",
+  recipesMinted: "sync",
   recipesBackup: "sync",
   listNews: "transient",
   "progress:": "transient", // Kochfortschritt je Rezept (Präfix)

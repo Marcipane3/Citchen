@@ -3,7 +3,7 @@
 
 import { state, getItemIndex, getRecipe, getRecipeDe, updateRecipe, deleteRecipe } from "../../store.js";
 import * as drive from "../../data/drive.js";
-import { parseTipps, hasStructuredTipps } from "../../data/derive.js";
+import { parseTipps, hasStructuredTipps, formatTime } from "../../data/derive.js";
 import { esc, metaBadges, loadHeroInto, compressImage } from "../../ui/helpers.js";
 import { ingredientIcons } from "../../data/catalog.js";
 import { openSheet, closeAllSheets } from "../../ui/sheet.js";
@@ -53,7 +53,7 @@ export function openDetail(id) {
     <div class="hero" data-hero="${esc(r.id)}"></div>
     <div class="detail-name">${esc(r.name)}</div>
     <div class="stars" data-rate>${[1, 2, 3, 4, 5].map((i) => `<span class="star ${i <= r.rating ? "on" : ""}" data-v="${i}">★</span>`).join("")}</div>
-    <div class="rmeta">${r.time ? `⏱ ${esc(r.time)}` : ""} ${r.servings ? `· ${t("detail.servings", { v: esc(r.servings) })}` : ""} ${r.cookedCount ? `· ${t("detail.timesCooked", { n: r.cookedCount })}` : ""}</div>
+    <div class="rmeta">${r.time ? `⏱ ${esc(formatTime(r.time))}` : ""} ${r.servings ? `· ${t("detail.servings", { v: esc(r.servings) })}` : ""} ${r.cookedCount ? `· ${t("detail.timesCooked", { n: r.cookedCount })}` : ""}</div>
     ${nutritionHTML(r)}
     ${metaBadges(r) ? `<div class="badges">${metaBadges(r)}</div>` : ""}
     ${(r.prepTime || r.cookTime || r.totalTime) ? `<p style="font-size:13px;color:var(--muted);margin-top:4px">⏱ ${[r.prepTime ? `${r.prepTime}′` : "", r.cookTime ? `${r.cookTime}′` : "", r.totalTime ? `Σ ${r.totalTime}′` : ""].filter(Boolean).join(" · ")}</p>` : ""}
