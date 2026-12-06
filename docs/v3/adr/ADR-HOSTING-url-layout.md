@@ -209,3 +209,24 @@ public docs and not checked from this environment.)
 7. **Landing page technology.** Default: one hand-written static HTML file per language, no framework.
 8. **Time the stubs stay.** Default: ≥ 6 months for `v2/add.html`, 3 months for `v2/index.html`.
 9. **Cloudflare Pages.** Default: not now; revisit when a header-level control is needed.
+
+## Implementation (v3.0-a1, built 2026-12-06 with Marcel)
+
+Defaults taken: 1 (rename once), 2 (keep `koch-v2`), 4 (root Markdown stays; v1 files and `rezepte.seed.json`
+removed), 5 (no old-origin copy), 7 (one static page, **English only** per D8-A), 8.
+Open: 3 (tests/e2e/tools are still served under `/app/`; separate chore), 6 (`www`: Marcel decides with the DNS records).
+
+What differs from the text above:
+
+- **No `v2/sw.js` stub.** A service-worker update check is a script fetch, and browsers refuse to follow a redirect
+  for it, so the old origin's worker can never reach a stub behind GitHub's 301. On the new origin nothing
+  registers `/v2/sw.js`; if something ever did, a worker that deletes `koch-v2*` caches would delete the **live
+  app's** cache, which shares that prefix. The old worker is harmless: navigation is network-first, so an online
+  visit to the old address follows the 301 to `citchen.de`; offline it keeps showing the cached old build.
+- **Landing page and privacy policy in English only** (D8-A, 3 Dec), system fonts, no script, own CSP
+  `default-src 'none'`: they load nothing from third parties.
+- **CSP additions** beyond §5, for Google sign-in and the Picker: `https://content.googleapis.com` (connect, frame),
+  `https://drive.google.com` (frame), `https://accounts.google.com` in `style-src` (GIS button styles),
+  `img-src https:` (recipe `image` is any https URL, `SCHEMA.md`). `add.html` allows its one inline script by
+  sha256. Tests: `app/tests/test-csp.js`; every e2e spec fails on a CSP violation (`app/e2e/support/fixtures.js`).
+- The Supabase dev switch (`koch.supabase`) is blocked by the CSP on the real domains, as intended (`supabase/README.md`).

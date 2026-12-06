@@ -13,7 +13,7 @@ and `qa/AGENT-CONVENTIONS.md`. GitHub REST only: `R=repos/Marcipane3/Citchen`.
 1. `git fetch origin`. Baseline = the newest issue with label `source:qa` whose title starts with
    `[digest` (`gh api "$R/issues?state=all&labels=source:qa&per_page=100" --jq '[.[] | select(.title|startswith("[digest")) | .created_at] | max'`).
    No such issue → baseline = 31 days ago.
-2. `git log --oneline --since=<baseline> origin/next -- v2/` empty → STOP: `Nothing new since <date>`.
+2. `git log --oneline --since=<baseline> origin/next -- app/` empty → STOP: `Nothing new since <date>`.
 3. More than 8 open issues labelled `status:proposed` → STOP: `Backlog full: k proposals waiting for Marcel`.
    Ideas nobody reads are waste; let Marcel catch up first.
 

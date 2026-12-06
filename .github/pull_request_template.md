@@ -9,8 +9,8 @@ Refs #<!-- issue number; use "Closes" only in release PRs into main -->
 |  |  |  |
 
 ## Checks
-- [ ] `node v2/tests/run.js` green
-- [ ] `npm --prefix v2/e2e test` green
+- [ ] `node app/tests/run.js` green
+- [ ] `npm --prefix app/e2e test` green
 - [ ] i18n DE/EN/ES/DA · canonical German data · `esc()` on rendered data · new modules in SW `SHELL`
 - [ ] No BUILD / CACHE / CHANGELOG / ROADMAP edits (feature PRs)
 
