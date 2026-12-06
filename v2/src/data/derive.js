@@ -13,9 +13,15 @@ export function parseMinutes(text) {
   if (!text) return null;
   const m = String(text).match(/(\d+)\s*(?:[–\-]\s*(\d+)\s*)?Min/i);
   if (m) return parseInt(m[2] || m[1], 10);
-  const h = String(text).match(/(\d+)\s*(?:[–\-]\s*(\d+)\s*)?Std/i);
+  const h = String(text).match(/(\d+)\s*(?:[–\-]\s*(\d+)\s*)?(?:Std|hours?|hrs?|h)(?![a-z])/i);
   if (h) return parseInt(h[2] || h[1], 10) * 60;
   return null;
+}
+
+/** Anzeige der Zeitangabe: "35 Min" -> "35 min", "24 Std" -> "24 h". Gespeicherter Wert bleibt unverändert. */
+export function formatTime(text) {
+  if (text == null) return "";
+  return String(text).replace(/\bMin\b/g, "min").replace(/\bStd\b/g, "h");
 }
 
 /** Gesamtminuten eines Rezepts: totalTime (Zahl) bevorzugt, sonst aus time-String. */

@@ -9,7 +9,7 @@
 // treffen das deutsche Objekt und überleben das Overlay sauber.
 
 import * as sync from "./data/sync.js";
-import { makeIdFactory, withDefaults, validateRecipe, withoutBadItems, ORIGIN_USER } from "./data/schema.js";
+import { makeIdFactory, withDefaults, validateRecipe, withoutBadItems, withOwnership, ORIGIN_USER } from "./data/schema.js";
 import { buildLangMap, localizeRecipes } from "./data/baseLang.js";
 import { sameCollection } from "./data/recipeMerge.js";
 import { planImport } from "./data/recipeImport.js";
@@ -125,13 +125,12 @@ async function persist(change) {
 export async function updateRecipe(id, fn) {
   const idx = recipesDe.findIndex((r) => r.id === id);
   if (idx < 0) throw new Error("Rezept nicht gefunden: " + id);
-  // origin gehört dem Anlegen, nie dem Bearbeiten (#72): nach fn() gilt wieder der Wert von vorher.
-  // Nur ein String wird wiederhergestellt; ein kaputter Wert (null, Zahl …) fällt weg, sonst scheiterte jede Bearbeitung.
+  // origin/forkedFrom setzt nie fn(), nur die Regel (#72, R6.1 #142): Inhalt eines Grundrezepts geändert →
+  // eigene Version. Ein kaputter Wert (null, Zahl …) fällt weg, sonst scheiterte jede Bearbeitung.
   const edit = (r) => {
     const c = { ...withoutBadItems(r) };
     fn(c);
-    if (typeof r.origin === "string") c.origin = r.origin; else delete c.origin;
-    return c;
+    return withOwnership(r, c);
   };
   const copy = withoutBadItems(edit(recipesDe[idx]));
   const v = validateRecipe(copy);
@@ -150,11 +149,14 @@ export async function updateRecipe(id, fn) {
 export async function addRecipe(fields) {
   const nextId = makeIdFactory(recipesDe.map((r) => r.id));
   const recipe = withDefaults({ id: nextId(), lastCooked: "", ...fields, origin: ORIGIN_USER });
+  delete recipe.forkedFrom; // neu angelegt = keine Version eines Grundrezepts (#142)
   const v = validateRecipe(recipe);
   if (!v.valid) throw new Error("Ungültiges Rezept:\n" + v.errors.join("\n"));
   recipesDe = [recipe, ...recipesDe];
   recomputeView();
   emit();
+  // #176: Herkunft merken (verlorene Drive-Bestätigung). Best effort: ohne IndexedDB nie das Speichern verhindern.
+  await Promise.resolve().then(() => sync.markMinted([recipe.id])).catch(() => {});
   await persist((list) => [recipe, ...list.filter((r) => r.id !== recipe.id)]);
   return recipe;
 }

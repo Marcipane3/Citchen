@@ -417,3 +417,51 @@ test("mergeRecipes #90: lost ack, local edit + other device favorite → both su
   assertEqual(out.merged[0].tips, "lokal");
   assertEqual(out.merged[0].favorite, true);
 });
+
+/* ---------- #176: Herkunft (minted) statt Inhaltsvergleich ---------- */
+
+test("#176 lost ack then partner edit: one recipe, partner's name", () => {
+  const mine = r("x", "X"), theirs = r("x", "X korrigiert");
+  const out = mergeRecipes({ base: [], local: [mine], remote: [theirs], pendingBase: [{ recipe: mine, minted: true }], now: () => 5000 });
+  assertDeepEqual(out.forked, []);
+  assertEqual(out.merged.length, 1);
+  assertEqual(out.merged[0].name, "X korrigiert");
+});
+
+test("#176 minted flag does not bypass the collision fork", () => {
+  const mine = r("x", "Mein Import"), theirs = r("x", "Anderes Rezept vom Partner");
+  const out = mergeRecipes({ base: [], local: [mine], remote: [theirs], pendingBase: [{ recipe: mine, minted: false }], now: () => 5000 });
+  assertEqual(out.forked.length, 1);
+  assertDeepEqual(names(out.merged).sort(), ["Anderes Rezept vom Partner", "Mein Import"]);
+});
+
+test("#176 pendingBase without minted flag keeps the content rule", () => {
+  const out = mergeRecipes({ base: [], local: [r("x", "X", { time: "15 Min" })], remote: [r("x", "X neu")], pendingBase: [r("x", "X")], now: () => 5000 });
+  assertEqual(out.forked.length, 1);
+  assertEqual(out.merged.length, 2);
+});
+
+/* ---------- forkedFrom (R6.1, #142) ---------- */
+test("forkedFrom (#142): sameContent ignoriert origin + forkedFrom, aber nicht den Inhalt", () => {
+  assert(sameContent(r("a", "A"), r("a", "A", { origin: "user", forkedFrom: "a" })), "nur origin/forkedFrom anders → gleicher Inhalt");
+  assert(!sameContent(r("a", "A"), r("a", "B", { origin: "user", forkedFrom: "a" })), "anderer Name bleibt anderer Inhalt");
+});
+
+test("forkedFrom (#142): mergeRecipes — Zwilling, der sich von Drive nur in origin/forkedFrom unterscheidet, ist dasselbe Rezept", () => {
+  const base = [r("b", "B")];
+  const local = [r("n1", "Importiert", { origin: "user", forkedFrom: "a" }), r("b", "B")];
+  const remote = [r("b", "B"), r("n1", "Importiert")];
+  const out = mergeRecipes({ base, local, remote, now: () => 5000 });
+  assertEqual(out.merged.length, 2, "keine Kopie");
+  assertDeepEqual(out.forked, []);
+});
+
+test("forkedFrom (#142): mergeRecipes — lokal zur eigenen Version gemachtes Grundrezept gewinnt mit origin + forkedFrom", () => {
+  const base = [r("a", "A")];
+  const remote = [r("a", "A")];
+  const local = [r("a", "A meine", { origin: "user", forkedFrom: "a" })];
+  const got = mergeRecipes({ base, local, remote }).merged.find((x) => x.id === "a");
+  assertEqual(got.name, "A meine");
+  assertEqual(got.origin, "user");
+  assertEqual(got.forkedFrom, "a");
+});

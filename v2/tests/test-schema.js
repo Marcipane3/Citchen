@@ -150,3 +150,26 @@ test("items: SCHEMA.md dokumentiert items als optional und abgeleitet", () => {
   assert(row, "Zeile für items fehlt in SCHEMA.md");
   assert(/optional/.test(row) && /abgeleitet/.test(row) && /ingredients/.test(row), "optional/abgeleitet/ingredients");
 });
+
+/* ---------- forkedFrom (R6.1, #142) ---------- */
+test("forkedFrom: steht in RECIPE_FIELDS und ist kein persönliches Feld", () => {
+  assert(RECIPE_FIELDS.includes("forkedFrom"), "forkedFrom fehlt in RECIPE_FIELDS");
+  assert(!PERSONAL_FIELDS.includes("forkedFrom"), "forkedFrom darf kein persönliches Feld sein");
+});
+
+test("forkedFrom string ok", () => {
+  assert(validateRecipe(base72()).valid, "ohne forkedFrom");
+  assert(validateRecipe({ ...base72(), origin: "user", forkedFrom: "r01" }).valid, "mit String");
+});
+
+test("forkedFrom number invalid", () => {
+  for (const bad of [42, null, true, ["r01"], { id: "r01" }]) {
+    const v = validateRecipe({ ...base72(), forkedFrom: bad });
+    assert(!v.valid, "abgelehnt: " + JSON.stringify(bad));
+    assert(v.errors.some((e) => e.includes("forkedFrom")), "Fehler nennt forkedFrom");
+  }
+});
+
+test("forkedFrom: withDefaults ergänzt das Feld nie", () => {
+  assert(!("forkedFrom" in withDefaults(base72())));
+});

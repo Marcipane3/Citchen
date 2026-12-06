@@ -1,6 +1,7 @@
 // Tests: nutrition-outliers (L3) — findOutliers ist pur und meldet die vier Ausreißer-Gründe.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { findOutliers } from "../tools/nutrition-outliers.mjs";
+import { readFileSync } from "node:fs";
+import { findOutliers, linkRecipes } from "../tools/nutrition-outliers.mjs";
 
 const ing = (id, de, per100) => ({ id, names: { de, en: id, es: id, da: id }, base: "g", shop: "g", ...(per100 ? { per100 } : {}) });
 const MASTER = { version: 1, ingredients: [
@@ -53,4 +54,18 @@ test("outliers: tool is not part of the SW shell", async () => {
   const { readFileSync } = await import("node:fs");
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
   assert(!sw.includes("nutrition-outliers"));
+});
+
+const realData = (f) => JSON.parse(readFileSync(new URL("../data/" + f, import.meta.url), "utf8"));
+test("outliers: real snapshot without items: most recipes get a number after linking", () => {
+  const master = realData("ingredients.json");
+  const recipes = realData("rezepte.snapshot.json").recipes;
+  const before = findOutliers(recipes, master).counts.none;
+  const after = findOutliers(linkRecipes(recipes, master), master).counts.none;
+  assert(after < before, `linking should reduce none (${before} -> ${after})`);
+});
+test("outliers: real snapshot reports far fewer than all recipes as outliers", () => {
+  const master = realData("ingredients.json");
+  const res = findOutliers(linkRecipes(realData("rezepte.snapshot.json").recipes, master), master);
+  assert(res.counts.none < res.counts.recipes / 2, res.summary);
 });

@@ -8,6 +8,7 @@ import { estimateNutrition, formatKcal } from "../../data/nutrition.js";
 import * as sync from "../../data/sync.js";
 import * as drive from "../../data/drive.js";
 import { updateRecipe } from "../../store.js";
+import { formatTime } from "../../data/derive.js";
 import { esc, starsMini, metaBadges, hydrateHeroes, appHeader, wireHeader } from "../../ui/helpers.js";
 import { availableChips, chipLabel, filterRecipes, distinctValues, activeFilterCount, sortRecipes, SORTS } from "./filter.js";
 import { openDetail } from "./detail.js";
@@ -34,8 +35,11 @@ function saveSort(v) {
   try { localStorage.setItem(SORT_KEY, v); } catch (e) { /* privater Modus: gilt nur für diese Sitzung */ }
 }
 
+// M2: Nährwert-Chips aus der Schätzung (nur im Speicher, nie gespeichert).
+const estOf = (r) => estimateNutrition(r, getItemIndex());
+
 function filterOpts() {
-  return { query, chips: activeChips, cuisines: activeCuisines, seasons: activeSeasons, mode: filterMode };
+  return { estOf, query, chips: activeChips, cuisines: activeCuisines, seasons: activeSeasons, mode: filterMode };
 }
 
 function toggleIn(arr, val) {
@@ -56,7 +60,7 @@ function cardHTML(r) {
       ${hasImg ? `<div class="card-thumb" data-hero="${esc(r.id)}"></div>` : ""}
       <div class="cat-label">${esc(tCat(r.category))}</div>
       <div class="rname">${esc(r.name)}</div>
-      <div class="rmeta">${r.time ? `⏱ ${esc(r.time)}` : ""} ${r.lastCooked ? `· ${esc(tLastCooked(r.lastCooked))}` : ""} ${starsMini(r.rating)} ${kcalSpan(r)}</div>
+      <div class="rmeta">${r.time ? `⏱ ${esc(formatTime(r.time))}` : ""} ${r.lastCooked ? `· ${esc(tLastCooked(r.lastCooked))}` : ""} ${starsMini(r.rating)} ${kcalSpan(r)}</div>
       ${metaBadges(r, true) ? `<div class="card-badges">${metaBadges(r, true)}</div>` : ""}
     </div>`;
 }
@@ -92,7 +96,7 @@ function paintCards(container) {
 
 /** HTML der Filterleiste (Chips + Mehr-Panel + Zusammenfassung). */
 function controlsHTML() {
-  const chips = availableChips(state.recipes);
+  const chips = availableChips(state.recipes, estOf);
   const cuisines = distinctValues(state.recipes, "cuisine");
   const seasons = distinctValues(state.recipes, "season");
   const nActive = activeFilterCount(filterOpts());

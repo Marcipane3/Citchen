@@ -72,7 +72,7 @@ function stable(v) {
  * zählen nicht. `origin` (#72) ist kein persönliches Feld (der Export behält es), aber auch kein Inhalt:
  * ein importiertes Rezept mit "user" ist dasselbe wie sein Zwilling ohne Feld auf Drive.
  */
-const NOT_CONTENT = new Set([...PERSONAL_FIELDS, "origin", "items"]); // items: abgeleitet (R3.2)
+const NOT_CONTENT = new Set([...PERSONAL_FIELDS, "origin", "forkedFrom", "items"]); // forkedFrom: wie origin (#142) · items: abgeleitet (R3.2)
 function contentOnly(r) {
   const full = withDefaults(r), out = {};
   for (const k of Object.keys(full)) if (!NOT_CONTENT.has(k)) out[k] = full[k];
@@ -127,7 +127,8 @@ export const sameCollection = (a, b) => a.length === b.length && a.every((r, i) 
  *   Inhalt wie in pendingBase, ist es unser eigener Schreibvorgang → pendingBase gilt für diese id als Basis
  *   (kein Fork, spätere Änderungen werden normal gemergt). Weicht Drive von pendingBase ab, ist ein Partner-Edit
  *   nicht von einem unabhängigen Zwilling zu unterscheiden (auch wenn unser Schreiben nie ankam) → Fork wie
- *   bisher (Duplikat statt Datenverlust).
+ *   bisher (Duplikat statt Datenverlust). #176: Eintrag { recipe, minted:true } = id wurde auf DIESEM Gerät
+ *   vergeben (Herkunft statt Inhaltsvergleich) → Drive-Abweichung = Partner-Edit, kein Fork.
  * → { merged, removedRemotely: [ids lokal gelöscht, weil Drive sie löschte], conflicts: [ids beidseitig geändert],
  *     forked: [{from, to, name}] }
  *
@@ -141,7 +142,8 @@ export const sameCollection = (a, b) => a.length === b.length && a.every((r, i) 
  */
 export function mergeRecipes({ base, local, remote, prefer = "remote", pendingBase = null, now = Date.now }) {
   const B = base ? byId(base) : null, L = byId(local), R = byId(remote);
-  const P = B && pendingBase ? byId(pendingBase) : null;
+  // pendingBase-Einträge: Rezept (ältere Builds) oder { recipe, minted } (#176)
+  const P = B && pendingBase ? new Map(pendingBase.map((e) => (e && e.recipe ? [e.recipe.id, e] : [e && e.id, { recipe: e, minted: false }]))) : null;
   const merged = new Map();
   const removedRemotely = [], conflicts = [], twins = [];
 
@@ -149,8 +151,9 @@ export function mergeRecipes({ base, local, remote, prefer = "remote", pendingBa
     let b = B ? B.get(id) : undefined;
     const l = L.get(id), r = R.get(id);
     if (B && !b && P && P.has(id)) {                  // #90: verlorene Bestätigung
-      const p = P.get(id);
+      const { recipe: p, minted } = P.get(id);
       if (r && sameContent(p, r)) b = ownWrite(p, r);     // Drive hat genau unseren Schreibvorgang
+      else if (r && minted) b = p;                        // #176: auf diesem Gerät vergebene id → Drive-Abweichung ist ein Partner-Edit, p ist die Basis
     }
     if (l && r) {
       if (sameRecipe(l, r)) return l;

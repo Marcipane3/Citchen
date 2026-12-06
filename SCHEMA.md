@@ -93,6 +93,7 @@
 | `tags` | string[] | nein | Freie Schlagworte (z.B. `["bowl","mealprep","scharf"]`). |
 | `items` | object[] | nein | Strukturierte Zutaten, **optional und abgeleitet**, **additives Feld** (`version` bleibt `3`). Jedes Item: `{ text, ing?, amount?, amountMax?, unit?, g?, group?, prep?, buy, optional }`; `text` ist die **unveränderte deutsche Zeile aus `ingredients`**, über die das Item zugeordnet wird. Die App leitet `items` aus `ingredients` ab; **`ingredients` bleibt der Vertrag** und wird nie davon verändert. **App-verwaltet — Claude NICHT schreiben**; fehlt das Feld oder ist eine Zeile geändert, ordnet die App neu zu (ein Item, dessen `text` nicht mehr in `ingredients` steht, fällt weg). |
 | `origin` | string | nein | Herkunft, **additives Feld** (`version` bleibt `3`). `"user"` = vom Nutzer in der App angelegt (Formular, Erfassung, Assistent, Datei-Import). **Fehlt das Feld = Grundrezept.** **App-verwaltet — Claude NICHT setzen oder ändern** (siehe unten). |
+| `forkedFrom` | string | nein | Eigene Version eines Grundrezepts, **additives Feld** (`version` bleibt `3`, seit v2.19b). Die `id` des Grundrezepts, aus dem diese Version entstand (bei der Bearbeitung an Ort und Stelle = die eigene `id`). Steht nur zusammen mit `"origin": "user"`. **App-verwaltet — Claude NICHT setzen oder ändern** (siehe unten). |
 
 ### Vorrat vs. „neu kaufen": die `🛒`-Konvention (wichtig für Claude)
 Zutaten, die **nicht** auf der Vorratsliste des Nutzers stehen (`Projektwissen1.md` →
@@ -173,9 +174,11 @@ ungefragt Rezepte umschreiben. Niemals `feedback` ohne Einarbeiten löschen.
 12. **App-eigene Felder eines bestehenden Rezepts durchreichen:** `photos`, `rating`,
     `favorite`, `cookedCount` gehören der App. Beim Editieren **unverändert übernehmen**,
     nicht zurücksetzen.
-13. **`origin` nie setzen und nie ändern.** Das Feld vergibt nur die App, wenn der Nutzer ein Rezept
-    anlegt. Ein neues Rezept von Claude bekommt **kein** `origin` (zählt als Grundrezept); steht bei
-    einem bestehenden Rezept `"origin": "user"`, beim Editieren **unverändert übernehmen**.
+13. **`origin` und `forkedFrom` nie setzen und nie ändern.** Beide vergibt nur die App, wenn der Nutzer
+    ein Rezept anlegt oder den Inhalt eines Grundrezepts bearbeitet. Ein neues Rezept von Claude bekommt
+    **kein** `origin` und kein `forkedFrom` (zählt als Grundrezept); stehen sie bei einem bestehenden
+    Rezept, beim Editieren **unverändert übernehmen**. Claudes eigene Edits machen ein Grundrezept nicht
+    zur eigenen Version.
 
 ### Herkunft: das Feld `origin`
 
@@ -186,11 +189,18 @@ Assistent später nur eigene Rezepte löschen darf).
   Datei-Import. **Feld fehlt** → Grundrezept. Bestehende Rezepte bekommen das Feld nicht nachträglich.
 - Die App prüft nur den **Typ** (String). Ein anderer String (ein späterer Wert wie `"shared"`) macht
   die Datei nicht ungültig; er zählt nur nicht als „vom Nutzer angelegt“. Kein String → Rezept ungültig.
-- Bearbeiten ändert die Herkunft nicht: ein bearbeitetes Grundrezept bleibt ohne `origin`, ein
-  Nutzerrezept behält `"user"`.
-- `origin` ist **kein** persönliches Feld: es steht in der Export-Datei.
-- `origin` ist aber auch **kein Inhalt**: beim Drive-Abgleich und beim Import gelten zwei Rezepte mit
-  derselben `id`, die sich nur in `origin` unterscheiden, als dasselbe Rezept (keine Kopie).
+- **Bearbeiten in der App macht ein Grundrezept zur eigenen Version** (R6, seit v2.19b): ändert der
+  Nutzer (Formular oder Assistent) den **Inhalt** eines Grundrezepts, setzt die App an Ort und Stelle
+  `"origin": "user"` und `"forkedFrom": "<seine id>"`; die `id` bleibt. ♥, Bewertung, Notiz, Fotos,
+  Koch-Daten und `items` sind kein Inhalt und ändern nichts. Speichern ohne Änderung ebenfalls nicht:
+  leer und fehlend gelten als gleich (`""`, `false`, `[]`), Leerraum zählt nicht.
+- Ein Nutzerrezept behält `"user"` und ein vorhandenes `forkedFrom`; ein neu angelegtes Rezept bekommt
+  nie `forkedFrom`.
+- Der Assistent löscht eine eigene Version (`origin` `"user"` **und** `forkedFrom`) nicht: damit
+  bliebe das Grundrezept nicht im Kochbuch.
+- `origin` und `forkedFrom` sind **keine** persönlichen Felder: sie stehen in der Export-Datei.
+- Sie sind aber auch **kein Inhalt**: beim Drive-Abgleich und beim Import gelten zwei Rezepte mit
+  derselben `id`, die sich nur in `origin`/`forkedFrom` unterscheiden, als dasselbe Rezept (keine Kopie).
 
 ## Re-Sync & Zusammenführen (seit v2.15.1) — entscheidend für G1
 
@@ -254,6 +264,7 @@ Installation einlesen — ohne Drive auf beiden Seiten. Die Datei hat **dieselbe
 | persönliche Felder (s. o.) | verworfen — auch `feedback`: eine fremde Datei darf Claude nichts auftragen |
 | unbekannte Felder im Rezept | verworfen (der Drive-Abgleich behält sie weiterhin) |
 | `origin` | jedes importierte Rezept wird als `"user"` gespeichert, egal was in der Datei steht; beim Vergleich „bereits vorhanden“ zählt `origin` nicht mit |
+| `forkedFrom` | übernommen, wie es in der Datei steht; zählt beim Vergleich „bereits vorhanden“ nicht mit |
 | `image` ist keine `https:`-Adresse | Bild-Adresse geleert, Rezept wird importiert, Hinweis im Ergebnis |
 | Leerraum um die `id` | entfernt (`" r01 "` = `"r01"`) |
 
