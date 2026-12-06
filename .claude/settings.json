@@ -2,10 +2,10 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
-      "Bash(node v2/tests/run.js)",
-      "Bash(node v2/tools/check-snapshots.mjs*)",
-      "Bash(npm --prefix v2/e2e *)",
-      "Bash(npx --prefix v2/e2e *)",
+      "Bash(node app/tests/run.js)",
+      "Bash(node app/tools/check-snapshots.mjs*)",
+      "Bash(npm --prefix app/e2e *)",
+      "Bash(npx --prefix app/e2e *)",
       "Bash(bash supabase/tests/run.sh)",
       "Bash(git status*)",
       "Bash(git diff*)",

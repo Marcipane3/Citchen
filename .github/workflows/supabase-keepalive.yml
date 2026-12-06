@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     env:
-      # Öffentlicher Publishable Key — steht ohnehin im App-Code (v2/src/data/supabase.js); kein Geheimnis.
+      # Öffentlicher Publishable Key — steht ohnehin im App-Code (app/src/data/supabase.js); kein Geheimnis.
       SUPABASE_URL: https://wbvhgeqdixrcfeszsiob.supabase.co
       SUPABASE_KEY: sb_publishable_uitJyQUSS0HSjEtYFIFSgQ_TS-r3Sbq
     steps:

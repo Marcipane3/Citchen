@@ -26,14 +26,14 @@ jobs:
         with:
           node-version: 22
       - name: Unit tests
-        run: node v2/tests/run.js
+        run: node app/tests/run.js
       - name: Language snapshots
-        run: node v2/tools/check-snapshots.mjs
+        run: node app/tools/check-snapshots.mjs
 
   e2e:
     # Pinned: `ubuntu-latest` moved to Ubuntu 26.04 (Nov 2026) and Playwright 1.56 cannot install
     # Chromium there ("does not support chromium on ubuntu26.04-x64"). Go back to ubuntu-latest
-    # together with a Playwright bump to >= 1.61 in v2/e2e/package.json (check the cloud sessions'
+    # together with a Playwright bump to >= 1.61 in app/e2e/package.json (check the cloud sessions'
     # preinstalled Chromium still matches before bumping).
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -43,19 +43,19 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: v2/e2e/package-lock.json
-      - run: npm --prefix v2/e2e ci
-      - run: npx --prefix v2/e2e playwright install --with-deps chromium
+          cache-dependency-path: app/e2e/package-lock.json
+      - run: npm --prefix app/e2e ci
+      - run: npx --prefix app/e2e playwright install --with-deps chromium
       - name: End-to-end tests
-        run: npm --prefix v2/e2e test
+        run: npm --prefix app/e2e test
       - name: Upload Playwright traces on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-results
           path: |
-            v2/e2e/test-results
-            v2/e2e/playwright-report
+            app/e2e/test-results
+            app/e2e/playwright-report
           retention-days: 7
 
   supabase:

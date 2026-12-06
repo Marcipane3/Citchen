@@ -49,7 +49,7 @@ jobs:
             fi
             if [ "$feature" = true ]; then
               # 3) Feature PRs must not bump the release (release-bump/* does that)
-              if git diff "origin/$BASE...HEAD" -- v2/src/version.js v2/sw.js | grep -E '^\+.*(BUILD =|APP_VERSION =|const CACHE =)'; then
+              if git diff "origin/$BASE...HEAD" -- app/src/version.js app/sw.js | grep -E '^\+.*(BUILD =|APP_VERSION =|const CACHE =)'; then
                 echo "::error::Feature PRs must not change BUILD / APP_VERSION / CACHE — release-prep does that."; fail=1
               fi
               # 4) …nor the roadmaps (release-prep applies the update rule once per release)
