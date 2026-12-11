@@ -136,6 +136,15 @@ test("#108 moveFile: kaputte Datei wird mit Code abgelehnt", () => {
   assertDeepEqual(parseMoveFile(JSON.stringify(ok)), { data: {}, dropped: [] });
 });
 
+test("parseMoveFile: __proto__ / constructor Schlüssel werden verworfen, Object.prototype bleibt sauber", () => {
+  const text = '{"kind":"' + MOVE_KIND + '","version":1,"data":{"__proto__":{"polluted":"ja"},"constructor":{"prototype":{"polluted":"ja"}}}}';
+  const { data, dropped } = parseMoveFile(text);
+  assertDeepEqual(data, {});
+  assert(dropped.includes("__proto__"), "__proto__ in dropped");
+  assert(dropped.includes("constructor"), "constructor in dropped");
+  assertEqual(({}).polluted, undefined, "Object.prototype bleibt sauber");
+});
+
 test("#108 moveFile: Import prüft jeden Wert — Unbekanntes und Kaputtes fällt weg, Rest bleibt", () => {
   const text = JSON.stringify({ kind: MOVE_KIND, version: 1, data: {
     pantry: [{ name: "Reis", cat: "Trockenwaren", on: true, extra: "<script>" }, { name: "", on: true }, "kaputt"],

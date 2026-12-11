@@ -251,6 +251,55 @@ test("#90: Schreiben ohne Bestätigung, dann lokal bearbeiten, erneut abgleichen
   assertEqual(A.local.pending, null, "setBase räumt pendingBase weg");
 });
 
+test("#90: Schreiben ohne Bestätigung, dann Abgleich ohne Schreiben → pendingBase unverändert, kein Duplikat, base erst nach bestätigtem Schreiben", async () => {
+  const drive = fakeDrive();
+  const A = recipeDevice(drive, { recipes: BASE3 });
+  await A.engine.sync();
+  const baseBefore = structuredClone(A.local.base);
+  const realUpdate = A.dv.updateFile;
+  A.dv.updateFile = async (id, content) => { await realUpdate.call(A.dv, id, content); throw new Error("Antwort verloren"); };
+  await A.save((l) => [recipe("rX", "Neu"), ...l]);
+  A.dv.updateFile = realUpdate;
+  const pendingIds = () => A.local.pending.map((e) => e.recipe.id).sort();
+  const idsBefore = pendingIds();
+  assert(idsBefore.includes("rX"), "pendingBase gemerkt");
+  const writesBefore = drive.writes.length;
+  const realRead = A.dv.readFile;
+  A.dv.readFile = async () => { throw new Error("Netz weg"); };  // Abgleich ohne Schreiben: Lesen scheitert
+  await A.engine.sync();
+  A.dv.readFile = realRead;
+  assertEqual(drive.writes.length, writesBefore, "kein weiterer Schreibvorgang");
+  assertDeepEqual(pendingIds(), idsBefore, "pendingBase unverändert");
+  assertDeepEqual(A.local.base, baseBefore, "base unverändert, solange nichts bestätigt ist");
+  assertEqual(A.local.recipes.filter((r) => r.name === "Neu").length, 1, "lokal nur eine Kopie");
+  assertEqual(driveRecipes(drive).filter((r) => r.name === "Neu").length, 1, "auf Drive nur eine Kopie");
+  await A.engine.sync();                                       // erst ein bestätigter Abgleich rückt base vor
+  assertEqual(A.local.pending, null, "pendingBase nach Bestätigung weg");
+  assert(A.local.base.some((r) => r.id === "rX"), "base enthält das Rezept erst jetzt");
+  assertEqual(driveRecipes(drive).filter((r) => r.name === "Neu").length, 1, "weiterhin eine Kopie");
+});
+
+test("#90: Partner-Rezept zwischen Schreiben und Wiederholung → nicht in pendingBase, nicht als lokal gelöscht entfernt", async () => {
+  const drive = fakeDrive();
+  const A = recipeDevice(drive, { recipes: BASE3 });
+  const B = recipeDevice(drive, { recipes: BASE3 });
+  await A.engine.sync(); await B.engine.sync();
+  const realUpdate = A.dv.updateFile;
+  A.dv.updateFile = async (id, content) => { await realUpdate.call(A.dv, id, content); throw new Error("Antwort verloren"); };
+  await A.save((l) => [recipe("rX", "Eigen"), ...l]);
+  await B.save((l) => [recipe("rY", "Partner"), ...l]);        // Partner schreibt zwischen Schreiben und Wiederholung
+  await A.save((l) => [recipe("rZ", "Eigen zwei"), ...l]);     // zweites Schreiben ohne Bestätigung, Drive kennt jetzt rY
+  A.dv.updateFile = realUpdate;
+  const pendingIds = A.local.pending.map((e) => e.recipe.id);
+  assertDeepEqual(pendingIds, ["rZ"], "pendingBase hält nur lokal-eigene Ids, die Drive noch nicht kennt");
+  assert(!pendingIds.includes("rY"), "Partner-Rezept nicht in pendingBase");
+  await A.engine.sync(); await A.engine.sync();
+  assert(driveNames(drive).includes("Partner"), "Partner-Rezept auf Drive");
+  assert(driveNames(drive).includes("Eigen zwei"), "eigenes Rezept auf Drive");
+  assert(A.get("rY"), "Partner-Rezept lokal vorhanden, nicht als gelöscht entfernt");
+  assertEqual(driveRecipes(drive).filter((r) => r.id === "rY").length, 1);
+});
+
 test("#90: nach verlorener Bestätigung lokal gelöscht → bleibt gelöscht, ein veraltetes pendingBase belebt nichts", async () => {
   const drive = fakeDrive();
   const A = recipeDevice(drive, { recipes: BASE20 });
