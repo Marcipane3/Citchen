@@ -15,15 +15,15 @@ this file disagree, the agent file wins for its lens; this file wins for **safet
 - **Scratch scripts go outside the repo.** If you write a probe script, put it in the OS temp dir
   (`$TEMP` / `/tmp`), never under the repo. Import app modules with `file:///` URLs on Windows
   (`node` rejects `C:\…` paths in `import()`), e.g.
-  `import("file:///C:/Claude_files/Koch_Project/v2/src/features/shopping/logic.js")`.
+  `import("file:///C:/Claude_files/Koch_Project/app/src/features/shopping/logic.js")`.
 - **No network writes.** Never call Drive, Supabase or Anthropic. Reading public docs is fine if your
   tools allow it; no production data access.
 
 ## 2. Ground truth before opinions (the reliability rules)
 
 1. **Discover the current state; don't trust this file's or your own definition's snapshot of it.**
-   Run `node v2/tests/run.js` (record `pass/total`), read `BUILD` from `v2/src/version.js` and `CACHE`
-   from `v2/sw.js`, run `git log --oneline -10` and `git status --short`. Facts in agent definitions
+   Run `node app/tests/run.js` (record `pass/total`), read `BUILD` from `app/src/version.js` and `CACHE`
+   from `app/sw.js`, run `git log --oneline -10` and `git status --short`. Facts in agent definitions
    (test counts, file names, which features exist) can be stale — if they disagree with the tree, the
    tree wins and you note the drift in your report's `## Definition drift` line.
 2. **Read your previous report first** (`qa/findings/<name>.md`, if it exists). Every old finding gets a

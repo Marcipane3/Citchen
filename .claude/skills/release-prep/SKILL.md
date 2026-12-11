@@ -44,13 +44,13 @@ Version names follow `ROADMAP-V3.md` §3: `v2.N` until the scope freeze, `v3.0-a
 slices and closed-test fixes (`BUILD` = `YYYY-MM-DD-v<version>`, `CACHE` = `koch-v<version>-1`).
 
 ## 2. Guard pass (QA on what is about to ship)
-`git switch -c release-bump/<version> origin/next`. Run `node v2/tests/run.js`. Then spawn the
+`git switch -c release-bump/<version> origin/next`. Run `node app/tests/run.js`. Then spawn the
 **gate subagents in parallel** (one message, one Task call each), in DELTA mode against
 `origin/main..HEAD`, following their agent files and `qa/AGENT-CONVENTIONS.md`:
 - `koch-bug-hunter`
 - `koch-test-warden`
-- `koch-data-guardian` — **only if** `git diff --name-only origin/main..HEAD` touches `v2/src/data/`,
-  `v2/src/store.js`, `features/shopping/`, `SCHEMA.md` or `supabase/`. The recipe file and the shopping
+- `koch-data-guardian` — **only if** `git diff --name-only origin/main..HEAD` touches `app/src/data/`,
+  `app/src/store.js`, `features/shopping/`, `SCHEMA.md` or `supabase/`. The recipe file and the shopping
   list are irreplaceable; this agent replays real input shapes, which the bug-hunter doesn't.
 
 Treat a data-guardian P0/P1 exactly like a bug-hunter one. They may update their own `qa/findings/*.md` (that is their contract). **A new P0/P1 = NO-GO:** create
@@ -61,9 +61,9 @@ the version bump, and STOP with a report. Title of that PR: `Release v<version> 
 only (NO-GO, #a, #b)`; the next run keys on it (step 0). P2/P3 findings → issues with `status:proposed`.
 
 ## 3. Bump and docs (only if the guard pass is clean)
-- `v2/src/version.js`: `BUILD` = `YYYY-MM-DD-v<version>`, `APP_VERSION`, and a `CHANGELOG` entry in
+- `app/src/version.js`: `BUILD` = `YYYY-MM-DD-v<version>`, `APP_VERSION`, and a `CHANGELOG` entry in
   plain user language (German, like the existing ones).
-- `v2/sw.js`: `CACHE` = `koch-v<version>-1`.
+- `app/sw.js`: `CACHE` = `koch-v<version>-1`.
 - Apply the **update rule from ROADMAP.md** to `ROADMAP.md`, `ROADMAP-V2.md` (and `ROADMAP-V3.md`
   if touched): mark the items ✅ with version + date + issue numbers, add them to the shipped log,
   re-run the recommendation flow and refill "Recommended next" to 5, update "Last updated". Tick
@@ -86,14 +86,13 @@ only (NO-GO, #a, #b)`; the next run keys on it (step 0). P2/P3 findings → issu
    Body:
    - `Closes #a, #b, …` (every included issue; GitHub closes them when this merges into `main`)
    - Changelog (user language) and the release-captain verdict (GO + the check table)
-   - **Test on the preview first:** "Open the *Preview* icon (`https://next.citchen.de/v2/`, after the
-     V3 rename `/app/`), close and reopen it once, and check the footer reads
+   - **Test on the preview first:** "Open the *Preview* icon (`https://next.citchen.de/app/`), close and reopen it once, and check the footer reads
      `Build <BUILD> · preview <first 7 chars of next HEAD>`. Run the checklist there with the test
      account. All green → merge. Anything red → comment here and don't merge."
    - **Device test checklist** for Marcel's phone, built from each issue's acceptance criteria as
      concrete taps (`Open … → tap … → expect …`), grouped by screen, with a total time estimate.
      Tag each item: no tag = on the preview with the test account · `real account ok` (only if the
-     diff doesn't touch `v2/src/data/`, `store.js` or `features/shopping/`) · `after merge` (needs the
+     diff doesn't touch `app/src/data/`, `store.js` or `features/shopping/`) · `after merge` (needs the
      live origin or two real accounts: partner sharing, the move from the old address)
    - Manual steps, if any (for example "apply migration X in Supabase before merging")
    - **How to merge:** "Create a merge commit" (not squash). **Rollback:** "Revert" on this PR;

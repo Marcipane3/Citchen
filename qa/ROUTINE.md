@@ -25,12 +25,12 @@ You are orchestrating the Koch QA "nightly guard pass" in the Koch_Project repo
    that report was written against. Run `git status` and
    `git diff --name-only <that-ref>..HEAD`.
 
-2. GATE — if nothing under v2/ changed since the last report AND
-   `node v2/tests/run.js` is green: write nothing, make no commits, and stop with
+2. GATE — if nothing under app/ changed since the last report AND
+   `node app/tests/run.js` is green: write nothing, make no commits, and stop with
    a one-line note "guard pass: no changes since <date> — skipped". Do not spawn
    any agents. This is the common case and must be cheap.
 
-3. Otherwise, run `node v2/tests/run.js` and spawn exactly TWO agents in parallel,
+3. Otherwise, run `node app/tests/run.js` and spawn exactly TWO agents in parallel,
    each in DELTA mode against <that-ref>..HEAD:
      - koch-bug-hunter  (read .claude/agents/koch-bug-hunter.md, follow it, DELTA mode)
      - koch-test-warden (read .claude/agents/koch-test-warden.md, follow it, DELTA mode)
@@ -59,7 +59,7 @@ end-of-week work. The `:17` minute avoids the `:00` stampede when everyone's job
 
 | Choice | Why it saves money | What it costs you |
 |--------|--------------------|-------------------|
-| **Git-gate first** | Unchanged tree → 1 cheap `git` + test run, **zero agent tokens.** This is the single biggest lever. | A run is skipped if you only changed docs — fine, guards care about `v2/`. |
+| **Git-gate first** | Unchanged tree → 1 cheap `git` + test run, **zero agent tokens.** This is the single biggest lever. | A run is skipped if you only changed docs — fine, guards care about `app/`. |
 | **DELTA mode** (changed files only) | A guard reads ~2–5 files, not ~40. ~5–10× cheaper than a full sweep. | Won't re-find a latent bug in untouched code — that's the *manual* full fleet's job. |
 | **2 agents, not 5** | Skips the 3 proposers (the Opus-heavy architect + two Sonnets). | No fresh ideas from the routine — by design; run proposers manually. |
 | **Twice weekly, not nightly** | ~⅓ the run attempts. | Up to ~3 days of lag catching a regression. Acceptable for a personal app. |

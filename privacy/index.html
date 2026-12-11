@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#c8632e" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="icon" href="../app/icon-192.png" />
+  <title>Privacy policy · Citchen</title>
+  <link rel="stylesheet" href="../app/styles/tokens.css" />
+  <link rel="stylesheet" href="../site.css" />
+</head>
+<body>
+  <main>
+    <p><a href="../">← Citchen</a></p>
+    <h1>Privacy policy</h1>
+    <p class="meta">Last updated: 6 December 2026</p>
+
+    <section class="card">
+      <h2>In short</h2>
+      <ul>
+        <li>Citchen has no user accounts, no ads, no analytics and no tracking. It sets no cookies.</li>
+        <li>Your data lives on your device and, if you connect it, in your own Google Drive.</li>
+        <li>Three optional features send data to other services, only when you turn them on:
+          Google Drive sync, the AI assistant (Anthropic) and the friends link (Supabase).</li>
+      </ul>
+    </section>
+
+    <section class="card" id="contact">
+      <h2>Who is responsible</h2>
+      <p>Citchen is a private, non-commercial project. Responsible for data processing (controller
+        under the GDPR):</p>
+      <p>Marcel Malbrich<br />Farumgade 12, 2. tv.<br />2200 Copenhagen N<br />Denmark<br />E-mail: <a href="mailto:citchen.dev@gmail.com">citchen.dev@gmail.com</a></p>
+    </section>
+
+    <section class="card">
+      <h2>1. Visiting this website and the app</h2>
+      <p>The website and the app are hosted on GitHub Pages (GitHub, Inc., USA). When you open a page,
+        your browser sends technical data such as your IP address, the page requested, date and time
+        and your browser's user agent. GitHub processes this to deliver the pages and to keep the
+        service secure; Citchen has no access to these logs. Legal basis: Art. 6(1)(f) GDPR (our
+        legitimate interest in delivering a working, secure website). See the
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</p>
+      <p>The app loads its fonts from Google Fonts (Google Ireland Ltd. / Google LLC), which transfers
+        your IP address to Google. This website and this privacy page do not.</p>
+    </section>
+
+    <section class="card">
+      <h2>2. Data stored on your device</h2>
+      <p>The app keeps its data in your browser's storage (IndexedDB, localStorage and the offline
+        cache): recipes, shopping list, week plan, pantry and fridge, nutrition goal, profile,
+        settings and, if you enter one, your Anthropic API key. This data never leaves your device
+        unless you use one of the features below. You can delete it at any time by clearing the
+        site data for this website in your browser, or by uninstalling the app.</p>
+      <p>A <strong>move file</strong> (Settings → Move) is created only when you ask for it and is
+        saved on your device. It contains your local data and the key of your friends link, so keep
+        it private and delete it after the move.</p>
+    </section>
+
+    <section class="card">
+      <h2>3. Google Drive sync (optional)</h2>
+      <p>If you connect Google Drive, you sign in with Google (Google Identity Services) and Citchen
+        saves your recipes (<code>rezepte.json</code>), your shopping list
+        (<code>einkaufsliste.json</code>) and your recipe photos as files in your own Google Drive.
+        Citchen asks only for the <code>drive.file</code> permission: it can see only the files it
+        created itself or that you pick, not the rest of your Drive. Your partner sees the shared
+        shopping list only if you share the file with them. The data goes directly from your browser to Google; Citchen has no
+        server copy. Legal basis: Art. 6(1)(b) GDPR (the feature you asked for). Google's
+        <a href="https://policies.google.com/privacy">privacy policy</a> applies. You can disconnect
+        in Settings and revoke access in your
+        <a href="https://myaccount.google.com/connections">Google account</a>.</p>
+    </section>
+
+    <section class="card">
+      <h2>4. AI assistant (optional, your own key)</h2>
+      <p>The AI features (capture a recipe from a photo or link, the assistant chat, week-plan
+        suggestions, pantry photo scan) work only with your own Anthropic API key. When you use
+        one, your browser sends the text or photo you submit, plus the context the feature needs
+        (for example recipe names, your pantry, your profile and nutrition goal), directly to
+        Anthropic PBC (USA). This happens under your own Anthropic account and its terms; Citchen
+        does not see or store the requests. Legal basis: Art. 6(1)(b) GDPR. See Anthropic's
+        <a href="https://www.anthropic.com/legal/privacy">privacy policy</a>.</p>
+    </section>
+
+    <section class="card">
+      <h2>5. Friends link (optional)</h2>
+      <p>If you turn on the friends link, Citchen stores on Supabase (Supabase, Inc., servers in the
+        EU) the open items of your shopping list, the name you choose to show your friends, and the
+        items and names friends add through the link. Only a hash of your private key is stored,
+        never the key itself. Suggestions are deleted from the server as soon as your app has
+        collected them. Turning the link off deletes your list there; lists that are not used for
+        120 days are deleted automatically. Legal basis: Art. 6(1)(b) GDPR for you,
+        Art. 6(1)(f) GDPR for friends who add items. See Supabase's
+        <a href="https://supabase.com/privacy">privacy policy</a>.</p>
+    </section>
+
+    <section class="card">
+      <h2>6. Transfers outside the EU</h2>
+      <p>GitHub, Google and Anthropic may process data in the USA. Transfers rely on the EU–US Data
+        Privacy Framework where the provider is certified, otherwise on the EU standard contractual
+        clauses.</p>
+    </section>
+
+    <section class="card">
+      <h2>7. Your rights</h2>
+      <p>You have the right to access, rectification, erasure, restriction of processing, data
+        portability and to object to processing based on legitimate interest (Art. 15–21 GDPR).
+        Because Citchen keeps your data on your device and in your own Drive, you can exercise most
+        of these yourself. For anything else, write to the contact above. You can also complain to
+        a data protection supervisory authority, for example the Danish Data Protection Agency
+        (<a href="https://www.datatilsynet.dk/english">Datatilsynet</a>) or the one where you live.</p>
+    </section>
+
+    <section class="card">
+      <h2>8. Changes</h2>
+      <p>If the app starts processing data in a new way, this page is updated first and the date
+        at the top changes.</p>
+    </section>
+  </main>
+  <footer>
+    <a href="../">Home</a> · <a href="../app/">App</a>
+  </footer>
+</body>
+</html>

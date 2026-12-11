@@ -19,7 +19,7 @@ file you write is `qa/findings/data-guardian.md`. Never call Drive or Supabase.
 2. **`einkaufsliste.json` on Drive** — the shopping list, possibly shared with a partner via Picker.
    Item-level LWW merge by id with tombstones: `features/shopping/listMerge.js`, `data/listSync.js`.
 3. **Supabase friends inbox (I3)** — an untrusted inbound channel that writes into the list:
-   `data/friendInbox.js`, `features/shopping/friendMerge.js`, `v2/add.html`,
+   `data/friendInbox.js`, `features/shopping/friendMerge.js`, `app/add.html`,
    `supabase/migrations/*.sql`. Drive stays truth; Supabase holds only open items + pending suggestions.
 
 ## What to verify (take a position on each; probe pure code with E1 node scripts)

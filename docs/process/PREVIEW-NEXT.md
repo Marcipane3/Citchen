@@ -12,7 +12,7 @@
 
 | | Today | With the preview |
 |---|---|---|
-| Where you test | live app (`marcipane3.github.io/Citchen/v2/`, later `citchen.de/app/`) | **`next.citchen.de/v2/`** (after the V3 rename: `/app/`) — its own home-screen icon "Preview" |
+| Where you test | live app (`citchen.de/app/`; until v3.0-a1 `marcipane3.github.io/Citchen/v2/`) | **`next.citchen.de/app/`** — its own home-screen icon "Preview" |
 | When | after merging the release PR | **before** merging it |
 | A failed check | "Revert" on the release PR; friends may have seen the broken build | comment on the release PR, don't merge; nobody else saw it |
 | Which account | your real Google account and data | a **test Google account** (§5) |
@@ -97,7 +97,7 @@ Order matters; each step names where you click.
 8. **Claude, in the same session:** one PR into `next` with the changes in §6 (workflow file, skill,
    docs). Merge it. The first run deploys `next`. Then, Citchen-preview → Settings → Pages →
    "Enforce HTTPS" ✔ once the certificate is ready.
-9. **Phone:** open `https://next.citchen.de/v2/` → sign in with the **test account** → "Add to Home
+9. **Phone:** open `https://next.citchen.de/app/` → sign in with the **test account** → "Add to Home
    screen". The footer must read `Build … · preview <sha>`.
 
 Done when: a merge into `next` updates the footer sha on the phone within ~2 minutes (close and reopen
@@ -111,7 +111,7 @@ the app once; the same "second open" rule as live applies).
   damages a `rezepte.json` is exactly the point, so not on your real one. On the test account the app
   starts like a new user: it creates its own `rezepte.json` from the base recipes.
   *Exception you may choose:* a release that only changes UI can be checked with your real account.
-  The checklist will say "real account ok" only when the diff doesn't touch `v2/src/data/`, `store.js`
+  The checklist will say "real account ok" only when the diff doesn't touch `app/src/data/`, `store.js`
   or `features/shopping/`.
 - **Partner sharing** needs two accounts: share between the test account and a second test account, or
   keep that one item for the live check after the merge (the checklist marks it "after merge").
@@ -143,8 +143,7 @@ wait for the preview of the release candidate:
 
 and in the release PR body, as the first section above the device checklist:
 
-> **Test on the preview first:** open the *Preview* icon (`https://next.citchen.de/v2/`, after the
-> V3 rename `/app/`), close and reopen once, and check the footer reads
+> **Test on the preview first:** open the *Preview* icon (`https://next.citchen.de/app/`), close and reopen once, and check the footer reads
 > `Build <BUILD> · preview <first 7 chars of next HEAD>`. Run the checklist there with the test
 > account. All green → merge. Anything red → comment here and don't merge.
 
@@ -156,7 +155,7 @@ sharing, anything that needs the live origin, e.g. the move helper from the old 
 and in §6 the Marcel row: "(3) run the device test **on the preview**, then merge the release PR".
 
 **d) `CLAUDE.md`**, "What this is": after the live URL add
-"Preview of `next`: `https://next.citchen.de/v2/` (test account; see `docs/process/PREVIEW-NEXT.md`)."
+"Preview of `next`: `https://next.citchen.de/app/` (test account; see `docs/process/PREVIEW-NEXT.md`)."
 
 ---
 

@@ -21,8 +21,9 @@ stays a PWA, moves to a custom domain with a landing page (app name **Citchen**,
 Google Drive and keeps BYOK AI. **Supabase is a proper production backend (D9)**; in v3.0 it holds
 what Drive cannot do (friends link, feedback form). **Accounts and sharing recipes between many users
 come right after launch (v3.2, D10)**; public publishing with ratings is the direction after that
-(D11, decided after launch). **English is the main language**: interface now, stored recipe data in
-v3.1 (D8). The code is cleaned up, not rebuilt.
+(D11, decided after launch). **English is the only language** (D8, amended 2026-12-03): interface
+from the closed test (12 Dec), stored recipe data from v3.0-a2 (16 Jan); German, Spanish and Danish
+are removed. The code is cleaned up, not rebuilt.
 **Dates (replanned 2026-11-18):** closed test starts **12 Dec 2026** · scope freeze **15 Dec 2026** ·
 launch target **Fri 26 Feb 2027** · hard cutoff **31 Mar 2027** (unfinished slices move to v3.1; V3
 ships anyway). Budget: **4–6 h/week of Marcel** = two releases a week with a ~1 h device checklist each.
@@ -69,19 +70,20 @@ Android build (a TWA) shows it at once: testers get each web release without a n
 |---------|-------|----------|--------|--------|
 | *pre-V3* | Long-lead items (Marcel) | ✅ Domain **`citchen.de`** (16 Nov) · ✅ 12 Android testers · Play developer account (personal) — **identity check pending, must finish before 9 Dec** · support e-mail on the domain (C-26) · DNS access for GitHub Pages | Nov 2026 | in progress |
 | *pre-V3* | Spikes + decisions | C-1, C-8, C-20 spikes · ADRs D10, D11, hosting/URL layout · this plan confirmed | **by 2 Dec** | open |
-| **v3.0-a1** | **Domain switch** (slice 1) | `citchen.de` landing + privacy policy (4 languages) + app at `/app` + CSP + OAuth origins + redirects from the old paths | **Sat 5 Dec** | planned |
-| **v3.0-a3** | **Android build** (slice 3) | TWA on the internal track (9 Dec) → **closed test starts Sat 12 Dec** | **9–12 Dec** | planned |
+| **v3.0-a1** | **Domain switch** (slice 1) | `citchen.de` landing + privacy policy (**English only**) + app at `/app` + CSP + OAuth origins + redirects from the old paths | **Sat 5 Dec** | planned |
+| **v3.0-a3** | **Android build** (slice 3) + **E1 English for the testers** | TWA on the internal track (9 Dec) → **closed test starts Sat 12 Dec** · E1: language choice removed, English starter recipes cleaned, aisles/catalog/staples in English (#191–#194, no data change) | **9–12 Dec** | planned |
 | — | **Scope freeze** | v3.0 content fixed; new ideas → v3.1 / v3.x | **Tue 15 Dec 2026** | — |
 | — | 14-day clock | 12 testers opted in for 14 days in a row → apply for production access (~28 Dec – 4 Jan; Google answers in ≈ 7 days) | 26 Dec → mid Jan | — |
 | **v3.0-a5** | Capture: camera/gallery + share a photo into the app (slice 5) | | **Sat 9 Jan 2027** | planned |
 | **v3.0-a1b** | Backend for v3.0 (slice 1b, reduced) | Feedback table + RPC, privacy policy + Play data-safety name the backend; **accounts schema is an ADR only**. `supabase/` is a protected path → built in an interactive session with Marcel | **Wed 13 Jan** | planned |
-| **v3.0-a4** | Onboarding tour + home-screen rethink (slice 4) | | **Wed 20 Jan** | planned |
-| **v3.0-a6** | Clean-up + feedback form (slice 6) | | **Sat 30 Jan** | planned |
-| **v3.0-b1 …** | Closed-test fixes | Tester bugs, store listing (4 languages, screenshots, data-safety form) | Feb 2027 | planned |
+| **v3.0-a2** | **English stored data** (slice 2, re-opened 2026-12-03) | E2: ingredient matching reads English (#195) · new installs, assistant and capture store English (#196) · one-time update of existing files: untouched starter recipes → English, own recipes and notes unchanged, backup in Drive (#197) | **Sat 16 Jan** | planned |
+| **v3.0-a4** | Onboarding **click-through tour** + home-screen rethink (slice 4) | Tour #203 (#199–#201) | **Wed 20 Jan** | planned |
+| **v3.0-a6** | Clean-up + feedback form (slice 6) | incl. **E3**: German, Spanish, Danish and the translation layer removed (#198) | **Sat 30 Jan** | planned |
+| **v3.0-b1 …** | Closed-test fixes | Tester bugs, store listing (English, screenshots, data-safety form) | Feb 2027 | planned |
 | **v3.0-rc** | Release candidate | Release-captain GO, listing approved | **Sat 20 Feb** | planned |
 | **v3.0** | **Launch** | Production rollout on Play; landing page links the store | **Fri 26 Feb 2027** | planned |
 | — | **Hard cutoff** | Anything unfinished moves to v3.1 | **31 Mar 2027** | — |
-| **v3.1** | Cut items + English data | **Format 4 / English stored data (D8)** · default photos + photo grid · "Gesund & Langlebig" hub · accessibility pass · iPhone as tested target | **Mar – Apr 2027** | planned |
+| **v3.1** | Cut items + format 4 | **Format 4: neutral keys, structured items, `my` block** (the English-data part moved to v3.0-a2) · default photos + photo grid · "Gesund & Langlebig" hub · accessibility pass · iPhone as tested target | **Mar – Apr 2027** | planned |
 | **v3.2** | **Accounts + send/invite sharing** (D10) | Google sign-in via Supabase · send a recipe to a person or household (linked copy, edits fork) · Supabase **Pro** from this release | **May – Jun 2027** | planned |
 | **v3.x** | Public recipes + household | Public publishing + browsing + **ratings/likes** (D11, scheduled after launch feedback — review **Mar/Apr 2027**) · shared household cookbook + weekly plan · §5 | H2 2027 | backlog |
 | **v3.5 / v4** | Money (only if wanted) | Payment screen or sponsored AI via a proxy. No subscription planned. | 2028+ | parked |
@@ -116,14 +118,15 @@ Source: `docs/v3/02-SCOPE.md` (slice order) and `00-INTENT-AND-USER-STORIES.md` 
 
 | # | Build | Slice | Stories | Size | Target | Depends on |
 |---|-------|-------|---------|------|--------|------------|
-| 1 | v3.0-a1 | Custom domain **`citchen.de`**: landing page (4 languages, privacy policy incl. Supabase), app served at **`/app`**, support e-mail, **Content-Security-Policy** (QA AR-05), Google OAuth origins + domain verification (C-8), redirect pages for `/v2/…` and `add.html` links · **v1 archived** (tag `v1-final`, root files removed; `CLAUDE.md` map updated) | US-02, US-28 | M | **Sat 5 Dec** | C-1/C-8/C-20 spikes · **P5 move helper live (2 Dec)** |
+| 1 | v3.0-a1 | Custom domain **`citchen.de`**: landing page (English only, privacy policy incl. Supabase), app served at **`/app`**, support e-mail, **Content-Security-Policy** (QA AR-05), Google OAuth origins + domain verification (C-8), redirect pages for `/v2/…` and `add.html` links · **v1 archived** (tag `v1-final`, root files removed; `CLAUDE.md` map updated) | US-02, US-28 | M | **Sat 5 Dec** | C-1/C-8/C-20 spikes · **P5 move helper live (2 Dec)** |
 | 3 | v3.0-a3 | TWA build (Bubblewrap), `/.well-known/assetlinks.json`, internal track (9 Dec) → **closed test starts 12 Dec** (14-day clock). Testers use the app **without AI by default**; 2–3 bring their own key; onboarding says AI needs a key | US-01 | L | **9–12 Dec** | Slice 1 · **Play identity check done** · 12 testers |
+| E1 | v3.0-a3 | **English for the testers** (epic #202): e2e suite in English (#191) · language choice removed, everyone on English, friends page English (#192) · English starter recipes cleaned of "Min"/"TL"/"EL" (#193) · shopping aisles, catalog, pantry staples in English (#194). No data change | US-27 | M | **Sat 12 Dec** | — |
 | 5 | v3.0-a5 | Capture: camera/gallery chooser + share a photo into the app (Web Share Target, works in the TWA) | US-09, US-13 | M | **Sat 9 Jan** | C-22 |
 | 1b | v3.0-a1b | **Production backend, v3.0 part (D9/D10):** feedback table + token-checked RPC, privacy policy + Play data-safety updated, advisors clean. **Accounts, owners and shared recipes: schema written down in an ADR only** (built in v3.2). Free plan + keep-alive stays until v3.2 | US-24 (form) | S–M | **Wed 13 Jan** | ADR D10 · `supabase/` = interactive session with Marcel |
-| 4 | v3.0-a4 | Guided onboarding tour incl. key setup (skippable, reopenable); points to the editable assistant instructions · **home-screen rethink**: "what can I cook now" card, cookbook search + chips in thumb reach (QA UX-02) | US-03, US-11 | M–L | **Wed 20 Jan** | ✅ V2 Q4 |
-| 6 | v3.0-a6 | Simplification pass + before/after report · cook match removed · **feedback form via the backend** (replaces the e-mail button) · generated SW `SHELL` list (QA AR-04) · QA input: SI-07, SI-08, SI-09, SI-03 | US-22, US-24 | M | **Sat 30 Jan** | Slice 1b · C-25 baseline |
-| — | v3.0-b1 … | Tester bugs · store listing in 4 languages, screenshots, data-safety form · Lighthouse ≥ 80 | — | M | **Feb** | Slice 3 |
-| ~~2~~ | — | ~~Data slice~~ **dissolved 2026-11-18:** move helper → V2 P5 (2 Dec, before slice 1); English stored data / format 4 → **v3.1** | — | — | — | — |
+| 2 | v3.0-a2 | **English stored data** (re-opened 2026-12-03; was dissolved 2026-11-18, move helper → V2 P5): ingredient matching reads English lines (#195) · new installs, assistant and capture store English; `SCHEMA.md` + `CLAUDE.md` rule 2 updated with Marcel (#196) · one-time update: starter recipes whose text is untouched become English; own recipes, edited recipes and notes stay as written; `rezepte.de-backup.json` kept in Drive (#197). No format change; enums stay until format 4 | US-27 | M–L | **Sat 16 Jan** | E1 · `risk:needs-human` (#196, #197) |
+| 4 | v3.0-a4 | **Classic click-through tour** (epic #203): screen dims, the real button is highlighted, a short bubble explains it, Back / Next / Skip, progress "3 / 8"; starts once on first run, reopen from ☰ menu and Features page; ~8–9 steps (cookbook, recipe, cooking mode, shopping list, Lager, plan, capture, assistant, optional Google sign-in); optional AI key step with key test (US-11); English only; built after the home-screen rethink so it points at the final layout. Engine #199, steps #200, key step #201 · **home-screen rethink**: "what can I cook now" card, cookbook search + chips in thumb reach (QA UX-02) | US-03, US-11 | M–L | **Wed 20 Jan** | ✅ V2 Q4 |
+| 6 | v3.0-a6 | Simplification pass + before/after report · cook match removed · **E3: German, Spanish, Danish and the translation layer removed (#198)** · **feedback form via the backend** (replaces the e-mail button) · generated SW `SHELL` list (QA AR-04) · QA input: SI-07, SI-08, SI-09, SI-03 | US-22, US-24 | M | **Sat 30 Jan** | Slice 1b · C-25 baseline |
+| — | v3.0-b1 … | Tester bugs · store listing in English, screenshots, data-safety form · Lighthouse ≥ 80 | — | M | **Feb** | Slice 3 |
 | ~~7~~ | — | ~~Default photos~~ → **v3.1** (Marcel, 18 Nov) | — | — | — | — |
 | ~~8~~ | — | ~~Shared weekly plan~~ → v3.x (A10 = b, 2026-10-04) | — | — | — | — |
 | ~~9~~ | — | ~~"Gesund & Langlebig" hub~~ → **v3.1** (Marcel, 18 Nov) | — | — | — | — |
@@ -151,10 +154,12 @@ Sonnet 5.5 (Q1).
 
 ## 5. After v3.0 — backlog
 
-### v3.1 — cut items + English data (Mar – Apr 2027)
-- **English stored data = file format 4** (D8, P6 design in `docs/v3/adr/ADR-R1-ingredient-model.md` §7).
-  Moved out of v3.0 on 2026-11-18: one app on one address means no old reader has to understand
-  format 4, so V2 P6 is dropped. The migration keeps a backup file and asks once.
+### v3.1 — cut items + format 4 (Mar – Apr 2027)
+- **File format 4** (P6 design in `docs/v3/adr/ADR-R1-ingredient-model.md` §7): neutral keys for
+  `category`/`effort`/`difficulty`/`season`, `items` as the truth, `lang` per recipe, `my` block. The
+  English-text part of D8 moved forward to **v3.0-a2** (2026-12-03), so the format-4 migration no
+  longer translates anything. One app on one address means no old reader has to understand format 4
+  (V2 P6 dropped). The migration keeps a backup file and asks once.
 - Default photos (old slice 7: ~30 own + ~75 AI-generated, ≤ 80 KB each, C-21) + photo grid (F4 a).
 - "Gesund & Langlebig" hub (old slice 9, N2), sources reviewed by Marcel.
 - Accessibility pass (C-15 + the UX items above) · iPhone as a tested target (C-4).
@@ -208,6 +213,14 @@ Sonnet 5.5 (Q1).
 
 ## 6. Decisions and open questions
 
+### Answered 2026-12-03 (round 5 — one language)
+
+| ID | Question | Decision | Effect |
+|----|----------|----------|--------|
+| **D8-A** | Too many translation bugs: switching languages shows German catalog, staples, edit forms and AI recipes inside the English app (probe 2026-11-29). Keep 4 languages and fix leaks, go to EN + DE, or one language? | **Option C: English only**, interface *and* stored data. Nobody needs German, Spanish or Danish. **Marcel's own recipes and notes stay as written.** | Epic **E** (#202): E1 in v3.0-a3 (12 Dec), E2 = re-opened slice 2 / v3.0-a2 (16 Jan), E3 in v3.0-a6 (30 Jan). Landing page, store listing, tour English only. Format 4 (v3.1) loses its language part. `CLAUDE.md` rules 2 and 6 change with #196 / #198 (interactive) |
+| **D8-A2** | Which starter recipes does the one-time update translate? | **Only those whose name, ingredients, steps and tips are all untouched**; an edited starter recipe stays German as a whole (no half-English recipes) | #197 |
+| **US-03-T** | What kind of onboarding tour? | **The classic click-through**: dimmed screen, highlighted real button, short bubble, Back / Next / Skip, progress dots; first run + reopen from the menu | Slice 4 sharpened, epic #203 (#199–#201) |
+
 ### Answered 2026-11-18 (round 4 — replan)
 
 | ID | Question | Decision | Effect |
@@ -217,7 +230,7 @@ Sonnet 5.5 (Q1).
 | **T-3** | Play account | Personal, **identity check pending** | 12 testers × 14 days applies; check must finish before 9 Dec |
 | **T-4** | Start the closed test early | **Yes, December** | Slice 3 moves to 9–12 Dec, right after the domain switch |
 | **T-5** | What may move to v3.1 | **Gesund hub + default photos** (structured editor and calories stay before launch) | Slices 7 + 9 → v3.1 |
-| **T-6** | Format 4 / English stored data | **v3.1** | V2 P6 dropped, slice 2 dissolved, no migration at launch |
+| **T-6** | Format 4 / English stored data | **v3.1** | V2 P6 dropped, slice 2 dissolved, no migration at launch. *Amended 2026-12-03 (D8-A): English text moves to v3.0-a2 (slice 2 re-opened); format 4 stays v3.1* |
 | **T-7** | P3 / P4 phone tests | **Marcel, week of 18 Nov** | Last V2 gate items |
 | **T-8** | Release rhythm | **Twice a week** | `/release-prep` runs Wed + Sat, retry mode retired (skill + `CLAUDE.md` updated 19 Nov); Marcel sets the task schedule |
 | **D10** | Accounts + recipe sharing: when? | **First release after the cut items = v3.2 (May–Jun 2027)**; v3.0 only writes the schema down | Slice 1b reduced; Supabase Pro from v3.2 |
@@ -236,7 +249,7 @@ Sonnet 5.5 (Q1).
 
 | ID | Decision | Effect |
 |----|----------|--------|
-| **L1 / D8** | **English is the main language**: interface default *and* stored recipe data (a + b). Your own recipes stay in the language you wrote them. | Slice 2: file format 4 + migration; V2 P6 firm; V2 P8 English default UI |
+| **L1 / D8** | **English is the main language**: interface default *and* stored recipe data (a + b). Your own recipes stay in the language you wrote them. *Amended 2026-12-03 (D8-A): English is the **only** language.* | Slice 2: file format 4 + migration; V2 P6 firm; V2 P8 English default UI |
 | **A10** | Shared weekly plan → **v3.x**, with the shared cookbook | Slice 8 removed from v3.0 |
 | **C7** | Name **Citchen** everywhere. Domain: **`citchen.de`**, bought by Marcel 2026-11-16 | Slice 1 unblocked; the app moves there only after the move helper (P5) |
 | **D9** | Supabase is **a proper backend in v3.0**, not an exception. Needs hosting/ops done right (see below) | New slice 1b, V2 P7, ADR, D10 |
