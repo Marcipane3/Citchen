@@ -64,6 +64,200 @@ export const CATALOG = [
     { name: "Alufolie", icon: "🌫️" }, { name: "Frischhaltefolie", icon: "🌫️" }, { name: "Backpapier", icon: "📄" } ] },
 ];
 
+/* ---------- Englische Anzeigenamen (D8, 2026-12-03: nur Englisch für die Oberfläche) ----------
+   Gespeichert und gematcht wird weiter über den deutschen Namen; EN ist Anzeige + zusätzliche Suchform. */
+const EN_SECTIONS = {
+  "Gemüse": "Vegetables",
+  "Obst": "Fruit",
+  "Milch & Eier": "Dairy & eggs",
+  "Käse": "Cheese",
+  "Fleisch & Fisch": "Meat & fish",
+  "Vegetarisch": "Vegetarian",
+  "Nudeln, Reis & Co.": "Pasta, rice & grains",
+  "Konserven & Vorrat": "Canned & pantry",
+  "Gewürze & Öl": "Spices & oil",
+  "Brot & Backwaren": "Bread & bakery",
+  "Tiefkühl": "Frozen",
+  "Getränke": "Drinks",
+  "Snacks & Süßes": "Snacks & sweets",
+  "Haushalt & Drogerie": "Household & toiletries",
+  "Aus Rezepten": "From recipes",
+  "Sonstiges": "Other",
+};
+const EN_ITEMS = {
+  "Brokkoli": "Broccoli",
+  "Karotten": "Carrots",
+  "Zwiebeln": "Onions",
+  "Knoblauch": "Garlic",
+  "Tomaten": "Tomatoes",
+  "Paprika": "Bell pepper",
+  "Gurke": "Cucumber",
+  "Kartoffeln": "Potatoes",
+  "Süßkartoffel": "Sweet potato",
+  "Salat": "Lettuce",
+  "Spinat": "Spinach",
+  "Zucchini": "Zucchini",
+  "Aubergine": "Eggplant",
+  "Champignons": "Mushrooms",
+  "Mais": "Corn",
+  "Blumenkohl": "Cauliflower",
+  "Lauch": "Leek",
+  "Avocado": "Avocado",
+  "Ingwer": "Ginger",
+  "Chili": "Chili",
+  "Petersilie": "Parsley",
+  "Basilikum": "Basil",
+  "Koriander": "Cilantro",
+  "Dill": "Dill",
+  "Minze": "Mint",
+  "Schalotten": "Shallots",
+  "Äpfel": "Apples",
+  "Bananen": "Bananas",
+  "Orangen": "Oranges",
+  "Zitronen": "Lemons",
+  "Limetten": "Limes",
+  "Trauben": "Grapes",
+  "Erdbeeren": "Strawberries",
+  "Blaubeeren": "Blueberries",
+  "Birnen": "Pears",
+  "Kiwi": "Kiwi",
+  "Mango": "Mango",
+  "Ananas": "Pineapple",
+  "Wassermelone": "Watermelon",
+  "Datteln": "Dates",
+  "Apfel": "Apples",
+  "Beeren": "Berries",
+  "Milch": "Milk",
+  "Eier": "Eggs",
+  "Butter": "Butter",
+  "Naturjoghurt": "Plain yogurt",
+  "Joghurt": "Yogurt",
+  "Sahne": "Cream",
+  "Quark": "Quark",
+  "Skyr": "Skyr",
+  "Buttermilch": "Buttermilk",
+  "Hafermilch": "Oat milk",
+  "Gouda": "Gouda",
+  "Mozzarella": "Mozzarella",
+  "Parmesan": "Parmesan",
+  "Feta": "Feta",
+  "Frischkäse": "Cream cheese",
+  "Halloumi": "Halloumi",
+  "Reibekäse": "Grated cheese",
+  "Käse": "Cheese",
+  "Hähnchen": "Chicken",
+  "Hackfleisch": "Ground meat",
+  "Speck": "Bacon",
+  "Lachs": "Salmon",
+  "Thunfisch": "Tuna",
+  "Garnelen": "Shrimp",
+  "Schinken": "Ham",
+  "Wurst": "Sausage",
+  "Tofu": "Tofu",
+  "Tempeh": "Tempeh",
+  "Hummus": "Hummus",
+  "Falafel": "Falafel",
+  "Veggie-Burger": "Veggie burger",
+  "Sojaschnetzel": "Soy chunks",
+  "Nudeln (Fusilli)": "Pasta (fusilli)",
+  "Spaghetti": "Spaghetti",
+  "Penne": "Penne",
+  "Reis": "Rice",
+  "Basmatireis": "Basmati rice",
+  "Couscous": "Couscous",
+  "Bulgur": "Bulgur",
+  "Quinoa": "Quinoa",
+  "Haferflocken": "Rolled oats",
+  "Mehl": "Flour",
+  "Lasagneplatten": "Lasagne sheets",
+  "Pasta": "Pasta",
+  "Dosentomaten": "Canned tomatoes",
+  "Tomatenmark": "Tomato paste",
+  "Kokosmilch": "Coconut milk",
+  "Kichererbsen (Dose)": "Chickpeas (canned)",
+  "Bohnen (Dose)": "Beans (canned)",
+  "Mais (Dose)": "Corn (canned)",
+  "Linsen": "Lentils",
+  "Oliven": "Olives",
+  "Brühe": "Broth",
+  "Erdnussbutter": "Peanut butter",
+  "Honig": "Honey",
+  "Marmelade": "Jam",
+  "Tahin": "Tahini",
+  "Mandeln": "Almonds",
+  "Sonnenblumenkerne": "Sunflower seeds",
+  "Hefe": "Yeast",
+  "Kakao": "Cocoa",
+  "Natron": "Baking soda",
+  "Salz": "Salt",
+  "Pfeffer": "Pepper",
+  "Olivenöl": "Olive oil",
+  "Sonnenblumenöl": "Sunflower oil",
+  "Essig": "Vinegar",
+  "Sojasauce": "Soy sauce",
+  "Zucker": "Sugar",
+  "Currypulver": "Curry powder",
+  "Paprikapulver": "Paprika powder",
+  "Kreuzkümmel": "Cumin",
+  "Chiliflocken": "Chili flakes",
+  "Oregano": "Oregano",
+  "Backpulver": "Baking powder",
+  "Curry": "Curry",
+  "Zimt": "Cinnamon",
+  "Muskatnuss": "Nutmeg",
+  "Rosmarin": "Rosemary",
+  "Sojasoße": "Soy sauce",
+  "Senf": "Mustard",
+  "Ketchup": "Ketchup",
+  "Mayonnaise": "Mayonnaise",
+  "Brot": "Bread",
+  "Vollkornbrot": "Whole-grain bread",
+  "Toast": "Toast",
+  "Brötchen": "Bread rolls",
+  "Baguette": "Baguette",
+  "Tortillas": "Tortillas",
+  "Croissant": "Croissant",
+  "Knäckebrot": "Crispbread",
+  "TK-Erbsen": "Frozen peas",
+  "TK-Spinat": "Frozen spinach",
+  "TK-Beeren": "Frozen berries",
+  "TK-Gemüse": "Frozen vegetables",
+  "Pizza": "Pizza",
+  "Pommes": "Fries",
+  "Eis": "Ice cream",
+  "Wasser": "Water",
+  "Sprudelwasser": "Sparkling water",
+  "Orangensaft": "Orange juice",
+  "Saft": "Juice",
+  "Kaffee": "Coffee",
+  "Tee": "Tea",
+  "Bier": "Beer",
+  "Wein": "Wine",
+  "Cola": "Cola",
+  "Schokolade": "Chocolate",
+  "Chips": "Chips",
+  "Kekse": "Cookies",
+  "Nüsse": "Nuts",
+  "Müsliriegel": "Muesli bars",
+  "Popcorn": "Popcorn",
+  "Cracker": "Crackers",
+  "Klopapier": "Toilet paper",
+  "Küchenrolle": "Paper towels",
+  "Spülmittel": "Dish soap",
+  "Müllbeutel": "Trash bags",
+  "Zahnpasta": "Toothpaste",
+  "Shampoo": "Shampoo",
+  "Seife": "Soap",
+  "Waschmittel": "Laundry detergent",
+  "Alufolie": "Aluminum foil",
+  "Frischhaltefolie": "Plastic wrap",
+  "Backpapier": "Baking paper",
+};
+for (const sec of CATALOG) {
+  sec.en = EN_SECTIONS[sec.name];
+  for (const it of sec.items) it.en = EN_ITEMS[it.name];
+}
+
 /** Anzeige-Reihenfolge der Gänge in der Liste (v1: Katalog-Reihenfolge + Sonderfächer). */
 export const SECTION_ORDER = [...CATALOG.map((s) => s.name), "Aus Rezepten", "Sonstiges"];
 
@@ -73,13 +267,27 @@ function forms(name) {
   const base = name.toLowerCase().replace(/\s*\(.*?\)\s*/g, " ").trim();
   return base.length >= 6 && base.endsWith("n") ? [base, base.slice(0, -1)] : [base];
 }
-const INDEX = CATALOG.flatMap((sec) => sec.items.flatMap((it) =>
-  forms(it.name).filter((f) => f.length >= 3).map((f) => ({ f, cat: sec.name, icon: it.icon || sec.icon }))));
+const INDEX = CATALOG.flatMap((sec) => sec.items.flatMap((it) => (
+  forms(it.name).filter((f) => f.length >= 3).map((f) => ({ f, cat: sec.name, icon: it.icon || sec.icon }))
+)));
+
+const wordsOf = (s) => ` ${String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+
+/** Englische Suchformen: ohne Klammerzusatz, dazu Einzahl für Plural auf -s ("onions" → "onion"). */
+export function enForms(en) {
+  const base = wordsOf(String(en ?? "").replace(/\(.*?\)/g, " ")).trim();
+  if (base.length < 3) return [];
+  return base.length >= 5 && base.endsWith("s") && !base.endsWith("ss") ? [base, base.slice(0, -1)] : [base];
+}
+// Englisch wird auf GANZE Wörter verglichen ("tea" trifft nicht "steak").
+const EN_INDEX = CATALOG.flatMap((sec) => sec.items.flatMap((it) => enForms(it.en)
+  .filter((f) => f.length >= 3).map((f) => ({ f: ` ${f} `, len: f.length, cat: sec.name, icon: it.icon || sec.icon }))));
 
 /**
  * Ordnet eine Freitext-Zutat einem Katalog-Gang zu. Substring-Match gegen
  * Katalog-Artikel (ohne Klammerzusatz); der LÄNGSTE Treffer gewinnt —
  * "Kokosmilch" schlägt "Milch" (v1 nahm den ersten Treffer und lag da daneben).
+ * Deutsche UND englische Namen werden erkannt ("2 Zwiebeln" = "2 onions").
  */
 export function ingMatchCat(text) {
   const low = (text || "").toLowerCase();
@@ -87,7 +295,35 @@ export function ingMatchCat(text) {
   for (const x of INDEX) {
     if (x.f.length > bestLen && low.includes(x.f)) { best = { cat: x.cat, icon: x.icon }; bestLen = x.f.length; }
   }
+  const hay = wordsOf(text);
+  for (const x of EN_INDEX) {
+    if (x.len > bestLen && hay.includes(x.f)) { best = { cat: x.cat, icon: x.icon }; bestLen = x.len; }
+  }
   return best;
+}
+
+/** Anzeigename eines Katalog-Artikels: Englisch in der englischen App, sonst der deutsche Name. */
+export function catName(it, lang) {
+  return lang === "en" && it.en ? it.en : it.name;
+}
+
+/** Anzeigename eines Gangs (gespeichert bleibt der deutsche Name): "Gemüse" → "Vegetables". */
+export function sectionLabel(name, lang) {
+  if (lang !== "en") return name;
+  const sec = CATALOG.find((s) => s.name === name);
+  if (sec) return sec.en;
+  return EN_SECTIONS[name] || name;
+}
+
+/** Kacheln eines Gangs in Anzeigesprache; gleiche Anzeigenamen ("Apple"/"Apples") nur einmal. */
+export function catTiles(sec, lang) {
+  const seen = new Set();
+  return sec.items.filter((it) => {
+    const k = catName(it, lang).toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 /** Symbol für einen Artikel-/Zutatennamen (oder `fallback`, wenn nichts passt). */
