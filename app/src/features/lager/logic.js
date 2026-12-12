@@ -18,6 +18,28 @@ export const DEFAULT_PANTRY = [
   ...["Erdnussbutter", "Honig", "Öl"].map((name) => ({ name, cat: "Sonstiges" })),
 ].map((x) => ({ ...x, on: true }));
 
+/* Englische Anzeigenamen der Standard-Artikel (D8). Gespeichert bleibt der deutsche Name, damit
+   getInStockNames() weiter deutsche Rezeptzeilen trifft; eigene Artikel werden nie übersetzt. */
+const PANTRY_EN = {
+  "Spaghetti": "Spaghetti", "Pasta (klein)": "Pasta (small)", "Chinesische Nudeln": "Chinese noodles", "Reis": "Rice",
+  "Couscous": "Couscous", "Bulgur": "Bulgur", "Haferflocken": "Rolled oats", "Mehl (405)": "Flour (type 405)",
+  "Roggenmehl": "Rye flour", "Zucker": "Sugar", "Salz": "Salt", "Rote Bohnen": "Kidney beans", "Kichererbsen": "Chickpeas",
+  "Erbsen+Karotten": "Peas & carrots", "Thunfisch": "Tuna", "Dosentomaten": "Canned tomatoes", "Kokosmilch": "Coconut milk",
+  "Pfeffer": "Pepper", "Paprikapulver": "Paprika powder", "Kreuzkümmel": "Cumin", "Curry": "Curry", "Chiliflocken": "Chili flakes",
+  "Rosmarin": "Rosemary", "Muskatnuss": "Nutmeg", "Zimt": "Cinnamon", "Backpulver": "Baking powder", "Hefe": "Yeast",
+  "Mandeln": "Almonds", "Erdnussbutter": "Peanut butter", "Honig": "Honey", "Öl": "Oil",
+};
+const PANTRY_CAT_EN = { "Trockenwaren": "Dry goods", "Konserven": "Canned goods", "Gewürze": "Spices", "Backzutaten": "Baking", "Sonstiges": "Other" };
+
+/** Anzeigename eines Vorrats-Artikels in der Sprache `lang` (nur Standard-Artikel, nur Englisch). */
+export function pantryLabel(name, lang) {
+  return lang === "en" && Object.prototype.hasOwnProperty.call(PANTRY_EN, name) ? PANTRY_EN[name] : name;
+}
+/** Anzeigename einer Vorrats-Gruppe; unbekannte (eigene) Gruppen bleiben wie eingegeben. */
+export function pantryCatLabel(cat, lang) {
+  return lang === "en" && Object.prototype.hasOwnProperty.call(PANTRY_CAT_EN, cat) ? PANTRY_CAT_EN[cat] : cat;
+}
+
 export const PANTRY_CATEGORIES = ["Trockenwaren", "Konserven", "Gewürze", "Backzutaten", "Sonstiges"];
 
 /** Frische Pantry-Liste (Defaults), als neue Objekte (kein geteilter State). */

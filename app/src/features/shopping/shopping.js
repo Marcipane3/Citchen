@@ -9,7 +9,7 @@ import * as friendInbox from "../../data/friendInbox.js";
 import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
 import { openSheet } from "../../ui/sheet.js";
 import { touch, newItemId, ensureItemMeta, adoptLegacy } from "./listMerge.js";
-import { CATALOG, SECTION_ORDER, sectionIcon } from "../../data/catalog.js";
+import { CATALOG, SECTION_ORDER, sectionIcon, sectionLabel, catName, catTiles } from "../../data/catalog.js";
 import {
   itemLabel, formatListAsText, mergeItems, aggregateIngredients, addOne, findSame, badgeOf,
   originOf, snapshotItems, changedIds, undoChange, addSummary,
@@ -94,7 +94,7 @@ function addedText(row, wasThere) {
 
 async function shareList(container) {
   if (!live().length) return;
-  const text = `${t("shopping.shareTitle")}\n\n${formatListAsText(live())}`;
+  const text = `${t("shopping.shareTitle")}\n\n${formatListAsText(live(), getLang())}`;
   if (navigator.share) {
     try { await navigator.share({ text }); return; }
     catch (e) { if (e.name === "AbortError") return; }
@@ -477,7 +477,7 @@ function paintList(container) {
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
     for (const cat of cats) {
-      html += `<div class="sl-cat">${sectionIcon(cat)} ${esc(cat)}</div>`;
+      html += `<div class="sl-cat">${sectionIcon(cat)} ${esc(sectionLabel(cat, getLang()))}</div>`;
       html += indexed.filter(({ it }) => it.cat === cat)
         .sort((a, b) => a.it.done - b.it.done)
         .map(({ it, i }) => rowHTML(it, i)).join("");
@@ -546,16 +546,19 @@ function paintCatalog(container) {
   const q = search.trim().toLowerCase();
   if (q) {
     const matches = [];
-    CATALOG.forEach((sec) => sec.items.forEach((it) => { if (it.name.toLowerCase().includes(q)) matches.push({ it, sec }); }));
+    const lang = getLang();
+    CATALOG.forEach((sec) => catTiles(sec, lang).forEach((it) => {
+      if (catName(it, lang).toLowerCase().includes(q) || it.name.toLowerCase().includes(q)) matches.push({ it, sec });
+    }));
     el.innerHTML = `<h3>${t("shopping.results")}</h3>` + (matches.length
-      ? `<div class="cat-grid">${matches.map((m) => catItemHTML(m.it.name, m.sec.name, m.it.icon || m.sec.icon)).join("")}</div>`
+      ? `<div class="cat-grid">${matches.map((m) => catItemHTML(catName(m.it, lang), m.sec.name, m.it.icon || m.sec.icon)).join("")}</div>`
       : `<p class="empty" style="margin-top:18px">${t("shopping.nothingFound")}</p>`);
   } else {
     el.innerHTML = `<h3>${t("shopping.addHeading")}</h3>` + CATALOG.map((sec) => {
       const open = openSection === sec.name;
       return `<div class="cat-sec">
-        <button class="cat-head" data-sec="${esc(sec.name)}">${sec.icon} ${esc(sec.name)} <span class="chev">${open ? "▾" : "▸"}</span></button>
-        ${open ? `<div class="cat-grid">${sec.items.map((it) => catItemHTML(it.name, sec.name, it.icon || sec.icon)).join("")}</div>` : ""}
+        <button class="cat-head" data-sec="${esc(sec.name)}">${sec.icon} ${esc(sectionLabel(sec.name, getLang()))} <span class="chev">${open ? "▾" : "▸"}</span></button>
+        ${open ? `<div class="cat-grid">${catTiles(sec, getLang()).map((it) => catItemHTML(catName(it, getLang()), sec.name, it.icon || sec.icon)).join("")}</div>` : ""}
       </div>`;
     }).join("");
   }

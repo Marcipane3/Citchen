@@ -7,12 +7,12 @@ import { complete, visionMessage, blobToBase64, AiError } from "../../ai/client.
 import { extractJson } from "../../ai/parse.js";
 import { compressImage, esc, appHeader, wireHeader } from "../../ui/helpers.js";
 import { BUILD } from "../../version.js";
-import { t } from "../../i18n.js";
+import { t, getLang } from "../../i18n.js";
 import * as store from "../../data/lager.js";
-import { CATALOG, ingMatchCat, itemIcon } from "../../data/catalog.js";
+import { CATALOG, ingMatchCat, itemIcon, catName, catTiles, sectionLabel } from "../../data/catalog.js";
 import {
   togglePantry, addPantryItem, removePantryItem, groupPantry,
-  addFridgeItem, removeFridgeItem, mergeFridge, PANTRY_CATEGORIES,
+  addFridgeItem, removeFridgeItem, mergeFridge, PANTRY_CATEGORIES, pantryLabel, pantryCatLabel,
 } from "./logic.js";
 
 let pantry = [];
@@ -109,10 +109,10 @@ function paintPantry(container) {
   if (cnt) cnt.textContent = t("lager.onStockCount", { n: onCount });
 
   el.innerHTML = groupPantry(pantry).map((g) => `
-    <div class="lager-cat">${esc(g.cat)}</div>
+    <div class="lager-cat">${esc(pantryCatLabel(g.cat, getLang()))}</div>
     <div class="stock-grid">
       ${g.items.map((it) => `<button class="stock-chip ${it.on ? "on" : ""}" data-toggle="${esc(it.name)}">
-        ${itemIcon(it.name) ? `<span class="sc-ic" aria-hidden="true">${itemIcon(it.name)}</span>` : ""}${esc(it.name)}${it.custom ? `<span class="x" data-rm="${esc(it.name)}">✕</span>` : ""}</button>`).join("")}
+        ${itemIcon(it.name) ? `<span class="sc-ic" aria-hidden="true">${itemIcon(it.name)}</span>` : ""}${esc(pantryLabel(it.name, getLang()))}${it.custom ? `<span class="x" data-rm="${esc(it.name)}">✕</span>` : ""}</button>`).join("")}
     </div>`).join("");
 
   el.querySelectorAll("[data-toggle]").forEach((b) => {
@@ -157,11 +157,12 @@ function paintCatalog(container) {
   el.innerHTML = CATALOG.map((sec) => {
     const open = openCatSection === sec.name;
     return `<div class="cat-sec">
-      <button class="cat-head" data-sec="${esc(sec.name)}">${sec.icon} ${esc(sec.name)} <span class="chev">${open ? "▾" : "▸"}</span></button>
-      ${open ? `<div class="cat-grid">${sec.items.map((it) => {
-        const has = inFridge(it.name);
-        return `<button class="cat-item ${has ? "in" : ""}" data-name="${esc(it.name)}" data-icon="${esc(it.icon || sec.icon)}">
-          <span class="ci-ic">${it.icon || sec.icon}</span><span class="ci-nm">${esc(it.name)}</span>${has ? `<span class="ci-badge">✓</span>` : ""}</button>`;
+      <button class="cat-head" data-sec="${esc(sec.name)}">${sec.icon} ${esc(sectionLabel(sec.name, getLang()))} <span class="chev">${open ? "▾" : "▸"}</span></button>
+      ${open ? `<div class="cat-grid">${catTiles(sec, getLang()).map((it) => {
+        const shown = catName(it, getLang());
+        const has = inFridge(shown) || inFridge(it.name);
+        return `<button class="cat-item ${has ? "in" : ""}" data-name="${esc(shown)}" data-icon="${esc(it.icon || sec.icon)}">
+          <span class="ci-ic">${it.icon || sec.icon}</span><span class="ci-nm">${esc(shown)}</span>${has ? `<span class="ci-badge">✓</span>` : ""}</button>`;
       }).join("")}</div>` : ""}
     </div>`;
   }).join("");

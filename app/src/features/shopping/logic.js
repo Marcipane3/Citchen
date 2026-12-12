@@ -7,7 +7,7 @@
 // Katalog-Kacheln, Freitext, Freunde und den Partner-Abgleich.
 
 import { parseIngredient, scaleIngredient } from "../../data/derive.js";
-import { CATALOG, ingMatchCat, SECTION_ORDER, sectionIcon } from "../../data/catalog.js";
+import { CATALOG, ingMatchCat, SECTION_ORDER, sectionIcon, sectionLabel, enForms } from "../../data/catalog.js";
 
 /** Vorrats-Grundausstattung aus Projektwissen1.md — in Phase 3 editierbar (Settings). */
 export const DEFAULT_STAPLES = [
@@ -106,6 +106,13 @@ for (const sec of CATALOG) {
     const base = it.name.toLowerCase().replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim();
     CANON.set(base, base);
     if (base.length >= 6 && base.endsWith("n") && !CANON.has(base.slice(0, -1))) CANON.set(base.slice(0, -1), base);
+  }
+}
+// Englische Namen zeigen auf denselben Schlüssel wie der deutsche ("onions" = "Zwiebeln"); der erste Treffer gewinnt.
+for (const sec of CATALOG) {
+  for (const it of sec.items) {
+    const key = CANON.get(it.name.toLowerCase().replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim());
+    for (const f of enForms(it.en)) if (!CANON.has(f)) CANON.set(f, key);
   }
 }
 
@@ -314,7 +321,7 @@ export function mergeItems(existing, incoming, now = new Date().toISOString()) {
  * Formatiert die Einkaufsliste als Klartext für Teilen / Zwischenablage.
  * Aisle-grouped (SECTION_ORDER), offene Artikel vor erledigten, ✓-Prefix für done.
  */
-export function formatListAsText(items) {
+export function formatListAsText(items, lang = "de") {
   if (!items.length) return "";
   const cats = [...new Set(items.map((x) => x.cat))].sort((a, b) => {
     const ia = SECTION_ORDER.indexOf(a), ib = SECTION_ORDER.indexOf(b);
@@ -325,7 +332,7 @@ export function formatListAsText(items) {
     const group = items.filter((x) => x.cat === cat);
     const open = group.filter((x) => !x.done);
     const done = group.filter((x) => x.done);
-    lines.push(`\n${sectionIcon(cat)} ${cat}`);
+    lines.push(`\n${sectionIcon(cat)} ${sectionLabel(cat, lang)}`);
     for (const it of [...open, ...done]) {
       const label = itemLabel(it);
       const suffix = (it.amount === null || it.amount === undefined) && it.qty > 1 ? ` ×${it.qty}` : "";
