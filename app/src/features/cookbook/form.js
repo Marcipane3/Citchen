@@ -5,6 +5,7 @@ import { CATEGORIES, EFFORT_VALUES, DIFFICULTY_VALUES } from "../../data/schema.
 import { addRecipe, updateRecipe, isTranslated, state, getRecipesDe } from "../../store.js";
 import { similarShown } from "./filter.js";
 import { esc, makeListEditor } from "../../ui/helpers.js";
+import { makeIngredientEditor } from "../../ui/ingredientRows.js";
 import { openSheet } from "../../ui/sheet.js";
 import { openDetail } from "./detail.js";
 import { t, tCat } from "../../i18n.js";
@@ -83,7 +84,7 @@ export function openForm(existing, { draft = false, onSubmit = null } = {}) {
     nameInput.addEventListener("input", showSimilar);
     showSimilar();
   }
-  const getIng = makeListEditor(el.querySelector("#f-ing"), prefill ? prefill.ingredients : [], t("form.ingPlaceholder"), false);
+  const getIng = makeIngredientEditor(el.querySelector("#f-ing"), prefill ? prefill.ingredients : []);
   const getSteps = makeListEditor(el.querySelector("#f-steps"), prefill ? prefill.steps : [], t("form.stepPlaceholder"), true);
 
   let submitting = false;

@@ -53,6 +53,7 @@ const SHELL = [
   "./src/data/baseLang.js",
   "./src/ui/sheet.js",
   "./src/ui/helpers.js",
+  "./src/ui/ingredientRows.js",
   "./src/ui/tabs.js",
   "./src/ui/tabbar.js",
   "./src/features/menu.js",

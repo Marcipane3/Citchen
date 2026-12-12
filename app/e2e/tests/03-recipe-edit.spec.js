@@ -90,3 +90,66 @@ test("Favorit, Bewertung und „Heute gekocht“ werden gespeichert", async ({ p
   const month = new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" });
   expect((await idb(page, "recipes", r.id)).lastCooked).toBe(month);
 });
+
+test("editing a recipe with a free-text line keeps the line unchanged", async ({ page }) => {
+  const lines = ["Salz, Pfeffer nach Geschmack", "2 EL Olivenöl"];
+  const name = "E2E Freitext-Zeile";
+  await openApp(page);
+  await page.locator("#addBtn").click();
+  let form = await sheet(page);
+  await fillForm(form, { name, ingredients: lines });
+  await form.locator(".save-btn").click();
+  const saved = (await idb(page, "recipes")).find((r) => r.name === name);
+
+  const detail = await openRecipe(page, name);
+  await detail.locator(".edit").click();
+  form = await sheet(page);
+  const rows = form.locator("#f-ing .ing-row");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0).locator(".ing-free")).toHaveValue(lines[0]); // lässt sich nicht zerlegen → Freitext
+  await expect(rows.nth(1).locator(".ing-name")).toHaveValue("Olivenöl");
+  await form.locator("#f-time").fill("5 Min");
+  await form.locator(".save-btn").click();
+  await expect.poll(async () => (await idb(page, "recipes", saved.id)).time).toBe("5 Min");
+  expect((await idb(page, "recipes", saved.id)).ingredients).toEqual(lines);
+});
+
+test("type-ahead suggests from the master and fills the name", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#addBtn").click();
+  const form = await sheet(page);
+  const row = form.locator("#f-ing .ing-row").first();
+  const name = row.locator(".ing-name");
+  await name.fill("zwie");
+  const items = row.locator(".ing-sugg li");
+  await expect(items.first()).toBeVisible();
+  expect(await items.count()).toBeLessThanOrEqual(6);
+  await items.first().click();
+  await expect(name).toHaveValue("Zwiebel");
+  await expect(row.locator(".ing-sugg")).toBeHidden();
+  // Tastatur: Pfeil + Enter wählt, Esc schließt
+  await name.fill("mehl");
+  await expect(items.first()).toBeVisible();
+  await name.press("Escape");
+  await expect(row.locator(".ing-sugg")).toBeHidden();
+  await name.fill("zwie");
+  await name.press("ArrowDown");
+  await name.press("ArrowDown");
+  await name.press("Enter");
+  await expect(name).not.toHaveValue("zwie");
+});
+
+test("saved line is German for an English pick", async ({ device }) => {
+  const { page } = await device({ lang: "en" });
+  await openApp(page);
+  await page.locator("#addBtn").click();
+  const form = await sheet(page);
+  await form.locator("#f-name").fill("E2E English pick");
+  const row = form.locator("#f-ing .ing-row").first();
+  await row.locator(".ing-amount").fill("2");
+  await row.locator(".ing-name").fill("onion");
+  await row.locator(".ing-sugg li").first().click();
+  await expect(row.locator(".ing-name")).toHaveValue("onion");
+  await form.locator(".save-btn").click();
+  await expect.poll(async () => (await idb(page, "recipes")).find((r) => r.name === "E2E English pick")?.ingredients).toEqual(["2 Zwiebel"]);
+});

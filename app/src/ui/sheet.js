@@ -44,7 +44,10 @@ export function openSheet(html, { onClose } = {}) {
   function onKey(e) {
     // Nur das oberste Sheet reagiert, falls mehrere gestapelt sind.
     if (ov !== document.querySelector(".overlay:last-of-type")) return;
-    if (e.key === "Escape") { e.preventDefault(); close(); return; }
+    if (e.key === "Escape") {
+      if (e.target && e.target.getAttribute && e.target.getAttribute("aria-expanded") === "true") return; // offene Vorschlagsliste schließt zuerst
+      e.preventDefault(); close(); return;
+    }
     if (e.key !== "Tab") return;
     const f = focusables(sheet);
     if (!f.length) { e.preventDefault(); return; }
