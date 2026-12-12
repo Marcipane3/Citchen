@@ -123,6 +123,18 @@ textarea.f { resize: vertical; }
 .frow .num { flex-shrink: 0; width: 24px; text-align: right; font-weight: 700; font-size: 14px; color: var(--muted); }
 .frow input { flex: 1; }
 .frow .rm { flex-shrink: 0; background: transparent; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--danger); font-size: 14px; }
+.ing-row { flex-wrap: wrap; position: relative; }
+.ing-parts { flex: 1; display: grid; grid-template-columns: 64px 92px 1fr; gap: 6px; min-width: 0; }
+.ing-parts[hidden], .ing-free[hidden] { display: none; }
+.ing-row input.f, .ing-row select.f { min-height: 44px; }
+.ing-namebox { position: relative; min-width: 0; }
+.ing-namebox input { width: 100%; }
+.ing-sugg { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; margin: 2px 0 0; padding: 4px 0; list-style: none; background: var(--card, #fff); border: 1.5px solid var(--line); border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+.ing-sugg[hidden] { display: none; }
+.ing-sugg li { min-height: 44px; display: flex; align-items: center; padding: 0 12px; }
+.ing-sugg li.on { background: var(--line); }
+.ing-toggle { flex-basis: 100%; min-height: 44px; background: transparent; border: none; color: var(--accent); font-weight: 600; font-size: 13px; text-align: left; padding: 0 2px; }
+.frow .rm { min-height: 44px; min-width: 44px; }
 .addrow { background: transparent; border: none; color: var(--accent); font-weight: 700; font-size: 14px; padding: 8px 0 2px; }
 .save-btn { width: 100%; margin-top: 24px; background: var(--accent-fill); color: var(--on-accent); border: none; border-radius: 14px; padding: 15px; font-weight: 700; font-size: 16px; }
 label.check { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 500; color: var(--ink); }

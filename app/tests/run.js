@@ -45,6 +45,7 @@ import "./test-nutrition-view.js";
 import "./test-nutrition.js";
 import "./test-nutrition-tool.js";
 import "./test-ingredient-line.js";
+import "./test-ingredient-rows.js";
 import { run } from "./runner.js";
 
 const { fail } = await run();

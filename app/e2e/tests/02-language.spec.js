@@ -44,9 +44,10 @@ test("Sprachwechsel DE → ES → DE: Oberfläche und Basis-Rezepte übersetzt, 
   const form = await sheet(page);
   await expect(form.locator(".form-original")).toBeVisible();
   await expect(form.locator("#f-name")).toHaveValue(de.name);
-  await expect(form.locator("#f-ing .frow input").first()).toHaveValue(de.ingredients[0]);
+  await expect(form.locator("#f-ing .ing-row")).toHaveCount(de.ingredients.length);
   await form.locator("#f-time").fill("40 Min");
   await form.locator(".save-btn").click();
+  expect((await idb(page, "recipes", "r01")).ingredients).toEqual(de.ingredients); // unberührte Zeilen bleiben Zeichen für Zeichen
   await expect.poll(async () => (await idb(page, "recipes", "r01")).time).toBe("40 Min");
   const afterEdit = await idb(page, "recipes", "r01");
   expect(afterEdit.name).toBe(de.name);

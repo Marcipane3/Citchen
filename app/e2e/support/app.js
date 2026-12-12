@@ -60,11 +60,15 @@ export async function fillForm(form, { name, category, time, ingredients, steps,
 
 async function fillRows(editor, values) {
   // Vorhandene Zeilen leeren, dann der Reihe nach füllen (fehlende Zeilen per „+ Zeile“).
-  const inputs = editor.locator(".frow input");
-  for (let i = (await inputs.count()) - 1; i >= values.length; i--) await editor.locator(".frow .rm").nth(i).click();
+  // Zutaten-Zeilen (.ing-row) haben Felder + Freitext: hier immer als Freitext füllen.
+  const rows = editor.locator(".frow");
+  for (let i = (await rows.count()) - 1; i >= values.length; i--) await editor.locator(".frow .rm").nth(i).click();
   for (let i = 0; i < values.length; i++) {
-    if ((await inputs.count()) <= i) await editor.locator(".addrow").click();
-    await inputs.nth(i).fill(values[i]);
+    if ((await rows.count()) <= i) await editor.locator(".addrow").click();
+    const row = rows.nth(i);
+    const free = row.locator(".ing-free");
+    if ((await free.count()) && !(await free.isVisible())) await row.locator(".ing-toggle").click();
+    await (await free.count() ? free : row.locator("input")).fill(values[i]);
   }
 }
 

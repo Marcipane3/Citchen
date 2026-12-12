@@ -54,7 +54,7 @@ test("URL-Import: KI-Entwurf wird geprüft, korrigiert und als neues Rezept gesp
   await expect(form.locator(".cat-label")).toHaveText("Rezept-Entwurf prüfen");
   await expect(form.locator("#f-name")).toHaveValue(DRAFT.name);
   await expect(form.locator("#f-cat")).toHaveValue("Frühstück & Brunch");
-  await expect(form.locator("#f-ing .frow input")).toHaveCount(4);
+  await expect(form.locator("#f-ing .ing-row")).toHaveCount(4);
   await expect(form.locator("#f-totry")).toBeChecked();
   await expect(page.locator("#card-url .cap-slot")).toContainText("Rezept erkannt");
   await expect(page.locator("#cap-url")).toHaveValue(""); // A1: sauberes Blatt
