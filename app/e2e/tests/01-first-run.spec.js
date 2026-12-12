@@ -1,6 +1,8 @@
 // Flow 1 — Erststart: frisches Gerät, keine Sprache gewählt, kein Konto, kein Key.
 import { test, expect, CURRENT_BUILD, snapshot } from "../support/fixtures.js";
-import { idb } from "../support/app.js";
+import { idb, ui } from "../support/app.js";
+
+test.use({ lang: "en" });
 
 test("Erststart: Sprachauswahl, Basis-Rezepte aus dem Snapshot, Tab-Leiste, Build-Stempel", async ({ device }) => {
   const { page } = await device({ lang: null });
@@ -48,5 +50,5 @@ test("P8.2: Bestehende Installation ohne gespeicherte Sprache bleibt Deutsch", a
 test("Ohne Anmeldung: Einkaufsliste bleibt lokal, Anmelden wird angeboten", async ({ page }) => {
   await page.goto("/app/#/shopping");
   await expect(page.locator("#shop-sync .sl-login")).toBeVisible();
-  await expect(page.locator("#shop-sync")).toContainText("Nur auf diesem Gerät");
+  await expect(page.locator("#shop-sync")).toContainText(await ui(page, "shopping.syncLocalTitle"));
 });

@@ -4,6 +4,8 @@
 import { test, expect } from "../support/fixtures.js";
 import { openApp } from "../support/app.js";
 
+test.use({ lang: "en" });
+
 test("Landing-Seite: App und Datenschutz verlinkt, kein Service Worker, kein Speicher", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("h1")).toHaveText("Citchen");
