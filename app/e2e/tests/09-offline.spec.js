@@ -1,11 +1,11 @@
 // Flow 9 — Offline-Start: einmal online geöffnet (Service Worker cacht die Shell), dann ohne Netz
 // neu gestartet. Jede Ansicht muss laden — fehlt ein Modul im SW-SHELL, bricht genau das hier.
 import { test, expect, CURRENT_BUILD, snapshot } from "../support/fixtures.js";
-import { openApp, tab, menu, card, sheet, fillForm, waitForServiceWorker } from "../support/app.js";
+import { openApp, tab, menu, card, sheet, fillForm, waitForServiceWorker, ui } from "../support/app.js";
 import { cacheOf } from "../support/previous-build.js";
 import { REPO_ROOT } from "../support/server.js";
 
-test.use({ serviceWorkers: "allow" });
+test.use({ serviceWorkers: "allow", lang: "en" });
 
 test("Offline-Start: App, Daten und alle Ansichten kommen aus dem Cache", async ({ device, server }) => {
   const { page } = await device({ server });
@@ -34,26 +34,26 @@ test("Offline-Start: App, Daten und alle Ansichten kommen aus dem Cache", async 
   await page.locator("#genBtn").click();
   await expect(page.locator("#plan-days .plan-day")).toHaveCount(7);
   await tab(page, "lager");
-  await expect(page.locator(".app-header h1")).toHaveText("Lager");
+  await expect(page.locator(".app-header h1")).toHaveText(await ui(page, "lager.title"));
   await tab(page, "assistant");
   await expect(page.locator(".app-header h1")).toBeVisible();
   await menu(page, "capture");
-  await expect(page.locator("main")).toContainText("braucht deinen API-Schlüssel");
+  await expect(page.locator("main")).toContainText(await ui(page, "capture.lockedNote").then((x) => x.replace(/^\S+\s/, "")));
   await menu(page, "guide");
   await expect(page.locator("main")).toContainText(CURRENT_BUILD.split("-v")[1]);
   await menu(page, "match");
   await expect(page.locator(".app-header h1")).toBeVisible();
 
   // Sprachwechsel offline: übersetzter Snapshot kommt ebenfalls aus dem Cache.
-  const en = snapshot("en").recipes.find((r) => r.id === "r01");
+  const es = snapshot("es").recipes.find((r) => r.id === "r01");
   await menu(page, "settings");
-  await page.locator('[data-setlang="en"]').click();
+  await page.locator('[data-setlang="es"]').click();
   await tab(page, "cookbook");
-  await expect(card(page, en.name)).toBeVisible();
+  await expect(card(page, es.name)).toBeVisible();
 
   // Kochmodus offline
   await page.goto("/app/#/cook/r01");
-  await expect(page.locator(".cook h2")).toHaveText(en.name);
+  await expect(page.locator(".cook h2")).toHaveText(es.name);
 
   // Beweis: nichts davon kam vom Server.
   expect(server.stats.served).toBe(served);

@@ -1,6 +1,8 @@
 // Flow 3 — Rezept anlegen, bearbeiten, löschen (ohne Anmeldung: rein lokal, überlebt Neustart).
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, card, sheet, fillForm, openRecipe, idb } from "../support/app.js";
+import { openApp, card, sheet, fillForm, openRecipe, idb, ui } from "../support/app.js";
+
+test.use({ lang: "en" });
 
 const NEW = {
   name: "E2E Rote Linsensuppe",
@@ -15,22 +17,23 @@ test("Rezept anlegen → bearbeiten → nach Neustart noch da → löschen", asy
   const dev = await device();
   const { page } = dev;
   const base = snapshot().recipes.length;
+  const count = (n) => ui(page, n === 1 ? "cookbook.count_one" : "cookbook.count_other", { n });
   await openApp(page);
 
   // Ohne Name wird nicht gespeichert.
   await page.locator("#addBtn").click();
   let form = await sheet(page);
-  await expect(form.locator(".cat-label")).toHaveText("Neues Rezept");
+  await expect(form.locator(".cat-label")).toHaveText(await ui(page, "form.newRecipe"));
   await form.locator(".save-btn").click();
-  expect(dev.dialogs.at(-1)).toMatchObject({ type: "alert", message: "Name fehlt" });
+  expect(dev.dialogs.at(-1)).toMatchObject({ type: "alert", message: await ui(page, "form.nameMissing") });
 
   // Anlegen
   await fillForm(form, NEW);
   await form.locator(".save-btn").click();
   await expect(page.locator(".overlay")).toHaveCount(0);
-  await expect(page.locator(".app-header .sub")).toHaveText(`${base + 1} Rezepte`);
+  await expect(page.locator(".app-header .sub")).toHaveText(await count(base + 1));
   await expect(page.locator("#cards .rcard").first().locator(".rname")).toHaveText(NEW.name); // neu = vorn
-  await expect(page.locator(".sync-line")).toHaveText("Lokal gespeichert");
+  await expect(page.locator(".sync-line")).toHaveText("Lokal gespeichert") // Statuszeile der Sync-Engine: fest deutsch (data/syncRules.js);
 
   const saved = (await idb(page, "recipes")).find((r) => r.name === NEW.name);
   expect(saved).toMatchObject({ category: NEW.category, time: NEW.time, ingredients: NEW.ingredients, steps: NEW.steps, tips: NEW.tips });
@@ -47,7 +50,7 @@ test("Rezept anlegen → bearbeiten → nach Neustart noch da → löschen", asy
   // Bearbeiten: Formular ist vorbefüllt; nach dem Speichern zurück im Detail.
   await detail.locator(".edit").click();
   form = await sheet(page);
-  await expect(form.locator(".cat-label")).toHaveText("Rezept bearbeiten");
+  await expect(form.locator(".cat-label")).toHaveText(await ui(page, "form.editRecipe"));
   await expect(form.locator("#f-name")).toHaveValue(NEW.name);
   await expect(form.locator("#f-cat")).toHaveValue(NEW.category);
   await fillForm(form, { name: NEW.name + " mit Kokos", ingredients: [...NEW.ingredients, "200ml Kokosmilch"] });
@@ -62,15 +65,15 @@ test("Rezept anlegen → bearbeiten → nach Neustart noch da → löschen", asy
   await page.reload();
   await expect(card(page, NEW.name + " mit Kokos")).toBeVisible();
   await expect(card(page, NEW.name)).toHaveCount(0);
-  await expect(page.locator(".app-header .sub")).toHaveText(`${base + 1} Rezepte`);
+  await expect(page.locator(".app-header .sub")).toHaveText(await count(base + 1));
 
   // Löschen (Bestätigung wird akzeptiert)
   detail = await openRecipe(page, NEW.name + " mit Kokos");
   await detail.locator(".del").click();
-  expect(dev.dialogs.at(-1)).toMatchObject({ type: "confirm", message: "Rezept wirklich löschen?" });
+  expect(dev.dialogs.at(-1)).toMatchObject({ type: "confirm", message: await ui(page, "detail.confirmDelete") });
   await expect(page.locator(".overlay")).toHaveCount(0);
   await page.locator("#search").fill("");
-  await expect(page.locator(".app-header .sub")).toHaveText(`${base} Rezepte`);
+  await expect(page.locator(".app-header .sub")).toHaveText(await count(base));
   expect(await idb(page, "recipes", saved.id)).toBeUndefined();
 });
 
@@ -81,7 +84,7 @@ test("Favorit, Bewertung und „Heute gekocht“ werden gespeichert", async ({ p
   await detail.locator(".heart").click();
   await detail.locator('[data-rate] .star[data-v="4"]').click();
   await detail.locator(".cooked").click();
-  await expect(detail.locator(".cooked")).toHaveText("✓ Eingetragen!");
+  await expect(detail.locator(".cooked")).toHaveText(await ui(page, "detail.cookedDone"));
 
   await expect.poll(async () => {
     const x = await idb(page, "recipes", r.id);
@@ -120,23 +123,23 @@ test("type-ahead suggests from the master and fills the name", async ({ page }) 
   const form = await sheet(page);
   const row = form.locator("#f-ing .ing-row").first();
   const name = row.locator(".ing-name");
-  await name.fill("zwie");
+  await name.fill("onio");
   const items = row.locator(".ing-sugg li");
   await expect(items.first()).toBeVisible();
   expect(await items.count()).toBeLessThanOrEqual(6);
   await items.first().click();
-  await expect(name).toHaveValue("Zwiebel");
+  await expect(name).toHaveValue("onion");
   await expect(row.locator(".ing-sugg")).toBeHidden();
   // Tastatur: Pfeil + Enter wählt, Esc schließt
-  await name.fill("mehl");
+  await name.fill("flou");
   await expect(items.first()).toBeVisible();
   await name.press("Escape");
   await expect(row.locator(".ing-sugg")).toBeHidden();
-  await name.fill("zwie");
+  await name.fill("onio");
   await name.press("ArrowDown");
   await name.press("ArrowDown");
   await name.press("Enter");
-  await expect(name).not.toHaveValue("zwie");
+  await expect(name).not.toHaveValue("onio");
 });
 
 test("saved line is German for an English pick", async ({ device }) => {

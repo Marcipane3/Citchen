@@ -3,6 +3,18 @@
 
 import { expect } from "@playwright/test";
 
+/** UI-Text in der Sprache der Seite, aus app/src/i18n.js (dem Modul der App selbst); `{param}` wird ersetzt. */
+export async function ui(page, key, params = {}) {
+  const text = await page.evaluate(async (key) => {
+    const { DICT } = await import("/app/src/i18n.js");
+    const lang = document.documentElement.lang;
+    const hit = (l) => key.split(".").reduce((o, k) => (o == null ? o : o[k]), DICT[l]);
+    return hit(lang) ?? hit("de");
+  }, key);
+  if (typeof text !== "string") throw new Error(`i18n-Schlüssel fehlt: ${key}`);
+  return text.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
+}
+
 /** App öffnen (optional direkt auf einer Route) und warten, bis sie gerendert hat. */
 export async function openApp(page, route = "") {
   await page.goto("/app/" + (route ? "#/" + route : ""));
@@ -92,8 +104,8 @@ export async function syncRecipes(page) {
 /** Auf der Einkaufsliste mit Google verbinden und warten, bis die Liste in Drive liegt. */
 export async function connectList(page) {
   await page.locator("#shop-sync .sl-login").click();
-  await expect(page.locator("#shop-sync")).toContainText("In deinem Google Drive");
-  await expect(page.locator("#shop-sync")).toContainText(/Aktualisiert um/);
+  await expect(page.locator("#shop-sync")).toContainText(await ui(page, "shopping.syncDriveTitle"));
+  await expect(page.locator("#shop-sync")).toContainText((await ui(page, "shopping.syncDone", { time: "\0" })).split("\0")[0]);
 }
 
 /** Eigenen Artikel hinzufügen. */
@@ -119,13 +131,14 @@ export async function goToList(page) {
 /** 🔄 antippen und warten, bis der Abgleich durch ist. */
 export async function refreshList(page) {
   const btn = page.locator("#shop-sync .sl-refresh");
+  const syncing = (await ui(page, "shopping.syncState.syncing")).replace(/[\s…]+$/, "");
   await expect(btn).toBeEnabled();
   // Erst warten, bis der Abgleich wirklich bei Drive anfragt: sonst ist „nicht mehr Synchronisiere“
   // schon VOR dem Start erfüllt, und auf langsamen CI-Runnern prüft der Test die alte Liste.
   const started = page.waitForRequest((r) => r.url().startsWith("https://www.googleapis.com/"));
   await btn.click();
   await started;
-  await expect(page.locator("#shop-sync")).not.toContainText("Synchronisiere");
+  await expect(page.locator("#shop-sync")).not.toContainText(syncing);
   await expect(page.locator("#shop-sync .sl-refresh")).toBeEnabled();
 }
 

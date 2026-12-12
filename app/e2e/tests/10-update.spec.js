@@ -10,7 +10,7 @@ import { materializePreviousBuild, cacheOf } from "../support/previous-build.js"
 import { REPO_ROOT } from "../support/server.js";
 import { rmSync } from "node:fs";
 
-test.use({ serviceWorkers: "allow" });
+test.use({ serviceWorkers: "allow", lang: "en" });
 
 for (const from of ["vorigen Build", "aktuellen Worker"]) {
   test(`Update vom ${from}: neuer Build kommt an, alter Cache wird gelöscht, Daten bleiben`, async ({ device, server }, testInfo) => {

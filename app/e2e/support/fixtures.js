@@ -57,19 +57,21 @@ export async function wireNetwork(context, { drive, ai, local, server = null }) 
 }
 
 export const test = base.extend({
+  /** Option: Standardsprache der Geräte dieser Datei. `test.use({ lang: "en" })` stellt eine Spec-Datei um. */
+  lang: ["de", { option: true }],
   drive: async ({}, use) => { await use(new FakeDrive()); },
   ai: async ({}, use) => { await use(new FakeAnthropic()); },
 
-  device: async ({ browser, baseURL, serviceWorkers, viewport, drive, ai }, use, testInfo) => {
+  device: async ({ browser, baseURL, serviceWorkers, viewport, drive, ai, lang: defaultLang }, use, testInfo) => {
     const opened = [];
     const local = [new URL(baseURL).origin];
 
     /**
      * Neues Gerät. user = Google-Konto beim Anmelden (null = Anmelden schlägt fehl),
-     * lang = vorgewählte UI-Sprache (null = echter Erststart mit Sprachauswahl),
+     * lang = vorgewählte UI-Sprache (Vorgabe: Option `lang`; null = echter Erststart mit Sprachauswahl),
      * server = eigener Server aus `startServer()` (Service-Worker-Tests: echtes Offline, Deploys).
      */
-    async function device({ user = "marcel", lang = "de", server = null } = {}) {
+    async function device({ user = "marcel", lang = defaultLang, server = null } = {}) {
       if (server) local.push(server.url);
       const context = await browser.newContext({ baseURL: server ? server.url : baseURL, serviceWorkers, viewport });
       await wireNetwork(context, { drive, ai, local, server });
