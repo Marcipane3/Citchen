@@ -1,104 +1,140 @@
-# Bug-Hunter — findings (2026-12-05T08:26:27Z)
-_Build 2026-12-02-v2.21 · CACHE koch-v2.21-1 · tests 818/818 · HEAD 59fbb3e · mode DELTA (origin/main..HEAD, release candidate v2.22)_
+# Bug-Hunter — findings (2026-12-12T00:00:00Z)
+_Build 2026-12-05-v2.22 · CACHE koch-v2.22-1 · tests 844/844 · HEAD 3e99373 · mode DELTA (origin/main..HEAD, branch release-bump/3.0-a1 = origin/next)_
 
 ## Δ since origin/main
-Commits: a27a6b0 (#142 own version of a base recipe), 21ed5d9 (#165 nutrition chips), c1cf565 (#183 BH-19), 63860e6 (#176 lost-ack by id
-provenance), 59fbb3e (#193 EN starter recipes). Working tree clean. Changed and hunted: `ai/parse.js`, `data/derive.js`, `data/moveFile.js`,
-`data/recipeMerge.js`, `data/schema.js`, `data/sync.js`, `data/syncRules.js`, `features/cookbook/{cookbook,detail,filter}.js`,
-`features/cooking/cooking.js`, `i18n.js`, `store.js`, `tools/nutrition-outliers.mjs`, `data/rezepte.snapshot.en.json`.
-Importers checked: every `updateRecipe(` caller (`detail.js:103/111/129/143/158/214`, `form.js:120`, `cookbook.js:91`, `assistant.js:310`),
-every `addRecipe(` caller (`assistant.js:379/396`, `capture.js:269`, `form.js:124`), every `parseMinutes`/`getTotalMinutes` caller,
-`filterRecipes`/`availableChips` callers (only `cookbook.js`), `baseLang.localizeRecipes` (no `origin` dependency).
-`check-snapshots.mjs`: "ALLES SAUBER".
+15 commits (a492e3e domain switch v2/ → app/ + CSP, 9c2c02c privacy page, d2abd6a pendingBase tests, 53de8e5 #163 ingredient rows,
+23e6840 #194 EN catalog/aisles/staples, 3e99373 #218 e2e EN). Working tree clean. Most of `app/` is a pure rename (R100). Files with real
+content changes, all hunted: `data/catalog.js`, `features/shopping/{logic,shopping}.js`, `features/lager/{logic,lager}.js`,
+`ui/ingredientRows.js` (new), `features/cookbook/form.js`, `ui/sheet.js`, `app/index.html` + `app/add.html` (CSP), `v2/index.html` +
+`v2/add.html` (redirect stubs), comment-only changes in `drive.js`, `ingredients.js`, `moveFile.js`.
+Importers checked: `catName`/`catTiles`/`sectionLabel` (only `shopping.js`, `lager.js`, `logic.js`), `makeIngredientEditor` (only `form.js:87`),
+`getInStock` → `addRecipesToList` (`shopping.js:150`) and `settings.getStaples` (`settings.js:81`).
 
-New: P0 0 · P1 0 · P2 1 · P3 0.
+New: P0 0 · P1 1 · P2 1 · P3 1.
 
 ## Field reports
-FR-01 (Ingwer): no shopping-list code changed in this range (`features/shopping/*`, `listSync.js`, `listMerge.js`, `friendMerge.js`,
-`friendInbox.js` untouched; `derive.js` change is `parseMinutes`/`formatTime` only, not `parseIngredient`). Status unchanged: waiting for
-Marcel's device check.
+FR-01 (Ingwer): the list identity code changed only additively (`logic.js:111-117` maps English catalog names onto the German `sameKey`).
+Probe: an EN "Ginger" tile row plus the recipe line "1 Stück Ingwer 🛒" via `aggregateIngredients` → `mergeItems` gives one row (`Ginger/2`),
+no duplicate. But BH-22 below reopens the "Lager beats 🛒" half of the FR-01 fix (T6) for the English app: a ginger in the fridge no longer
+keeps "Ingwer" off the list. Status otherwise unchanged: waiting for Marcel's device check.
 
 ## Status of previous findings
 | ID | Title | Status | Note |
 |---|---|---|---|
 | BH-01 | Offline edit silently dropped by LWW | ✅ fixed | 9019e8c (v2.7), unchanged |
-| BH-02 | Match "Nochmal" shows recipes you already matched | ⏳ still open | `features/match/match.js:120` still shuffles all `state.recipes`; `:91` filters. P3 · E2 · S |
+| BH-02 | Match "Nochmal" shows recipes you already matched | ⏳ still open | `app/src/features/match/match.js:120` still shuffles all `state.recipes`; `:91` filters. P3 · E2 · S |
 | BH-03 | Pager / scaler stops running step timers | ✅ fixed | e9b2b9b (#64), unchanged |
-| BH-04 … BH-11 | Shopping identity / merge / horizon | ✅ fixed | 41e5ea0 / 2eab1bb, unchanged |
+| BH-04 … BH-11 | Shopping identity / merge / horizon | ✅ fixed | 41e5ea0 / 2eab1bb; but see BH-22 (T6 in English) |
 | BH-12 | Whole-cookbook import doubles the base recipes | ✅ fixed | 2b27980, unchanged |
 | BH-13 | Import accepts any `version` | ✅ fixed | 6dd0c52, unchanged |
-| BH-14 | Assistant `schemaFail` shows raw German validator text | ⏳ still open | `assistant.js:219`, `:262`. P3 · E2 · S |
+| BH-14 | Assistant `schemaFail` shows raw German validator text | ⏳ still open | `app/src/features/assistant/assistant.js:219`, `:262`. P3 · E2 · S |
 | BH-15 | Export: no download fallback | ✅ fixed | 653dcb9, unchanged |
-| BH-16 | Lost Drive ack + later edit → fork | ✅ fixed | #90; #176 (63860e6) extends it for ids minted on this device |
-| BH-17 | Lost ack drops another device's ♥/rating/cooked/photo | ✅ fixed | 4e1913b (#130), `ownWrite` unchanged |
+| BH-16 | Lost Drive ack + later edit → fork | ✅ fixed | #90 / #176, unchanged |
+| BH-17 | Lost ack drops another device's ♥/rating/cooked/photo | ✅ fixed | 4e1913b (#130), unchanged |
 | BH-18 | After the move, own rows labelled "from another device" | ✅ fixed | cc249fd (#174), unchanged |
-| BH-19 | `nutrition-outliers` marks every recipe "no number" | ✅ fixed | c1cf565 (#183). Re-run: `105 recipes · 1 none · 0 approx · 13 outliers` (was 105 none) |
-| BH-20 | Cook-mode timer chips rebuilt every second; tap can be lost | ⏳ still open | `cooking.js:119` `sig` still contains `m:ss`, `:122` `replaceChildren`. P3 · E2 · S |
+| BH-19 | `nutrition-outliers` marks every recipe "no number" | ✅ fixed | c1cf565 (#183), unchanged |
+| BH-20 | Cook-mode timer chips rebuilt every second; tap can be lost | ⏳ still open | `app/src/features/cooking/cooking.js:119` `sig` still contains `m:ss`, `:122` `replaceChildren`. P3 · E2 · S |
+| BH-21 | Step timer reads "2 Hähnchenbrüste" as 2 hours | ⏳ still open | `app/src/data/derive.js:16` unchanged (`/i` + `(?![a-z])`). P2 · E1 · S |
 
 ## New findings
 
-### BH-21 [P2] Step timer reads "2 Hähnchenbrüste" / "2 Hälften" as 2 hours · confidence: high · evidence: E1
-- **Where:** `v2/src/data/derive.js:16` (new hour regex `(\d+)\s*(?:…)?(?:Std|hours?|hrs?|h)(?![a-z])` with `/i`) →
-  `v2/src/features/cooking/cooking.js:212` (list mode) and `:222` (pager) put the result into `data-mins` → `:153` a tap with `data-mins`
-  starts the countdown directly, no prompt.
-- **What breaks:** a German step that names a count followed by a word starting with H + umlaut, and has no "Min"/"Std" in it
-  (e.g. "2 Hähnchenbrüste salzen und pfeffern", "Paprika in 2 Hälften schneiden", "3 Hühnerschenkel …") gets a "⏱ 120′" / "180′" step timer.
-  Tapping it starts a 2-hour countdown. The `__t15/__quick/__t60` time chips are affected the same way if the `time` field has such text
-  (unlikely). Danish "2 hånd…" likewise.
-- **Why:** `/i` makes `h` match `H`, and the negative lookahead `(?![a-z])` only blocks ASCII letters, so `ä/ö/ü/å/ø` after the H pass.
-  Before this change only "Std" was matched, so German text was safe.
-- **Proof:** probe `p3.mjs` (scratchpad):
+### BH-22 [P1] English app: a fridge item from the Lager catalog no longer keeps the recipe ingredient off the list · confidence: high · evidence: E1
+- **Where:** `app/src/features/lager/lager.js:162-164` (tile `data-name` = `catName(it, "en")`, e.g. "Ginger") → `lager.js:175`
+  `addFridgeItem(fridge, b.dataset.name, …)` stores the English name → `app/src/data/lager.js:23-25` `getInStock` → `getInStockNames`
+  (`features/lager/logic.js:107-111`) → `shopping.js:150` `addRecipesToList` → `aggregateIngredients` (`shopping/logic.js:255`) →
+  `needsBuying` (`logic.js:72`) → `inStockMatch` (`logic.js:58-61`) compares the stock name word by word against the German recipe line.
+  The same English name also goes into `settings.getStaples` (`settings.js:81-83`), which `matchesStaples` checks by substring (`logic.js:33-38`).
+- **What breaks:** in the English app (the default for every new install, so everyone on the new `citchen.de` origin, which starts empty),
+  tap "Ginger" in Lager → Catalog, then open a base recipe with "1 Stück Ingwer 🛒" → "Add to list": Ingwer is put on the list anyway.
+  Before #194 the tile stored "Ingwer" and T6 ("Lager beats 🛒", part of the FR-01 fix) skipped it. Same for every catalog tile whose English
+  name differs (Onions/Zwiebeln, Garlic/Knoblauch, Milk/Milch, …), and for recipes without markers via the staples path.
+- **Why:** #194 made the Lager catalog store the *display* name, while recipe lines (base recipes, moved recipes, the German AI fridge scan at
+  `lager.js:212-214`) stay German. The pantry chips were deliberately kept German (`logic.js:21-22` comment, `pantryLabel` for display only),
+  the fridge tiles were not. `inStockMatch` has no English→German bridge (unlike `sameKey`, which got one at `shopping/logic.js:111-117`).
+- **Proof:** probe `p1.mjs` (scratchpad):
   ```
-  "2 Hähnchenbrüste anbraten" 120
-  "3 Hühnerschenkel" 180
-  "1,5 h" 300            (same as the old "1,5 Std" behaviour, not new)
-  "4 Handvoll" null · "200 g Hähnchen" null · "2 hours" 120
+  needsBuying 1 Stück Ingwer 🛒 [ 'Ginger' ] true     <- EN tile in fridge: still bought
+  needsBuying 1 Stück Ingwer 🛒 [ 'Ingwer' ] false    <- DE tile (pre-#194 behaviour)
+  needsBuying 2 Zwiebeln 🛒 [ 'Onions' ] true
+  fridge [ 'Ingwer', 'Ginger' ]                        <- see BH-24
   ```
-  Current snapshots: 0 German/ES/DA steps change value; 7 EN lines change, all correctly (e.g. "4–6 hrs" → 360). So the bug is latent for
-  the shipped base recipes but hits user recipes, Drive edits and AI-written recipes in German.
-- **Fix:** make `h` case-sensitive and require a word end in Unicode terms, e.g. split into `/(\d+)\s*(?:[–\-]\s*(\d+)\s*)?(?:Std|[Hh]ours?|hrs?)(?![\p{L}])/iu`
-  plus a separate lowercase-only `/…\s*h(?![\p{L}])/u`; or simply `(?![\p{L}])` with the `u` flag and no `/i` on the bare `h`.
-- **Regression test:** `test-derive.js` "parseMinutes: German words starting with H are not hours": `"2 Hähnchenbrüste salzen"` → null,
-  `"Paprika in 2 Hälften schneiden"` → null, `"3 Hühnerschenkel"` → null; still `"2 h"` → 120, `"2 hrs"` → 120.
+- **Fix:** either store the German catalog name for fridge tiles (`data-name="${esc(it.name)}"`, show `catName` only), like the pantry chips;
+  or make `inStockMatch` also try the German twin of a catalog name (reuse the `CANON`/`sameKey` bridge). The first is smaller and matches
+  the German AI scan output.
+- **Regression test:** `test-catalog-en.js` "fridge tile in English still beats 🛒": fridge gets the name a tile tap stores in `en` for
+  `Ingwer` → `needsBuying("1 Stück Ingwer 🛒", { recipeUsesMarkers: true, inStock: getInStockNames([], fridge) })` → `false`.
+- **Effort:** S
+
+### BH-23 [P2] Recipe form: "1/2", "½" or "2-3" typed into the new amount field is saved wrong or dropped · confidence: high · evidence: E1
+- **Where:** `app/src/ui/ingredientRows.js:59` (amount `<input inputmode="decimal">`, free text) → `:31-37` `lineFromRow` →
+  `app/src/data/ingredientLine.js:10-15` `toNumber` (`parseFloat` after `,`→`.`) → `:39-48` `composeLine`.
+- **What breaks:** adding or editing an ingredient in structured mode (the default for new rows):
+  amount "1/2" + TL + Salz is saved as **"1 TL Salz"** (double the amount); "1 1/2" → "1 TL Salz"; "2-3" or "2–3" → "2 TL Salz" (range lost);
+  "½" or "ca. 2" → "TL Salz" (amount silently dropped). No warning; the row looks right until the recipe is reopened. Desktop keyboards and many
+  Android keyboards offer "/" and "-" in this field; German recipes write "1/2 Zitrone" a lot.
+- **Why:** `parseFloat` stops at the first non-number character and returns the prefix; `toNumber` returns `null` for "½". Ranges are only
+  kept through `row.keep.amountMax` from an existing line, never parsed from what the user types.
+- **Proof:** probe `p3.mjs` (scratchpad), `lineFromRow({amount, unit:"TL", name:"Salz"})`:
+  ```
+  "1/2" -> "1 TL Salz"   "½" -> "TL Salz"   "2-3" -> "2 TL Salz"   "2–3" -> "2 TL Salz"
+  "1 1/2" -> "1 TL Salz" "ca. 2" -> "TL Salz"   "1,5" -> "1 ½ TL Salz" (ok)
+  ```
+  Round trip without edits is clean: 3356 snapshot lines (de/en/es/da), 680 shown as free text, 0 changed (probe `p2.mjs`).
+- **Fix:** parse the amount field with the same rules as `parseIngredient` (fractions, "½", ranges into `amountMax`); if it still doesn't parse,
+  keep the row as free text (`amount + " " + unit + " " + name`) instead of dropping the number.
+- **Regression test:** `test-ingredient-rows.js` "lineFromRow: typed fractions and ranges": amount "1/2" → "½ TL Salz", "2-3" → "2–3 TL Salz",
+  "½" → "½ TL Salz"; an unparsable amount ("ca. 2") → line contains "ca. 2".
+- **Effort:** S
+
+### BH-24 [P3] Lager: tapping "Ginger" while "Ingwer" is in the fridge adds a second fridge row · confidence: high · evidence: E1
+- **Where:** `app/src/features/lager/lager.js:163` (`has = inFridge(shown) || inFridge(it.name)` → tile shows ✓) → `:175` `addFridgeItem`
+  with the English name → `features/lager/logic.js:84` matches by exact normalized name only.
+- **What breaks:** a German-era fridge item "Ingwer" shows the ✓ on the English "Ginger" tile; tapping it appends "Ginger" as a separate row.
+- **Proof:** probe `p1.mjs`: `addFridgeItem([{name:"Ingwer"}], "Ginger")` → `[ 'Ingwer', 'Ginger' ]`.
+- **Fix:** falls away with BH-22's first option (store `it.name`).
+- **Regression test:** covered by the BH-22 test plus "tile tap on an item already in the fridge keeps one row".
 - **Effort:** S
 
 ## Checked and refuted
-- **#142 `withOwnership` flips a base recipe to "your version" on a save without changes:** refuted (E1, probe `p1.mjs`). Simulated the edit
-  form round trip (`form.js:99-114`: input values lose line breaks, selects fall back to the first option, list editors trim and drop empties)
-  over all 105 snapshot recipes + seed: 0 flips. ♥, rating, cooked (`detail.js:214`), photos, feedback, `tags: []` → no flip.
-  Toggling `toTry`, changing `image` or a nonzero `prepTime` does flip; `toTry`/`image` are content in `recipeMerge.NOT_CONTENT` too, so this is
-  consistent with the spec ("♥, Bewertung, Notiz, Fotos, Koch-Daten und items sind kein Inhalt"). → ux-curator if "to try" should count as personal.
-- **Forked base recipe loses its edits under the language overlay:** refuted (E2). `baseLang.localizeRecipes` (`baseLang.js:76-93`) keeps every field
-  that differs from the German snapshot (`edited`), independent of `origin`.
-- **#176 `minted` turns two independent recipes with the same id into one (field-merge instead of fork):** refuted (E2). Ids are
-  `"r" + Date.now()` (`schema.js:189-199`), so two devices minting the same id is a same-millisecond event; imported recipes are deliberately not
-  marked (`store.js` `importRecipes`), so a file imported on two devices still forks. `markMinted` runs before `persist`
-  (`store.js:158`), so any sync that sees the recipe in local IDB also sees it in `recipesMinted`.
-- **Old-format `pendingBase` (plain recipes) breaks after the update:** refuted (E2). `recipeMerge.js:147` maps plain entries to `{recipe, minted:false}`.
-  (A downgrade to v2.21 would read the new `{recipe, minted}` entries as id-less and fall back to the twin fork: duplicate, no loss; not reported.)
-- **Nutrition chips show/filter wrongly before the ingredient master is loaded:** refuted (E1/E2). `estimateNutrition(r, null)` → null →
-  `nutritionChips` → [] → chips simply absent; with the master: `__light` 63, `__lowcarb` 11, `__protein` 4 recipes, no NaN; `filterRecipes`
-  without `estOf` returns 0 for a nutrition chip instead of throwing.
-- **Recipes created before #72 (no `origin`) become "forkedFrom" themselves after an edit:** true but harmless: they were already treated as base
-  (`isUserRecipe` false); the only visible effect is the assistant refusal text switching from `notUser` to `forkedBase` (both refuse).
+- **EN names break catalog matching of German recipe lines (`ingMatchCat` English whole-word index):** refuted (E1). Old vs new `ingMatchCat`
+  over all 839 German snapshot lines: 0 section changes.
+- **EN form collides with a different German item in `CANON` (`shopping/logic.js:111-117`, first hit wins):** refuted (E1). Only 4 catalog items
+  get a different key through their English name: Apfel→äpfel and Sojasoße→sojasauce (deliberate, the tiles are deduped by `catTiles`),
+  Nudeln (Fusilli)→pasta (the "Pasta (fusilli)" tile merges into a Pasta row; harmless), and Vollkornbrot (see Verified clean note).
+- **EN tile row and German recipe line make two rows:** refuted (E1, `p4.mjs`): "Ginger" row + `aggregateIngredients(["1 Stück Ingwer 🛒"])` →
+  `mergeItems` → one row.
+- **Ingredient editor rewrites existing lines on a save without changes (would flip base recipes to "own version", #142):** refuted (E1,
+  `p2.mjs`): 0 of 3356 lines change; whitespace-only differences are trimmed as before.
+- **Sheet Escape change (`sheet.js:47-50`) traps the sheet open:** refuted (E2). It only skips Escape while the focused element has
+  `aria-expanded="true"`; `ingredientRows.js:74/77` reset it on close and blur. The only other `aria-expanded` element is capture's
+  "unmatched" toggle (`capture.js:230`), which is not inside a sheet.
+- **CSP blocks something the app uses:** refuted (E2). No inline handlers or inline scripts in `app/index.html`; `add.html`'s one inline
+  script is pinned by hash and `test-csp.js:91-96` checks it; Google GIS/picker/Drive/Anthropic/Supabase hosts listed; `img-src https: blob: data:`.
+  Only the developer Supabase switch (`supabase.js:16`, `localStorage koch.supabase`) would be blocked by `connect-src`; dev-only, not reported.
+- **Old installed v2 PWA stays on the cached old app after the move (old `v2/sw.js` is gone, update check hits GitHub's 301):** known and
+  decided in `docs/v3/adr/ADR-HOSTING-url-layout.md:56,221-223` (export window before the switch, no stub); not a code defect.
 
 ## Verified clean
-- i18n: `chip.protein/light/lowcarb`, `cooking.countdownMin`, `assistant.deleteRefused.forkedBase` resolve in de/en/es/da (E1, `p4.mjs`).
-- `recipesMinted` is listed in `moveFile.EXCLUDED` as `sync`; `dropConfirmedMinted` runs in `setBase` (`sync.js:74`); covered by `test-minted.js`.
-- `formatTime` is display-only (`cookbook.js:63`, `detail.js:56`), output escaped; stored `time` untouched.
-- `coerceDelete` forkedBase refusal reaches `assistant.js:289/301` through the dict.
-- Suite 818/818 green; `check-snapshots.mjs` clean.
+- Ingredient editor round trip (`rowFromLine`/`lineFromRow`) on every snapshot line in all four languages; picked suggestions save the German
+  master name (`ingredientRows.js:34-35`).
+- `formatListAsText(items, lang)` and the aisle labels are display-only; stored `cat` stays the German section name.
+- Redirect stubs `v2/index.html` / `v2/add.html` keep `?query` and `#hash` (friends-link token).
+- Suite 844/844 green.
+- Note, P3-level and not filed: "Whole-grain bread" (EN of Vollkornbrot) gets a key with a hyphen (`sameKey` keeps "-", `enForms` drops it),
+  so an EN-tile row and a "Vollkornbrot" row do not merge; one catalog item, cosmetic.
 
 ## Definition drift
-The agent file names `decideSync.js` as the recipe-sync decision point; recipe sync runs through `syncCore.js` + `syncRules.js` +
-`recipeMerge.js`.
+The agent file still uses `v2/` paths (app now in `app/`), names `decideSync.js` (recipe sync is `syncCore.js` + `syncRules.js` +
+`recipeMerge.js`), and points field-report probes at `rezepte.json` in the repo root (gone; use `app/data/rezepte.snapshot.json`).
 
 ## Cross-lens notes
-- → test-warden: `test-derive.js:206-210` pins only the positive English cases of the new hour regex; add the negative German cases from BH-21.
-- → ux-curator: an in-place "own version" (#142) is not visible anywhere in the UI (`forkedFrom` is never read outside `ai/parse.js`), and ticking
-  "Zu probieren" in the form is enough to make a base recipe "yours".
+- → test-warden: `test-catalog-en.js` covers staples staying German but has no fridge-tile case (BH-22); `test-ingredient-rows.js` has no typed
+  fraction/range case (BH-23); BH-21's negative German cases are still missing in `test-derive.js`.
+- → data-guardian: #194 stores English item names in the shopping list and fridge (intended per the issue for the list). Recipes stay German until
+  E2, so every name comparison between list/Lager and recipe lines needs a language bridge; `inStockMatch` has none.
 
 ## Summary
-P0 0 · P1 0 · P2 1 (BH-21) · P3 0 new. Still open: BH-02 (P3), BH-14 (P3), BH-20 (P3). BH-19 ✅ fixed by #183.
-**No new P0/P1.** Most valuable item: BH-21. The new hour parser reads "2 Hähnchenbrüste" as 2 hours, so the step timer offers 120 minutes and
-starts it with one tap. It is latent in the shipped snapshots but will hit German user recipes. One-line regex fix.
+P0 0 · P1 1 (BH-22) · P2 1 (BH-23) · P3 1 (BH-24) new. Still open: BH-21 (P2), BH-02, BH-14, BH-20 (P3).
+**One new P1, no new P0.** Most valuable item: BH-22. In the English app (the default on the new domain), a fridge item added from the Lager
+catalog is stored in English and no longer stops the German recipe ingredient from going onto the list, which undoes part of the FR-01 (Ingwer)
+fix. One-line fix in `lager.js`: store the German catalog name and show the English one.

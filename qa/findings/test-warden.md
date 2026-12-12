@@ -1,3 +1,71 @@
+# Test-Warden — findings (2026-12-12T00:00:00Z)
+_Build 2026-12-05-v2.22 (see `app/src/version.js`) · CACHE per `app/sw.js` · tests 844/844 · HEAD 3e99373 · mode DELTA_
+
+Suite green: 844 passed, 0 failed. **No new P0, no new P1, no new P2.** Two P3 items.
+Note: `origin/main..HEAD` shows every `app/` file as added, because `v2/` was moved to `app/`. For a real delta I compared `59fbb3e:v2/src` against `HEAD:app/src` (the base of my last report). Real logic changes: `data/catalog.js` (English names, `enForms`, `catName`, `sectionLabel`, `catTiles`), `features/shopping/logic.js` (English forms in `CANON`, `formatListAsText(items, lang)`), `features/lager/logic.js` (`pantryLabel`, `pantryCatLabel`), new `ui/ingredientRows.js` (`rowFromLine`, `lineFromRow`, `suggest`, `ingName`). New tests: `test-catalog-en.js`, `test-ingredient-rows.js`, `test-sync-core.js` (+2), `test-move-file.js`, `test-csp.js`, `test-site.js`.
+
+## Field reports
+None open touch these modules.
+
+## Status of previous findings
+| ID | Title | Status | Note |
+|---|---|---|---|
+| TW-28 | pendingBase no-write case | ✅ fixed | `test-sync-core.js` now has "#90: Schreiben ohne Bestätigung, dann Abgleich ohne Schreiben → pendingBase unverändert ..." and the partner-recipe case. |
+| TW-33 | `contentEdited` / `withOwnership` unnamed | ⏳ open (low) | `schema.js` unchanged; grep count still 0 in `app/tests`. |
+| TW-34 | `parseMinutes("1 h 30 Min")` -> 30 | ⏳ open (low) | `derive.js` unchanged. |
+| TW-21 | empty envelope outcome | ⏳ open (med) | `recipeImport.js` unchanged. |
+| TW-22, 24, 25, 29, 30, 31, 07, 08, 14 | low items | ⏳ open (low) | modules not in this diff. |
+
+## New findings
+
+### TW-35 `app/src/data/catalog.js` `enForms` · risk: low (P3) · evidence: E1
+- **Covered today:** indirectly through `test-catalog-en.js` ("matching accepts both languages", "adding onions while Zwiebeln is open ..."). The name `enForms` appears in no test.
+- **Gap:** probe output: `enForms("Hummus")` -> `["hummus","hummu"]`, `enForms("Couscous")` -> `["couscous","couscou"]`, `enForms("Asparagus")` -> `["asparagus","asparagu"]`. The singular rule only excludes `-ss`, so `-us` words get a junk form. Harmless today (whole-word match, so "hummu" never occurs in real text), but `shopping/logic.js:115` also registers these in `CANON`, so a typed "hummu" would key to Hummus. `"Peas"` (4 chars) correctly stays plural.
+- **Proposed cases:**
+  - `enForms("Onions (red)")` -> `["onions","onion"]`.
+  - `enForms("Rice")`, `("Oats")` -> one form; `("")`, `(undefined)`, `("Ox")` -> `[]`.
+  - `enForms("Couscous")` / `("Hummus")` -> no truncated form (fails today; fix: skip `-us`/`-is`).
+- **Guards against:** wrong English singular forms leaking into `sameKey`. Effort S.
+
+### TW-36 `app/src/features/shopping/logic.js:112-116` English `CANON` entries · risk: low (P3) · evidence: E1
+- **Covered today:** `test-catalog-en.js:36-37` pins only `onions`/`Onion` = `Zwiebeln`.
+- **Gap:** probe (`sameKey`): `"Apples"` = `"Äpfel"` (same), but `"apple"` -> `äpfel` while `"Apfel"` -> `apfel` (differ); `"soy sauce"` -> `sojasauce` while `"Sojasoße"` -> `sojasoße` (differ); `"pasta"` = `"Pasta"` but differs from `"Nudeln (Fusilli)"`. Cause: the catalog holds near-duplicate German entries ("Äpfel"/"Apfel", "Sojasauce"/"Sojasoße", "Mais"/"Mais (Dose)"), and the English form maps to the first. Result: a user adding "apple" and a recipe line "1 Apfel" get two rows. Pre-existing in German ("Äpfel" vs "Apfel" differ already), so no regression, only an unpinned trap.
+- **Proposed cases:** `sameKey("corn") === sameKey("Mais (Dose)")` (passes today, pins first-wins); `sameKey("Tomatoes") === sameKey("Tomaten")`; a test that lists every EN collision from the catalog (`apples`, `apple`, `pasta`, `corn`, `soy sauce`) so a new catalog entry cannot silently re-point a key.
+- **Guards against:** duplicate shopping rows across languages. Fix direction: merge duplicate catalog entries or add a German alias in `CANON`. Effort S.
+
+## Coverage map (changed modules, exports named in tests)
+| Module | Exports | Untested by name |
+|---|---|---|
+| `data/catalog.js` | 12 | `enForms` (indirect only) |
+| `shopping/logic.js` | 23 | none new; `formatListAsText(lang)` pinned (`test-catalog-en.js`) |
+| `lager/logic.js` new | `pantryLabel`, `pantryCatLabel` | none (test-catalog-en.js:50-56) |
+| `ui/ingredientRows.js` | `ingName`, `rowFromLine`, `lineFromRow`, `suggest`, `makeIngredientEditor` | `ingName` (indirect through `lineFromRow`); editor is DOM, intentionally untested |
+
+## Checked and refuted
+- Does `suggest` crash with an unloaded index? No: `!index || !index.byId` returns `[]`, pinned in `test-ingredient-rows.js`.
+- `lineFromRow` rewriting a picked ingredient to German only when the name equals the display name: pinned ("saved line is German for an English pick").
+- Round trip of untouched lines over all snapshot recipes: pinned.
+- `catTiles` dedupes "Apple"/"Apples" display names: pinned.
+
+## Verified clean
+`syncCore` pendingBase cases (#90), `moveFile` EXCLUDED inventory, `pantryLabel` fallbacks, `sectionLabel` fallback for unknown aisles, `formatListAsText` English headers.
+
+## Definition drift
+Agent file says `v2/`; app code is now `app/` (`v2/` holds only `index.html`/`add.html`). Suite path is `app/tests/run.js`.
+
+## If you add three tests, add these
+1. TW-36: pin the English `sameKey` collision list (first-wins) and `Tomatoes = Tomaten`.
+2. TW-35: `enForms` cases incl. the `-us` words.
+3. TW-33: direct `contentEdited` / `withOwnership` cases (carried).
+
+## Already well-covered
+English catalog/pantry display, ingredient row round trips, sync-core pendingBase lifecycle (#90).
+
+## Summary
+P0 0 · P1 0 · P2 0 · P3 2 new (TW-35, TW-36). TW-28 fixed. Carried: TW-21 (med), TW-33, TW-34 and the low items. Most valuable: TW-36.
+
+---
+## Earlier report (2026-12-05, kept for history)
 # Test-Warden — findings (2026-12-05T00:00:00Z)
 _Build 2026-12-02-v2.21 (bump not yet applied) · CACHE koch-v2.21-1 · tests 818/818 · HEAD 59fbb3e · mode DELTA (origin/main..HEAD, release candidate v2.22)_
 
