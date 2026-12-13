@@ -66,6 +66,7 @@ const SHELL = [
   "./src/features/cooking/cooking.js",
   "./src/features/cooking/portions.js",
   "./src/features/cooking/timers.js",
+  "./src/features/cooking/chips.js",
   "./src/features/match/match.js",
   "./src/data/catalog.js",
   "./src/data/units.js",
