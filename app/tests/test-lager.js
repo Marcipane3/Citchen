@@ -122,3 +122,18 @@ test("#226 fridgeLabel: Anzeige in Anzeigesprache, gespeichert bleibt Deutsch", 
   assertEqual(fridgeLabel("Ingwer", "de"), "Ingwer");
   assertEqual(fridgeLabel("Selbstgemachtes", "en"), "Selbstgemachtes");
 });
+
+test("#226 addFridgeItem: alte 'Ginger'-Zeile + 'Ingwer' → eine Zeile 'Ingwer', Menge bleibt", () => {
+  const f = addFridgeItem([{ name: "Ginger", menge: "1 Stück" }], "Ingwer");
+  assertEqual(f.length, 1);
+  assertEqual(f[0].name, "Ingwer");
+  assertEqual(f[0].menge, "1 Stück");
+});
+
+test("#226 fridgeLabel: alte 'Ginger'-Zeile erscheint deutsch als 'Ingwer'", () => {
+  assertEqual(fridgeLabel("Ginger", "de"), "Ingwer");
+});
+
+test("#226 removeFridgeItem: 'Ingwer' entfernt auch alte 'Ginger'-Zeile", () => {
+  assertEqual(removeFridgeItem([{ name: "Ginger", menge: "" }], "Ingwer").length, 0);
+});

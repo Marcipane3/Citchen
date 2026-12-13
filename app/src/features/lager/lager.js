@@ -12,7 +12,7 @@ import * as store from "../../data/lager.js";
 import { CATALOG, ingMatchCat, itemIcon, catName, catTiles, sectionLabel } from "../../data/catalog.js";
 import {
   togglePantry, addPantryItem, removePantryItem, groupPantry,
-  addFridgeItem, removeFridgeItem, mergeFridge, PANTRY_CATEGORIES, pantryLabel, pantryCatLabel, fridgeLabel,
+  addFridgeItem, removeFridgeItem, mergeFridge, PANTRY_CATEGORIES, pantryLabel, pantryCatLabel, fridgeLabel, sameFridgeName,
 } from "./logic.js";
 
 let pantry = [];
@@ -147,8 +147,7 @@ function paintFridge(container) {
 
 /* ---------- D1: Icon-Katalog (wie Einkaufsliste) → Frischware hinzufügen ---------- */
 function inFridge(name) {
-  const n = name.toLowerCase();
-  return fridge.some((f) => f.name.toLowerCase() === n);
+  return fridge.some((f) => sameFridgeName(f.name, name));
 }
 
 function paintCatalog(container) {

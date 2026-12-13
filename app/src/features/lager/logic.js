@@ -88,9 +88,14 @@ export function germanFridgeName(name) {
 
 /** Anzeigename eines Kühlschrank-Eintrags (Englisch in der englischen App, sonst wie gespeichert). */
 export function fridgeLabel(name, lang) {
-  const k = norm(name);
+  const k = norm(germanFridgeName(name));
   for (const sec of CATALOG) for (const it of sec.items || []) if (norm(it.name) === k) return catName(it, lang);
   return name;
+}
+
+/** Gleicher Artikel? Vergleicht den deutschen Namen (alte englische Zeilen zählen mit). */
+export function sameFridgeName(a, b) {
+  return norm(germanFridgeName(a)) === norm(germanFridgeName(b));
 }
 
 /** Frischware-Eintrag hinzufügen/aktualisieren (Dedup auf Namen, neue Menge gewinnt).
@@ -98,17 +103,18 @@ export function fridgeLabel(name, lang) {
 export function addFridgeItem(fridge, name, menge = "", icon = "") {
   name = germanFridgeName(name);
   if (!name) return fridge;
-  const i = fridge.findIndex((f) => norm(f.name) === norm(name));
+  const i = fridge.findIndex((f) => sameFridgeName(f.name, name));
   if (i >= 0) {
     const out = fridge.slice();
-    out[i] = { ...out[i], menge: menge || out[i].menge, icon: icon || out[i].icon };
+    // alte englische Zeile wird dabei auf den deutschen Namen migriert
+    out[i] = { ...out[i], name: germanFridgeName(out[i].name), menge: menge || out[i].menge, icon: icon || out[i].icon };
     return out;
   }
   return [...fridge, { name, menge, icon }];
 }
 
 export function removeFridgeItem(fridge, name) {
-  return fridge.filter((f) => norm(f.name) !== norm(name));
+  return fridge.filter((f) => !sameFridgeName(f.name, name));
 }
 
 /** Mehrere erkannte Artikel (aus dem Scan) zusammenführen. items = [{name, menge}]. */
