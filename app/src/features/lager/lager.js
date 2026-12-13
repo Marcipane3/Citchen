@@ -12,7 +12,7 @@ import * as store from "../../data/lager.js";
 import { CATALOG, ingMatchCat, itemIcon, catName, catTiles, sectionLabel } from "../../data/catalog.js";
 import {
   togglePantry, addPantryItem, removePantryItem, groupPantry,
-  addFridgeItem, removeFridgeItem, mergeFridge, PANTRY_CATEGORIES, pantryLabel, pantryCatLabel,
+  addFridgeItem, removeFridgeItem, mergeFridge, PANTRY_CATEGORIES, pantryLabel, pantryCatLabel, fridgeLabel,
 } from "./logic.js";
 
 let pantry = [];
@@ -135,7 +135,7 @@ function paintFridge(container) {
   el.innerHTML = fridge.map((f, i) => `
     <div class="fridge-item">
       <span class="fi-ic">${fridgeIcon(f)}</span>
-      <span class="fi-name">${esc(f.name)}</span>
+      <span class="fi-name">${esc(fridgeLabel(f.name, getLang()))}</span>
       <span class="fi-qty">${esc(f.menge || "")}</span>
       <button class="fi-used" data-used="${i}">${t("lager.usedUp")}</button>
       <button class="fi-del" data-del="${i}" aria-label="${t("common.remove")}">✕</button>
@@ -161,7 +161,7 @@ function paintCatalog(container) {
       ${open ? `<div class="cat-grid">${catTiles(sec, getLang()).map((it) => {
         const shown = catName(it, getLang());
         const has = inFridge(shown) || inFridge(it.name);
-        return `<button class="cat-item ${has ? "in" : ""}" data-name="${esc(shown)}" data-icon="${esc(it.icon || sec.icon)}">
+        return `<button class="cat-item ${has ? "in" : ""}" data-name="${esc(it.name)}" data-icon="${esc(it.icon || sec.icon)}">
           <span class="ci-ic">${it.icon || sec.icon}</span><span class="ci-nm">${esc(shown)}</span>${has ? `<span class="ci-badge">✓</span>` : ""}</button>`;
       }).join("")}</div>` : ""}
     </div>`;

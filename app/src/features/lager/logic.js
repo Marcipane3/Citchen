@@ -2,6 +2,8 @@
 // Vorrat (Section A): Artikel mit binärem on/off, gruppiert. Kühlschrank (Section B):
 // Liste {name, menge}. getInStockNames() liefert die Namen, die die Einkaufsliste abzieht.
 
+import { CATALOG, catName } from "../../data/catalog.js";
+
 /** Default-Vorrat aus Projektwissen — alles startet als "vorhanden" (on:true). */
 export const DEFAULT_PANTRY = [
   // Trockenwaren
@@ -76,10 +78,25 @@ export function groupPantry(pantry) {
 
 /* ---------- Kühlschrank ---------- */
 
+/** Englischer Katalogname → deutscher Name (gespeichert wird kanonisch Deutsch); alles andere bleibt. */
+export function germanFridgeName(name) {
+  const n = (name || "").trim();
+  const k = norm(n);
+  for (const sec of CATALOG) for (const it of sec.items || []) if (it.en && norm(it.en) === k) return it.name;
+  return n;
+}
+
+/** Anzeigename eines Kühlschrank-Eintrags (Englisch in der englischen App, sonst wie gespeichert). */
+export function fridgeLabel(name, lang) {
+  const k = norm(name);
+  for (const sec of CATALOG) for (const it of sec.items || []) if (norm(it.name) === k) return catName(it, lang);
+  return name;
+}
+
 /** Frischware-Eintrag hinzufügen/aktualisieren (Dedup auf Namen, neue Menge gewinnt).
  *  icon optional (D1: Katalog-Symbol). Bei Dedup gewinnt ein neues Icon, sonst bleibt das alte. */
 export function addFridgeItem(fridge, name, menge = "", icon = "") {
-  name = (name || "").trim();
+  name = germanFridgeName(name);
   if (!name) return fridge;
   const i = fridge.findIndex((f) => norm(f.name) === norm(name));
   if (i >= 0) {
@@ -107,6 +124,6 @@ export function mergeFridge(fridge, items) {
 export function getInStockNames(pantry, fridge) {
   const names = [];
   for (const p of pantry || []) if (p.on) names.push(p.name);
-  for (const f of fridge || []) names.push(f.name);
+  for (const f of fridge || []) names.push(germanFridgeName(f.name));
   return names;
 }
