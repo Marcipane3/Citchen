@@ -12,6 +12,7 @@ import { navigate } from "../../router.js";
 import { t, tn } from "../../i18n.js";
 import { getFactor, setFactor, startFor } from "./portions.js";
 import { createTimers } from "./timers.js";
+import { reconcileChips } from "./chips.js";
 
 /* ---------- Wake Lock ---------- */
 let wakeLock = null;
@@ -119,15 +120,18 @@ export function renderCook(container, id) {
     const sig = list.map((i) => i + ":" + (timers.running(i, now) ? fmt(timers.remaining(i, now)) : "x")).join("|");
     if (sig === chipSig && box.dataset.ready) return;
     chipSig = sig; box.dataset.ready = "1";
-    box.replaceChildren(...list.map((i) => {
-      const done = timers.fired(i, now);
+    const label = (i, done) => (done ? `\u2713 ${i + 1}` : `\u23f1 ${i + 1} \u00b7 ${fmt(timers.remaining(i, now))}`);
+    reconcileChips(box, list.map((i) => ({ key: i, done: timers.fired(i, now) })), (it) => {
       const b = document.createElement("button");
-      b.className = "timer-chip" + (done ? " fired" : "");
-      b.dataset.chip = i;
-      b.textContent = done ? `✓ ${i + 1}` : `⏱ ${i + 1} · ${fmt(timers.remaining(i, now))}`;
-      b.setAttribute("aria-label", t("cooking.chipJump", { a: i + 1 }));
+      b.dataset.chip = it.key;
+      b.setAttribute("aria-label", t("cooking.chipJump", { a: it.key + 1 }));
+      b.className = "timer-chip" + (it.done ? " fired" : "");
+      b.textContent = label(it.key, it.done);
       return b;
-    }));
+    }, (b, it) => {
+      b.classList.toggle("fired", it.done);
+      b.textContent = label(it.key, it.done);
+    });
   }
 
   function onChipClick(i) {
@@ -245,7 +249,7 @@ export function renderCook(container, id) {
     view.innerHTML = `
       <div class="cook-top">
         <span class="ct">${t("cooking.title")}</span>
-        <div class="timer-chips" aria-live="polite"></div>
+        <div class="timer-chips"></div>
         <div style="display:flex;gap:8px;align-items:center">
           <div class="modeswitch">
             <button class="ms ${mode === "list" ? "on" : ""}" data-mode="list">${t("cooking.overview")}</button>

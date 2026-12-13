@@ -259,7 +259,26 @@ test("Kochmodus: running timer on another step shows a chip that jumps there", a
   const chip = page.locator(".timer-chip");
   await expect(chip).toHaveCount(1);
   await expect(chip).toHaveText(/3 · 0:\d\d|3 · 1:00/);
-  await expect(page.locator(".timer-chips")).toHaveAttribute("aria-live", "polite");
+  await expect(page.locator(".timer-chips")).not.toHaveAttribute("aria-live", /.+/); // timer chips container is not a live region
+  await chip.click();
+  await expect(page.locator(".pager-count")).toHaveText(`Schritt 3 / ${R.steps.length}`);
+});
+
+test("Kochmodus: a chip stays the same element across a countdown tick", async ({ page }) => {
+  await page.clock.install();
+  await openApp(page, "cook/r01");
+  await page.locator('.ms[data-mode="pager"]').click();
+  await page.locator(".pg-next").click();
+  await page.locator(".pg-next").click();
+  await page.locator(".pager-timer").click();
+  await page.locator(".pg-next").click();
+  const chip = page.locator(".timer-chip");
+  await expect(chip).toHaveCount(1);
+  const before = await chip.textContent();
+  await chip.evaluate((el) => { el.dataset.tag = "same"; });
+  await page.clock.runFor(2_500);
+  await expect(chip).toHaveAttribute("data-tag", "same");
+  expect(await chip.textContent()).not.toBe(before);
   await chip.click();
   await expect(page.locator(".pager-count")).toHaveText(`Schritt 3 / ${R.steps.length}`);
 });

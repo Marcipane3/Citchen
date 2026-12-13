@@ -37,6 +37,7 @@ import "./test-ingredient-match.js";
 import "./test-items-relink.js";
 import "./test-cook-portions.js";
 import "./test-cook-timers.js";
+import "./test-cook-chips.js";
 import "./test-move-file.js";
 import "./test-origin-isolation.js";
 import "./test-csp.js";
