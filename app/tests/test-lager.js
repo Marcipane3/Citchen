@@ -4,8 +4,10 @@ import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import {
   seedPantry, togglePantry, addPantryItem, removePantryItem, groupPantry,
   addFridgeItem, removeFridgeItem, mergeFridge, getInStockNames, PANTRY_CATEGORIES,
+  germanFridgeName, fridgeLabel,
 } from "../src/features/lager/logic.js";
 import { ingMatchCat } from "../src/data/catalog.js";
+import { needsBuying } from "../src/features/shopping/logic.js";
 
 test("seedPantry: Projektwissen-Defaults, alle on", () => {
   const p = seedPantry();
@@ -92,4 +94,46 @@ test("getInStockNames: Vorrat-on + alle Kühlschrank-Artikel", () => {
   const pantry = [{ name: "Reis", on: true }, { name: "Bulgur", on: false }];
   const fridge = [{ name: "Feta", menge: "200g" }];
   assertDeepEqual(getInStockNames(pantry, fridge), ["Reis", "Feta"]);
+});
+
+test("#226 germanFridgeName: englischer Katalogname wird deutsch gespeichert", () => {
+  assertEqual(germanFridgeName("Ginger"), "Ingwer");
+  assertEqual(germanFridgeName("Ingwer"), "Ingwer");
+  assertEqual(germanFridgeName("Selbstgemachtes"), "Selbstgemachtes");
+});
+
+test("#226 addFridgeItem: Kachel 'Ginger' speichert 'Ingwer', DE↔EN erzeugt keine zweite Zeile", () => {
+  let f = addFridgeItem([], "Ginger");
+  assertDeepEqual(f.map((x) => x.name), ["Ingwer"]);
+  f = addFridgeItem(f, "Ingwer");
+  assertEqual(f.length, 1);
+});
+
+test("#226 Lager schlägt 🛒: englische Kachel stoppt den Einkauf von Ingwer", () => {
+  const f = addFridgeItem([], "Ginger");
+  const inStock = getInStockNames([], f);
+  assert(!needsBuying("1 Stück Ingwer 🛒", { inStock }), "Ingwer im Kühlschrank darf nicht auf die Liste");
+  const legacy = getInStockNames([], [{ name: "Ginger", menge: "" }]);
+  assert(!needsBuying("1 Stück Ingwer 🛒", { inStock: legacy }), "alte englische Einträge zählen auch");
+});
+
+test("#226 fridgeLabel: Anzeige in Anzeigesprache, gespeichert bleibt Deutsch", () => {
+  assertEqual(fridgeLabel("Ingwer", "en"), "Ginger");
+  assertEqual(fridgeLabel("Ingwer", "de"), "Ingwer");
+  assertEqual(fridgeLabel("Selbstgemachtes", "en"), "Selbstgemachtes");
+});
+
+test("#226 addFridgeItem: alte 'Ginger'-Zeile + 'Ingwer' → eine Zeile 'Ingwer', Menge bleibt", () => {
+  const f = addFridgeItem([{ name: "Ginger", menge: "1 Stück" }], "Ingwer");
+  assertEqual(f.length, 1);
+  assertEqual(f[0].name, "Ingwer");
+  assertEqual(f[0].menge, "1 Stück");
+});
+
+test("#226 fridgeLabel: alte 'Ginger'-Zeile erscheint deutsch als 'Ingwer'", () => {
+  assertEqual(fridgeLabel("Ginger", "de"), "Ingwer");
+});
+
+test("#226 removeFridgeItem: 'Ingwer' entfernt auch alte 'Ginger'-Zeile", () => {
+  assertEqual(removeFridgeItem([{ name: "Ginger", menge: "" }], "Ingwer").length, 0);
 });
