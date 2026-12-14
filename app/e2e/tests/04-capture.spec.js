@@ -2,6 +2,8 @@
 // Nie wird etwas ungeprüft gespeichert; ohne Key bleibt die KI ehrlich gesperrt.
 import { test, expect } from "../support/fixtures.js";
 import { openApp, menu, tab, sheet, fillForm, idb } from "../support/app.js";
+
+test.use({ lang: "en" });
 // Wire-Werte aus app/src/ai/models.js (Playwright lädt src/ nicht als ES-Modul; test-ai-usage.js
 // bindet dieselben Werte an die Konfiguration).
 const CAPTURE_MODEL = "claude-sonnet-5-5";
@@ -22,28 +24,28 @@ async function saveKey(page) {
   await menu(page, "settings");
   await page.locator("#set-key").fill(KEY);
   await page.locator("#key-save").click();
-  await expect(page.locator("#key-status")).toHaveText(/gespeichert/i);
+  await expect(page.locator("#key-status")).toHaveText(/saved/i);
 }
 
 test("Ohne Schlüssel: Erfassung erklärt die Sperre und ruft keine KI auf", async ({ page, ai }) => {
   await openApp(page, "capture");
-  await expect(page.locator("main")).toContainText("braucht deinen API-Schlüssel");
+  await expect(page.locator("main")).toContainText("needs your API key");
   await page.locator("#cap-url").fill("https://example.com/rezept/shakshuka");
   await page.locator("#cap-url-analyze").click();
-  await expect(page.locator("#card-url .cap-slot")).toContainText("braucht deinen API-Schlüssel");
+  await expect(page.locator("#card-url .cap-slot")).toContainText("needs your API key");
   expect(ai.requests).toHaveLength(0);
 
   // Der manuelle Weg geht immer.
   await page.locator("#cap-manual").click();
   const form = await sheet(page);
-  await expect(form.locator(".cat-label")).toHaveText("Rezept-Entwurf prüfen");
+  await expect(form.locator(".cat-label")).toHaveText("Review recipe draft");
 });
 
 test("URL-Import: KI-Entwurf wird geprüft, korrigiert und als neues Rezept gespeichert", async ({ page, ai }) => {
   await openApp(page);
   await saveKey(page);
   await menu(page, "capture");
-  await expect(page.locator("main")).toContainText("API-Schlüssel vorhanden");
+  await expect(page.locator("main")).toContainText("API key present");
 
   ai.reply(JSON.stringify(DRAFT));
   await page.locator("#cap-url").fill("https://example.com/rezept/shakshuka");
@@ -51,12 +53,12 @@ test("URL-Import: KI-Entwurf wird geprüft, korrigiert und als neues Rezept gesp
 
   // Review-Formular ist mit dem Entwurf vorbefüllt — gespeichert ist noch nichts.
   const form = await sheet(page);
-  await expect(form.locator(".cat-label")).toHaveText("Rezept-Entwurf prüfen");
+  await expect(form.locator(".cat-label")).toHaveText("Review recipe draft");
   await expect(form.locator("#f-name")).toHaveValue(DRAFT.name);
   await expect(form.locator("#f-cat")).toHaveValue("Frühstück & Brunch");
   await expect(form.locator("#f-ing .ing-row")).toHaveCount(4);
   await expect(form.locator("#f-totry")).toBeChecked();
-  await expect(page.locator("#card-url .cap-slot")).toContainText("Rezept erkannt");
+  await expect(page.locator("#card-url .cap-slot")).toContainText("Recipe detected");
   await expect(page.locator("#cap-url")).toHaveValue(""); // A1: sauberes Blatt
   expect((await idb(page, "recipes")).some((r) => r.name === DRAFT.name)).toBe(false);
 
@@ -92,13 +94,14 @@ test("KI-Fehler werden in der Karte erklärt (ungültiger Key, kein Rezept)", as
   ai.reply({ status: 401, error: "invalid x-api-key" });
   await page.locator("#cap-url").fill("https://example.com/a");
   await page.locator("#cap-url-analyze").click();
+  // Bekannte Lücke (nicht Teil von E1, keine App-Änderung): ai/client.js wirft diesen Text fest auf Deutsch.
   await expect(slot).toContainText("API-Schlüssel ungültig");
   await expect(slot.locator('a[href="#/settings"]')).toBeVisible();
 
   ai.reply('{"error":"kein Rezept erkennbar"}');
   await page.locator("#cap-url").fill("https://example.com/b");
   await page.locator("#cap-url-analyze").click();
-  await expect(slot).toContainText("Kein Rezept erkannt");
+  await expect(slot).toContainText("No recipe found");
   await expect(page.locator(".overlay")).toHaveCount(0);
 });
 
@@ -116,7 +119,7 @@ test("Mehrere auf einmal: Auswahl prüfen, nur Angehakte werden gespeichert", as
   await expect(rows).toHaveCount(2);
   await rows.nth(0).locator(".bulk-cb").uncheck();
   await page.locator("#bulk-save").click();
-  await expect(page.locator("#card-bulk .cap-slot")).toContainText("1 Rezept(e) gespeichert");
+  await expect(page.locator("#card-bulk .cap-slot")).toContainText("Saved 1 recipe(s)");
 
   const names = (await idb(page, "recipes")).map((r) => r.name);
   expect(names).toContain("Linsen-Dal");
@@ -138,7 +141,7 @@ test("#65: Entwurf mit Namen wie ein vorhandenes Rezept zeigt einen Hinweis — 
   const form = await sheet(page);
   const note = form.locator("#f-similar");
   await expect(note).toBeVisible();
-  await expect(note).toHaveText("Schon in deinem Kochbuch: „Pasta e Ceci“");
+  await expect(note).toHaveText("Already in your cookbook: “Pasta e Ceci”");
   // Der Hinweis steht über dem Speichern-Knopf.
   const [noteBox, saveBox] = [await note.boundingBox(), await form.locator(".save-btn").boundingBox()];
   expect(noteBox.y).toBeLessThan(saveBox.y);
@@ -171,7 +174,7 @@ test("#65: Sammel-Erfassung markiert nur die Zeile mit vorhandenem Namen; Haken 
 
   const rows = page.locator("#bulk-list .bulk-row");
   await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0).locator(".bulk-similar")).toHaveText("Schon in deinem Kochbuch: „Pasta e Ceci“");
+  await expect(rows.nth(0).locator(".bulk-similar")).toHaveText("Already in your cookbook: “Pasta e Ceci”");
   await expect(rows.nth(1).locator(".bulk-similar")).toHaveCount(0);
   await expect(rows.nth(0).locator(".bulk-cb")).toBeChecked();
 
@@ -190,11 +193,11 @@ test("#65: Sammel-Erfassung markiert nur die Zeile mit vorhandenem Namen; Haken 
   form = await sheet(page);
   await form.locator("#f-name").fill("ceci, pasta e");
   await form.locator(".save-btn").click();
-  await expect(rows.nth(0).locator(".bulk-similar")).toHaveText("Schon in deinem Kochbuch: „Pasta e Ceci“");
+  await expect(rows.nth(0).locator(".bulk-similar")).toHaveText("Already in your cookbook: “Pasta e Ceci”");
   await expect(rows.nth(0).locator(".bulk-cb")).toBeChecked();
 
   await page.locator("#bulk-save").click();
-  await expect(page.locator("#card-bulk .cap-slot")).toContainText("2 Rezept(e) gespeichert");
+  await expect(page.locator("#card-bulk .cap-slot")).toContainText("Saved 2 recipe(s)");
   const after = await idb(page, "recipes");
   expect(after).toHaveLength(before.length + 2);
   expect(after.find((r) => r.id === existing.id)).toEqual(existing);
@@ -203,7 +206,7 @@ test("#65: Sammel-Erfassung markiert nur die Zeile mit vorhandenem Namen; Haken 
 test("v2.16: Assistent cached den System-Prompt; Einstellungen zeigen den echten Verbrauch pro Aktion", async ({ page, ai }) => {
   await openApp(page);
   await saveKey(page);
-  await expect(page.locator("#usage-box")).toContainText("Noch keine KI-Aufrufe");
+  await expect(page.locator("#usage-box")).toContainText("No AI calls on this device yet.");
 
   // Q2: zwei Chat-Runden — jedes Mal derselbe System-Prompt als Block mit cache_control.
   await tab(page, "assistant");
@@ -229,13 +232,13 @@ test("v2.16: Assistent cached den System-Prompt; Einstellungen zeigen den echten
   await menu(page, "settings");
   const rows = page.locator("#usage-box tbody tr");
   await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText("Assistent");
+  await expect(rows.first()).toContainText("Assistant");
   await expect(rows.first().locator("td").nth(1)).toHaveText("2");
   await expect(rows.first().locator("td").nth(2)).toHaveText("10 / 10");
-  await expect(page.locator("#usage-box tfoot")).toContainText("Summe");
+  await expect(page.locator("#usage-box tfoot")).toContainText("Total");
 
   await page.locator("#usage-clear").click();
-  await expect(page.locator("#usage-box")).toContainText("Noch keine KI-Aufrufe");
+  await expect(page.locator("#usage-box")).toContainText("No AI calls on this device yet.");
 });
 
 test("#79: Assistent auf dem Standardmodell — Haiku 5.5 mit effort, ohne Fallback; leerer thinking-Block stört die Antwort nicht", async ({ page, ai }) => {
@@ -271,7 +274,7 @@ test("bulk review flags lines that match no ingredient", async ({ page, ai }) =>
 
   const rows = page.locator("#bulk-list .bulk-row");
   await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0).locator(".bulk-unmatched-btn")).toHaveText("2 Zeilen nicht zugeordnet");
+  await expect(rows.nth(0).locator(".bulk-unmatched-btn")).toHaveText("2 lines not matched");
   await expect(rows.nth(1).locator(".bulk-unmatched-btn")).toHaveCount(0);
 
   const list = rows.nth(0).locator(".bulk-unmatched-list");
@@ -291,7 +294,7 @@ test("saving works with unmatched lines", async ({ page, ai }) => {
   await page.locator("#cap-bulk-text").click();
   await expect(page.locator("#bulk-list .bulk-unmatched-btn")).toHaveCount(1);
   await page.locator("#bulk-save").click();
-  await expect(page.locator("#card-bulk .cap-slot")).toContainText("1 Rezept(e) gespeichert");
+  await expect(page.locator("#card-bulk .cap-slot")).toContainText("Saved 1 recipe(s)");
   const saved = (await idb(page, "recipes")).find((r) => r.name === UNMATCHED.name);
   expect(saved.ingredients).toEqual(UNMATCHED.ingredients);
   expect(saved.items).toBeUndefined();
