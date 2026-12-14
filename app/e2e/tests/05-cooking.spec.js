@@ -3,7 +3,9 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, openRecipe, idb } from "../support/app.js";
 
-const R = snapshot().recipes.find((r) => r.id === "r01"); // Süßkartoffel-Curry, ~4 Portionen, 7 Schritte
+test.use({ lang: "en" });
+
+const R = snapshot("en").recipes.find((r) => r.id === "r01"); // Süßkartoffel-Curry, ~4 Portionen, 7 Schritte
 
 test("Kochmodus: aus dem Rezept öffnen, skalieren, abhaken, Seitenansicht, schließen", async ({ page }) => {
   await openApp(page);
@@ -18,12 +20,12 @@ test("Kochmodus: aus dem Rezept öffnen, skalieren, abhaken, Seitenansicht, schl
   await expect(page.locator(".cook-ing")).toHaveCount(R.ingredients.length);
 
   // Portionen 4 → 2: Mengen halbiert.
-  await expect(page.locator(".scaler .val")).toHaveText("4 Portionen");
+  await expect(page.locator(".scaler .val")).toHaveText("4 servings");
   await page.locator('[data-scale="-"]').click();
   await page.locator('[data-scale="-"]').click();
-  await expect(page.locator(".scaler .val")).toHaveText("2 Portionen");
-  await expect(page.locator(".scaler .note")).toHaveText("Mengen angepasst");
-  await expect(page.locator(".cook-ing").nth(1)).toContainText("200g Kichererbsen");
+  await expect(page.locator(".scaler .val")).toHaveText("2 servings");
+  await expect(page.locator(".scaler .note")).toHaveText("Amounts adjusted");
+  await expect(page.locator(".cook-ing").nth(1)).toContainText("200g chickpeas");
 
   // Schritt 1 + erste Zutat abhaken → nach Neustart weiterhin abgehakt (IndexedDB).
   await page.locator('.cook-step[data-step="0"] .cook-text').click();
@@ -42,11 +44,11 @@ test("Kochmodus: aus dem Rezept öffnen, skalieren, abhaken, Seitenansicht, schl
 
   // Schritt für Schritt
   await page.locator('.ms[data-mode="pager"]').click();
-  await expect(page.locator(".pager-count")).toHaveText(`Schritt 1 / ${R.steps.length}`);
+  await expect(page.locator(".pager-count")).toHaveText(`Step 1 / ${R.steps.length}`);
   await expect(page.locator(".pg-prev")).toBeDisabled();
-  await expect(page.locator(".pg-check")).toHaveText("✓ erledigt");
+  await expect(page.locator(".pg-check")).toHaveText("✓ done");
   await page.locator(".pg-next").click();
-  await expect(page.locator(".pager-count")).toHaveText(`Schritt 2 / ${R.steps.length}`);
+  await expect(page.locator(".pager-count")).toHaveText(`Step 2 / ${R.steps.length}`);
   await expect(page.locator(".pager-text")).toHaveText(R.steps[1]);
   await page.locator(".pg-check").click();
   await expect(page.locator(".pager-step")).toHaveClass(/done/);
@@ -64,20 +66,20 @@ test("Kochmodus: aus dem Rezept öffnen, skalieren, abhaken, Seitenansicht, schl
 
 test("Kochmodus merkt sich die Portionen pro Rezept (QW-2): ändern → schließen → wieder öffnen", async ({ page }) => {
   await openApp(page, "cook/r01");
-  await expect(page.locator(".scaler .val")).toHaveText("4 Portionen");
+  await expect(page.locator(".scaler .val")).toHaveText("4 servings");
   await expect(page.locator(".scaler .note")).toHaveCount(0);
   await page.locator('[data-scale="-"]').click();
   await page.locator('[data-scale="-"]').click();
-  await expect(page.locator(".scaler .val")).toHaveText("2 Portionen");
+  await expect(page.locator(".scaler .val")).toHaveText("2 servings");
 
   // Schließen und aus dem Rezept wieder öffnen → gleiche Portionen, Mengen skaliert, Hinweis da.
   await page.locator(".cook-top .close").click();
   await expect(page).toHaveURL(/#\/cookbook$/);
   const detail = await openRecipe(page, R.name);
   await detail.locator(".act-cook").click();
-  await expect(page.locator(".scaler .val")).toHaveText("2 Portionen");
-  await expect(page.locator(".scaler .note")).toHaveText("Mengen angepasst");
-  await expect(page.locator(".cook-ing").nth(1)).toContainText("200g Kichererbsen");
+  await expect(page.locator(".scaler .val")).toHaveText("2 servings");
+  await expect(page.locator(".scaler .note")).toHaveText("Amounts adjusted");
+  await expect(page.locator(".cook-ing").nth(1)).toContainText("200g chickpeas");
 
   // Nur dieses Rezept, nur auf dem Gerät: ein anderes Rezept öffnet ohne „Mengen angepasst“.
   const other = snapshot().recipes.find((r) => r.id !== "r01" && (r.ingredients || []).length);
@@ -87,13 +89,13 @@ test("Kochmodus merkt sich die Portionen pro Rezept (QW-2): ändern → schließ
 
   // Zurück auf die eigene Portionsgröße → gespeicherter Wert weg, auch nach Neustart.
   await page.goto("/app/#/cook/r01");
-  await expect(page.locator(".scaler .val")).toHaveText("2 Portionen");
+  await expect(page.locator(".scaler .val")).toHaveText("2 servings");
   await page.locator('[data-scale="+"]').click();
   await page.locator('[data-scale="+"]').click();
-  await expect(page.locator(".scaler .val")).toHaveText("4 Portionen");
+  await expect(page.locator(".scaler .val")).toHaveText("4 servings");
   expect(await page.evaluate(() => localStorage.getItem("kochv2_cookPortions"))).toBeNull();
   await page.reload();
-  await expect(page.locator(".scaler .val")).toHaveText("4 Portionen");
+  await expect(page.locator(".scaler .val")).toHaveText("4 servings");
   await expect(page.locator(".scaler .note")).toHaveCount(0);
 });
 
@@ -161,7 +163,7 @@ test("Kochmodus: Schritt-Timer läuft weiter über Schrittwechsel, Portionen und
   await page.locator('.ms[data-mode="pager"]').click();
   await page.locator(".pg-next").click();
   await page.locator(".pg-next").click();
-  await expect(page.locator(".pager-count")).toHaveText(`Schritt 3 / ${R.steps.length}`); // „… 1 Min anrösten.“
+  await expect(page.locator(".pager-count")).toHaveText(`Step 3 / ${R.steps.length}`); // „… 1 Min anrösten.“
   const timer = page.locator(".pager-timer");
   await timer.click();
   await expect(timer).toHaveClass(/running/);
@@ -171,17 +173,17 @@ test("Kochmodus: Schritt-Timer läuft weiter über Schrittwechsel, Portionen und
 
   // Nächster Schritt: dessen Timer läuft nicht; der von Schritt 3 zählt im Hintergrund weiter.
   await page.locator(".pg-next").click();
-  await expect(page.locator(".pager-count")).toHaveText(`Schritt 4 / ${R.steps.length}`);
+  await expect(page.locator(".pager-count")).toHaveText(`Step 4 / ${R.steps.length}`);
   await expect(timer).not.toHaveClass(/running/);
   await page.clock.runFor(10_000);
   await page.locator(".pg-prev").click();
-  await expect(page.locator(".pager-count")).toHaveText(`Schritt 3 / ${R.steps.length}`);
+  await expect(page.locator(".pager-count")).toHaveText(`Step 3 / ${R.steps.length}`);
   await expect(timer).toHaveClass(/running/);
   await expect(timer).toHaveText("⏱ 0:40");
 
   // Portionen ändern stoppt den Timer nicht und setzt ihn nicht zurück.
   await page.locator('[data-scale="-"]').click();
-  await expect(page.locator(".scaler .val")).toHaveText("3 Portionen");
+  await expect(page.locator(".scaler .val")).toHaveText("3 servings");
   await expect(timer).toHaveClass(/running/);
   await expect(timer).toHaveText("⏱ 0:40");
   await page.clock.runFor(5_000);
@@ -211,7 +213,7 @@ test("Kochmodus: Timer läuft ab, während ein anderer Schritt gezeigt wird → 
   await timer.click();
   await expect(timer).toHaveText("⏱ 1:00");
   await page.locator(".pg-next").click();
-  await expect(page.locator(".pager-count")).toHaveText(`Schritt 4 / ${R.steps.length}`);
+  await expect(page.locator(".pager-count")).toHaveText(`Step 4 / ${R.steps.length}`);
   expect(await alarms(page)).toBe(0);
   await page.clock.runFor(61_000);
   expect(await alarms(page)).toBe(1); // signalisiert, obwohl Schritt 3 nicht gezeigt wird
@@ -261,7 +263,7 @@ test("Kochmodus: running timer on another step shows a chip that jumps there", a
   await expect(chip).toHaveText(/3 · 0:\d\d|3 · 1:00/);
   await expect(page.locator(".timer-chips")).not.toHaveAttribute("aria-live", /.+/); // timer chips container is not a live region
   await chip.click();
-  await expect(page.locator(".pager-count")).toHaveText(`Schritt 3 / ${R.steps.length}`);
+  await expect(page.locator(".pager-count")).toHaveText(`Step 3 / ${R.steps.length}`);
 });
 
 test("Kochmodus: a chip stays the same element across a countdown tick", async ({ page }) => {
@@ -280,7 +282,7 @@ test("Kochmodus: a chip stays the same element across a countdown tick", async (
   await expect(chip).toHaveAttribute("data-tag", "same");
   expect(await chip.textContent()).not.toBe(before);
   await chip.click();
-  await expect(page.locator(".pager-count")).toHaveText(`Schritt 3 / ${R.steps.length}`);
+  await expect(page.locator(".pager-count")).toHaveText(`Step 3 / ${R.steps.length}`);
 });
 
 test("Kochmodus: fired timer stays done until tapped, tap clears without restart", async ({ page }) => {
