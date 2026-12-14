@@ -7,6 +7,7 @@
 // Katalog-Kacheln, Freitext, Freunde und den Partner-Abgleich.
 
 import { parseIngredient, scaleIngredient } from "../../data/derive.js";
+import { matchLine } from "../../data/ingredientMatch.js";
 import { CATALOG, ingMatchCat, SECTION_ORDER, sectionIcon, sectionLabel, enForms } from "../../data/catalog.js";
 
 /** Vorrats-Grundausstattung aus Projektwissen1.md — in Phase 3 editierbar (Settings). */
@@ -125,12 +126,25 @@ export function sameKey(name) {
   return CANON.get(b) || b;
 }
 
-/** Die Zeile für diesen Namen: eine OFFENE vor einer gelöschten (Tombstone); sonst null. */
-export function findSame(items, name) {
+/**
+ * Die Zeile für diesen Namen: eine OFFENE vor einer gelöschten (Tombstone); sonst null.
+ * AR-16: mit `ing` (Zutaten-Stamm-Id) zählt zuerst die gleiche id, dann der Name (Zeilen ohne ing).
+ */
+export function findSame(items, name, ing) {
   const k = sameKey(name);
-  if (!k) return null;
-  const is = (x) => sameKey(x.nameDe || x.name) === k || sameKey(x.name) === k;
-  return items.find((x) => !x.deleted && is(x)) || items.find(is) || null;
+  if (!k && !ing) return null;
+  const byIng = (x) => !!ing && x.ing === ing;
+  const byName = (x) => !!k && (sameKey(x.nameDe || x.name) === k || sameKey(x.name) === k);
+  const live = (x) => !x.deleted;
+  return items.find((x) => live(x) && byIng(x)) || items.find((x) => live(x) && byName(x))
+    || items.find(byIng) || items.find(byName) || null;
+}
+
+/** AR-16: Stamm-Id einer Zutat, wenn der Matcher genau EINE gefunden hat (Name, Mehrzahl, Alias); sonst undefined. */
+export function ingOf(name, index) {
+  if (!index) return undefined;
+  const hits = matchLine(name, index);
+  return hits.length === 1 && hits[0].ing ? hits[0].ing : undefined;
 }
 
 /* ---------- Mengen über Einheiten hinweg ---------- */
@@ -232,10 +246,12 @@ export function splitLine(raw) {
  * displayById (S3): optional { id: lokalisiertes Rezept } — dann zeigt `name` die Zutat in der
  * UI-Sprache (gleiche Position, Overlay garantiert 1:1), `nameDe` behält den deutschen Schlüssel.
  * Derselbe Artikel (sameKey, T5) → EINE Zeile; Mengen werden summiert, andere Einheiten als Zusatz.
+ * index (AR-16, optional): Zutaten-Stamm-Index — gleiche Stamm-Id → EINE Zeile (mit `ing`); ohne Index
+ * oder ohne Matcher-Treffer gilt nur der Name (sameKey). Die Zeile behält den Namen der ersten Zutat.
  * inStock (T6): Lager-Namen — was dort vorhanden ist, wird übersprungen, auch mit 🛒.
  * Rückgabe: [{ name, nameDe, amount, unit, more?, cat, icon, qty, done, sources }]
  */
-export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inStock = [], factorById = {}, displayById = {} } = {}) {
+export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inStock = [], factorById = {}, displayById = {}, index = null } = {}) {
   const map = new Map();
   const vague = new Set(); // Zeilen, die bisher nur aus „ohne Menge“ bestehen („Feta 🛒“)
   let skipped = 0;
@@ -260,7 +276,8 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
         // Anzeige in der UI-Sprache; ein Zusatz wird dort nur abgeschnitten, wenn er es im Deutschen wurde.
         const dispRaw = dispPieces && dispPieces.length === pieces.length ? nameOf(dispPieces[k]) : "";
         const shown = dispRaw ? (name !== full ? dispRaw.split(",")[0].trim() : dispRaw) : name;
-        const key = sameKey(name);
+        const ing = ingOf(name, index);
+        const key = ing ? "ing:" + ing : sameKey(name);
         const existing = map.get(key);
         if (existing) {
           if (p.amount !== null) {
@@ -274,6 +291,7 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
           map.set(key, {
             name: shown,
             nameDe: name,
+            ...(ing ? { ing } : {}),
             amount: p.amount,
             unit: p.unit,
             cat: m ? m.cat : "Aus Rezepten",
@@ -299,7 +317,7 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
 export function mergeItems(existing, incoming, now = new Date().toISOString()) {
   const out = existing.map((x) => ({ ...x }));
   for (const inc of incoming) {
-    const hit = findSame(out, inc.nameDe || inc.name);
+    const hit = findSame(out, inc.nameDe || inc.name, inc.ing);
     if (hit && hit.deleted) {
       Object.assign(hit, { ...inc, id: hit.id, author: hit.author, deleted: false, done: false });
       if (!inc.more) delete hit.more;
@@ -307,6 +325,7 @@ export function mergeItems(existing, incoming, now = new Date().toISOString()) {
       mergeQuantity(hit, inc);
       if (Array.isArray(inc.sources)) hit.sources = [...new Set([...(hit.sources || []), ...inc.sources])];
       if (inc.plan) hit.plan = true;
+      if (inc.ing && !hit.ing) hit.ing = inc.ing;
       hit.done = false;
     } else {
       out.push({ ...inc, updated: now });

@@ -14,7 +14,7 @@ import {
   itemLabel, formatListAsText, mergeItems, aggregateIngredients, addOne, findSame, badgeOf,
   originOf, snapshotItems, changedIds, undoChange, addSummary,
 } from "./logic.js";
-import { getRecipe } from "../../store.js";
+import { getRecipe, getItemIndex } from "../../store.js";
 import { getStaples } from "../../data/settings.js";
 import { getInStock } from "../../data/lager.js";
 import { friendName } from "./friendMerge.js";
@@ -148,7 +148,7 @@ export async function addItemsToList(newItems) {
  */
 export async function addRecipesToList(recipes, { displayById = {}, plan = false } = {}) {
   const [staples, inStock] = await Promise.all([getStaples(), getInStock()]);
-  const res = aggregateIngredients(recipes, { staples, inStock, displayById });
+  const res = aggregateIngredients(recipes, { staples, inStock, displayById, index: getItemIndex() });
   if (plan) for (const it of res.items) it.plan = true; // T9: Herkunft „Wochenplan“
   const done = res.items.length ? await addItemsToList(res.items) : { lines: [], undo: async () => {} };
   return { ...res, ...done };

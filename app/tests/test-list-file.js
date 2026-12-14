@@ -244,3 +244,9 @@ test("T7: Horizont geht nicht verloren, wenn nichts aufgeräumt wird", () => {
   assertEqual(next.prunedBefore, ago(30));
   assert(sameItems(next.items, dev.items));
 });
+
+test("AR-16: ing ist ein kurzer Text (≤ 80), sonst wird das Feld entfernt", () => {
+  assertEqual(sanitizeItem(item("a", "Milch", at(0), { ing: "milk" })).ing, "milk");
+  assertEqual("ing" in sanitizeItem(item("a", "Milch", at(0), { ing: 5 })), false);
+  assertEqual("ing" in sanitizeItem(item("a", "Milch", at(0), { ing: "x".repeat(81) })), false);
+});

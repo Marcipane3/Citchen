@@ -104,7 +104,7 @@ export function foldSameItems(items = [], now = new Date().toISOString()) {
   const groups = new Map();
   for (const it of items) {
     if (it.deleted) continue;
-    const k = sameKey(it.nameDe || it.name) + (it.done ? "|done" : "|open");
+    const k = (it.ing ? "ing:" + it.ing : sameKey(it.nameDe || it.name)) + (it.done ? "|done" : "|open");
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(it);
   }

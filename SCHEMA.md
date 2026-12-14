@@ -319,6 +319,7 @@ Google-Freigabe in **dieselbe** Datei. Claude muss sie normalerweise nicht anfas
       "nameDe": "Hafermilch",                // optional: deutscher Schlüssel, wenn `name` übersetzt ist
       "qty": 1, "amount": null, "unit": null, // Menge: `amount` + `unit` ODER `qty`
       "more": [{ "amount": 2, "unit": "EL" }], // optional (v2.15.3): weitere Mengen in anderer Einheit
+      "ing": "garlic",                       // optional (AR-16): Zutaten-Stamm-Id (≤ 80 Zeichen); gleiche id = gleiche Zeile
       "sources": ["r1749400040000"],         // optional: aus welchen Rezepten (Rezept-ids)
       "plan": true,                          // optional (v2.16b): kam über „Einkaufsliste erstellen“ im Wochenplan
       "by": "d-k3j9x2ab",                    // optional (v2.16b): Gerät, das die Zeile angelegt hat
@@ -337,7 +338,9 @@ Google-Freigabe in **dieselbe** Datei. Claude muss sie normalerweise nicht anfas
   Einzahl = Mehrzahl bei Katalog-Artikeln. Wer etwas hinzufügt, erhöht die vorhandene offene Zeile
   (`amount`/`qty`, andere Einheiten in `more`), statt eine neue anzulegen. Stehen nach einem Abgleich
   doch zwei offene Zeilen desselben Artikels drin (zwei Geräte), macht die App eine daraus: die mit der
-  kleineren `id` bleibt, Mengen werden summiert, die andere wird Tombstone.
+  kleineren `id` bleibt, Mengen werden summiert, die andere wird Tombstone. Trägt eine Zeile `ing`
+  (nur wenn der Zutaten-Matcher eine Stamm-Zutat fand), zählt gleiche `ing` ebenfalls als derselbe
+  Artikel („Knoblauchzehe“ = „Knoblauchzehen“); Zeilen ohne `ing` falten weiter nur über den Namen.
 - **Aufräumen:** Tombstones älter als 30 Tage entfernt die App und trägt die Grenze als
   `prunedBefore` ein. Ein Gerät, das diese Datei schon kennt, verwirft danach lokale Artikel, die in
   der Datei fehlen und älter als `prunedBefore` sind (sie waren gelöscht) — so holt ein Gerät nach
