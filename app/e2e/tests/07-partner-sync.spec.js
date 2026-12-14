@@ -4,6 +4,8 @@
 import { test, expect } from "../support/fixtures.js";
 import { openApp, sheet, connectList, addItem, refreshList, shoppingNames, liveNames, idb } from "../support/app.js";
 
+test.use({ lang: "en" });
+
 const LIST = "einkaufsliste.json";
 
 /** Marcel legt seine Liste an und gibt sie frei; Partner verbindet sich per Picker. */
@@ -27,7 +29,7 @@ async function linkPartners({ device, drive }) {
   const s = await sheet(B);
   await s.locator(".sl-pick").click();
   await expect(B.locator(".overlay")).toHaveCount(0);
-  await expect(B.locator("#shop-sync")).toContainText("Geteilte Liste");
+  await expect(B.locator("#shop-sync")).toContainText("Shared list");
   return { A, B, file };
 }
 
@@ -101,7 +103,7 @@ test("Trennen: Partner ist zurück auf der eigenen Liste und behält die Artikel
   await B.locator("#shop-sync .sl-partner").click();
   const s = await sheet(B);
   await s.locator(".sl-unlink").click(); // Bestätigung wird akzeptiert
-  await expect(B.locator("#shop-sync")).toContainText("In deinem Google Drive");
+  await expect(B.locator("#shop-sync")).toContainText("In your Google Drive");
 
   const own = drive.find(LIST, "partner")[0];
   expect((await idb(B, "kv", "listMeta")).value).toMatchObject({ fileId: own.id, linked: false });
@@ -141,7 +143,7 @@ test("Verbinden während eines laufenden Abgleichs verliert die Verbindung nicht
   drive.latency = 0;
 
   expect((await idb(B, "kv", "listMeta")).value).toMatchObject({ fileId: file.id, linked: true });
-  await expect(B.locator("#shop-sync")).toContainText("Geteilte Liste");
+  await expect(B.locator("#shop-sync")).toContainText("Shared list");
 });
 
 /* ---------- v2.15.2: Liste sicher machen (T4, T10) ---------- */
@@ -201,11 +203,11 @@ test("T10 / DG-14: Partner-Datei in unbekanntem Format → Warnung, lokale Liste
   const writes = drive.writes.length;
 
   await refreshList(B);
-  await expect(B.locator("#shop-sync")).toContainText("unbekanntes Format");
+  await expect(B.locator("#shop-sync")).toContainText("unknown format");
   expect((await shoppingNames(B)).sort()).toEqual(["Brot", "Hafermilch"]);
   await addItem(B, "Äpfel");                           // Speichern stößt einen Abgleich an …
   await B.waitForTimeout(1500);                         // … nach der Push-Bündelung (1,2 s)
-  await expect(B.locator("#shop-sync")).toContainText("unbekanntes Format");
+  await expect(B.locator("#shop-sync")).toContainText("unknown format");
   expect(drive.writes.length).toBe(writes);             // … und überschreibt die Datei trotzdem nicht
   expect(drive.read(file.id)).toEqual({ version: 2, entries: [{ name: "Milch" }] });
 });
@@ -241,10 +243,10 @@ test("T9 / UX-15: Neues vom Partner → „Neu seit deinem letzten Besuch“ + �
   await A.locator('nav.tabbar .tab[data-go="cookbook"]').click();
   await A.locator('nav.tabbar .tab[data-go="shopping"]').click();
   const news = A.locator("#shop-news .sl-news");
-  await expect(news).toContainText("Neu seit deinem letzten Besuch");
+  await expect(news).toContainText("New since your last visit");
   await expect(news).toContainText("Bananen");
   await expect(news).toContainText("Brot");
-  await expect(A.locator("#shop-list .sl-item", { hasText: "Bananen" }).locator(".sl-origin")).toHaveText("von anderem Gerät");
+  await expect(A.locator("#shop-list .sl-item", { hasText: "Bananen" }).locator(".sl-origin")).toHaveText("from another device");
   await expect(A.locator("#shop-list .sl-item", { hasText: "Hafermilch" }).locator(".sl-origin")).toHaveCount(0); // eigener Artikel
 
   // Gesehen: Tab verlassen und wiederkommen → kein Hinweis mehr.

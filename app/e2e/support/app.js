@@ -88,7 +88,9 @@ async function fillRows(editor, values) {
 export async function signIn(page) {
   await menu(page, "settings");
   await page.locator("#drive-connect").click();
-  await expect(page.locator("#drive-status")).toHaveText("☁️ Verbunden · Synchronisiert ✓");
+  // Der Status-Teil nach „·“ kommt aus data/syncRules.js (dort fest deutsch) → nur Vorspann und ✓ prüfen.
+  const [head] = (await ui(page, "settings.driveConnected", { s: "\0" })).split("\0");
+  await expect(page.locator("#drive-status")).toHaveText(new RegExp("^" + head.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ".* ✓$"));
 }
 
 /** Rezept-Sync von Hand anstoßen (Einstellungen → „Jetzt synchronisieren“); gibt den Status zurück. */

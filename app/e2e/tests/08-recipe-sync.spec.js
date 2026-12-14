@@ -4,8 +4,12 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, tab, card, sheet, fillForm, openRecipe, signIn, syncRecipes, idb } from "../support/app.js";
 
+test.use({ lang: "en" });
+
 const FILE = "rezepte.json";
-const base = snapshot().recipes;
+const base = snapshot().recipes; // gespeicherte Daten: kanonisch deutsch
+const en = snapshot("en").recipes; // was die Oberfläche zeigt (gleiche Reihenfolge und ids)
+const shown = (r) => en.find((e) => e.id === r.id).name;
 
 async function addRecipe(page, name) {
   await tab(page, "cookbook");
@@ -42,7 +46,7 @@ test("Erstlauf legt rezepte.json an; Rezept auf Gerät 1 → nach Neustart auf G
   await signIn(two);
   await tab(two, "cookbook");
   await expect(card(two, "E2E Gerät-1-Rezept")).toBeVisible();
-  await expect(two.locator(".app-header .sub")).toHaveText(`${base.length + 1} Rezepte`);
+  await expect(two.locator(".app-header .sub")).toHaveText(`${base.length + 1} recipes`);
   expect(drive.find(FILE)).toHaveLength(1);
 
   // Gerät 2 benennt um → Gerät 1 sieht es nach einem Neustart (Token bleibt gespeichert).
@@ -69,25 +73,25 @@ test("Beide Geräte ändern (eins offline) → beide Änderungen bleiben, kein K
   // Gerät 1 offline: Favorit setzen → nur lokal, „dirty“.
   await one.context().setOffline(true);
   await tab(one, "cookbook");
-  await card(one, r1.name).locator(".card-heart").click();
+  await card(one, shown(r1)).locator(".card-heart").click();
   await expect(one.locator(".sync-line")).toHaveText("Lokal gespeichert");
   expect((await idb(one, "kv", "collection")).value.dirty).toBe(true);
 
   // Danach ändert Gerät 2 online ein anderes Rezept.
   await tab(two, "cookbook");
-  await card(two, r2.name).locator(".card-heart").click();
+  await card(two, shown(r2)).locator(".card-heart").click();
   await expect.poll(() => drive.read(file.id).recipes.find((r) => r.id === r2.id).favorite).toBe(true);
 
   // Gerät 1 wieder online → Abgleich: beide Favoriten auf Drive und auf Gerät 1.
   await one.context().setOffline(false);
-  expect(await syncRecipes(one)).toBe("☁️ Verbunden · Synchronisiert ✓");
+  expect(await syncRecipes(one)).toBe("☁️ Connected · Synchronisiert ✓");
   const remote = drive.read(file.id).recipes;
   expect(remote.find((r) => r.id === r1.id).favorite).toBe(true);
   expect(remote.find((r) => r.id === r2.id).favorite).toBe(true);
   expect((await idb(one, "recipes", r2.id)).favorite).toBe(true);
   expect((await idb(one, "kv", "collection")).value.dirty).toBe(false);
   await tab(one, "cookbook");
-  await expect(card(one, r2.name).locator(".card-heart")).toHaveText("♥");
+  await expect(card(one, shown(r2)).locator(".card-heart")).toHaveText("♥");
 });
 
 test("T1 / DG-01: Claude fügt auf Drive ein Rezept hinzu, die App tippt ♥ → beides bleibt", async ({ device, drive }) => {
@@ -99,12 +103,12 @@ test("T1 / DG-01: Claude fügt auf Drive ein Rezept hinzu, die App tippt ♥ →
   drive.write(file.id, (j) => ({ ...j, updated: new Date().toISOString(), recipes: [{ ...base[1], id: "rClaude", name: "Claudes Linsensuppe" }, ...j.recipes] }));
 
   await tab(one, "cookbook");
-  await card(one, r1.name).locator(".card-heart").click();
+  await card(one, shown(r1)).locator(".card-heart").click();
   await expect.poll(() => drive.read(file.id).recipes.find((r) => r.id === r1.id).favorite).toBe(true);
   expect(drive.read(file.id).recipes.map((r) => r.name)).toContain("Claudes Linsensuppe");
   // … und Claudes Rezept ist nach dem Speichern auch in der App, ohne Neustart.
   await expect(card(one, "Claudes Linsensuppe")).toBeVisible();
-  await expect(one.locator(".app-header .sub")).toHaveText(`${base.length + 1} Rezepte`);
+  await expect(one.locator(".app-header .sub")).toHaveText(`${base.length + 1} recipes`);
 });
 
 test("T1: zurück in die App (aus dem Hintergrund) → Drive-Änderungen sind da, ohne etwas anzutippen", async ({ device, drive }) => {
@@ -130,10 +134,10 @@ test("T2 / DG-05: kaputte Drive-Datei → abgelehnt, Kochbuch bleibt, Speichern 
   drive.write(file.id, () => ({}));                     // z. B. ein missglückter externer Schreibvorgang
   const writes = drive.writes.length;
 
-  expect(await syncRecipes(one)).toBe("☁️ Verbunden · Drive-Datei fehlerhaft — lokale Daten behalten");
+  expect(await syncRecipes(one)).toBe("☁️ Connected · Drive-Datei fehlerhaft — lokale Daten behalten");
   await tab(one, "cookbook");
-  await expect(one.locator(".app-header .sub")).toHaveText(`${base.length} Rezepte`);
-  await card(one, base[0].name).locator(".card-heart").click();
+  await expect(one.locator(".app-header .sub")).toHaveText(`${base.length} recipes`);
+  await card(one, shown(base[0])).locator(".card-heart").click();
   await expect(one.locator(".sync-line")).toHaveText("Drive-Datei fehlerhaft — lokale Daten behalten");
   expect((await idb(one, "recipes", base[0].id)).favorite).toBe(true);
   expect(drive.writes.length).toBe(writes);             // die kaputte Datei wurde nicht angefasst
@@ -150,8 +154,8 @@ test("T2: Drive-Datei mit nur noch wenigen Rezepten → Rückfrage; Abbrechen be
   one.removeAllListeners("dialog");
   one.on("dialog", (d) => { dev.dialogs.push({ type: d.type(), message: d.message() }); d.dismiss(); });
 
-  expect(await syncRecipes(one)).toBe("☁️ Verbunden · Drive-Datei fehlerhaft — lokale Daten behalten");
-  expect(dev.dialogs.at(-1).message).toContain(`${base.length - 40} von ${base.length} Rezepten`);
+  expect(await syncRecipes(one)).toBe("☁️ Connected · Drive-Datei fehlerhaft — lokale Daten behalten");
+  expect(dev.dialogs.at(-1).message).toContain(`${base.length - 40} of ${base.length} recipes`);
   expect((await idb(one, "recipes")).length).toBe(base.length);
   expect(drive.read(file.id).recipes).toHaveLength(40);
 });
@@ -162,7 +166,7 @@ test("Abgemeldet: Trennen stoppt den Sync, Daten bleiben lokal", async ({ device
   const file = drive.find(FILE)[0];
   const writes = drive.writes.length;
   await one.locator("#drive-disconnect").click(); // Bestätigung wird akzeptiert
-  await expect(one.locator("#drive-status")).toHaveText("Nicht verbunden — Daten nur lokal auf diesem Gerät.");
+  await expect(one.locator("#drive-status")).toHaveText("Not connected — data only local on this device.");
   await addRecipe(one, "E2E nur lokal");
   await expect(one.locator(".sync-line")).toHaveText("Lokal gespeichert");
   expect(drive.writes.length).toBe(writes);
