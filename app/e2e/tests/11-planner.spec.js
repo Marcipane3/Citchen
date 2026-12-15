@@ -3,19 +3,21 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, sheet, shoppingNames, addedSheet, goToList } from "../support/app.js";
 
+test.use({ lang: "en" });
+
 const days = (page) => page.locator("#plan-days .plan-day");
 const dayName = (page, d) => page.locator(`.plan-day[data-day="${d}"] .pd-name`);
 
 test("Wochenplan: erzeugen, festhalten, selbst wählen, Neustart, Einkaufsliste erstellen", async ({ device }) => {
   const dev = await device();
   const { page } = dev;
-  const r01 = snapshot().recipes.find((r) => r.id === "r01");
+  const r01 = snapshot("en").recipes.find((r) => r.id === "r01");
   await openApp(page, "planner");
-  await expect(page.locator("#plan-days")).toContainText("Noch kein Wochenplan");
+  await expect(page.locator("#plan-days")).toContainText("No meal plan yet");
 
   // Ohne Plan keine Einkaufsliste.
   await page.locator("#shopBtn").click();
-  expect(dev.dialogs.at(-1)).toMatchObject({ type: "alert", message: "Erst einen Wochenplan erzeugen." });
+  expect(dev.dialogs.at(-1)).toMatchObject({ type: "alert", message: "Generate a meal plan first." });
 
   await page.locator("#genBtn").click();
   await expect(days(page)).toHaveCount(7);
@@ -32,7 +34,7 @@ test("Wochenplan: erzeugen, festhalten, selbst wählen, Neustart, Einkaufsliste 
   // Dienstag selbst wählen (Picker mit Suche) → gewählt + festgehalten.
   await page.locator('.plan-day[data-day="Di"] .pd-pick').click();
   const picker = await sheet(page);
-  await picker.locator("#pick-search").fill("süßkartoffel");
+  await picker.locator("#pick-search").fill("sweet potato");
   await picker.locator(`[data-pick="${r01.id}"]`).click();
   await expect(dayName(page, "Di")).toHaveText(r01.name);
   await expect(page.locator('.plan-day[data-day="Di"]')).toHaveClass(/locked/);
@@ -49,5 +51,5 @@ test("Wochenplan: erzeugen, festhalten, selbst wählen, Neustart, Einkaufsliste 
   await goToList(page);
   await expect.poll(async () => (await shoppingNames(page)).length).toBe(added);
   // Herkunft „Wochenplan“ steht an jeder Zeile (T9, UX-10).
-  await expect(page.locator("#shop-list .sl-origin", { hasText: "Wochenplan" })).toHaveCount(added);
+  await expect(page.locator("#shop-list .sl-origin", { hasText: "Meal plan" })).toHaveCount(added);
 });
