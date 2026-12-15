@@ -124,6 +124,11 @@ export function foldSameItems(items = [], now = new Date().toISOString()) {
     if (group.length < 2) continue;
     const [first, ...rest] = [...group].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const keep = { ...first, updated: now };
+    // Hat die Überlebende kein ing, übernimmt sie das kleinste ing der gefalteten Zeilen (deterministisch).
+    if (!keep.ing) {
+      const g = rest.map((o) => o.ing).filter(Boolean).sort()[0];
+      if (g) keep.ing = g;
+    }
     for (const o of rest) {
       mergeQuantity(keep, o);
       if (Array.isArray(o.sources)) keep.sources = [...new Set([...(keep.sources || []), ...o.sources])];

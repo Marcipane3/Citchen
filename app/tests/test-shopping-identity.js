@@ -319,25 +319,44 @@ test("AR-16: foldSameItems führt zwei offene Zeilen mit gleicher ing zusammen",
 });
 
 test("AR-16: foldSameItems merges an open row with ing and an open row without ing of the same name", () => {
+  // a1/a2 joinen nur über ing; b1 (ohne ing) hat den Namen von a1 → muss in dieselbe Gruppe.
+  assert(sameKey("Knoblauchzehen") !== sameKey("Knoblauch"), "Namen müssen verschieden schlüsseln");
   const rows = onList([
-    { id: "a1", name: "Zwiebeln", ing: "onion", amount: 2, qty: 2 },
-    { id: "b1", name: "Zwiebeln", qty: 1 },
+    { id: "a1", name: "Knoblauchzehen", ing: "garlic", qty: 1 },
+    { id: "a2", name: "Knoblauch", ing: "garlic", qty: 1 },
+    { id: "b1", name: "Knoblauchzehen", qty: 1 },
   ]);
   const out = foldSameItems(rows, at(1));
   assertEqual(liveRows(out).length, 1);
   assertEqual(liveRows(out)[0].id, "a1");
-  assertEqual(out.find((x) => x.id === "b1").deleted, true);
+  assertEqual(liveRows(out)[0].qty, 3);
 });
 
 test("AR-16: ing row and no-ing row fold the same way on both devices (syncStep)", () => {
-  const A = onList([{ id: "a1", name: "Zwiebeln", ing: "onion", qty: 2 }]);
-  const B = onList([{ id: "b1", name: "Zwiebeln", qty: 1 }]);
+  const A = onList([
+    { id: "a1", name: "Knoblauchzehen", ing: "garlic", qty: 1 },
+    { id: "a2", name: "Knoblauch", ing: "garlic", qty: 1 },
+  ]);
+  const B = onList([{ id: "b1", name: "Knoblauchzehen", qty: 1 }]);
   const x = syncStep(A, B, at(3));
   const y = syncStep(B, A, at(3));
   assertEqual(liveRows(x.merged).length, 1);
   assertEqual(liveRows(y.merged).length, 1);
   assertEqual(liveRows(x.merged)[0].id, liveRows(y.merged)[0].id);
   assertEqual(liveRows(x.merged)[0].qty, 3);
+});
+
+test("AR-16: foldSameItems survivor without ing takes the ing of the folded row", () => {
+  const rows = onList([
+    { id: "a1", name: "Knoblauchzehen", qty: 3 },
+    { id: "b2", name: "Knoblauchzehen", ing: "garlic", qty: 1 },
+  ]);
+  const out = foldSameItems(rows, at(1));
+  assertEqual(liveRows(out).length, 1);
+  assertEqual(liveRows(out)[0].id, "a1");
+  assertEqual(liveRows(out)[0].ing, "garlic");
+  const list = mergeItems(out, [{ name: "Knoblauch", ing: "garlic", amount: 1 }], at(2));
+  assertEqual(liveRows(list).length, 1);
 });
 
 test("AR-16: addSummary reports a row merged via ing", () => {
