@@ -443,10 +443,10 @@ export function addSummary(before = [], after = [], incoming = []) {
   const out = [];
   for (const inc of incoming) {
     const name = inc.nameDe || inc.name;
-    const row = findSame(nowLive, name);
+    const row = findSame(nowLive, name, inc.ing);
     if (!row || seen.has(row)) continue;
     seen.add(row);
-    out.push({ label: itemLabel(row), merged: !!findSame(wasLive, name) });
+    out.push({ label: itemLabel(row), merged: !!findSame(wasLive, name, inc.ing) });
   }
   return out;
 }

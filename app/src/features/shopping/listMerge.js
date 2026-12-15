@@ -108,6 +108,17 @@ export function foldSameItems(items = [], now = new Date().toISOString()) {
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(it);
   }
+  // Zeilen ohne ing (alte Dateien, Katalog-Kachel) falten in die ing-Gruppe, die ein Mitglied mit
+  // gleichem Namen hat. Bei mehreren Treffern gewinnt der kleinste Gruppenschlüssel (deterministisch).
+  const ingKeys = [...groups.keys()].filter((k) => k.startsWith("ing:")).sort();
+  for (const k of [...groups.keys()]) {
+    if (k.startsWith("ing:")) continue;
+    const state = k.slice(k.lastIndexOf("|"));
+    const target = ingKeys.find((ik) => ik.endsWith(state) && groups.get(ik).some((it) => sameKey(it.nameDe || it.name) + state === k));
+    if (!target) continue;
+    groups.get(target).push(...groups.get(k));
+    groups.delete(k);
+  }
   let out = items;
   for (const group of groups.values()) {
     if (group.length < 2) continue;

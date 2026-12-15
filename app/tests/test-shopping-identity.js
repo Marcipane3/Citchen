@@ -5,7 +5,7 @@
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import {
   needsBuying, inStockMatch, aggregateIngredients, mergeItems, itemLabel, sameKey, findSame,
-  addOne, addAmount, badgeOf, splitLine, stripNote,
+  addOne, addAmount, badgeOf, splitLine, stripNote, addSummary,
 } from "../src/features/shopping/logic.js";
 import { syncStep, foldSameItems } from "../src/features/shopping/listMerge.js";
 import { applyFriendItems } from "../src/features/shopping/friendMerge.js";
@@ -316,4 +316,34 @@ test("AR-16: foldSameItems führt zwei offene Zeilen mit gleicher ing zusammen",
   ]);
   const out = foldSameItems(rows, at(1));
   assertEqual(liveRows(out).length, 1);
+});
+
+test("AR-16: foldSameItems merges an open row with ing and an open row without ing of the same name", () => {
+  const rows = onList([
+    { id: "a1", name: "Zwiebeln", ing: "onion", amount: 2, qty: 2 },
+    { id: "b1", name: "Zwiebeln", qty: 1 },
+  ]);
+  const out = foldSameItems(rows, at(1));
+  assertEqual(liveRows(out).length, 1);
+  assertEqual(liveRows(out)[0].id, "a1");
+  assertEqual(out.find((x) => x.id === "b1").deleted, true);
+});
+
+test("AR-16: ing row and no-ing row fold the same way on both devices (syncStep)", () => {
+  const A = onList([{ id: "a1", name: "Zwiebeln", ing: "onion", qty: 2 }]);
+  const B = onList([{ id: "b1", name: "Zwiebeln", qty: 1 }]);
+  const x = syncStep(A, B, at(3));
+  const y = syncStep(B, A, at(3));
+  assertEqual(liveRows(x.merged).length, 1);
+  assertEqual(liveRows(y.merged).length, 1);
+  assertEqual(liveRows(x.merged)[0].id, liveRows(y.merged)[0].id);
+  assertEqual(liveRows(x.merged)[0].qty, 3);
+});
+
+test("AR-16: addSummary reports a row merged via ing", () => {
+  const before = onList([{ id: "k1", name: "Knoblauchzehen", ing: "garlic", qty: 3 }]);
+  const after = onList([{ id: "k1", name: "Knoblauchzehen", ing: "garlic", qty: 4 }]);
+  const res = addSummary(before, after, [{ name: "Knoblauch", ing: "garlic" }]);
+  assertEqual(res.length, 1);
+  assertEqual(res[0].merged, true);
 });
