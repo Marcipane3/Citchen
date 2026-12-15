@@ -1,8 +1,10 @@
 // Flow 17 — P5 (#108): Einstellungen → „Umzug auf die neue Adresse“. Alte Adresse exportiert,
 // neue (leerer Browser-Speicher = frischer Kontext) importiert. Rezepte trägt Drive.
 import { readFileSync } from "node:fs";
-import { test, expect } from "../support/fixtures.js";
+import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, menu, tab, card, sheet, signIn, idb } from "../support/app.js";
+
+test.use({ lang: "en" });
 
 const KEY = "sk-ant-e2e-not-a-real-key";
 
@@ -26,7 +28,7 @@ const moveFile = (data) => ({ name: "umzug.json", mimeType: "application/json", 
 
 /** Nach dem Import lädt die App neu (Hinweis per alert, den das Fixture bestätigt). */
 async function waitForReload(dev) {
-  await expect.poll(() => dev.dialogs.some((d) => d.message.includes("Umzug übernommen"))).toBe(true);
+  await expect.poll(() => dev.dialogs.some((d) => d.message.includes("Move imported"))).toBe(true);
   await dev.page.waitForLoadState("load");
   await expect(dev.page.locator("nav.tabbar .tab")).toHaveCount(5);
 }
@@ -36,20 +38,20 @@ test("Umzug: Vorrat + Profil exportieren, frische Adresse importiert → alles w
   await openApp(old.page);
   // Daten, die nur im Browser liegen: Kühlschrank, Koch-Profil — und ein KI-Schlüssel
   await tab(old.page, "lager");
-  await old.page.locator("#fridge-name").fill("Ingwer");
+  await old.page.locator("#fridge-name").fill("Ginger");
   await old.page.locator("#fridge-add").click();
-  await expect(old.page.locator("#fridge-list .fi-name", { hasText: "Ingwer" })).toHaveCount(1);
+  await expect(old.page.locator("#fridge-list .fi-name", { hasText: "Ginger" })).toHaveCount(1);
   await menu(old.page, "settings");
   await old.page.locator("#prof-level").fill("Umzugs-Profi");
   await old.page.locator("#prof-save").click();
-  await expect(old.page.locator("#prof-status")).toHaveText(/gespeichert/);
+  await expect(old.page.locator("#prof-status")).toHaveText(/Profile saved/);
   await old.page.locator("#set-key").fill(KEY);
   await old.page.locator("#key-save").click();
 
   // Vor dem Export sichtbar: privat, Schlüssel neu eingeben
   await expect(old.page.locator("#move-private")).toBeVisible();
-  await expect(old.page.locator("#move-private")).toContainText("privat");
-  await expect(old.page.locator("#move-card")).toContainText("KI-Schlüssel ist nicht in der Datei");
+  await expect(old.page.locator("#move-private")).toContainText("private");
+  await expect(old.page.locator("#move-card")).toContainText("AI key is not in the file");
 
   // Nicht mit Drive verbunden → Hinweis, „Trotzdem exportieren“
   const text = await exportMoveFile(old.page, { answer: ".move-warn-local .move-yes" });
@@ -67,7 +69,7 @@ test("Umzug: Vorrat + Profil exportieren, frische Adresse importiert → alles w
 
   expect((await idb(fresh.page, "kv", "cookProfile")).value.level).toBe("Umzugs-Profi");
   await tab(fresh.page, "lager");
-  await expect(fresh.page.locator("#fridge-list .fi-name", { hasText: "Ingwer" })).toHaveCount(1);
+  await expect(fresh.page.locator("#fridge-list .fi-name", { hasText: "Ginger" })).toHaveCount(1);
   await menu(fresh.page, "settings");
   await expect(fresh.page.locator("#set-key")).toHaveValue("");
 });
@@ -79,12 +81,12 @@ test("Umzug: vorhandene Daten → Rückfrage; „Behalten“ lässt sie, füllt 
   await menu(page, "settings");
   await page.locator("#prof-level").fill("Schon hier");
   await page.locator("#prof-save").click();
-  await expect(page.locator("#prof-status")).toHaveText(/gespeichert/);
+  await expect(page.locator("#prof-status")).toHaveText(/Profile saved/);
   const file = moveFile({ profile: { level: "Aus der Datei" }, fridge: [{ name: "Feta", menge: "200 g" }] });
 
   await importMoveFile(page, file);
   let s = await sheet(page);
-  await expect(s.locator(".move-conflicts li")).toHaveText(["Koch-Profil"]);
+  await expect(s.locator(".move-conflicts li")).toHaveText(["Cook profile"]);
   await s.locator(".move-no").click();
   await waitForReload(dev);
   expect((await idb(page, "kv", "cookProfile")).value.level).toBe("Schon hier");
@@ -103,16 +105,17 @@ test("Umzug: Rezept-Datei oder kaputte Datei → klare Meldung, nichts geändert
   await openApp(page);
   await menu(page, "settings");
   await importMoveFile(page, { name: "rezepte.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ version: 3, recipes: [] })) });
-  await expect(page.locator("#move-status")).toContainText("keine Umzugs-Datei");
+  await expect(page.locator("#move-status")).toContainText("not a move file");
   await importMoveFile(page, { name: "x.json", mimeType: "application/json", buffer: Buffer.from("{kaputt") });
-  await expect(page.locator("#move-status")).toContainText("kein gültiges JSON");
+  await expect(page.locator("#move-status")).toContainText("not valid JSON");
   expect(await idb(page, "kv", "cookProfile")).toBeUndefined();
 });
 
 test("Umzug: ungesyncte Rezept-Änderung → Hinweis, „Zuerst synchronisieren“, dann die Datei", async ({ page }) => {
   await openApp(page);
   await signIn(page);
-  const name = (await idb(page, "recipes")).map((r) => r.name).sort()[0];
+  const id = (await idb(page, "recipes")).map((r) => r.id).sort()[0];
+  const name = snapshot("en").recipes.find((r) => r.id === id).name; // angezeigt wird der englische Name
   await page.context().setOffline(true);
   await tab(page, "cookbook");
   await card(page, name).locator(".card-heart").click();
@@ -124,7 +127,7 @@ test("Umzug: ungesyncte Rezept-Änderung → Hinweis, „Zuerst synchronisieren�
   const s = page.locator(".overlay .sheet .move-warn-dirty");
   const text = exportMoveFile(page);
   await expect(s).toBeVisible();
-  await expect(s).toContainText("noch nicht auf Google Drive");
+  await expect(s).toContainText("not on Google Drive yet");
   await page.context().setOffline(false);
   await (await sheet(page)).locator(".move-yes").click();
   JSON.parse(await text);

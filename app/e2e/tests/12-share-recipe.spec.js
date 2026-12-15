@@ -2,7 +2,11 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, waitForCookbook, openRecipe } from "../support/app.js";
 
-const r = snapshot().recipes.find((x) => x.name && x.ingredients?.length && x.steps?.length);
+test.use({ lang: "en" });
+
+const r = snapshot("en").recipes.find((x) => x.name && x.ingredients?.length && x.steps?.length);
+// Das Markdown trägt den gespeicherten (deutschen) Rezeptnamen; die Überschriften sind englisch.
+const stored = snapshot().recipes.find((x) => x.id === r.id);
 
 test("Detail: Teilen ohne Share-Sheet kopiert Markdown und bestätigt „Kopiert“", async ({ page }) => {
   await openApp(page);
@@ -17,7 +21,7 @@ test("Detail: Teilen ohne Share-Sheet kopiert Markdown und bestätigt „Kopiert
   await btn.click();
   await expect(btn).toHaveText(/✓/);
   const md = await page.evaluate(() => window.__clip);
-  expect(md).toContain(`# ${r.name}`);
+  expect(md).toContain(`# ${stored.name}`);
   expect(md).toContain("## Ingredients");
   expect(md).toContain("## Instructions");
   expect(md).not.toContain("Zutaten");

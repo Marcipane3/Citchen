@@ -3,7 +3,9 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, card, sheet, idb } from "../support/app.js";
 
-const base = snapshot().recipes;
+test.use({ lang: "en" });
+
+const base = snapshot("en").recipes;
 const firstCardName = (page) => page.locator("#cards .rcard .rname").first().textContent();
 
 test("Sortieren: neueste zuerst beim ersten Öffnen, A–Z und „zuletzt gekocht“, Wahl übersteht den Neustart", async ({ page }) => {
@@ -35,18 +37,18 @@ test("Sortieren: neueste zuerst beim ersten Öffnen, A–Z und „zuletzt gekoch
 
 test("Suche: mehrere Wörter müssen alle passen; ß und Umlaute egal", async ({ page }) => {
   await openApp(page);
-  const curry = base.find((r) => r.id === "r01"); // Süßkartoffel-Curry mit Kichererbsen
-  await page.locator("#search").fill("susskartoffel kichererbsen");
-  await expect(card(page, curry.name)).toBeVisible();
+  const sauce = base.find((r) => r.id === "r1749400096000"); // Cheese Cream Sauce (Béchamel Base) — Akzent im Namen
+  await page.locator("#search").fill("bechamel cheese");
+  await expect(card(page, sauce.name)).toBeVisible();
   const n = await page.locator("#cards .rcard").count();
   expect(n).toBeGreaterThan(0);
   for (const name of await page.locator("#cards .rcard .rname").allTextContents()) {
     const r = base.find((x) => x.name === name);
-    const hay = [r.name, ...(r.ingredients || []), r.tips, r.cuisine].join(" ").toLowerCase().replace(/ß/g, "ss").replace(/ü/g, "u");
-    expect(hay).toContain("susskartoffel");
-    expect(hay).toContain("kichererbsen");
+    const hay = [r.name, ...(r.ingredients || []), r.tips, r.cuisine].join(" ").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+    expect(hay).toContain("bechamel");
+    expect(hay).toContain("cheese");
   }
-  await page.locator("#search").fill("susskartoffel xyzunbekannt");
+  await page.locator("#search").fill("bechamel xyzunknown");
   await expect(page.locator("#cards .rcard")).toHaveCount(0);
 });
 
