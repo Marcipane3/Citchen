@@ -54,6 +54,8 @@ export function sanitizeItem(raw) {
   if (raw.icon !== undefined && !(isStr(raw.icon) && raw.icon.length <= MAX_ICON)) fix.icon = undefined;
   if (raw.author !== undefined && !(isStr(raw.author) && raw.author.length <= MAX_SHORT)) fix.author = undefined;
   if (raw.sources !== undefined && !Array.isArray(raw.sources)) fix.sources = undefined;
+  // AR-16: Zutaten-Stamm-Id der Zeile (kurzer Text)
+  if (raw.ing !== undefined && !(isStr(raw.ing) && raw.ing.length <= MAX_SHORT)) fix.ing = undefined;
   // v2.16b (T9): Herkunft — Gerät, das die Zeile angelegt hat, und „aus dem Wochenplan“
   if (raw.by !== undefined && !(isStr(raw.by) && raw.by.length <= MAX_SHORT)) fix.by = undefined;
   if (raw.plan !== undefined && typeof raw.plan !== "boolean") fix.plan = undefined;

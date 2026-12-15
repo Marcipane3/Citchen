@@ -5,11 +5,12 @@
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import {
   needsBuying, inStockMatch, aggregateIngredients, mergeItems, itemLabel, sameKey, findSame,
-  addOne, addAmount, badgeOf, splitLine, stripNote,
+  addOne, addAmount, badgeOf, splitLine, stripNote, addSummary,
 } from "../src/features/shopping/logic.js";
 import { syncStep, foldSameItems } from "../src/features/shopping/listMerge.js";
 import { applyFriendItems } from "../src/features/shopping/friendMerge.js";
 import { parseIngredient } from "../src/data/derive.js";
+import { buildIndex } from "../src/data/ingredientMatch.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -251,4 +252,117 @@ test("T5: findSame bevorzugt die offene Zeile, sonst den Tombstone, sonst null",
   assertEqual(findSame(items, "feta").qty, 2);
   assertEqual(findSame([items[0]], "Feta").deleted, true);
   assertEqual(findSame(items, "Brot"), null);
+});
+
+/* ============================================================
+   AR-16 / #175 — Zutaten-Stamm-Id (`ing`) als Schlüssel „dieselbe Zeile?“
+   ============================================================ */
+const MASTER_IDX = buildIndex(JSON.parse(readFileSync(join(__dirname, "..", "data", "ingredients.json"), "utf8")));
+const liveRows = (items) => items.filter((x) => !x.deleted);
+
+test("AR-16: „3 Knoblauchzehen 🛒“ + „1 Knoblauchzehe 🛒“ ergeben EINE Zeile, Menge 4", () => {
+  const rs = [recipe("a", ["3 Knoblauchzehen 🛒"]), recipe("b", ["1 Knoblauchzehe 🛒"])];
+  const { items } = aggregateIngredients(rs, { index: MASTER_IDX });
+  assertEqual(items.length, 1);
+  assertEqual(items[0].amount, 4);
+  assert(items[0].ing, "Zeile hat ing");
+  // zwei getrennte „Auf die Liste“-Läufe (Liste dazwischen gespeichert) ebenfalls
+  let list = mergeItems([], aggregateIngredients([rs[0]], { index: MASTER_IDX }).items, at(1));
+  list = mergeItems(list, aggregateIngredients([rs[1]], { index: MASTER_IDX }).items, at(2));
+  assertEqual(liveRows(list).length, 1);
+  assertEqual(liveRows(list)[0].amount, 4);
+});
+
+test("AR-16: eine Zeile ohne ing (alte Partner-Datei) faltet weiter per Name (sameKey)", () => {
+  const old = onList([{ name: "Feta", nameDe: "Feta", qty: 1 }]);
+  const out = mergeItems(old, [{ name: "feta", nameDe: "feta", amount: null, unit: null, qty: 1, ing: "feta" }], at(1));
+  assertEqual(liveRows(out).length, 1);
+  assertEqual(liveRows(out)[0].ing, "feta", "die Zeile bekommt ing");
+});
+
+test("AR-16: Tombstone einer id wird nicht wiederbelebt, solange eine offene Zeile dafür existiert", () => {
+  const rows = onList([
+    { name: "Knoblauchzehe", nameDe: "Knoblauchzehe", qty: 1, ing: "garlic", deleted: true },
+    { name: "Knoblauchzehen", nameDe: "Knoblauchzehen", qty: 1, ing: "garlic" },
+  ]);
+  const out = mergeItems(rows, [{ name: "Knoblauchzehe", nameDe: "Knoblauchzehe", amount: 1, unit: null, qty: 1, ing: "garlic" }], at(1));
+  assertEqual(liveRows(out).length, 1);
+  assertEqual(out.filter((x) => x.deleted).length, 1, "Tombstone bleibt Tombstone");
+});
+
+test("AR-16: line without matcher hit folds by name only", () => {
+  const { items } = aggregateIngredients([recipe("a", ["2 Zauberpulver 🛒", "1 Zauberpulver 🛒"])], { index: MASTER_IDX });
+  assertEqual(items.length, 1);
+  assertEqual(items[0].ing, undefined);
+});
+
+test("AR-16: aggregateIngredients without index behaves as before", () => {
+  const rs = [recipe("a", ["3 Knoblauchzehen 🛒"]), recipe("b", ["1 Knoblauchzehe 🛒"])];
+  const res = aggregateIngredients(rs);
+  assert(res.items.every((i) => i.ing === undefined));
+  assertDeepEqual(res, aggregateIngredients(rs, { index: null }));
+});
+
+test("AR-16: merged row keeps first name", () => {
+  const rs = [recipe("a", ["3 Knoblauchzehen 🛒"]), recipe("b", ["1 Knoblauchzehe 🛒"])];
+  const { items } = aggregateIngredients(rs, { index: MASTER_IDX });
+  assertEqual(items[0].name, "Knoblauchzehen");
+});
+
+test("AR-16: foldSameItems führt zwei offene Zeilen mit gleicher ing zusammen", () => {
+  const rows = onList([
+    { id: "li-a", name: "Knoblauchzehen", qty: 1, ing: "garlic" },
+    { id: "li-b", name: "Knoblauchzehe", qty: 1, ing: "garlic" },
+  ]);
+  const out = foldSameItems(rows, at(1));
+  assertEqual(liveRows(out).length, 1);
+});
+
+test("AR-16: foldSameItems merges an open row with ing and an open row without ing of the same name", () => {
+  // a1/a2 joinen nur über ing; b1 (ohne ing) hat den Namen von a1 → muss in dieselbe Gruppe.
+  assert(sameKey("Knoblauchzehen") !== sameKey("Knoblauch"), "Namen müssen verschieden schlüsseln");
+  const rows = onList([
+    { id: "a1", name: "Knoblauchzehen", ing: "garlic", qty: 1 },
+    { id: "a2", name: "Knoblauch", ing: "garlic", qty: 1 },
+    { id: "b1", name: "Knoblauchzehen", qty: 1 },
+  ]);
+  const out = foldSameItems(rows, at(1));
+  assertEqual(liveRows(out).length, 1);
+  assertEqual(liveRows(out)[0].id, "a1");
+  assertEqual(liveRows(out)[0].qty, 3);
+});
+
+test("AR-16: ing row and no-ing row fold the same way on both devices (syncStep)", () => {
+  const A = onList([
+    { id: "a1", name: "Knoblauchzehen", ing: "garlic", qty: 1 },
+    { id: "a2", name: "Knoblauch", ing: "garlic", qty: 1 },
+  ]);
+  const B = onList([{ id: "b1", name: "Knoblauchzehen", qty: 1 }]);
+  const x = syncStep(A, B, at(3));
+  const y = syncStep(B, A, at(3));
+  assertEqual(liveRows(x.merged).length, 1);
+  assertEqual(liveRows(y.merged).length, 1);
+  assertEqual(liveRows(x.merged)[0].id, liveRows(y.merged)[0].id);
+  assertEqual(liveRows(x.merged)[0].qty, 3);
+});
+
+test("AR-16: foldSameItems survivor without ing takes the ing of the folded row", () => {
+  const rows = onList([
+    { id: "a1", name: "Knoblauchzehen", qty: 3 },
+    { id: "b2", name: "Knoblauchzehen", ing: "garlic", qty: 1 },
+  ]);
+  const out = foldSameItems(rows, at(1));
+  assertEqual(liveRows(out).length, 1);
+  assertEqual(liveRows(out)[0].id, "a1");
+  assertEqual(liveRows(out)[0].ing, "garlic");
+  const list = mergeItems(out, [{ name: "Knoblauch", ing: "garlic", amount: 1 }], at(2));
+  assertEqual(liveRows(list).length, 1);
+});
+
+test("AR-16: addSummary reports a row merged via ing", () => {
+  const before = onList([{ id: "k1", name: "Knoblauchzehen", ing: "garlic", qty: 3 }]);
+  const after = onList([{ id: "k1", name: "Knoblauchzehen", ing: "garlic", qty: 4 }]);
+  const res = addSummary(before, after, [{ name: "Knoblauch", ing: "garlic" }]);
+  assertEqual(res.length, 1);
+  assertEqual(res[0].merged, true);
 });
