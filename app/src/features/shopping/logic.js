@@ -123,7 +123,7 @@ for (const sec of CATALOG) {
  */
 export function sameKey(name) {
   const b = baseName(name).toLowerCase();
-  return CANON.get(b) || b;
+  return CANON.get(b) || CANON.get(b.replace(/[^\p{L}\p{N}]+/gu, " ").trim()) || b; // „Whole-grain bread“ = „whole grain bread“
 }
 
 /**
@@ -134,7 +134,7 @@ export function findSame(items, name, ing) {
   const k = sameKey(name);
   if (!k && !ing) return null;
   const byIng = (x) => !!ing && x.ing === ing;
-  const byName = (x) => !!k && (sameKey(x.nameDe || x.name) === k || sameKey(x.name) === k);
+  const byName = (x) => !!k && (x.nameDe ? sameKey(x.nameDe) === k : sameKey(x.name) === k); // #228: nameDe ist die Identität; name nur bei Altzeilen
   const live = (x) => !x.deleted;
   return items.find((x) => live(x) && byIng(x)) || items.find((x) => live(x) && byName(x))
     || items.find(byIng) || items.find(byName) || null;
@@ -205,8 +205,8 @@ export function badgeOf(row) {
  * Ein Tipp auf eine Katalog-Kachel / Freitext / Freundes-Vorschlag: +1 auf DIE Zeile dieses
  * Artikels (offene vor gelöschter), sonst eine neue. Mutiert `items`, gibt die Zeile zurück.
  */
-export function addOne(items, { name, cat, icon }, { now = new Date().toISOString(), id, author = "local" } = {}) {
-  const it = findSame(items, name);
+export function addOne(items, { name, nameDe, cat, icon }, { now = new Date().toISOString(), id, author = "local" } = {}) {
+  const it = findSame(items, nameDe || name); // #228: Identität = deutscher Katalogname, Anzeige = name
   if (it && it.deleted) {
     Object.assign(it, { deleted: false, done: false, qty: 1, amount: null, unit: null });
     delete it.more;
@@ -216,6 +216,7 @@ export function addOne(items, { name, cat, icon }, { now = new Date().toISOStrin
   }
   if (it) { it.updated = now; return it; }
   const row = { id, name, cat: cat || "Sonstiges", icon: icon || "🛒", qty: 1, done: false, amount: null, unit: null, updated: now, author, deleted: false };
+  if (nameDe && nameDe !== name) row.nameDe = nameDe;
   items.push(row);
   return row;
 }
