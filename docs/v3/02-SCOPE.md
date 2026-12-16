@@ -25,7 +25,7 @@ Marcel testing and deciding).
 |------|--------|--------|------|
 | Intent, success metric, no-go list | ✔ | ✔ | S |
 | Usage review of v2 (which screens matter) | ✔ | ✔ | S |
-| ② Guided onboarding tour: clicks through the features, includes the key setup and general AI instructions, ends with "understood"; skippable, reopenable; app usable without Google account or AI key (US-03, US-11) | ✔ | full | M–L |
+| ② Guided onboarding tour (classic click-through with highlighted buttons, epic #203): clicks through the features, includes the key setup and general AI instructions, ends with "understood"; skippable, reopenable; app usable without Google account or AI key (US-03, US-11) | ✔ | full | M–L |
 | ② Photo capture in ≤ 2 taps, with one chooser: camera or gallery (US-09) | ✔ | ✔ | S |
 | ② Cook match removed (not carried into V3); stock tab stays as is | ✔ | ✔ | S |
 | ② Easier recipe finding: sort, filters, visible search, photo grid (US-17, question G7) | v2.x | ✔ | M |
@@ -39,7 +39,7 @@ Marcel testing and deciding).
 | Custom domain (needed for Play's Digital Asset Links on a project-pages URL) | ✔ | ✔ | S |
 | Android build as Trusted Web Activity (Bubblewrap), Play listing, closed test | ✔ | ✔ | L |
 | ★ iOS: stays "Add to Home Screen" PWA, now a tested target (partner uses an iPhone) | ✔ | — | S |
-| ② Landing page on the domain: what the app is, project story, short documentation, privacy policy, "Open app" and Play buttons, 4 languages (US-28) | ✔ | ✔ | M |
+| ② Landing page on the domain: what the app is, project story, short documentation, privacy policy, "Open app" and Play buttons, English only (US-28; D8-A 2026-12-03) | ✔ | ✔ | M |
 | ② Support e-mail address on the domain, forwarded (check C-26) | ✔ | ✔ | S |
 | ★ "Move to the new app" helper shipped in v2 before the domain switch (US-04, check C-20) | ✔ | ✔ | M |
 | iOS App Store build (Capacitor + native value to pass guideline 4.2) | — | optional | XL |

@@ -5,9 +5,9 @@
 > **Not here:** domain, Play Store, onboarding tour, default photos, clean-up, anything after
 > v3.0 → see **[ROADMAP-V3.md](ROADMAP-V3.md)**. What to do next → **[ROADMAP.md](ROADMAP.md)**.
 >
-> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-05** (replan with Marcel: two
+> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-16** (replan with Marcel: two
 > releases a week, scope freeze **15 Dec**, P6 → v3.1, M1–M3 in, E3/QW-6/QW-7 → v3.x; dates in §2) ·
-> Live: **v2.18** (`/v2`, release PR #98 merged 18 Nov) · v2.19 merged 21 Nov · v2.20 merged 28 Nov · v2.21 merged 3 Dec · v2.22 release PR open (5 Dec).
+> Live: **v2.18** (`/v2`, release PR #98 merged 18 Nov) · v2.19 merged 21 Nov · v2.20 merged 28 Nov · v2.21 merged 3 Dec · v2.22 merged 5 Dec; v3.0-a1 release PR open (16 Dec) carries #163 ✅ #184 ✅ #175 ✅ #133 ✅ #227 ✅.
 
 ---
 
@@ -236,7 +236,7 @@ Guardrail: no medical claims, no weight-loss plans. *M4 (planner), M5 (protein-b
 
 - `rezepte.json` stays **flat-v3** per `SCHEMA.md`; additive fields only.
 - **Canonical German** in stored data; `category` stays the German enum; translations are display
-  overlays and never persist (guarded by `test-canonical.js`). **Decided for V3 (D8, 2026-10-04): English becomes canonical** (format 4); until P6 ships, nothing changes here.
+  overlays and never persist (guarded by `test-canonical.js`). **Decided for V3 (D8, 2026-10-04): English becomes canonical.** *Amended 2026-12-03 (D8-A): English is the only language; stored text turns English in v3.0-a2 (#196, #197), not with format 4; until then nothing changes here.*
 - Shopping list = item-level merge set; **every edit calls `touch()`**, deletes are tombstones.
 - Drive scope stays `drive.file`. The only server is the Supabase project (D9: a proper backend from v3.0). Today: I3 inbox, token-checked RPCs, no table access, no recipe data. Hardening is P7; scope beyond sharing is D10.
 - No third-party scripts (the BYOK key lives in `localStorage`).
@@ -290,6 +290,6 @@ Full detail lives in the git history, the in-app changelog (`v2/src/version.js`)
 **Architecture decisions worth remembering** (details in the linked files):
 - Sharing models (Epic I): couples = shared Drive file + Google Picker, no backend; friends without
   Google = Supabase inbox + shop window, Drive stays the source of truth. `v2/docs/SHARING.md`.
-- Translation: pre-translated bundled snapshots for the base recipes only; user recipes stay in
+- Translation (*retired by epic #202, D8-A 2026-12-03: English only; the overlay goes in v3.0-a6*): pre-translated bundled snapshots for the base recipes only; user recipes stay in
   their input language. Generator `v2/tools/build-snapshots.mjs`.
 - QA fleet is read-only: agents write to `qa/findings/`, Marcel promotes findings into a roadmap.

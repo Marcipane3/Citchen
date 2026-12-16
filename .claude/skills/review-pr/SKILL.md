@@ -48,13 +48,13 @@ against `origin/next`.
 - **Acceptance:** for each criterion, find the test that proves it and read the assertion. Does it
   test the behaviour or only that the code runs?
 - **Mutation spot check:** for the most important criterion, temporarily revert the implementation
-  hunk (`git stash push -- <file>` or edit it out), run `node v2/tests/run.js`, and confirm the test
+  hunk (`git stash push -- <file>` or edit it out), run `node app/tests/run.js`, and confirm the test
   **fails**. Restore, and confirm it passes again. A test that can't fail is a finding.
 - **Scope and quality:** no scope creep. No debris. Existing patterns followed. Error paths handled.
   No new `innerHTML` with unescaped data.
 - **CLAUDE.md rules:** i18n ×4, canonical German, `touch()`, SHELL entry, no version/CACHE/roadmap
   edits, schema additive only.
-- **Risk-based depth:** if the diff touches `v2/src/data/`, `features/shopping/`, `features/lager/`
+- **Risk-based depth:** if the diff touches `app/src/data/`, `features/shopping/`, `features/lager/`
   or anything that writes Drive or IndexedDB, spawn the `koch-bug-hunter` subagent in DELTA mode on
   `origin/next...pr-<num>`. Tell it explicitly: "This is a PR review: return your findings in your
   final message and do **not** write any file." Treat its P0/P1 findings as blocking.

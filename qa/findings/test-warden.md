@@ -1,3 +1,57 @@
+# Test-Warden — findings (2026-12-16T00:00:00Z)
+_Build see `app/src/version.js` · CACHE per `app/sw.js` · tests 876/876 · HEAD af56989 · mode DELTA (real delta 3e99373..HEAD)_
+
+Suite green: 876 passed, 0 failed. **No new P0, no new P1.** One new P3 (TW-37), one new P2 note (TW-38).
+Logic changed since last report: `ingredientLine.js` (parseAmount, verbatim amounts), `shopping/logic.js` (`ing` identity: `findSame`, `ingOf`, `addOne nameDe`), `shopping/listMerge.js` (`foldSameItems` ing groups), `lager/logic.js` (`germanFridgeName`, `fridgeLabel`, `sameFridgeName`), `listFile.js` (`ing` sanitize), new `cooking/chips.js` (`reconcileChips`). New/extended tests: `test-cook-chips.js`, `test-shopping-identity.js` (+171), `test-lager.js`, `test-ingredient-line.js`, `test-list-file.js`. These changes are well pinned.
+
+## Field reports
+None open touch these modules.
+
+## Status of previous findings
+| ID | Title | Status | Note |
+|---|---|---|---|
+| TW-28 | pendingBase no-write case | ✅ fixed | `test-sync-core.js` now has "#90: Schreiben ohne Bestätigung, dann Abgleich ohne Schreiben → pendingBase unverändert ..." and the partner-recipe case. |
+| TW-33 | `contentEdited` / `withOwnership` unnamed | ⏳ open (low) | `schema.js` unchanged; grep count still 0 in `app/tests`. |
+| TW-34 | `parseMinutes("1 h 30 Min")` -> 30 | ⏳ open (low) | `derive.js` unchanged. |
+| TW-21 | empty envelope outcome | ⏳ open (med) | `recipeImport.js` unchanged. |
+| TW-35, TW-36 | enForms `-us` junk form; English CANON near-duplicates | ⏳ open (low) | `catalog.js` unchanged; `sameKey` gained a punctuation-normalised lookup (`logic.js:126`), does not affect these. |
+| TW-22, 24, 25, 29, 30, 31, 07, 08, 14 | low items | ⏳ open (low) | modules not in this diff. |
+
+## New findings
+
+### TW-37 `app/src/data/ingredientLine.js` `parseAmount` · risk: low (P3) · evidence: E1
+- **Gap:** probe `composeLine({amount:"1.000",unit:"g",name:"Mehl"})` -> `1g Mehl` (PLAIN regex treats the dot as decimal; German thousands "1.000" means 1000). Same as the old `parseFloat`, so no regression. Also `"0"` -> `g Mehl` (amount dropped, no verbatim). Unpinned.
+- **Proposed cases:** pin the chosen behaviour for `"1.000"` and `"0"`; `"1/0"` -> verbatim `1/0` (passes today).
+
+### TW-38 `shopping/listMerge.js:107-122` `foldSameItems` · risk: low (P2 trap) · evidence: E1
+- **Gap:** probe: rows `a(ing i1, Tomaten)`, `b(ing i2, Tomaten)` stay separate (intended); an ing-less `c(Tomaten)` folds into `i1` (smallest key), tombstoning c. Deterministic, but no test pins the two-ing-groups-plus-nameonly case, so a later change to the tie-break would silently change which row wins on both devices (sync divergence risk).
+- **Proposed case:** `foldSameItems([a,b,c])` -> c deleted, a.qty summed, b untouched; run twice with input order reversed -> same result.
+
+## Checked and refuted
+- Does `suggest` crash with an unloaded index? No: `!index || !index.byId` returns `[]`, pinned in `test-ingredient-rows.js`.
+- `lineFromRow` rewriting a picked ingredient to German only when the name equals the display name: pinned ("saved line is German for an English pick").
+- Round trip of untouched lines over all snapshot recipes: pinned.
+- `catTiles` dedupes "Apple"/"Apples" display names: pinned.
+
+## Verified clean
+`syncCore` pendingBase cases (#90), `moveFile` EXCLUDED inventory, `pantryLabel` fallbacks, `sectionLabel` fallback for unknown aisles, `formatListAsText` English headers.
+
+## Definition drift
+Agent file says `v2/`; app code is now `app/` (`v2/` holds only `index.html`/`add.html`). Suite path is `app/tests/run.js`.
+
+## If you add three tests, add these
+1. TW-36: pin the English `sameKey` collision list (first-wins) and `Tomatoes = Tomaten`.
+2. TW-35: `enForms` cases incl. the `-us` words.
+3. TW-33: direct `contentEdited` / `withOwnership` cases (carried).
+
+## Already well-covered
+English catalog/pantry display, ingredient row round trips, sync-core pendingBase lifecycle (#90).
+
+## Summary
+P0 0 · P1 0 · P2 0 · P3 2 new (TW-35, TW-36). TW-28 fixed. Carried: TW-21 (med), TW-33, TW-34 and the low items. Most valuable: TW-36.
+
+---
+## Earlier report (2026-12-05, kept for history)
 # Test-Warden — findings (2026-12-05T00:00:00Z)
 _Build 2026-12-02-v2.21 (bump not yet applied) · CACHE koch-v2.21-1 · tests 818/818 · HEAD 59fbb3e · mode DELTA (origin/main..HEAD, release candidate v2.22)_
 

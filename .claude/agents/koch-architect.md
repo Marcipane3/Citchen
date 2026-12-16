@@ -27,7 +27,7 @@ display/canonical split in `store.js` (localized view over canonical German `rec
 item-level LWW merge with tombstones (`features/shopping/listMerge.js`) synced to a separate
 `einkaufsliste.json` by `data/listSync.js`, shareable with a partner via Google Picker. Friends link
 (I3): Supabase project as inbox + shop window only (`data/supabase.js`, `data/friendInbox.js`,
-`features/shopping/friendMerge.js`, `v2/add.html`, `supabase/migrations/*.sql`; token-checked
+`features/shopping/friendMerge.js`, `app/add.html`, `supabase/migrations/*.sql`; token-checked
 SECURITY DEFINER RPCs, RLS on with no policies). AI is BYOK, browser → Anthropic direct. Navigation:
 bottom tab bar (`ui/tabs.js`, `ui/tabbar.js`) + ☰ for secondary. `SCHEMA.md` is the contract with
 external writers (v1, in-project Claude).

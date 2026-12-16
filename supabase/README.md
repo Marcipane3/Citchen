@@ -8,7 +8,7 @@ to rebuild your cookbook or your shopping list.
 | | |
 |---|---|
 | Project (prod) | `wbvhgeqdixrcfeszsiob` · EU · Free plan |
-| Used by | `v2/src/data/supabase.js` (app + `v2/add.html`), `v2/src/data/friendInbox.js` |
+| Used by | `app/src/data/supabase.js` (app + `app/add.html`), `app/src/data/friendInbox.js` |
 | Schema | `supabase/migrations/*.sql` — **the only source of truth for the database** |
 | Tests | `bash supabase/tests/run.sh` (local Postgres, no cloud) |
 | Decision record | `docs/v3/adr/ADR-D9-supabase-backend.md` |
@@ -62,7 +62,9 @@ Marcel applied `20261026220000_p7_hardening.sql` to `wbvhgeqdixrcfeszsiob` via t
   migrations there, then point ONE browser at it from the console and reload:
   `localStorage.setItem("koch.supabase", JSON.stringify({ url: "https://<dev-ref>.supabase.co", key: "sb_publishable_…" }))`
   — back to prod: `localStorage.removeItem("koch.supabase")`. Only `https://*.supabase.co` URLs with a
-  publishable key are accepted.
+  publishable key are accepted. **Since v3.0-a1 the app's Content-Security-Policy allows only the prod
+  project**, so on `citchen.de` the browser blocks a dev project. For a dev session, run the app locally
+  and add the dev URL to `connect-src` in `app/index.html` / `app/add.html` there (never commit it).
 - **Prod:** `wbvhgeqdixrcfeszsiob`. Schema changes reach prod only as a new migration file in this
   folder, tested with `run.sh` first. Never edit prod tables or functions by hand.
 
@@ -77,7 +79,7 @@ Marcel applied `20261026220000_p7_hardening.sql` to `wbvhgeqdixrcfeszsiob` via t
   your list on the next publish) and suggestions not yet picked up (at most a few minutes old).
 - **Restore drill** (if the project were ever lost):
   1. create a new project (EU) and apply the migrations (above);
-  2. put the new URL + publishable key into `PROD` in `v2/src/data/supabase.js` and the keep-alive
+  2. put the new URL + publishable key into `PROD` in `app/src/data/supabase.js` and the keep-alive
      workflow, bump `BUILD` + `CACHE`, release;
   3. on the phone the friends link then shows "Dieser Freunde-Link existiert nicht mehr" → switch it
      off and create a new one, share the new link. The shopping list itself is untouched (Drive).
