@@ -7,11 +7,34 @@ import { UNITS, unitFromText } from "./units.js";
 const FRACTIONS = { 0.5: "½", 0.25: "¼", 0.75: "¾", 0.125: "⅛" };
 const METRIC = new Set(["g", "kg", "ml", "l"]);
 
-function toNumber(v) {
-  if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : null;
+const UNI = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅛": 0.125, "⅓": 1 / 3, "⅔": 2 / 3 };
+const UNI_CHARS = Object.keys(UNI).join("");
+const PLAIN = /^\d+(?:[.,]\d+)?$/;
+const FRAC = /^(?:(\d+)\s+)?(\d+)\/(\d+)$/;
+const UNIFRAC = new RegExp("^(?:(\\d+)\\s*)?([" + UNI_CHARS + "])$");
+
+// Nur ein *ganzer* Text, der eine Zahl ist (2, 1,5, 1/2, 1 1/2, ½, 1 ½), wird zur Zahl; sonst null.
+function parseAmount(v) {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
   if (typeof v !== "string") return null;
-  const n = parseFloat(v.trim().replace(",", "."));
-  return Number.isFinite(n) && n > 0 ? n : null;
+  const s = v.trim();
+  if (PLAIN.test(s)) return parseFloat(s.replace(",", "."));
+  let m = FRAC.exec(s);
+  if (m) return Number(m[2]) && Number(m[3]) ? Number(m[1] || 0) + Number(m[2]) / Number(m[3]) : null;
+  m = UNIFRAC.exec(s);
+  return m ? Number(m[1] || 0) + UNI[m[2]] : null;
+}
+
+function toNumber(v) {
+  const n = parseAmount(v);
+  return n !== null && n > 0 ? n : null;
+}
+
+// Mengen-Text, der keine Zahl ist (2-3, ca. 2): bleibt wörtlich in der Zeile, nichts wird abgeschnitten.
+function verbatimAmount(v) {
+  if (typeof v !== "string") return "";
+  const s = v.trim();
+  return s && parseAmount(s) === null ? s : "";
 }
 
 // Gleiche Schreibweise wie derive.js (fmtAmount): Brüche bei Zähl-Einheiten, Komma statt Punkt.
@@ -34,6 +57,7 @@ export function composeLine(parts) {
   if (typeof p.free === "string") return p.free;
   const name = str(p.name);
   const amount = toNumber(p.amount);
+  const verbatim = amount === null ? verbatimAmount(p.amount) : "";
   const raw = str(p.unit);
   const id = raw ? unitFromText(raw) : null;
   const unit = id ? UNITS[id].names.de : raw;
@@ -43,6 +67,8 @@ export function composeLine(parts) {
     const max = toNumber(p.amountMax);
     lead = fmt(amount, metric) + (max !== null && max > amount ? "–" + fmt(max, metric) : "");
     if (unit) lead += metric ? unit : " " + unit;
+  } else if (verbatim) {
+    lead = verbatim + (unit ? " " + unit : "");
   } else if (unit) lead = unit;
   const group = str(p.group);
   const optional = p.optional && !/\boptional\b/i.test(name) ? "optional" : "";

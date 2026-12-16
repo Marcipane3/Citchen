@@ -45,3 +45,11 @@ test("lineFromRow: Freitext unverändert; Mengenbereich/optional bleiben erhalte
   assertEqual(lineFromRow({ free: true, text: " Salz nach Geschmack " }, "de", null), "Salz nach Geschmack");
   assertEqual(lineFromRow(rowFromLine("2–3 EL Öl"), "de", null), "2–3 EL Öl");
 });
+
+test("editor row keeps amounts it cannot parse", () => {
+  const mk = (amount) => ({ free: false, amount, unit: "tbsp", name: "Öl", keep: {}, pick: null });
+  assertEqual(lineFromRow(mk("1/2"), "de", index.byId), "½ EL Öl");
+  assertEqual(lineFromRow(mk("2-3"), "de", index.byId), "2-3 EL Öl");
+  assertEqual(lineFromRow(mk("½"), "de", index.byId), "½ EL Öl");
+  assertEqual(lineFromRow(mk("ca. 2"), "de", index.byId), "ca. 2 EL Öl");
+});

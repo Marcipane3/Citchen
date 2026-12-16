@@ -76,3 +76,31 @@ test("round trip over 30 lines of the base snapshot", () => {
   }
   assert(split >= 30, "mindestens 30 Zeilen zerlegbar, war " + split);
 });
+
+test("composeLine reads fraction amounts \"1/2\" and \"1 1/2\"", () => {
+  assertEqual(composeLine({ amount: "1/2", unit: "tbsp", name: "Öl" }), "½ EL Öl");
+  assertEqual(composeLine({ amount: "1 1/2", name: "Zwiebeln" }), "1 ½ Zwiebeln");
+  assertEqual(composeLine({ amount: "3/4", unit: "kg", name: "Mehl" }), "0,75kg Mehl");
+});
+
+test("composeLine reads unicode fractions", () => {
+  assertEqual(composeLine({ amount: "½", unit: "tbsp", name: "Öl" }), "½ EL Öl");
+  assertEqual(composeLine({ amount: "1 ½", name: "Zwiebeln" }), "1 ½ Zwiebeln");
+  assertEqual(composeLine({ amount: "1½", name: "Zwiebeln" }), "1 ½ Zwiebeln");
+});
+
+test("composeLine keeps non-numeric amount text verbatim", () => {
+  assertEqual(composeLine({ amount: "2-3", unit: "tbsp", name: "Öl" }), "2-3 EL Öl");
+  assertEqual(composeLine({ amount: "ca. 2", unit: "tbsp", name: "Öl" }), "ca. 2 EL Öl");
+  assertEqual(composeLine({ amount: "2x", name: "Eier" }), "2x Eier");
+  assertEqual(composeLine({ amount: "1/0", name: "Eier" }), "1/0 Eier");
+  assertEqual(composeLine({ amount: "2-3", amountMax: 5, name: "Eier" }), "2-3 Eier");
+});
+
+test("composeLine plain numbers and empty amounts unchanged", () => {
+  assertEqual(composeLine({ amount: "1,3", name: "Mehl" }), "1,3 Mehl");
+  assertEqual(composeLine({ amount: "1.5", name: "Mehl" }), "1 ½ Mehl");
+  assertEqual(composeLine({ amount: "", name: "Salz" }), "Salz");
+  assertEqual(composeLine({ amount: null, name: "Salz" }), "Salz");
+  assertEqual(composeLine({ amount: "  ", name: "Salz" }), "Salz");
+});
