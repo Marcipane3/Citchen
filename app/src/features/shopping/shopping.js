@@ -116,10 +116,10 @@ async function shareList(container) {
  * jede Zeile desselben Artikels — auch „2 Stück Ingwer“ aus einem Rezept → „3 Stück Ingwer“.
  * Gibt die geänderte Zeile zurück (das Kachel-Badge zeigt genau sie, BH-06/UX-11).
  */
-export function shopAdd(name, cat, icon) {
+export function shopAdd(name, cat, icon, nameDe) {
   name = (name || "").trim();
   if (!name) return null;
-  const row = addOne(ITEMS, { name, cat, icon }, { id: newItemId() });
+  const row = addOne(ITEMS, { name, nameDe: (nameDe || "").trim() || undefined, cat, icon }, { id: newItemId() });
   save();
   return row;
 }
@@ -532,9 +532,9 @@ function paintList(container) {
   if (shareBtn) shareBtn.onclick = () => shareList(container);
 }
 
-function catItemHTML(name, cat, icon) {
-  const inList = findSame(live(), name); // dieselbe Regel wie shopAdd (T5) → Badge = die Zeile, die ein Tipp ändert
-  return `<button class="cat-item" data-name="${esc(name)}" data-cat="${esc(cat)}" data-icon="${esc(icon || "🛒")}">
+export function catItemHTML(name, cat, icon, nameDe) {
+  const inList = findSame(live(), nameDe || name); // dieselbe Regel wie shopAdd (T5) → Badge = die Zeile, die ein Tipp ändert
+  return `<button class="cat-item" data-name="${esc(name)}" data-name-de="${esc(nameDe || name)}" data-cat="${esc(cat)}" data-icon="${esc(icon || "🛒")}">
     <span class="ci-ic">${esc(icon || "🛒")}</span><span class="ci-nm">${esc(name)}</span>
     ${inList ? `<span class="ci-badge">${esc(badgeOf(inList))}</span>` : ""}
   </button>`;
@@ -551,14 +551,14 @@ function paintCatalog(container) {
       if (catName(it, lang).toLowerCase().includes(q) || it.name.toLowerCase().includes(q)) matches.push({ it, sec });
     }));
     el.innerHTML = `<h3>${t("shopping.results")}</h3>` + (matches.length
-      ? `<div class="cat-grid">${matches.map((m) => catItemHTML(catName(m.it, lang), m.sec.name, m.it.icon || m.sec.icon)).join("")}</div>`
+      ? `<div class="cat-grid">${matches.map((m) => catItemHTML(catName(m.it, lang), m.sec.name, m.it.icon || m.sec.icon, m.it.name)).join("")}</div>`
       : `<p class="empty" style="margin-top:18px">${t("shopping.nothingFound")}</p>`);
   } else {
     el.innerHTML = `<h3>${t("shopping.addHeading")}</h3>` + CATALOG.map((sec) => {
       const open = openSection === sec.name;
       return `<div class="cat-sec">
         <button class="cat-head" data-sec="${esc(sec.name)}">${sec.icon} ${esc(sectionLabel(sec.name, getLang()))} <span class="chev">${open ? "▾" : "▸"}</span></button>
-        ${open ? `<div class="cat-grid">${catTiles(sec, getLang()).map((it) => catItemHTML(catName(it, getLang()), sec.name, it.icon || sec.icon)).join("")}</div>` : ""}
+        ${open ? `<div class="cat-grid">${catTiles(sec, getLang()).map((it) => catItemHTML(catName(it, getLang()), sec.name, it.icon || sec.icon, it.name)).join("")}</div>` : ""}
       </div>`;
     }).join("");
   }
@@ -574,8 +574,8 @@ function paintCatalog(container) {
       const top = b.getBoundingClientRect().top;
       let row = null;
       act(container, () => {
-        const was = !!findSame(live(), b.dataset.name);
-        row = shopAdd(b.dataset.name, b.dataset.cat, b.dataset.icon);
+        const was = !!findSame(live(), b.dataset.nameDe || b.dataset.name);
+        row = shopAdd(b.dataset.name, b.dataset.cat, b.dataset.icon, b.dataset.nameDe);
         return row ? addedText(row, was) : "";
       });
       const tile = container.querySelector(`#shop-catalog .cat-item[data-name="${CSS.escape(b.dataset.name)}"]`) || b;

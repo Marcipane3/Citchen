@@ -366,3 +366,58 @@ test("AR-16: addSummary reports a row merged via ing", () => {
   assertEqual(res.length, 1);
   assertEqual(res[0].merged, true);
 });
+
+/* ============================================================
+   #228 / DG-27 — Katalog-Kacheln in der englischen App speichern nameDe
+   ============================================================ */
+import { CATALOG, catName } from "../src/data/catalog.js";
+
+const tile = (items, it, lang, sec = CATALOG[0]) => addOne(items, {
+  name: catName(it, lang), nameDe: it.name, cat: sec.name, icon: it.icon,
+}, { id: nextId(), now: at(1) });
+
+test("#228: catalog tile in English stores nameDe", () => {
+  const items = [];
+  const row = tile(items, { name: "Vollkornbrot", en: "Whole-grain bread", icon: "🍞" }, "en");
+  assertEqual(row.name, "Whole-grain bread");
+  assertEqual(row.nameDe, "Vollkornbrot");
+  const de = tile([], { name: "Vollkornbrot", en: "Whole-grain bread", icon: "🍞" }, "de");
+  assert(!("nameDe" in de), "German tile: name already canonical, no nameDe");
+});
+
+test("#228: every catalog item gives the same list row in en and de", () => {
+  for (const sec of CATALOG) for (const it of sec.items) {
+    const items = [];
+    tile(items, it, "en", sec); tile(items, it, "de", sec);
+    const rows = items.filter((x) => !x.deleted);
+    assertEqual(rows.length, 1, it.name + " must be one row");
+    assertEqual(rows[0].qty, 2, it.name + " qty");
+    const items2 = [];
+    tile(items2, it, "de", sec); tile(items2, it, "en", sec);
+    assertEqual(items2.length, 1, it.name + " (de first) must be one row");
+  }
+});
+
+test("#228: English names that collapse to one key stay separate rows", () => {
+  const items = [];
+  const a = CATALOG.flatMap((s) => s.items).find((x) => x.name === "Nudeln (Fusilli)");
+  const b = CATALOG.flatMap((s) => s.items).find((x) => x.name === "Pasta");
+  tile(items, a, "en"); tile(items, b, "en");
+  assertEqual(items.length, 2);
+  assertDeepEqual(items.map((x) => x.nameDe || x.name).sort(), ["Nudeln (Fusilli)", "Pasta"]);
+});
+
+test("#228: badge finds the row added from the other language", () => {
+  const items = [];
+  const it = { name: "Vollkornbrot", en: "Whole-grain bread", icon: "🍞" };
+  tile(items, it, "en");
+  assert(findSame(items, it.name), "German key finds the English-added row");
+});
+
+test("#228: legacy English row merges with the German tile", () => {
+  const items = onList([{ name: "Whole-grain bread", cat: "Brot & Backwaren", icon: "🍞", qty: 1, done: false, amount: null, unit: null }]);
+  tile(items, { name: "Vollkornbrot", en: "Whole-grain bread", icon: "🍞" }, "de");
+  assertEqual(items.length, 1);
+  assertEqual(items[0].qty, 2);
+  assertEqual(items[0].name, "Whole-grain bread", "other rows are not rewritten");
+});
