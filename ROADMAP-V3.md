@@ -7,7 +7,7 @@
 > **Why** each decision was made lives in the preparation package **[docs/v3/](docs/v3/README.md)**;
 > this file is the plan view and wins if the two disagree on *when*.
 >
-> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-11-18** (replan round 4: launch pulled
+> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-16** (replan round 4: launch pulled
 > forward to **26 Feb 2027**, closed test from **12 Dec 2026**, format 4 + photos + hub → v3.1, accounts → v3.2,
 > D10/D11 decided — §6)
 
@@ -70,7 +70,7 @@ Android build (a TWA) shows it at once: testers get each web release without a n
 |---------|-------|----------|--------|--------|
 | *pre-V3* | Long-lead items (Marcel) | ✅ Domain **`citchen.de`** (16 Nov) · ✅ 12 Android testers · Play developer account (personal) — **identity check pending, must finish before 9 Dec** · support e-mail on the domain (C-26) · DNS access for GitHub Pages | Nov 2026 | in progress |
 | *pre-V3* | Spikes + decisions | C-1, C-8, C-20 spikes · ADRs D10, D11, hosting/URL layout · this plan confirmed | **by 2 Dec** | open |
-| **v3.0-a1** | **Domain switch** (slice 1) | `citchen.de` landing + privacy policy (**English only**) + app at `/app` + CSP + OAuth origins + redirects from the old paths | **Sat 5 Dec** | planned |
+| **v3.0-a1** | **Domain switch** (slice 1) | `citchen.de` landing + privacy policy (**English only**) + app at `/app` + CSP + OAuth origins + redirects from the old paths | **Sat 5 Dec** | ✅ release PR open 16 Dec (#215; E1 #194 #226 #228 ✅ with it) |
 | **v3.0-a3** | **Android build** (slice 3) + **E1 English for the testers** | TWA on the internal track (9 Dec) → **closed test starts Sat 12 Dec** · E1: language choice removed, English starter recipes cleaned, aisles/catalog/staples in English (#191–#194, no data change) | **9–12 Dec** | planned |
 | — | **Scope freeze** | v3.0 content fixed; new ideas → v3.1 / v3.x | **Tue 15 Dec 2026** | — |
 | — | 14-day clock | 12 testers opted in for 14 days in a row → apply for production access (~28 Dec – 4 Jan; Google answers in ≈ 7 days) | 26 Dec → mid Jan | — |

@@ -5,9 +5,9 @@
 > **Not here:** domain, Play Store, onboarding tour, default photos, clean-up, anything after
 > v3.0 → see **[ROADMAP-V3.md](ROADMAP-V3.md)**. What to do next → **[ROADMAP.md](ROADMAP.md)**.
 >
-> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-05** (replan with Marcel: two
+> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-16** (replan with Marcel: two
 > releases a week, scope freeze **15 Dec**, P6 → v3.1, M1–M3 in, E3/QW-6/QW-7 → v3.x; dates in §2) ·
-> Live: **v2.18** (`/v2`, release PR #98 merged 18 Nov) · v2.19 merged 21 Nov · v2.20 merged 28 Nov · v2.21 merged 3 Dec · v2.22 release PR open (5 Dec).
+> Live: **v2.18** (`/v2`, release PR #98 merged 18 Nov) · v2.19 merged 21 Nov · v2.20 merged 28 Nov · v2.21 merged 3 Dec · v2.22 merged 5 Dec; v3.0-a1 release PR open (16 Dec) carries #163 ✅ #184 ✅ #175 ✅ #133 ✅ #227 ✅.
 
 ---
 
