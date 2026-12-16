@@ -3,7 +3,7 @@ import { test, assert, assertEqual } from "./runner.js";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { rowFromLine, lineFromRow, suggest } from "../src/ui/ingredientRows.js";
+import { rowFromLine, lineFromRow, pairFromRow, suggest } from "../src/ui/ingredientRows.js";
 import { buildIndex } from "../src/data/ingredientMatch.js";
 
 const dir = dirname(fileURLToPath(import.meta.url));
@@ -52,4 +52,13 @@ test("editor row keeps amounts it cannot parse", () => {
   assertEqual(lineFromRow(mk("2-3"), "de", index.byId), "2-3 EL Öl");
   assertEqual(lineFromRow(mk("½"), "de", index.byId), "½ EL Öl");
   assertEqual(lineFromRow(mk("ca. 2"), "de", index.byId), "ca. 2 EL Öl");
+});
+
+test("editor returns line and picked ing", () => {
+  const rec = master.ingredients.find((x) => x.names.en !== x.names.de);
+  const row = { free: false, amount: "2", unit: "tbsp", name: rec.names.en, keep: {}, pick: rec.id };
+  assertEqual(JSON.stringify(pairFromRow(row, "en", index.byId)), JSON.stringify({ line: `2 EL ${rec.names.de}`, ing: rec.id }));
+  assertEqual(pairFromRow({ ...row, name: rec.names.en + "x" }, "en", index.byId).ing, null, "Name geändert → keine Wahl");
+  assertEqual(pairFromRow({ ...row, pick: null }, "en", index.byId).ing, null, "ohne Wahl");
+  assertEqual(pairFromRow({ free: true, text: "Salz" }, "en", index.byId).ing, null, "Freitext");
 });

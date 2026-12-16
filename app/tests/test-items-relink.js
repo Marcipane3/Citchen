@@ -191,3 +191,56 @@ test("unmatchedLines leaves the recipe unchanged", () => {
 test("unmatchedLines lists a repeated line once", () => {
   assertDeepEqual(unmatchedLines(recipe(["Zitronenschale", "Salz", "Zitronenschale"]), index), ["Zitronenschale"]);
 });
+
+// ---- #164: gewählte Zutat (picks) ----
+import { itemsForSave } from "../src/data/items.js";
+import { validateRecipe } from "../src/data/schema.js";
+
+test("picked ing wins over matchLine for the same text", () => {
+  const r = recipe(["200 g Reis"]);
+  assertEqual(relinkItems(r, index)[0].ing, "rice");
+  const items = relinkItems(r, index, { "200 g Reis": "butter" });
+  assertEqual(items.length, 1);
+  assertEqual(items[0].ing, "butter");
+  assertEqual(items[0].text, "200 g Reis");
+  assertDeepEqual(relinkItems(r, index, undefined), relinkItems(r, index), "ohne picks wie bisher");
+  assertEqual(relinkItems(r, index, { "200 g Reis": "unbekannt" })[0].ing, "rice", "unbekannte ID zählt nicht");
+});
+
+test("save with a pick writes items for all lines", () => {
+  const r = recipe(["200 g Reis", "Zitronenschale", "Salz"]);
+  const items = itemsForSave(r, index, { Zitronenschale: "butter" });
+  assertEqual(items.length, 3);
+  assertEqual(items[0].ing, "rice");
+  assertEqual(items[1].ing, "butter");
+  assertEqual(items[2].ing, "salt");
+});
+
+test("save without a pick writes no items", () => {
+  assertEqual(itemsForSave(recipe(["200 g Reis"]), index, {}), null);
+  assertEqual(itemsForSave(recipe(["200 g Reis"]), index, undefined), null);
+});
+
+test("picked ing survives a re-save", () => {
+  const first = itemsForSave(recipe(["Zitronenschale", "Salz"]), index, { Zitronenschale: "butter" });
+  const stored = recipe(["Zitronenschale", "Salz"], first);
+  const again = itemsForSave(stored, index, {}); // nichts angefasst → keine Wahl in diesem Speichern
+  assertDeepEqual(again, first);
+  assertEqual(again[0].ing, "butter");
+});
+
+test("edited text drops the old pick", () => {
+  const first = itemsForSave(recipe(["Zitronenschale"]), index, { Zitronenschale: "butter" });
+  const edited = recipe(["200 g Reis"], first);
+  const items = itemsForSave(edited, index, {});
+  assertEqual(items.length, 1);
+  assertEqual(items[0].ing, "rice");
+});
+
+test("recipe with picked items validates against validateRecipe", () => {
+  const r = recipe(["200 g Reis", "Zitronenschale"]);
+  const full = { ...r, items: itemsForSave(r, index, { Zitronenschale: "butter" }), version: undefined };
+  const v = validateRecipe({ ...full, ingredients: r.ingredients });
+  assert(v.valid, v.errors && v.errors.join("; "));
+  assertDeepEqual(full.ingredients, ["200 g Reis", "Zitronenschale"], "ingredients unverändert");
+});

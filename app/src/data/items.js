@@ -11,10 +11,12 @@ const isItem = (it) => !!it && typeof it === "object" && !Array.isArray(it) && t
  * - Zeile, zu der es schon Items mit gleichem `text` gibt → diese bleiben (manuelle Korrekturen überleben).
  * - sonst läuft die Zeile durch `matchLine`; ohne Treffer entsteht ein freies Item ohne `ing`.
  * - Items, deren `text` in `ingredients` nicht mehr vorkommt, fallen weg.
+ * - `picks` (optional, Zeilentext → Stamm-ID, #164): eine im Editor gewählte Zutat schlägt `matchLine` für
+ *   denselben Text; ein vorhandenes Item mit derselben ID bleibt (Mengenkorrektur überlebt). Unbekannte IDs zählen nicht.
  * @param index Ergebnis von buildIndex (oder die Stamm-Datei — dann wird der Index hier gebaut)
  * @returns {object[]} Items in Zeilenreihenfolge
  */
-export function relinkItems(recipe, index) {
+export function relinkItems(recipe, index, picks) {
   const lines = Array.isArray(recipe?.ingredients) ? recipe.ingredients.filter((l) => typeof l === "string") : [];
   const known = new Map(); // text → vorhandene Items dieser Zeile
   for (const it of Array.isArray(recipe?.items) ? recipe.items : []) {
@@ -33,13 +35,29 @@ export function relinkItems(recipe, index) {
     // passt die Zahl nicht auf, wird die Zeile neu abgeleitet statt Items zu vervielfachen.
     // Mehr gespeicherte Items je Vorkommen, als matchLine liefert (z. B. eine der gleichen Zeilen wurde
     // entfernt) → neu ableiten, sonst verdoppeln sich die Items.
-    const derived = matchLine(line, index);
+    let derived = matchLine(line, index);
+    const pick = picks && Object.prototype.hasOwnProperty.call(picks, line) && index?.byId?.has(picks[line]) ? picks[line] : null;
+    if (pick) {
+      if (kept && kept.length === n && kept.every((it) => it.ing === pick)) { out.push(kept[k]); continue; }
+      derived = [{ ...derived[0], ing: pick }];
+    }
     if (kept && kept.length % n === 0 && kept.length / n <= derived.length) {
       const per = kept.length / n;
       out.push(...kept.slice(k * per, (k + 1) * per));
     } else out.push(...derived);
   }
   return out;
+}
+
+/**
+ * #164: `items` für das Speichern aus dem Formular. Geschrieben wird nur, wenn in diesem Speichern mindestens
+ * eine Zeile gewählt wurde (`picks`) oder das Rezept schon gespeicherte `items` hat (die sonst veraltern).
+ * Sonst `null` = nichts schreiben; das Rezept bleibt wie heute (Anzeige leitet `items` weiter ab).
+ */
+export function itemsForSave(recipe, index, picks) {
+  const picked = !!picks && Object.keys(picks).length > 0;
+  if (!index?.byName?.size || (!picked && !Array.isArray(recipe?.items))) return null;
+  return relinkItems(recipe, index, picks);
 }
 
 /** Stabile Form für den Vergleich (Schlüsselreihenfolge egal). */
