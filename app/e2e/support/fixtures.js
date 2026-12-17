@@ -2,7 +2,7 @@
 //  - `drive` / `ai`: pro Test frische Fakes (FakeDrive wird von allen Geräten des Tests geteilt).
 //  - `device(opts)`: öffnet ein „Gerät“ = eigener Browser-Kontext (eigenes IndexedDB/localStorage)
 //    mit verdrahtetem Netz. Mehrere Geräte pro Test = Partner-/Mehrgeräte-Szenarien.
-//  - `page`: das Standard-Gerät (Marcel, Deutsch) für Ein-Geräte-Tests.
+//  - `page`: das Standard-Gerät (Marcel, Englisch) für Ein-Geräte-Tests.
 // Jeder Test schlägt fehl, wenn die Seite eine ungefangene Ausnahme wirft (Anlass: v2.10,
 // leerer Bildschirm durch einen Syntaxfehler, den keine Unit-Suite bemerkte) oder die
 // Content-Security-Policy etwas blockiert (seit v3.0-a1).
@@ -57,8 +57,8 @@ export async function wireNetwork(context, { drive, ai, local, server = null }) 
 }
 
 export const test = base.extend({
-  /** Option: Standardsprache der Geräte dieser Datei. `test.use({ lang: "en" })` stellt eine Spec-Datei um. */
-  lang: ["de", { option: true }],
+  /** Option: Standardsprache der Geräte dieser Datei. `test.use({ lang: "de" })` stellt eine Spec-Datei um. */
+  lang: ["en", { option: true }],
   drive: async ({}, use) => { await use(new FakeDrive()); },
   ai: async ({}, use) => { await use(new FakeAnthropic()); },
 

@@ -2,8 +2,6 @@
 import { test, expect, CURRENT_BUILD, snapshot } from "../support/fixtures.js";
 import { idb, ui } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 test("Erststart: Sprachauswahl, Basis-Rezepte aus dem Snapshot, Tab-Leiste, Build-Stempel", async ({ device }) => {
   const { page } = await device({ lang: null });
   await page.goto("/app/");

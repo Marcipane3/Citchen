@@ -3,8 +3,6 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, openRecipe, shoppingNames, idb, tab, addedSheet, goToList } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const badge = (page) => page.locator('nav.tabbar .tab[data-go="shopping"] .tab-badge');
 const row = (page, name) => page.locator("#shop-list .sl-item").filter({ has: page.locator(".sl-name", { hasText: name }) });
 

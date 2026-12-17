@@ -3,8 +3,6 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, openRecipe, idb } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const R = snapshot("en").recipes.find((r) => r.id === "r01"); // Süßkartoffel-Curry, ~4 Portionen, 7 Schritte
 
 test("Kochmodus: aus dem Rezept öffnen, skalieren, abhaken, Seitenansicht, schließen", async ({ page }) => {
