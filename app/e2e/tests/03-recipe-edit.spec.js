@@ -156,3 +156,29 @@ test("saved line is German for an English pick", async ({ device }) => {
   await form.locator(".save-btn").click();
   await expect.poll(async () => (await idb(page, "recipes")).find((r) => r.name === "E2E English pick")?.ingredients).toEqual(["2 Zwiebel"]);
 });
+
+test("picked ingredient shows its kcal in the detail view", async ({ device }) => {
+  const { page } = await device({ lang: "en" });
+  await openApp(page);
+  await page.locator("#addBtn").click();
+  let form = await sheet(page);
+  await form.locator("#f-name").fill("E2E Picked Onion");
+  await form.locator("#f-serv").fill("2");
+  const row = form.locator("#f-ing .ing-row").first();
+  await row.locator(".ing-amount").fill("200");
+  await row.locator(".ing-unit").selectOption("g");
+  await row.locator(".ing-name").fill("onio");
+  await row.locator(".ing-sugg li").first().click();
+  await form.locator(".save-btn").click();
+  const stored = () => idb(page, "recipes").then((l) => l.find((r) => r.name === "E2E Picked Onion"));
+  await expect.poll(async () => (await stored())?.items?.[0]?.ing).toBe("onion");
+  expect((await stored()).ingredients).toEqual(["200g Zwiebel"]);
+  const d = await openRecipe(page, "E2E Picked Onion");
+  await expect(d.locator(".nutrition")).toContainText(/kcal/);
+  // Neu speichern ohne Änderung: die Wahl bleibt
+  await d.locator(".edit").click();
+  form = await sheet(page);
+  await form.locator(".save-btn").click();
+  await expect(page.locator(".detail-name")).toHaveText("E2E Picked Onion");
+  expect((await stored()).items[0].ing).toBe("onion");
+});
