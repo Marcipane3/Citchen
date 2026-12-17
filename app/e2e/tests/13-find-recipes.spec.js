@@ -3,8 +3,6 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, card, sheet, idb } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const base = snapshot("en").recipes;
 const firstCardName = (page) => page.locator("#cards .rcard .rname").first().textContent();
 

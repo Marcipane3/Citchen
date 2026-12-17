@@ -3,8 +3,6 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, sheet, shoppingNames, addedSheet, goToList } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const days = (page) => page.locator("#plan-days .plan-day");
 const dayName = (page, d) => page.locator(`.plan-day[data-day="${d}"] .pd-name`);
 

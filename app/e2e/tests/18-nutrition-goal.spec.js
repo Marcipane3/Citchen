@@ -5,12 +5,12 @@ import { openApp, menu } from "../support/app.js";
 test("M1: Voreinstellung + 2000 kcal speichern, nach Reload sichtbar; Reset leert", async ({ page }) => {
   await openApp(page);
   await menu(page, "settings");
-  await expect(page.locator("#goal-card")).toContainText(/medizinisch/i);
+  await expect(page.locator("#goal-card")).toContainText(/medical advice/i);
   await page.locator("#goal-preset").selectOption("highProtein");
   await page.locator("#goal-kcal").fill("2000");
   await page.locator("#goal-protein").fill("120");
   await page.locator("#goal-save").click();
-  await expect(page.locator("#goal-status")).toHaveText(/gespeichert/i);
+  await expect(page.locator("#goal-status")).toHaveText(/saved/i);
 
   await page.reload();
   await menu(page, "settings");
@@ -32,14 +32,14 @@ test("TW-31: Wert außerhalb des Bereichs zeigt Hinweis, speichert nichts; gült
   await menu(page, "settings");
   await page.locator("#goal-kcal").fill("2000");
   await page.locator("#goal-save").click();
-  await expect(page.locator("#goal-status")).toHaveText(/gespeichert/i);
+  await expect(page.locator("#goal-status")).toHaveText(/saved/i);
 
   await page.locator("#goal-kcal").fill("7000");
   await page.locator("#goal-protein").fill("401");
   await page.locator("#goal-save").click();
-  await expect(page.locator("#goal-status")).toContainText("Erlaubt: 800–6000 kcal");
-  await expect(page.locator("#goal-status")).toContainText("Erlaubt: 10–400 g");
-  await expect(page.locator("#goal-status")).not.toHaveText(/gespeichert/i);
+  await expect(page.locator("#goal-status")).toContainText("Allowed: 800–6000 kcal");
+  await expect(page.locator("#goal-status")).toContainText("Allowed: 10–400 g");
+  await expect(page.locator("#goal-status")).not.toHaveText(/saved/i);
 
   await page.reload();
   await menu(page, "settings");
@@ -48,9 +48,9 @@ test("TW-31: Wert außerhalb des Bereichs zeigt Hinweis, speichert nichts; gült
 
   await page.locator("#goal-kcal").fill("7000");
   await page.locator("#goal-save").click();
-  await expect(page.locator("#goal-status")).toContainText("Erlaubt: 800–6000 kcal");
+  await expect(page.locator("#goal-status")).toContainText("Allowed: 800–6000 kcal");
   await page.locator("#goal-kcal").fill("2500");
   await page.locator("#goal-save").click();
-  await expect(page.locator("#goal-status")).toHaveText(/gespeichert/i);
+  await expect(page.locator("#goal-status")).toHaveText(/saved/i);
   await expect(page.locator("#goal-status")).not.toContainText("Erlaubt");
 });

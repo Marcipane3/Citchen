@@ -3,8 +3,6 @@ import { readFileSync } from "node:fs";
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, menu } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const base = snapshot().recipes;
 
 test("Menü: ganzes Kochbuch als Import-Datei — alle Rezepte, keine persönlichen Felder", async ({ page }) => {

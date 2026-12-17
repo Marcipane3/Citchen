@@ -5,13 +5,14 @@ import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, menu, sheet, openRecipe, fillForm, idb } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
-const BASE = snapshot().recipes.find((r) => r.id === "r01");
+const BASE = snapshot().recipes.find((r) => r.id === "r01");               // gespeichert/gesendet: deutsch
+const EN = snapshot("en").recipes.find((r) => r.id === "r01").name;         // sichtbar: englisch
 
 async function saveKey(page) {
   await menu(page, "settings");
   await page.locator("#set-key").fill(KEY);
   await page.locator("#key-save").click();
-  await expect(page.locator("#key-status")).toHaveText(/gespeichert/i);
+  await expect(page.locator("#key-status")).toHaveText(/saved/i);
 }
 
 /** Das geänderte Rezept, wie es das Modell schicken würde (komplett, plus Störfelder, die nie ankommen dürfen). */
@@ -29,7 +30,7 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
 
   // Herz + 4 Sterne setzen, damit wir sehen, dass sie die Änderung überleben.
-  let detail = await openRecipe(page, BASE.name);
+  let detail = await openRecipe(page, EN);
   await detail.locator(".heart").click();
   await detail.locator('[data-rate] .star[data-v="4"]').click();
   await expect.poll(async () => (await idb(page, "recipes", "r01")).rating).toBe(4);
@@ -37,7 +38,7 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
   expect(before.favorite).toBe(true);
 
   // „✎ Bearbeiten“ steht direkt neben „✨ Mit Assistent ändern“.
-  await expect(detail.locator(".edit + .act-ai-change")).toHaveText("✨ Mit Assistent ändern");
+  await expect(detail.locator(".edit + .act-ai-change")).toHaveText("✨ Change with assistant");
   await detail.locator(".act-ai-change").click();
   await expect(page).toHaveURL(/#\/assistant$/);
   await expect(page.locator(".overlay")).toHaveCount(0);
@@ -73,7 +74,7 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
   const pv = await sheet(page);
   await expect(pv.locator(".detail-name")).toHaveText(BASE.name + " und Quinoa");
   await expect(pv.locator("ul li")).toContainText(["Quinoa als Beilage <b>bio</b>"]);
-  await expect(pv.locator("#pv-save")).toHaveText("✅ Änderung übernehmen");
+  await expect(pv.locator("#pv-save")).toHaveText("✅ Apply change");
   await pv.locator(".close").click();
   await expect(page.locator(".overlay")).toHaveCount(0);
   expect(await idb(page, "recipes", "r01")).toEqual(before);
@@ -82,7 +83,7 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
   // Übernehmen → Inhalt geändert; Herz, Bewertung, Koch-Daten unverändert. Inhalt eines Grundrezepts
   // geändert → eigene Version (#142); das "shared" des Modells zählt nie.
   await card.locator("[data-apply-update]").click();
-  await expect(card.locator("[data-apply-update]")).toHaveText("✓ Übernommen");
+  await expect(card.locator("[data-apply-update]")).toHaveText("✓ Applied");
   await expect.poll(async () => (await idb(page, "recipes", "r01")).name).toBe(BASE.name + " und Quinoa");
   const after = await idb(page, "recipes", "r01");
   expect(after.ingredients).toContain("Quinoa als Beilage <b>bio</b>");
@@ -97,12 +98,12 @@ test("#73: Änderung ohne Unterschied → nur Text, keine Karte", async ({ page,
   await openApp(page);
   await saveKey(page);
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
-  const detail = await openRecipe(page, BASE.name);
+  const detail = await openRecipe(page, EN);
   await detail.locator(".act-ai-change").click();
   ai.reply(JSON.stringify({ type: "update", id: "r01", intro: "Schon vegan!", recipe: { ...BASE } }));
   await page.locator("#ai-input").fill("mach es vegan");
   await page.locator("#ai-send").click();
-  await expect(page.locator(".ai-msg.ai")).toHaveText("Der Vorschlag ändert nichts am Rezept — es bleibt, wie es ist.");
+  await expect(page.locator(".ai-msg.ai")).toHaveText("The suggestion changes nothing in the recipe — it stays as it is.");
   await expect(page.locator(".ai-update")).toHaveCount(0);
 });
 
@@ -121,18 +122,18 @@ test("#73: offener Chat — Änderungswunsch → Knopf öffnet „Mit Assistent 
   await page.locator("#ai-input").fill("mach das Süßkartoffel-Curry vegan");
   await page.locator("#ai-send").click();
   const btn = page.locator('[data-change-recipe="r01"]');
-  await expect(btn).toHaveText(`✨ „${BASE.name}“ mit Assistent ändern`);
+  await expect(btn).toHaveText(`✨ Change “${BASE.name}” with assistant`);
   await expect(page.locator("#ai-attach")).toHaveCount(0);
   await btn.click();
   await expect(page.locator("#ai-attach")).toContainText(BASE.name);
-  await expect(page.locator("#ai-input")).toHaveAttribute("placeholder", /Was soll sich ändern/);
+  await expect(page.locator("#ai-input")).toHaveAttribute("placeholder", /What should change/);
   await page.locator("#ai-detach").click();
   await expect(page.locator("#ai-attach")).toHaveCount(0);
 });
 
 test("#73: ohne Schlüssel — kein Assistenten-Knopf, „✎ Bearbeiten“ ändert eine Zutat und speichert", async ({ page, ai }) => {
   await openApp(page);
-  const detail = await openRecipe(page, BASE.name);
+  const detail = await openRecipe(page, EN);
   await expect(detail.locator(".act-ai-change")).toHaveCount(0);
   await expect(detail.locator(".edit")).toBeVisible();
   await detail.locator(".edit").click();
@@ -148,7 +149,7 @@ test("#73 B1: übernommene Karte bleibt nach Tab-Wechsel deaktiviert", async ({ 
   await openApp(page);
   await saveKey(page);
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
-  const detail = await openRecipe(page, BASE.name);
+  const detail = await openRecipe(page, EN);
   await detail.locator(".act-ai-change").click();
   ai.reply(JSON.stringify(veganUpdate()));
   await page.locator("#ai-input").fill("mach es vegan");
@@ -156,13 +157,13 @@ test("#73 B1: übernommene Karte bleibt nach Tab-Wechsel deaktiviert", async ({ 
   const apply = page.locator(".ai-update [data-apply-update]");
   await expect(apply).toBeVisible();
   await apply.click();
-  await expect(apply).toHaveText("✓ Übernommen");
+  await expect(apply).toHaveText("✓ Applied");
   await expect.poll(async () => (await idb(page, "recipes", "r01")).ingredients).toContain("Quinoa als Beilage <b>bio</b>");
 
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
   await page.locator('nav.tabbar .tab[data-go="assistant"]').click();
   await expect(page.locator(".ai-update [data-apply-update]")).toBeDisabled();
-  await expect(page.locator(".ai-update [data-apply-update]")).toHaveText("✓ Übernommen");
+  await expect(page.locator(".ai-update [data-apply-update]")).toHaveText("✓ Applied");
 });
 
 test("#73 B4: neues Rezept aus dem Assistenten → Karte → „In Kochbuch speichern“ legt es an", async ({ page, ai }) => {
@@ -212,16 +213,16 @@ test("#74: Grundrezept löschen → Hinweis, kein Knopf, Rezept bleibt; im Rezep
   await saveKey(page);
   await page.locator('nav.tabbar .tab[data-go="assistant"]').click();
   await ask(page, ai, { type: "delete", id: "r01", intro: "Okay, weg damit." }, "lösche das Curry");
-  await expect(page.locator(".ai-msg.ai").last()).toContainText("löscht nur Rezepte, die du selbst angelegt hast");
+  await expect(page.locator(".ai-msg.ai").last()).toContainText("only deletes recipes you created yourself");
   await expect(page.locator("[data-delete-recipe]")).toHaveCount(0);
   expect(await idb(page, "recipes", "r01")).toBeDefined();
   // manuell weiterhin möglich
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
-  const detail = await openRecipe(page, BASE.name);
+  const detail = await openRecipe(page, EN);
   await expect(detail.locator(".del")).toBeVisible();
 });
 
-test("#74: eigenes Rezept → Karte → Abbrechen: bleibt; Bestätigen: gelöscht, Karte zeigt „Gelöscht“", async ({ page, ai }) => {
+test("#74: eigenes Rezept → Karte → Abbrechen: bleibt; Bestätigen: gelöscht, Karte zeigt „Deleted“", async ({ page, ai }) => {
   await openApp(page);
   await saveKey(page);
   const mine = await createOwn(page);
@@ -230,18 +231,18 @@ test("#74: eigenes Rezept → Karte → Abbrechen: bleibt; Bestätigen: gelösch
   const card = page.locator(".ai-delete");
   await expect(card.locator(".sug-name")).toHaveText(MINE.name);
   const btn = card.locator("[data-delete-recipe]");
-  await expect(btn).toHaveText("🗑 Rezept löschen");
+  await expect(btn).toHaveText("🗑 Delete recipe");
   expect(await idb(page, "recipes", mine.id)).toBeDefined(); // Karte allein löscht nichts
 
   page.removeAllListeners("dialog");
-  page.once("dialog", (d) => { expect(d.message()).toBe("Rezept wirklich löschen?"); d.dismiss(); });
+  page.once("dialog", (d) => { expect(d.message()).toBe("Really delete this recipe?"); d.dismiss(); });
   await btn.click();
   await expect(btn).toBeEnabled();
   expect(await idb(page, "recipes", mine.id)).toBeDefined();
 
   page.once("dialog", (d) => d.accept());
   await btn.click();
-  await expect(btn).toHaveText("✓ Gelöscht");
+  await expect(btn).toHaveText("✓ Deleted");
   await expect.poll(async () => await idb(page, "recipes", mine.id)).toBeUndefined();
 });
 
