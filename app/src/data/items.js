@@ -3,6 +3,7 @@
 // abgeleitet. Die Zuordnung läuft über den Zeilentext (`item.text`), nie über die Position: ein
 // alter Client, der Zeilen entfernt oder umsortiert, kann so keinen Eintrag an die falsche Zeile hängen.
 import { matchLine } from "./ingredientMatch.js";
+import { parseIngredient } from "./derive.js";
 
 const isItem = (it) => !!it && typeof it === "object" && !Array.isArray(it) && typeof it.text === "string";
 
@@ -39,8 +40,19 @@ export function relinkItems(recipe, index, picks) {
     const pick = picks && Object.prototype.hasOwnProperty.call(picks, line) && index?.byId?.has(picks[line]) ? picks[line] : null;
     if (pick) {
       if (kept && kept.length === n && kept.every((it) => it.ing === pick)) { out.push(kept[k]); continue; }
-      derived = [{ ...derived[0], ing: pick }];
+      let base = derived[0];
+      if (!base.ing) { // matchLine kann die Zeile nicht lesen → Menge aus der Zeile selbst, sonst bleibt der Nährwert leer
+        const p = parseIngredient(line);
+        base = { ...base };
+        if (p.amount !== null) base.amount = p.amount;
+        if (p.amountHigh !== null) base.amountMax = p.amountHigh;
+        if (p.unit) base.unit = p.unit;
+      }
+      out.push({ ...base, ing: pick }); // die Wahl schlägt ein gespeichertes Item mit gleichem Text
+      continue;
     }
+    // Ein gespeichertes Item ohne `ing` darf einen frischen Treffer nicht verdecken (Stamm gewachsen).
+    if (kept && kept.some((it) => !it.ing) && derived.some((d) => d.ing)) { out.push(...derived); continue; }
     if (kept && kept.length % n === 0 && kept.length / n <= derived.length) {
       const per = kept.length / n;
       out.push(...kept.slice(k * per, (k + 1) * per));

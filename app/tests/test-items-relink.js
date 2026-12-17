@@ -244,3 +244,30 @@ test("recipe with picked items validates against validateRecipe", () => {
   assert(v.valid, v.errors && v.errors.join("; "));
   assertDeepEqual(full.ingredients, ["200 g Reis", "Zitronenschale"], "ingredients unverändert");
 });
+
+test("pick beats a stored item with the same text", () => {
+  const r = recipe(["Pfeffer"], [{ text: "Pfeffer" }]);
+  assertEqual(relinkItems(r, index, { Pfeffer: "butter" })[0].ing, "butter");
+  const other = recipe(["Pfeffer"], [{ text: "Pfeffer", ing: "salt" }]);
+  const items = relinkItems(other, index, { Pfeffer: "butter" });
+  assertEqual(items.length, 1);
+  assertEqual(items[0].ing, "butter");
+});
+
+test("stored unmatched line relinks after the master gains the record", () => {
+  const stored = itemsForSave(recipe(["Zitronenschale", "Pfeffer"]), index, { Zitronenschale: "butter" });
+  assertEqual(stored[1].ing, undefined);
+  const grown = buildIndex({ ingredients: [
+    ing("rice", "Reis"), ing("salt", "Salz"), ing("butter", "Butter"), ing("pepper", "Pfeffer"),
+  ] });
+  const items = relinkItems(recipe(["Zitronenschale", "Pfeffer"], stored), grown);
+  assertEqual(items[0].ing, "butter", "Wahl bleibt");
+  assertEqual(items[1].ing, "pepper");
+});
+
+test("pick on a line matchLine can't parse keeps the amount", () => {
+  const items = relinkItems(recipe(["300 g Brokkoli (TK)"]), index, { "300 g Brokkoli (TK)": "butter" });
+  assertEqual(items[0].ing, "butter");
+  assertEqual(items[0].amount, 300);
+  assertEqual(items[0].unit, "g");
+});
