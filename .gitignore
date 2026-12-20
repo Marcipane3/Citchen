@@ -6,7 +6,7 @@ client_secret*.json
 files.zip
 
 # Übersetzungs-Generator: lokaler Resume-Cache (kein Commit)
-v2/tools/.translation-cache.json
+app/tools/.translation-cache.json
 
 # OS / Editor
 .DS_Store
@@ -24,7 +24,7 @@ Thumbs.db
 # Lokale Kopie der echten Rezeptdaten — das Repo ist öffentlich und Pages liefert die Wurzel aus
 /rezepte.json
 
-# E2E-Tests (v2/e2e): Abhängigkeiten + Ergebnisse lokal
-v2/e2e/node_modules/
-v2/e2e/test-results/
-v2/e2e/playwright-report/
+# E2E-Tests (app/e2e): Abhängigkeiten + Ergebnisse lokal
+app/e2e/node_modules/
+app/e2e/test-results/
+app/e2e/playwright-report/

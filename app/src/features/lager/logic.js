@@ -1,0 +1,135 @@
+// logic.js — PURE Lager-Logik (Vorrat + Kühlschrank), unit-getestet, kein DOM/DB.
+// Vorrat (Section A): Artikel mit binärem on/off, gruppiert. Kühlschrank (Section B):
+// Liste {name, menge}. getInStockNames() liefert die Namen, die die Einkaufsliste abzieht.
+
+import { CATALOG, catName } from "../../data/catalog.js";
+
+/** Default-Vorrat aus Projektwissen — alles startet als "vorhanden" (on:true). */
+export const DEFAULT_PANTRY = [
+  // Trockenwaren
+  ...["Spaghetti", "Pasta (klein)", "Chinesische Nudeln", "Reis", "Couscous", "Bulgur",
+    "Haferflocken", "Mehl (405)", "Roggenmehl", "Zucker", "Salz"].map((name) => ({ name, cat: "Trockenwaren" })),
+  // Konserven
+  ...["Rote Bohnen", "Kichererbsen", "Erbsen+Karotten", "Thunfisch", "Dosentomaten", "Kokosmilch"]
+    .map((name) => ({ name, cat: "Konserven" })),
+  // Gewürze
+  ...["Pfeffer", "Paprikapulver", "Kreuzkümmel", "Curry", "Chiliflocken", "Rosmarin", "Muskatnuss", "Zimt"]
+    .map((name) => ({ name, cat: "Gewürze" })),
+  // Backzutaten / Sonstiges
+  ...["Backpulver", "Hefe", "Mandeln"].map((name) => ({ name, cat: "Backzutaten" })),
+  ...["Erdnussbutter", "Honig", "Öl"].map((name) => ({ name, cat: "Sonstiges" })),
+].map((x) => ({ ...x, on: true }));
+
+/* Englische Anzeigenamen der Standard-Artikel (D8). Gespeichert bleibt der deutsche Name, damit
+   getInStockNames() weiter deutsche Rezeptzeilen trifft; eigene Artikel werden nie übersetzt. */
+const PANTRY_EN = {
+  "Spaghetti": "Spaghetti", "Pasta (klein)": "Pasta (small)", "Chinesische Nudeln": "Chinese noodles", "Reis": "Rice",
+  "Couscous": "Couscous", "Bulgur": "Bulgur", "Haferflocken": "Rolled oats", "Mehl (405)": "Flour (type 405)",
+  "Roggenmehl": "Rye flour", "Zucker": "Sugar", "Salz": "Salt", "Rote Bohnen": "Kidney beans", "Kichererbsen": "Chickpeas",
+  "Erbsen+Karotten": "Peas & carrots", "Thunfisch": "Tuna", "Dosentomaten": "Canned tomatoes", "Kokosmilch": "Coconut milk",
+  "Pfeffer": "Pepper", "Paprikapulver": "Paprika powder", "Kreuzkümmel": "Cumin", "Curry": "Curry", "Chiliflocken": "Chili flakes",
+  "Rosmarin": "Rosemary", "Muskatnuss": "Nutmeg", "Zimt": "Cinnamon", "Backpulver": "Baking powder", "Hefe": "Yeast",
+  "Mandeln": "Almonds", "Erdnussbutter": "Peanut butter", "Honig": "Honey", "Öl": "Oil",
+};
+const PANTRY_CAT_EN = { "Trockenwaren": "Dry goods", "Konserven": "Canned goods", "Gewürze": "Spices", "Backzutaten": "Baking", "Sonstiges": "Other" };
+
+/** Anzeigename eines Vorrats-Artikels in der Sprache `lang` (nur Standard-Artikel, nur Englisch). */
+export function pantryLabel(name, lang) {
+  return lang === "en" && Object.prototype.hasOwnProperty.call(PANTRY_EN, name) ? PANTRY_EN[name] : name;
+}
+/** Anzeigename einer Vorrats-Gruppe; unbekannte (eigene) Gruppen bleiben wie eingegeben. */
+export function pantryCatLabel(cat, lang) {
+  return lang === "en" && Object.prototype.hasOwnProperty.call(PANTRY_CAT_EN, cat) ? PANTRY_CAT_EN[cat] : cat;
+}
+
+export const PANTRY_CATEGORIES = ["Trockenwaren", "Konserven", "Gewürze", "Backzutaten", "Sonstiges"];
+
+/** Frische Pantry-Liste (Defaults), als neue Objekte (kein geteilter State). */
+export function seedPantry() {
+  return DEFAULT_PANTRY.map((x) => ({ ...x }));
+}
+
+const norm = (s) => (s || "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Vorrats-Artikel an/aus schalten (immutabel). */
+export function togglePantry(pantry, name) {
+  return pantry.map((p) => (norm(p.name) === norm(name) ? { ...p, on: !p.on } : p));
+}
+
+/** Eigenen Vorrats-Artikel hinzufügen (Duplikat → unverändert). */
+export function addPantryItem(pantry, name, cat) {
+  name = (name || "").trim();
+  if (!name) return pantry;
+  if (pantry.some((p) => norm(p.name) === norm(name))) return pantry;
+  return [...pantry, { name, cat: cat || "Sonstiges", on: true, custom: true }];
+}
+
+export function removePantryItem(pantry, name) {
+  return pantry.filter((p) => norm(p.name) !== norm(name));
+}
+
+/** Pantry nach Kategorie gruppieren (Anzeige-Reihenfolge PANTRY_CATEGORIES). */
+export function groupPantry(pantry) {
+  const cats = [...new Set([...PANTRY_CATEGORIES, ...pantry.map((p) => p.cat)])];
+  return cats
+    .map((cat) => ({ cat, items: pantry.filter((p) => p.cat === cat) }))
+    .filter((g) => g.items.length);
+}
+
+/* ---------- Kühlschrank ---------- */
+
+/** Englischer Katalogname → deutscher Name (gespeichert wird kanonisch Deutsch); alles andere bleibt. */
+export function germanFridgeName(name) {
+  const n = (name || "").trim();
+  const k = norm(n);
+  for (const sec of CATALOG) for (const it of sec.items || []) if (it.en && norm(it.en) === k) return it.name;
+  return n;
+}
+
+/** Anzeigename eines Kühlschrank-Eintrags (Englisch in der englischen App, sonst wie gespeichert). */
+export function fridgeLabel(name, lang) {
+  const k = norm(germanFridgeName(name));
+  for (const sec of CATALOG) for (const it of sec.items || []) if (norm(it.name) === k) return catName(it, lang);
+  return name;
+}
+
+/** Gleicher Artikel? Vergleicht den deutschen Namen (alte englische Zeilen zählen mit). */
+export function sameFridgeName(a, b) {
+  return norm(germanFridgeName(a)) === norm(germanFridgeName(b));
+}
+
+/** Frischware-Eintrag hinzufügen/aktualisieren (Dedup auf Namen, neue Menge gewinnt).
+ *  icon optional (D1: Katalog-Symbol). Bei Dedup gewinnt ein neues Icon, sonst bleibt das alte. */
+export function addFridgeItem(fridge, name, menge = "", icon = "") {
+  name = germanFridgeName(name);
+  if (!name) return fridge;
+  const i = fridge.findIndex((f) => sameFridgeName(f.name, name));
+  if (i >= 0) {
+    const out = fridge.slice();
+    // alte englische Zeile wird dabei auf den deutschen Namen migriert
+    out[i] = { ...out[i], name: germanFridgeName(out[i].name), menge: menge || out[i].menge, icon: icon || out[i].icon };
+    return out;
+  }
+  return [...fridge, { name, menge, icon }];
+}
+
+export function removeFridgeItem(fridge, name) {
+  return fridge.filter((f) => !sameFridgeName(f.name, name));
+}
+
+/** Mehrere erkannte Artikel (aus dem Scan) zusammenführen. items = [{name, menge}]. */
+export function mergeFridge(fridge, items) {
+  let out = fridge.slice();
+  for (const it of items || []) out = addFridgeItem(out, it.name, it.menge || "", it.icon || "");
+  return out;
+}
+
+/* ---------- Einkaufslisten-Integration ---------- */
+
+/** Namen, die als "vorhanden" gelten (Vorrat on + alles im Kühlschrank). */
+export function getInStockNames(pantry, fridge) {
+  const names = [];
+  for (const p of pantry || []) if (p.on) names.push(p.name);
+  for (const f of fridge || []) names.push(germanFridgeName(f.name));
+  return names;
+}

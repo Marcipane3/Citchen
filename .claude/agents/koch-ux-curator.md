@@ -18,7 +18,7 @@ report skeleton, previous-findings status). Read-only; the ONLY file you write i
   tagged `💡 idea` — never a committed plan.
 
 ## You can't run a browser — so be explicit about it
-Reason from markup (`features/**/*.js` template strings) and CSS (`v2/styles/*.css`). For anything that
+Reason from markup (`features/**/*.js` template strings) and CSS (`app/styles/*.css`). For anything that
 depends on rendering (actual sizes after wrapping, scroll position, contrast on real colours), mark
 `Needs live check: yes` and write the exact 3-step check Marcel or the orchestrator should do on a phone.
 

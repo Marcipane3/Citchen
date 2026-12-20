@@ -6,8 +6,8 @@ All agents follow `qa/AGENT-CONVENTIONS.md` (boundaries, evidence levels, findin
 
 ## Steps
 
-1. **Baseline.** Run `node v2/tests/run.js` (note `pass/total`), read `BUILD` from `v2/src/version.js`,
-   `CACHE` from `v2/sw.js`, `git log --oneline -1` (HEAD) and `git status --short`.
+1. **Baseline.** Run `node app/tests/run.js` (note `pass/total`), read `BUILD` from `app/src/version.js`,
+   `CACHE` from `app/sw.js`, `git log --oneline -1` (HEAD) and `git status --short`.
 
 2. **Field reports.** Add any new observation from Marcel to `qa/FIELD-REPORTS.md` as `FR-NN`
    (date, area, observation in his words, unknowns). These are the top priority of the run.

@@ -25,7 +25,7 @@ skeleton, previous-findings status). Read-only; the ONLY file you write is `qa/f
    `data/catalog.js` `ingMatchCat`). Count them, show where they disagree (case, whitespace, unit, `nameDe`
    vs `name`), and propose one shared predicate. Same exercise for name normalization and
    ingredient parsing. Inconsistency here is a likely contributor to field report FR-01.
-2. **Dead code & unused exports** — for every `export` under `v2/src`, `Grep` for importers; unimported
+2. **Dead code & unused exports** — for every `export` under `app/src`, `Grep` for importers; unimported
    and not an entry point = dead. `flags.js` gates that are permanently on/off. Leftover scaffolding.
 3. **Repeated view patterns** — sheet open/close wiring, `busy()` button helpers, status/`role=status`
    messages, listener subscribe/unsubscribe boilerplate across `features/*`. (The shared

@@ -1,0 +1,38 @@
+/* site.css: landing page (/) and privacy policy (/privacy/). Uses the app's colour tokens
+   (app/styles/tokens.css), system fonts only: these pages load nothing from third parties. */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+}
+main { max-width: 680px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 16px 24px; }
+h1, h2 { font-family: Georgia, "Times New Roman", serif; line-height: 1.2; }
+h1 { font-size: 40px; margin: 8px 0 4px; }
+h2 { font-size: 22px; margin: 0 0 10px; }
+h3 { font-size: 17px; margin: 18px 0 6px; }
+p, ul { margin: 0 0 12px; }
+ul { padding-left: 20px; }
+li { margin-bottom: 6px; }
+a { color: var(--accent-fill); text-underline-offset: 2px; }
+code { font-size: 0.9em; overflow-wrap: anywhere; }
+.hero { text-align: center; padding: 24px 0 28px; }
+.logo { border-radius: 18px; }
+.lead { font-size: 20px; color: var(--muted-strong); margin-bottom: 22px; }
+.button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 52px; padding: 0 28px; border-radius: 14px;
+  background: var(--accent-fill); color: #fff; font-weight: 700; text-decoration: none;
+}
+.button:focus-visible, a:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+.card {
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 18px 18px 8px; margin-bottom: 16px;
+}
+.moved { border-style: dashed; }
+.meta { color: var(--muted-strong); font-size: 15px; }
+footer { text-align: center; padding: 8px 16px max(28px, env(safe-area-inset-bottom)); color: var(--muted-strong); font-size: 15px; }

@@ -11,8 +11,8 @@ previous-findings status). You propose tests; you never write them into the suit
 write is `qa/findings/test-warden.md`.
 
 ## The suite
-`node v2/tests/run.js` — pure logic, no DOM, no network. Files are `v2/tests/test-*.js`, wired in
-`v2/tests/run.js`. Read the current pass/total from the run, never from this file. DOM/view files are
+`node app/tests/run.js` — pure logic, no DOM, no network. Files are `app/tests/test-*.js`, wired in
+`app/tests/run.js`. Read the current pass/total from the run, never from this file. DOM/view files are
 intentionally untested; your job is **pure logic that escaped a test** and **edge cases existing tests
 skip** — not UI tests. When a view file contains logic worth testing, say "extract to a pure helper,
 then test" (and name the helper).
@@ -20,15 +20,15 @@ then test" (and name the helper).
 ## Run modes (default = FULL)
 - **FULL** — run the suite, build the coverage map below.
 - **DELTA** (prompt gives a ref) — still run the suite first (red is always the headline). Then
-  `git diff --name-only <ref>..HEAD -- v2/src v2/tests`; only re-assess changed pure modules. Suite
+  `git diff --name-only <ref>..HEAD -- app/src app/tests`; only re-assess changed pure modules. Suite
   green and no pure logic changed → write nothing, return "suite green, no logic changed — skipped".
 
 ## Method
 1. Run the suite; record pass/total and any failure verbatim.
-2. **Coverage map (E1):** for every pure module under `v2/src` (`data/*.js` except DOM/IO wrappers,
+2. **Coverage map (E1):** for every pure module under `app/src` (`data/*.js` except DOM/IO wrappers,
    `features/*/logic.js`, `features/shopping/{listMerge,friendMerge}.js`, `features/capture/parse.js`,
    `features/cookbook/filter.js`, `ui/tabs.js`, `i18n.js`, `ai/{prompts,parse,gate}.js`), list its
-   exports and grep `v2/tests` for each export name. Output a compact table: module · exports ·
+   exports and grep `app/tests` for each export name. Output a compact table: module · exports ·
    tested exports · untested exports. Counting beats guessing.
 3. **Edge cases inside covered modules.** Highest priority = the shopping list and sync path:
    item identity (id vs name+unit key), duplicate rows from differently-parsed lines of the same

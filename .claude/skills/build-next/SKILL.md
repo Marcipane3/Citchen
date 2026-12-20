@@ -42,7 +42,7 @@ files import. Don't read the roadmaps. Note in your head which test proves which
 
 ## 3. Test first
 For each acceptance criterion, write the test first and watch it fail. Use unit tests in
-`v2/tests/test-*.js` (register them in `v2/tests/run.js`). Add or extend an e2e spec only if the
+`app/tests/test-*.js` (register them in `app/tests/run.js`). Add or extend an e2e spec only if the
 criterion is a UI flow. Prefer testing pure modules (`data/`, `features/*/logic.js`).
 
 ## 4. Implement
@@ -51,8 +51,8 @@ CLAUDE.md rules (i18n ×4, canonical German, `esc()`, `touch()`, SHELL entry for
 Do **not** touch `version.js`, `CACHE`, `ROADMAP*.md`, `supabase/`, `.github/`, `.claude/` or `CLAUDE.md`.
 
 ## 5. Verify (max 3 fix cycles)
-`node v2/tests/run.js` → `node v2/tools/check-snapshots.mjs` → `npm --prefix v2/e2e ci` (once) →
-`npm --prefix v2/e2e test`. Then self-review `git diff origin/next...HEAD` against each criterion and
+`node app/tests/run.js` → `node app/tools/check-snapshots.mjs` → `npm --prefix app/e2e ci` (once) →
+`npm --prefix app/e2e test`. Then self-review `git diff origin/next...HEAD` against each criterion and
 the scope. Remove debris.
 Still red after 3 cycles → go to §6 with a **draft** PR, label the issue `status:blocked` and comment
 on what blocks you.
