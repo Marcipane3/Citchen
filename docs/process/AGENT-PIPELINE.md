@@ -2,6 +2,8 @@
 
 > Status: **adopted 2026-10-27** (setup PR `hotfix/pipeline-setup`). Replaces the four ad-hoc scheduled
 > tasks created the same day. Amendments from the setup review are listed in §10.
+> **Since 2026-12-22 the scheduled agents are paused and work happens in live sessions: read §14 first.**
+> §3, §6 and §8 describe the paused night setup. Branches, CI, policy and the release gate (§5, §7) still apply.
 > Owner: Marcel. Read this once; day to day you only touch the three things in §6.
 
 ---
@@ -276,3 +278,35 @@ Every merge into `next` is published to `https://next.citchen.de` by `.github/wo
 there **before** the release PR is merged; `/release-prep` waits for the preview of the release
 candidate and puts the preview instructions at the top of the checklist. Details, setup and testing
 rules: `docs/process/PREVIEW-NEXT.md`.
+
+## 14. Live sessions instead of night runs (2026-12-22)
+
+Marcel's decision: build in interactive sessions; all five scheduled tasks are **paused, not deleted**.
+
+**Why.** Building was never the slow part: most agent PRs were merged about an hour after they opened.
+The time went into waiting.
+
+| What waited | Evidence |
+|-------------|----------|
+| Release freeze: finished PRs can't merge while a release PR waits for the device check | #249 open 16–20 Dec; #242 waited 5 days, #250 4 days |
+| One small issue per run | "e2e in English" took five PRs (#225, #233, #234, #238, #250) |
+| Questions wait in an issue until the next night | §11, row 8 |
+| Gaps | no new `build/*` PR between 6 and 12 Dec |
+
+**How it works now**
+
+| Step | Who | What |
+|------|-----|------|
+| 1. Goal | Marcel | Says what should be better; issue numbers are optional |
+| 2. Build | Claude, live | One PR into `next` per goal, tests with it, questions asked straight away |
+| 3. Review | A fresh agent that didn't write the code | Required for data, sync, shopping list and pantry changes (`koch-bug-hunter`, plus `koch-data-guardian` for formats, sync and merge); P0/P1 are fixed before the merge |
+| 4. Merge | Marcel, or Claude on his word for that PR | CI green; the preview updates itself |
+| 5. Release | Marcel says "release" | `/release-prep` steps, device check on the preview, Marcel merges into `main` |
+
+**Unchanged:** CI, policy check, rulesets, `next`/`main`, preview, Definition of Done, device check before production.
+
+**What we give up:** nothing moves on days without a session, and the independent review now depends on step 3
+being done. Release prep keeps its full guard pass as the safety net.
+
+**Going back:** switch the tasks on again at claude.ai/code/routines (only Marcel can; sessions can't change them).
+A middle way is Builder + Reviewer only, for small bugs.

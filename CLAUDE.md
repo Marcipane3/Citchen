@@ -59,20 +59,27 @@ python -m http.server 8011                   # run locally: http://localhost:801
 - **Not** in feature PRs: `BUILD`/`APP_VERSION`/`CHANGELOG` (`app/src/version.js`), `CACHE` (`app/sw.js`),
   any `ROADMAP*.md`. Release-prep does those once per release.
 
-## How work flows (details: `docs/process/AGENT-PIPELINE.md`)
-- Work queue = GitHub Issues with `status:*` labels; versions = milestones. Roadmaps are the plan, not the queue.
-- Branches: `build/<issue>-<slug>` → PR into **`next`** (integration). `next` → **`main`** only through a
-  release PR that Marcel merges — **twice a week** (release prep Wed + Sat, ~1 h device check each).
+## How work flows (details: `docs/process/AGENT-PIPELINE.md` §14)
+- **Live sessions with Marcel (since 2026-12-22).** Marcel brings a goal; Claude builds it in one session as
+  one PR into **`next`** (integration). The scheduled agents are paused; don't rely on a night run.
+- **Independent review before merge:** a fresh reviewer agent that didn't write the code checks the PR when it
+  touches `data/`, `store.js`, `features/shopping/`, `features/lager/`, or anything that writes Drive or IndexedDB
+  (`koch-bug-hunter`; add `koch-data-guardian` for file formats, sync and merge). Fix P0/P1 before asking for the merge.
+- **Merge into `next`:** Marcel, or Claude when Marcel says so for that PR.
+- **Release on demand:** when Marcel says "release", follow `.claude/skills/release-prep/SKILL.md`. `next` → **`main`**
+  only through a release PR that Marcel merges after ~1 h of device checks on the preview.
   `main` = production (GitHub Pages). Never push to `main` or `next`.
-- Pipeline roles are skills: `/refine`, `/build-next`, `/review-pr`, `/release-prep`, `/propose` (monthly).
-  While a `release` PR into `main` is open, nothing is merged into `next` (release freeze).
+- While a `release` PR into `main` is open, nothing is merged into `next` (release freeze).
+- GitHub Issues with `status:*` labels are the backlog, versions = milestones. A PR names its issues (`Refs #N`).
+  Bugs found on the way become issues; small ones in the same area are fixed in the same PR.
+- The role skills (`/refine`, `/build-next`, `/review-pr`, `/release-prep`, `/propose`) still work by hand.
 - **GitHub from Claude Code: REST only.** `gh api repos/Marcipane3/Citchen/...`. `gh pr list`,
   `gh issue list` and Projects use GraphQL and fail in cloud sessions.
-- Agent PRs never touch `supabase/`, `.github/`, `.claude/`, `CLAUDE.md` (`.github/workflows/policy.yml` enforces it).
+- Unattended agent PRs never touch `supabase/`, `.github/`, `.claude/`, `CLAUDE.md` (`.github/workflows/policy.yml` enforces it).
   Those changes happen with Marcel in an interactive session.
 
 ## Working with Marcel
 - Marcel is an industrial engineer, not a full-time developer. Explain trade-offs in plain words and recommend one option.
 - He writes German or English; answer in his language. Code comments may be German; docs are English.
 - Device checks are his scarce resource. Bundle them into the release checklist, ~1 h max per release
-  (two releases a week, 4–6 h/week in total).
+  (4–6 h/week in total).

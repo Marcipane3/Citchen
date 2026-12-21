@@ -1,5 +1,9 @@
 # The scheduled tasks
 
+> **Paused since 2026-12-22.** All five tasks are switched off, not deleted. Work happens in live sessions
+> (`AGENT-PIPELINE.md` §14). This page is kept so they can be switched on again; only Marcel can do that,
+> at claude.ai/code/routines.
+
 All logic lives in the repo (`.claude/skills/*`). The scheduled task prompt only starts the role and
 adds what an unattended run needs. Each task: **no connectors**, model = default (Sonnet 5.5), push
 notification on. **Allowed tools:** Bash, Read, Write, Edit, Glob, Grep, plus **`Task`** for Reviewer,
