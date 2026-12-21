@@ -34,6 +34,9 @@ const FROM_TEXT = {
   el: "tbsp", tl: "tsp", liter: "l", "päckchen": "packet", pck: "packet", dose: "can", dosen: "can",
   prise: "pinch", prisen: "pinch", zehe: "clove", zehen: "clove", scheibe: "slice", scheiben: "slice",
   "stück": "piece", bund: "bunch", glas: "jar", becher: "tub", "würfel": "cube", tasse: "cup", tassen: "cup",
+  // Englische Plurale (die ids selbst sind schon der Singular)
+  cups: "cup", cloves: "clove", cans: "can", pinches: "pinch", slices: "slice", bunches: "bunch",
+  packets: "packet", pieces: "piece", jars: "jar", tubs: "tub", cubes: "cube", tsps: "tsp", tbsps: "tbsp",
 };
 
 /** Einheit aus einer Rezeptzeile ("EL", "Pck.", "Dosen", "g") → Einheiten-id, unbekannt → null. */
