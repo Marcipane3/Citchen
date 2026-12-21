@@ -103,6 +103,14 @@ export function summarizeUsage(entries) {
   };
 }
 
+/** Nur die Einträge aus dem Kalendermonat von `now` (Ortszeit) — für „Diesen Monat ≈ …“. */
+export function entriesOfMonth(entries, now = new Date()) {
+  return (entries || []).filter((e) => {
+    const d = new Date(e.t);
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  });
+}
+
 function normalizeEntry(e) {
   return { in: num(e.in), out: num(e.out), cr: num(e.cr), cw: num(e.cw), wf: num(e.wf) };
 }

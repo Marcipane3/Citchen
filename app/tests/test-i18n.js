@@ -192,7 +192,7 @@ test("tLastCooked: DE gibt unverändert zurück, andere Sprachen übersetzen Mon
 });
 
 // P8.1 (#26): ehemals hartcodierte deutsche UI-Texte laufen über i18n.
-const P81_KEYS = ["form.addRow", "form.saveFailed", "cookbook.newRecipe", "detail.favoriteTitle", "settings.showKey", "export.copied", "export.copyFail"];
+const P81_KEYS = ["form.addRow", "form.saveFailed", "cookbook.newRecipe", "detail.favoriteTitle", "aiSet.show", "export.copied", "export.copyFail"];
 
 test("P8.1: neue Keys in allen 4 Sprachen vorhanden, EN ist englisch", () => {
   for (const lang of LANGS.map((l) => l.code)) {
@@ -204,13 +204,13 @@ test("P8.1: neue Keys in allen 4 Sprachen vorhanden, EN ist englisch", () => {
   }
   setLang("en");
   assertEqual(t("detail.favoriteTitle"), "Favorite");
-  assertEqual(t("settings.showKey"), "show");
+  assertEqual(t("aiSet.show"), "Show key");
   assertEqual(t("cookbook.newRecipe"), "New recipe");
   assertEqual(t("form.addRow"), "+ Add row");
   assertEqual(t("form.saveFailed", { e: "boom" }), "Save failed: boom");
   setLang("de");
   assertEqual(t("detail.favoriteTitle"), "Favorit");
-  assertEqual(t("settings.showKey"), "anzeigen");
+  assertEqual(t("aiSet.show"), "Schlüssel anzeigen");
   assertEqual(t("form.addRow"), "+ Zeile hinzufügen");
 });
 
@@ -222,7 +222,7 @@ test("P8.1: keine hartcodierten deutschen Literale mehr in den UI-Dateien", asyn
     ["ui/helpers.js", "Zeile hinzufügen"],
     ["features/cookbook/cookbook.js", 'title="Neues Rezept"'],
     ["features/cookbook/detail.js", 'title="Favorit"'],
-    ["features/settings/settings.js", 'title="anzeigen"'],
+    ["features/settings/aiSettings.js", 'title="Schlüssel anzeigen"'],
     ["features/cookbook/export.js", "alert(\""],
   ];
   for (const [f, lit] of checks) {

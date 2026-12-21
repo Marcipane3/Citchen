@@ -56,7 +56,7 @@ test("C2: jeder Erfassungs-Fehlercode hat eine Übersetzung in allen Sprachen", 
 });
 
 test("C2: keine fest verdrahteten deutschen Texte mehr in der Sammel-Erfassung", () => {
-  const src = read("src/features/capture/capture.js");
+  const src = read("src/features/capture/capture.js") + read("src/features/capture/review.js") + read("src/features/capture/photos.js");
   assert(!src.includes('" Zutaten'), "„Zutaten“ hart kodiert");
   assert(!src.includes('" Min"'), "„Min“ hart kodiert");
   assert(src.includes("onSubmit"), "Bearbeiten muss onSubmit nutzen (sonst Doppel-Speichern)");

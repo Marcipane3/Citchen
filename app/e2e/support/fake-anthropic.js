@@ -10,6 +10,8 @@ const CORS = {
 export class FakeAnthropic {
   constructor() {
     this.requests = [];  // [{ url, headers, body }]
+    this.keyTests = 0;
+    this.keyStatus = 200; // 401 → Schlüssel abgelehnt
     this.queue = [];     // Antwort-Texte (FIFO); leer → `fallback`
     this.fallback = '{"error":"kein Rezept erkennbar"}';
   }
@@ -24,6 +26,14 @@ export class FakeAnthropic {
     const req = route.request();
     if (req.method() === "OPTIONS") {
       return route.fulfill({ status: 204, headers: { ...CORS, "access-control-allow-headers": req.headers()["access-control-request-headers"] || "*" } });
+    }
+    // Schlüssel-Test der KI-Einstellungen (Models-API): eigener Zähler, verbraucht keine Antwort.
+    if (req.method() === "GET" && /\/v1\/models\//.test(req.url())) {
+      this.keyTests++;
+      return route.fulfill({
+        status: this.keyStatus, headers: { ...CORS, "content-type": "application/json" },
+        body: JSON.stringify(this.keyStatus === 200 ? { id: "fake", display_name: "Fake Model" } : { type: "error", error: { message: "invalid x-api-key" } }),
+      });
     }
     const body = req.postData() ? JSON.parse(req.postData()) : null;
     this.requests.push({ url: req.url(), headers: req.headers(), body });

@@ -10,12 +10,12 @@ import * as friendInbox from "./data/friendInbox.js";
 import { state, onState, setRecipes, setSignedIn, applySynced, applyLanguageOverlay, setItemIndex } from "./store.js";
 import { buildIndex } from "./data/ingredientMatch.js";
 import { renderCookbook } from "./features/cookbook/cookbook.js";
-import { renderMatch } from "./features/match/match.js";
 import { renderCook } from "./features/cooking/cooking.js";
 import { renderShopping } from "./features/shopping/shopping.js";
 import { renderPlanner } from "./features/planner/planner.js";
 import { renderAssistant } from "./features/assistant/assistant.js";
 import { renderSettings } from "./features/settings/settings.js";
+import { renderAiSettings } from "./features/settings/aiSettings.js";
 import { renderCapture } from "./features/capture/capture.js";
 import { renderLager } from "./features/lager/lager.js";
 import { renderGuide } from "./features/guide/guide.js";
@@ -82,7 +82,6 @@ async function boot() {
   // 2. Routen (+ J2: feste Tab-Leiste unten, außerhalb von #app)
   mountTabBar();
   router.register("cookbook", () => mount("cookbook", renderCookbook));
-  router.register("match", () => mount("match", renderMatch));
   router.register("cook/:id", ({ id }) => mount("cook", (c) => renderCook(c, id)));
   router.register("shopping", () => mount("shopping", renderShopping));
   router.register("planner", () => mount("planner", renderPlanner));
@@ -91,6 +90,7 @@ async function boot() {
   router.register("lager", () => mount("lager", renderLager));
   router.register("guide", () => mount("guide", renderGuide));
   router.register("settings", () => mount("settings", renderSettings));
+  router.register("ai-settings", () => mount("ai-settings", renderAiSettings));
   router.setNotFound(() => router.navigate("cookbook"));
   router.start();
 

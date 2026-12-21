@@ -8,15 +8,15 @@ import { dirname, join, relative } from "node:path";
 import * as gate from "../src/ai/gate.js";
 import { CHAT_MODELS, DEFAULT_CHAT_MODEL, TASKS, VISION_MODEL, PRICES, FALLBACK_BETA } from "../src/ai/models.js";
 import { buildRequest, complete, AiError } from "../src/ai/client.js";
-import { normalizeUsage, addUsage, costOf, recordUsage, getUsageLog, clearUsage, summarizeUsage, MAX_ENTRIES } from "../src/ai/usage.js";
+import { normalizeUsage, addUsage, costOf, entriesOfMonth, recordUsage, getUsageLog, clearUsage, summarizeUsage, MAX_ENTRIES } from "../src/ai/usage.js";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 
 /* ---------- Q1: eine Konfiguration ---------- */
 
-test("Q1: Erfassung + Kühlschrank auf Sonnet 5.5 mit wenig Denkaufwand; jedes Modell hat einen Preis", () => {
-  assertEqual(TASKS.capture.model, "claude-sonnet-5-5");
-  assertEqual(TASKS.fridge.model, "claude-sonnet-5-5");
+test("Q1: Erfassung + Kühlschrank auf Sonnet 5.6 mit wenig Denkaufwand; jedes Modell hat einen Preis", () => {
+  assertEqual(TASKS.capture.model, "claude-sonnet-5-6");
+  assertEqual(TASKS.fridge.model, "claude-sonnet-5-6");
   assertEqual(VISION_MODEL, TASKS.capture.model);
   for (const t of Object.values(TASKS)) {
     assertEqual(t.effort, "low");
@@ -45,14 +45,14 @@ test("Q1 / R9: keine Modell-ID außerhalb von ai/models.js (ein Wechsel = eine D
 
 /* ---------- Anfrage-Body (Q1 + Q2) ---------- */
 
-test("buildRequest: Aufgabe „capture“ → Sonnet 5.5, effort low, Fallback mit Beta-Header", () => {
+test("buildRequest: Aufgabe „capture“ → Sonnet 5.6, effort low, Fallback mit Beta-Header", () => {
   const { body, beta } = buildRequest({ messages: [{ role: "user", content: "x" }], task: "capture", maxTokens: 50 });
-  assertEqual(body.model, "claude-sonnet-5-5");
+  assertEqual(body.model, "claude-sonnet-5-6");
   assertEqual(body.max_tokens, TASKS.capture.maxTokens, "Aufgabe gewinnt gegen maxTokens des Aufrufers");
   assertDeepEqual(body.output_config, { effort: "low" });
   assertEqual(body.fallbacks, "default");
   assertEqual(beta, FALLBACK_BETA);
-  assert(!("thinking" in body), "kein thinking-Feld: disabled wäre auf Sonnet 5.5 ein 400");
+  assert(!("thinking" in body), "kein thinking-Feld: disabled wäre auf Sonnet 5.6 ein 400");
 });
 
 test("#79: buildRequest Haiku 5.5 (Standard) → effort medium, Token-Boden 8000, KEIN fallback/Beta", () => {
@@ -68,11 +68,11 @@ test("#79: buildRequest Haiku 5.5 (Standard) → effort medium, Token-Boden 8000
   assertEqual(buildRequest({ messages: [] }).body.model, DEFAULT_CHAT_MODEL);
 });
 
-test("#79: buildRequest Sonnet 5.5 → effort medium, Token-Boden 8000, fallback + Beta-Header", () => {
-  gate.setModel("claude-sonnet-5-5");
+test("#79: buildRequest Sonnet 5.6 → effort medium, Token-Boden 8000, fallback + Beta-Header", () => {
+  gate.setModel("claude-sonnet-5-6");
   try {
     const { body, beta } = buildRequest({ system: "S", messages: [], maxTokens: 4096 });
-    assertEqual(body.model, "claude-sonnet-5-5");
+    assertEqual(body.model, "claude-sonnet-5-6");
     assertEqual(body.max_tokens, 8000);
     assertDeepEqual(body.output_config, { effort: "medium" });
     assertEqual(body.fallbacks, "default");
@@ -150,7 +150,7 @@ test("Q3: summarizeUsage — pro Aktion, meiste Aufrufe zuerst; Ø-Eingabe zähl
   const log = [
     { t: "2026-10-26T10:00:00Z", a: "assistant", m: "claude-haiku-4-5", in: 5000, out: 400, cr: 0, cw: 0, wf: 0 },
     { t: "2026-10-26T10:01:00Z", a: "assistant", m: "claude-haiku-4-5", in: 100, out: 600, cr: 4900, cw: 0, wf: 0 },
-    { t: "2026-10-26T10:02:00Z", a: "capture.url", m: "claude-sonnet-5-5", in: 15000, out: 800, cr: 0, cw: 0, wf: 1 },
+    { t: "2026-10-26T10:02:00Z", a: "capture.url", m: "claude-sonnet-5-6", in: 15000, out: 800, cr: 0, cw: 0, wf: 1 },
     { t: "2026-10-26T10:03:00Z", a: "other", m: "unbekannt", in: 10, out: 10 },
   ];
   const s = summarizeUsage(log);
@@ -198,8 +198,8 @@ async function withFetch(responses, fn) {
 
 test("Q3: complete — Verbrauch aller pause_turn-Runden wird summiert und EINMAL mit Aktion protokolliert", async () => {
   await withFetch([
-    { model: "claude-sonnet-5-5", stop_reason: "pause_turn", content: [{ type: "thinking", thinking: "" }, { type: "server_tool_use", id: "s1", name: "web_fetch", input: {} }], usage: { input_tokens: 3000, output_tokens: 100, server_tool_use: { web_fetch_requests: 1 } } },
-    { model: "claude-sonnet-5-5", stop_reason: "end_turn", content: [{ type: "thinking", thinking: "" }, { type: "text", text: '{"name":"X"}' }], usage: { input_tokens: 9000, output_tokens: 700 } },
+    { model: "claude-sonnet-5-6", stop_reason: "pause_turn", content: [{ type: "thinking", thinking: "" }, { type: "server_tool_use", id: "s1", name: "web_fetch", input: {} }], usage: { input_tokens: 3000, output_tokens: 100, server_tool_use: { web_fetch_requests: 1 } } },
+    { model: "claude-sonnet-5-6", stop_reason: "end_turn", content: [{ type: "thinking", thinking: "" }, { type: "text", text: '{"name":"X"}' }], usage: { input_tokens: 9000, output_tokens: 700 } },
   ], async (sent) => {
     const res = await complete({ messages: [{ role: "user", content: "URL" }], task: "capture", action: "capture.url" });
     assertEqual(res.text, '{"name":"X"}', "Text nach Block-Typ gelesen, leere thinking-Blöcke ignoriert");
@@ -211,7 +211,7 @@ test("Q3: complete — Verbrauch aller pause_turn-Runden wird summiert und EINMA
     const log = getUsageLog();
     assertEqual(log.length, 1);
     assertEqual(log[0].a, "capture.url");
-    assertEqual(log[0].m, "claude-sonnet-5-5");
+    assertEqual(log[0].m, "claude-sonnet-5-6");
     assertEqual(log[0].in, 12000);
   });
 });
@@ -229,7 +229,7 @@ test("Q3: complete — bei Fallback zählt das antwortende Modell; ohne action �
 
 test("complete: Ablehnung (stop_reason refusal) → AiError „refusal“, Verbrauch trotzdem protokolliert", async () => {
   await withFetch([
-    { model: "claude-sonnet-5-5", stop_reason: "refusal", stop_details: { type: "refusal", category: "general_harms" }, content: [], usage: { input_tokens: 50, output_tokens: 0 } },
+    { model: "claude-sonnet-5-6", stop_reason: "refusal", stop_details: { type: "refusal", category: "general_harms" }, content: [], usage: { input_tokens: 50, output_tokens: 0 } },
   ], async () => {
     let err = null;
     try { await complete({ messages: [{ role: "user", content: "x" }], task: "capture", action: "capture.photo" }); } catch (e) { err = e; }
@@ -261,4 +261,16 @@ test("Q2: complete — Assistent sendet den System-Prompt mit cache_control, Cac
     assert(!sent[0].headers["anthropic-beta"], "Haiku 5.5: kein Beta-Header");
     assertEqual(getUsageLog()[0].cr, 4800);
   });
+});
+
+test("Sonnet 5.6: Preis wie 5.5, aber Cache-Lesen zum halben Preis", () => {
+  const u = { in: 1e6, out: 1e6, cr: 1e6, cw: 1e6, wf: 0 };
+  assert(Math.abs(costOf("claude-sonnet-5-6", u) - 14.6) < 1e-9, String(costOf("claude-sonnet-5-6", u)));
+  assert(Math.abs(costOf("claude-sonnet-5-5", u) - 14.7) < 1e-9);
+});
+
+test("Kosten diesen Monat: nur Einträge aus dem laufenden Kalendermonat", () => {
+  const log = [{ t: "2026-11-30T12:00:00", a: "x" }, { t: "2026-12-01T12:00:00", a: "x" }, { t: "2026-12-21T12:00:00", a: "x" }, { t: "2025-12-05T12:00:00", a: "x" }, { t: "kaputt", a: "x" }];
+  assertEqual(entriesOfMonth(log, new Date("2026-12-21T18:00:00")).length, 2);
+  assertEqual(entriesOfMonth(null).length, 0);
 });

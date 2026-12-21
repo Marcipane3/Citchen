@@ -32,10 +32,26 @@ export async function tab(page, go) {
   await page.locator(`nav.tabbar .tab[data-go="${go}"]`).click();
 }
 
-/** Eintrag im ☰-Menü: match | capture | settings | guide | __export | __login. */
+/** Eintrag im ☰-Menü: capture | settings | __login. */
 export async function menu(page, go) {
   await page.locator("#menuBtn").click();
   await page.locator(`.sheet .menu-item[data-go="${go}"]`).click();
+}
+
+/** ☰ → Einstellungen → KI-Einstellungen; alle eingeklappten Bereiche offen. */
+export async function aiSettings(page) {
+  await menu(page, "settings");
+  await page.locator("#open-ai").click();
+  await expect(page.locator("#ai-conn")).toBeVisible();
+  await page.evaluate(() => document.querySelectorAll("main details:not(#instr-fixed)").forEach((d) => { d.open = true; }));
+}
+
+/** Einen KI-Schlüssel verbinden (die Fake-API nimmt jeden an). */
+export async function saveKey(page, key) {
+  await aiSettings(page);
+  await page.locator("#set-key").fill(key);
+  await page.locator("#key-save").click();
+  await expect(page.locator("#key-status")).toHaveText(/saved/i);
 }
 
 /** Karte im Kochbuch per exaktem Namen. */

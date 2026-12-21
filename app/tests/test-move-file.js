@@ -45,7 +45,6 @@ function oldOrigin() {
       plannerLeftovers: true,
       listMeta: { fileId: "partnerFile_1234567890", ownFileId: "ownFile_1234567890", linked: true, dirty: true, lastSync: "2026-11-20T10:00:00Z" },
       friendInbox: { ownerToken: TOKEN, invite: "b".repeat(32), ownerName: "Marcel", seen: ["s1", "s2"], published: "hash" },
-      matches: ["r05"],
       theme: "dark",
       shopSort: "alpha",
       // gehört Drive bzw. ist Sync-Zustand — darf nicht mit

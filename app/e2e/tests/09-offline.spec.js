@@ -39,10 +39,12 @@ test("Offline-Start: App, Daten und alle Ansichten kommen aus dem Cache", async 
   await expect(page.locator(".app-header h1")).toBeVisible();
   await menu(page, "capture");
   await expect(page.locator("main")).toContainText(await ui(page, "capture.lockedNote").then((x) => x.replace(/^\S+\s/, "")));
-  await menu(page, "guide");
+  await menu(page, "settings");
+  await page.locator("#open-ai").click();
+  await expect(page.locator("#ai-conn")).toBeVisible();
+  await menu(page, "settings");
+  await page.locator("#open-guide").click();
   await expect(page.locator("main")).toContainText(CURRENT_BUILD.split("-v")[1]);
-  await menu(page, "match");
-  await expect(page.locator(".app-header h1")).toBeVisible();
 
   // Sprachwechsel offline: übersetzter Snapshot kommt ebenfalls aus dem Cache.
   const es = snapshot("es").recipes.find((r) => r.id === "r01");

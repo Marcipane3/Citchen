@@ -1,24 +1,25 @@
-// Flow 14 — G2.3: ☰ → „Rezepte aus Datei importieren“ (Dateiwahl, Ergebnis-Blatt, Persistenz, Fehler, offline).
+// Flow 14 — G2.3: Einstellungen → „Rezepte aus Datei importieren“ (Dateiwahl, Ergebnis-Blatt, Persistenz, Fehler, offline).
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, waitForCookbook, menu, sheet } from "../support/app.js";
+import { openApp, waitForCookbook, menu, sheet, tab } from "../support/app.js";
 
 const base = snapshot("en").recipes;
 const recipe = (id, name) => ({ id, name, category: "Vegetarische Hauptgerichte", ingredients: ["1 Zwiebel"], steps: ["Kochen"], time: "10 Min" });
 const jsonFile = (recipes) => ({ name: "import.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ version: 3, updated: "2026-10-27T00:00:00Z", recipes })) });
 
 async function pick(page, file) {
+  await menu(page, "settings");
   const chooser = page.waitForEvent("filechooser");
-  await menu(page, "__importFile");
+  await page.locator("#data-import").click();
   await (await chooser).setFiles(file);
   return sheet(page);
 }
 
-test("Import: Menüeintrag öffnet Dateiwahl für .json", async ({ page }) => {
+test("Import: Knopf in den Einstellungen öffnet Dateiwahl für .json", async ({ page }) => {
   await openApp(page);
-  await page.locator("#menuBtn").click();
-  await expect(page.locator('.sheet .menu-item[data-go="__importFile"]')).toContainText("Import recipes from file");
+  await menu(page, "settings");
+  await expect(page.locator("#data-import")).toContainText("Import recipes from file");
   const chooser = page.waitForEvent("filechooser");
-  await page.locator('.sheet .menu-item[data-go="__importFile"]').click();
+  await page.locator("#data-import").click();
   expect(await chooser).toBeTruthy();
 });
 
@@ -30,6 +31,7 @@ test("Import: Ergebnis-Blatt, neue Rezepte im Kochbuch und nach Reload, neue ID 
   await expect(s.locator(".import-summary")).toHaveText("2 imported · 1 skipped · 1 got a new id");
   await expect(s.locator(".import-reasons li")).toHaveCount(1);
   await s.locator(".import-done").click();
+  await tab(page, "cookbook");
   await page.locator("#search").fill("Importtopf Alpha");
   await expect(page.locator("#cards .rcard")).toHaveCount(1);
   await page.locator("#search").fill("Kollisionsrezept");
@@ -47,8 +49,9 @@ test("Import: Round-Trip Export → Import überspringt alle identischen Rezepte
   await openApp(page);
   await waitForCookbook(page);
   await page.evaluate(() => { delete navigator.canShare; });
+  await menu(page, "settings");
   const dl = page.waitForEvent("download");
-  await menu(page, "__exportFile");
+  await page.locator("#data-export").click();
   const path = await (await dl).path();
   const s = await pick(page, path);
   await expect(s.locator(".import-summary")).toContainText(`0 imported · ${base.length} skipped · 0 got a new id`);
@@ -62,6 +65,7 @@ test("Import: ungültige Datei zeigt Fehler und ändert nichts", async ({ page }
   const s = await pick(page, { name: "x.json", mimeType: "application/json", buffer: Buffer.from("{kein json") });
   await expect(s.locator(".import-summary")).toContainText("Nothing imported");
   await s.locator(".import-done").click();
+  await tab(page, "cookbook");
   await expect(page.locator("#cards .rcard")).toHaveCount(before);
 });
 

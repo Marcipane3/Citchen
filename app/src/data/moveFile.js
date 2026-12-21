@@ -189,7 +189,6 @@ export const ENTRIES = Object.freeze([
   { name: "shoppingLink", section: "shoppingLink", src: { kv: "listMeta" }, check: shoppingLink },
   { name: "friendsLink", section: "friends", src: { kv: "friendInbox" }, check: friendsLink },
   { name: "deviceId", section: "prefs", src: { kv: "deviceId" }, check: deviceId, fillOnly: true },
-  { name: "matches", section: "matches", src: { kv: "matches" }, check: strList(5000, 100) },
   { name: "theme", section: "prefs", src: { kv: "theme" }, check: oneOf(["system", "light", "dark"]) },
   { name: "language", section: "prefs", src: { ls: "kochv2_lang" }, check: oneOf(LANGS.map((l) => l.code)) },
   { name: "model", section: "prefs", src: { ls: "kochv2_model" }, check: oneOf(MODEL_IDS) },
@@ -215,6 +214,7 @@ export const EXCLUDED = Object.freeze({
   recipesMinted: "sync",
   recipesBackup: "sync",
   listNews: "transient",
+  captureDrafts: "transient", // gelesene, noch nicht gespeicherte Foto-Entwürfe
   "progress:": "transient", // Kochfortschritt je Rezept (Präfix)
 });
 

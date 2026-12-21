@@ -6,6 +6,7 @@ import { state, getRecipe, getRecipeDe } from "../../store.js";
 import * as db from "../../data/db.js";
 import { getTotalMinutes } from "../../data/derive.js";
 import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
+import { aiErrorText } from "../../ai/errorText.js";
 import { openSheet } from "../../ui/sheet.js";
 import { openDetail } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
@@ -211,7 +212,7 @@ export function renderPlanner(container) {
         paintDays(container);
         if (parsed.note) alert("✨ " + parsed.note);
       } catch (e) {
-        alert(t("planner.aiFailed", { e: e.message }));
+        alert(t("planner.aiFailed", { e: aiErrorText(e) }));
       } finally {
         aiBtn.disabled = false;
         aiBtn.textContent = t("planner.aiWish");

@@ -1,17 +1,10 @@
 // Flow 15 — Assistenten-Anweisungen (Q4.2, #70): in den Einstellungen bearbeiten, speichern,
 // fehlende Variablen wieder einfügen, zurücksetzen — und was davon beim Assistenten ankommt.
 import { test, expect } from "../support/fixtures.js";
-import { openApp, menu, tab } from "../support/app.js";
+import { openApp, menu, tab, saveKey, aiSettings } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
 const PIRATE = "Antworte wie ein Pirat, Arrr!";
-
-async function saveKey(page) {
-  await menu(page, "settings");
-  await page.locator("#set-key").fill(KEY);
-  await page.locator("#key-save").click();
-  await expect(page.locator("#key-status")).toHaveText(/saved/i);
-}
 
 /** Aus dem Modul der App (keine Kopie im Test). */
 const fromPrompts = (page, name) => page.evaluate(async (n) => {
@@ -33,7 +26,7 @@ async function ask(page, ai, q) {
 
 test("Q4.2: eigene Anweisungen speichern → nächste Anfrage trägt sie + festen Teil; Reset → wieder Default", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   const DEFAULT = await fromPrompts(page, "DEFAULT_INSTRUCTIONS");
   const fixed = await fromPrompts(page, "appendedFixedPart");
 
@@ -68,7 +61,7 @@ test("Q4.2: eigene Anweisungen speichern → nächste Anfrage trägt sie + feste
   expect(custom.endsWith(fixed)).toBe(true);
 
   // Reset (mit Bestätigung) → Text wieder Default, nächste Anfrage = Default-Prompt.
-  await menu(page, "settings");
+  await aiSettings(page);
   await expect(page.locator("#instr-text")).toHaveValue(edited); // überlebt den Routenwechsel
   await page.locator("#instr-reset").click();
   await expect(page.locator("#instr-status")).toHaveText("✓ Default instructions restored.");
@@ -82,7 +75,7 @@ test("Q4.2: eigene Anweisungen speichern → nächste Anfrage trägt sie + feste
 
 test("Q4.2: fehlende Variable → Warnung nennt sie; „Wieder einfügen“ hängt sie an; „Trotzdem speichern“ speichert wie getippt", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   const DEFAULT = await fromPrompts(page, "DEFAULT_INSTRUCTIONS");
 
   // {recipes} entfernt → Warnung, nichts gespeichert.
@@ -105,7 +98,7 @@ test("Q4.2: fehlende Variable → Warnung nennt sie; „Wieder einfügen“ hän
   expect(sys).toContain("KOCHBUCH (");
 
   // Zwei fehlen → beide genannt; „Trotzdem speichern“ speichert genau den getippten Text.
-  await menu(page, "settings");
+  await aiSettings(page);
   await page.locator("#instr-text").fill(PIRATE + " {profile} {stock} {fridge}");
   await page.locator("#instr-save").click();
   await expect(page.locator("#instr-warn-text")).toContainText("{recipes}, {language}");
@@ -119,14 +112,14 @@ test("Q4.2: fehlende Variable → Warnung nennt sie; „Wieder einfügen“ hän
 
 test("Q4.2: leerer Text speichern = Zurücksetzen; HTML im Text bleibt Text", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   const DEFAULT = await fromPrompts(page, "DEFAULT_INSTRUCTIONS");
 
   const html = '<img src=x onerror="window.__pwned=1"> {profile}{stock}{fridge}{recipes}{language}';
   await page.locator("#instr-text").fill(html);
   await page.locator("#instr-save").click();
   await expect(page.locator("#instr-status")).toHaveText("✓ Instructions saved.");
-  await menu(page, "settings"); // neu rendern: Text wird über .value wieder eingefüllt
+  await aiSettings(page); // neu rendern: Text wird über .value wieder eingefüllt
   await expect(page.locator("#instr-text")).toHaveValue(html);
   await expect(page.locator("#instr-card img")).toHaveCount(0);
   expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
@@ -142,7 +135,7 @@ test("Q4.2: leerer Text speichern = Zurücksetzen; HTML im Text bleibt Text", as
 
 test("Q4.2: Planner-Anfrage bleibt bei den Default-Anweisungen", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await page.locator("#instr-text").fill(PIRATE + " {profile}{stock}{fridge}{recipes}{language}");
   await page.locator("#instr-save").click();
   await expect(page.locator("#instr-status")).toHaveText("✓ Instructions saved.");
@@ -161,11 +154,11 @@ test("Q4.2: Planner-Anfrage bleibt bei den Default-Anweisungen", async ({ page, 
 
 test("M3: gespeichertes Ernährungsziel steht im System-Prompt der nächsten Assistenten-Anfrage", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   // ohne Ziel: nichts davon im Prompt
   expect(systemText(await ask(page, ai, "Was koche ich heute?"))).not.toContain("NUTRITION GOAL");
 
-  await menu(page, "settings");
+  await aiSettings(page);
   await page.locator("#goal-preset").selectOption("highProtein");
   await page.locator("#goal-kcal").fill("2000");
   await page.locator("#goal-protein").fill("120");
