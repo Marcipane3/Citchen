@@ -2,8 +2,6 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, waitForCookbook, menu, sheet } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const base = snapshot("en").recipes;
 const recipe = (id, name) => ({ id, name, category: "Vegetarische Hauptgerichte", ingredients: ["1 Zwiebel"], steps: ["Kochen"], time: "10 Min" });
 const jsonFile = (recipes) => ({ name: "import.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ version: 3, updated: "2026-10-27T00:00:00Z", recipes })) });

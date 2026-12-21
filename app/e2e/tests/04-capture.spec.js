@@ -3,7 +3,6 @@
 import { test, expect } from "../support/fixtures.js";
 import { openApp, menu, tab, sheet, fillForm, idb } from "../support/app.js";
 
-test.use({ lang: "en" });
 // Wire-Werte aus app/src/ai/models.js (Playwright lädt src/ nicht als ES-Modul; test-ai-usage.js
 // bindet dieselben Werte an die Konfiguration).
 const CAPTURE_MODEL = "claude-sonnet-5-5";

@@ -5,7 +5,7 @@ import { openApp, tab, menu, card, sheet, fillForm, waitForServiceWorker, ui } f
 import { cacheOf } from "../support/previous-build.js";
 import { REPO_ROOT } from "../support/server.js";
 
-test.use({ serviceWorkers: "allow", lang: "en" });
+test.use({ serviceWorkers: "allow" });
 
 test("Offline-Start: App, Daten und alle Ansichten kommen aus dem Cache", async ({ device, server }) => {
   const { page } = await device({ server });

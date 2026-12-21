@@ -4,8 +4,6 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, tab, card, sheet, fillForm, openRecipe, signIn, syncRecipes, idb } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const FILE = "rezepte.json";
 const base = snapshot().recipes; // gespeicherte Daten: kanonisch deutsch
 const en = snapshot("en").recipes; // was die Oberfläche zeigt (gleiche Reihenfolge und ids)

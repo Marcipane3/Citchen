@@ -3,6 +3,8 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, menu, tab, card, idb, sheet, fillForm } from "../support/app.js";
 
+test.use({ lang: "de" }); // E1.2 (#192) schreibt diese Datei um
+
 test("Sprachwechsel DE → ES → DE: Oberfläche und Basis-Rezepte übersetzt, Daten bleiben deutsch", async ({ device }) => {
   const dev = await device();
   const { page } = dev;

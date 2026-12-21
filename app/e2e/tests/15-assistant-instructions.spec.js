@@ -10,7 +10,7 @@ async function saveKey(page) {
   await menu(page, "settings");
   await page.locator("#set-key").fill(KEY);
   await page.locator("#key-save").click();
-  await expect(page.locator("#key-status")).toHaveText(/gespeichert/i);
+  await expect(page.locator("#key-status")).toHaveText(/saved/i);
 }
 
 /** Aus dem Modul der App (keine Kopie im Test). */
@@ -41,7 +41,7 @@ test("Q4.2: eigene Anweisungen speichern → nächste Anfrage trägt sie + feste
   const cards = page.locator(".set-card");
   const profIdx = await cards.evaluateAll((els) => els.findIndex((e) => e.querySelector("#prof-save")));
   await expect(cards.nth(profIdx + 1)).toHaveId("instr-card");
-  await expect(page.locator("#instr-card h3")).toHaveText(/Assistenten-Anweisungen/);
+  await expect(page.locator("#instr-card h3")).toHaveText(/Assistant instructions/);
   await expect(page.locator("#instr-text")).toHaveValue(DEFAULT);
   await expect(page.locator("#instr-vars li")).toHaveCount(5);
   for (const v of ["profile", "stock", "fridge", "recipes", "language"]) {
@@ -61,7 +61,7 @@ test("Q4.2: eigene Anweisungen speichern → nächste Anfrage trägt sie + feste
   const edited = PIRATE + "\n" + DEFAULT;
   await page.locator("#instr-text").fill(edited);
   await page.locator("#instr-save").click();
-  await expect(page.locator("#instr-status")).toHaveText("✓ Anweisungen gespeichert.");
+  await expect(page.locator("#instr-status")).toHaveText("✓ Instructions saved.");
   await expect(page.locator("#instr-warn")).toBeHidden();
   const custom = systemText(await ask(page, ai, "Was koche ich heute?"));
   expect(custom.startsWith("Antworte wie ein Pirat, Arrr!\nDu bist der Koch-Assistent")).toBe(true);
@@ -71,7 +71,7 @@ test("Q4.2: eigene Anweisungen speichern → nächste Anfrage trägt sie + feste
   await menu(page, "settings");
   await expect(page.locator("#instr-text")).toHaveValue(edited); // überlebt den Routenwechsel
   await page.locator("#instr-reset").click();
-  await expect(page.locator("#instr-status")).toHaveText("✓ Standard-Anweisungen wiederhergestellt.");
+  await expect(page.locator("#instr-status")).toHaveText("✓ Default instructions restored.");
   await expect(page.locator("#instr-text")).toHaveValue(DEFAULT);
   const def = systemText(await ask(page, ai, "Und morgen?"));
   expect(def).not.toContain("Pirat");
@@ -96,7 +96,7 @@ test("Q4.2: fehlende Variable → Warnung nennt sie; „Wieder einfügen“ hän
 
   // „Wieder einfügen“ → am Ende in eigener Zeile, gespeichert.
   await page.locator("#instr-addback").click();
-  await expect(page.locator("#instr-status")).toHaveText("✓ Anweisungen gespeichert.");
+  await expect(page.locator("#instr-status")).toHaveText("✓ Instructions saved.");
   await expect(page.locator("#instr-warn")).toBeHidden();
   const back = await page.locator("#instr-text").inputValue();
   expect(back.endsWith("\n{recipes}")).toBe(true);
@@ -110,7 +110,7 @@ test("Q4.2: fehlende Variable → Warnung nennt sie; „Wieder einfügen“ hän
   await page.locator("#instr-save").click();
   await expect(page.locator("#instr-warn-text")).toContainText("{recipes}, {language}");
   await page.locator("#instr-anyway").click();
-  await expect(page.locator("#instr-status")).toHaveText("✓ Anweisungen gespeichert.");
+  await expect(page.locator("#instr-status")).toHaveText("✓ Instructions saved.");
   await expect(page.locator("#instr-text")).toHaveValue(PIRATE + " {profile} {stock} {fridge}");
   const anyway = systemText(await ask(page, ai, "Und jetzt?"));
   expect(anyway.startsWith(PIRATE + " KOCH-PROFIL:")).toBe(true);
@@ -125,7 +125,7 @@ test("Q4.2: leerer Text speichern = Zurücksetzen; HTML im Text bleibt Text", as
   const html = '<img src=x onerror="window.__pwned=1"> {profile}{stock}{fridge}{recipes}{language}';
   await page.locator("#instr-text").fill(html);
   await page.locator("#instr-save").click();
-  await expect(page.locator("#instr-status")).toHaveText("✓ Anweisungen gespeichert.");
+  await expect(page.locator("#instr-status")).toHaveText("✓ Instructions saved.");
   await menu(page, "settings"); // neu rendern: Text wird über .value wieder eingefüllt
   await expect(page.locator("#instr-text")).toHaveValue(html);
   await expect(page.locator("#instr-card img")).toHaveCount(0);
@@ -134,7 +134,7 @@ test("Q4.2: leerer Text speichern = Zurücksetzen; HTML im Text bleibt Text", as
   await page.locator("#instr-text").fill("   \n ");
   await page.locator("#instr-save").click();
   await expect(page.locator("#instr-warn")).toBeHidden();
-  await expect(page.locator("#instr-status")).toHaveText("✓ Standard-Anweisungen wiederhergestellt.");
+  await expect(page.locator("#instr-status")).toHaveText("✓ Default instructions restored.");
   await expect(page.locator("#instr-text")).toHaveValue(DEFAULT);
   const sys = systemText(await ask(page, ai, "Was koche ich heute?"));
   expect(sys.startsWith("Du bist der Koch-Assistent")).toBe(true);
@@ -145,7 +145,7 @@ test("Q4.2: Planner-Anfrage bleibt bei den Default-Anweisungen", async ({ page, 
   await saveKey(page);
   await page.locator("#instr-text").fill(PIRATE + " {profile}{stock}{fridge}{recipes}{language}");
   await page.locator("#instr-save").click();
-  await expect(page.locator("#instr-status")).toHaveText("✓ Anweisungen gespeichert.");
+  await expect(page.locator("#instr-status")).toHaveText("✓ Instructions saved.");
 
   await tab(page, "planner");
   await page.locator("#genBtn").click();
@@ -163,19 +163,19 @@ test("M3: gespeichertes Ernährungsziel steht im System-Prompt der nächsten Ass
   await openApp(page);
   await saveKey(page);
   // ohne Ziel: nichts davon im Prompt
-  expect(systemText(await ask(page, ai, "Was koche ich heute?"))).not.toContain("ERNÄHRUNGSZIEL");
+  expect(systemText(await ask(page, ai, "Was koche ich heute?"))).not.toContain("NUTRITION GOAL");
 
   await menu(page, "settings");
   await page.locator("#goal-preset").selectOption("highProtein");
   await page.locator("#goal-kcal").fill("2000");
   await page.locator("#goal-protein").fill("120");
   await page.locator("#goal-save").click();
-  await expect(page.locator("#goal-status")).toHaveText(/gespeichert/i);
+  await expect(page.locator("#goal-status")).toHaveText(/saved/i);
 
   const sys = systemText(await ask(page, ai, "Und morgen?"));
-  expect(sys).toContain("ERNÄHRUNGSZIEL");
-  expect(sys).toContain("eiweißreich");
+  expect(sys).toContain("NUTRITION GOAL");
+  expect(sys).toContain("high protein");
   expect(sys).toContain("2000 kcal");
   expect(sys).toContain("120 g");
-  expect(sys).toContain("keine medizinischen Aussagen");
+  expect(sys).toContain("no medical claims");
 });

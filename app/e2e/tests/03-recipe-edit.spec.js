@@ -2,8 +2,6 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, card, sheet, fillForm, openRecipe, idb, ui } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const NEW = {
   name: "E2E Rote Linsensuppe",
   category: "Suppen & Eintöpfe",

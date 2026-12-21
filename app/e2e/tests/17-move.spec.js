@@ -4,8 +4,6 @@ import { readFileSync } from "node:fs";
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, menu, tab, card, sheet, signIn, idb } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const KEY = "sk-ant-e2e-not-a-real-key";
 
 async function exportMoveFile(page, { answer } = {}) {
