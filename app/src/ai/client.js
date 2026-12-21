@@ -18,7 +18,7 @@ export { VISION_MODEL };
 export const WEB_FETCH_TOOL = { type: "web_fetch_20260209", name: "web_fetch", max_uses: 3 };
 
 export class AiError extends Error {
-  constructor(msg, kind) { super(msg); this.kind = kind; } // "nokey"|"offline"|"auth"|"ratelimit"|"overloaded"|"refusal"|"credit"|"api"; UI-Text: errorText.js
+  constructor(msg, kind, status = 0) { super(msg); this.kind = kind; this.status = status; } // "nokey"|"offline"|"auth"|"ratelimit"|"overloaded"|"refusal"|"credit"|"api"; UI-Text: errorText.js
 }
 
 function headers(key, beta = "") {
@@ -66,7 +66,7 @@ async function throwForStatus(r) {
   if (r.status === 529) throw new AiError("Anthropic-API gerade überlastet — gleich nochmal versuchen.", "overloaded");
   // Guthaben leer: die API meldet das als 400/402 mit „credit balance“ im Text.
   if (r.status === 402 || /credit balance/i.test(detail)) throw new AiError("Kein Guthaben auf dem Anthropic-Konto.", "credit");
-  throw new AiError(`HTTP ${r.status}${detail ? ": " + detail : ""}`, "api");
+  throw new AiError(`HTTP ${r.status}${detail ? ": " + detail : ""}`, "api", r.status);
 }
 
 /**

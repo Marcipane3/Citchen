@@ -17,7 +17,7 @@ async function pick(page, n) {
   await expect(page.locator("#cap-photo-analyze")).toBeVisible();
 }
 
-test("one photo with one recipe opens the review form directly", async ({ page, ai }) => {
+test("one photo with one recipe opens the review form directly; until saved it survives a reload", async ({ page, ai }) => {
   await openApp(page);
   await saveKey(page, KEY);
   await menu(page, "capture");
@@ -26,7 +26,54 @@ test("one photo with one recipe opens the review form directly", async ({ page, 
   await page.locator("#cap-photo-analyze").click();
   await expect((await sheet(page)).locator("#f-name")).toHaveValue("Einzelfoto");
   expect(prompt(ai.requests[0])).not.toContain("eigenen Worten");
+
+  await page.reload(); // Formular offen, noch nicht gespeichert
+  await expect(page.locator("#photo-list .bulk-name")).toHaveText("Einzelfoto");
+  await page.locator("#photo-discard").click();
+  await pick(page, 1);
+  ai.reply(answer(recipe("Zweites Foto")));
+  await page.locator("#cap-photo-analyze").click();
+  await (await sheet(page)).locator(".save-btn").click();
+  await expect.poll(async () => (await idb(page, "kv", "captureDrafts")).value).toEqual([]);
+  expect((await idb(page, "recipes")).filter((r) => r.name === "Zweites Foto")).toHaveLength(1);
+});
+
+const names = async (page) => (await idb(page, "recipes")).map((r) => r.name).filter((n) => n.startsWith("Stapel "));
+
+async function manyDrafts(page, ai, n) {
+  await openApp(page);
+  await saveKey(page, KEY);
+  await menu(page, "capture");
+  await pick(page, 1);
+  ai.reply(answer(...Array.from({ length: n }, (_, i) => recipe(`Stapel ${i + 1}`))));
+  await page.locator("#cap-photo-analyze").click();
+  await expect(page.locator("#photo-list .bulk-row")).toHaveCount(n);
+}
+
+test("closing the app in the middle of saving: the rest comes back, nothing is saved twice", async ({ page, ai }) => {
+  await manyDrafts(page, ai, 25);
+  await page.locator("#photo-save").click();
+  await expect.poll(async () => (await names(page)).length).toBeGreaterThan(1);
+  await page.reload();
+  await expect(page.locator("#photo-list")).toBeVisible();
+  expect(await page.locator("#photo-list .bulk-row").count()).toBeLessThan(25);
+  await page.locator("#photo-save").click();
   await expect(page.locator("#photo-list")).toHaveCount(0);
+  const all = await names(page);
+  expect(new Set(all).size).toBe(25);
+  expect(all.length).toBeLessThanOrEqual(26); // höchstens das eine, das beim Schließen gerade geschrieben wurde
+});
+
+test("leaving Capture while saving and coming back: Save is locked, nothing is saved twice", async ({ page, ai }) => {
+  await manyDrafts(page, ai, 25);
+  await page.locator("#photo-save").click();
+  await page.evaluate(() => { location.hash = "#/cookbook"; });
+  await page.evaluate(() => { location.hash = "#/capture"; });
+  const again = page.locator("#photo-save");
+  if (await again.count()) await again.click({ force: true, timeout: 1000 }).catch(() => {});
+  await expect(page.locator("#photo-list")).toHaveCount(0);
+  await expect.poll(async () => (await names(page)).length).toBe(25);
+  expect(new Set(await names(page)).size).toBe(25);
 });
 
 test("a stack of cookbook pages: joined pages are one request, source noted, saved recipes found by book title", async ({ page, ai }) => {

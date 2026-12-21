@@ -1,6 +1,9 @@
 // Tests: i18n.js — Key-Parität DE/EN/ES, Interpolation, Plural, Fallback.
 import { test, assert, assertEqual } from "./runner.js";
 import { t, tn, tCat, tCuisine, tSeason, tLastCooked, setLang, getLang, LANGS, DICT, migrateDefaultLang, hasLegacyLocalData, hasLang, _resetLangCache } from "../src/i18n.js";
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 import { CATEGORIES } from "../src/data/schema.js";
 
 // Sammelt alle Punkt-Pfade eines verschachtelten Objekts (Blätter = Strings).
@@ -229,4 +232,19 @@ test("P8.1: keine hartcodierten deutschen Literale mehr in den UI-Dateien", asyn
     const src = fs.readFileSync(new URL(f, base), "utf8");
     assert(!src.includes(lit), `${f} enthält noch: ${lit}`);
   }
+});
+
+test("every literal t(\"…\") key in the app exists", () => {
+  const src = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
+  const known = new Set(leafKeys(DICT.en));
+  const missing = [];
+  let seen = 0;
+  for (const f of readdirSync(src, { recursive: true }).filter((x) => x.endsWith(".js") && !x.endsWith("i18n.js"))) {
+    for (const [, key] of readFileSync(join(src, f), "utf8").matchAll(/\bt\("([\w.]+\w)"\s*[,)]/g)) {
+      seen++;
+      if (!known.has(key)) missing.push(`${f}: ${key}`);
+    }
+  }
+  assert(seen > 300, "Suchmuster findet Schlüssel");
+  assertEqual(missing.join("\n"), "");
 });

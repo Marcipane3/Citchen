@@ -12,6 +12,7 @@ export class FakeAnthropic {
     this.requests = [];  // [{ url, headers, body }]
     this.keyTests = 0;
     this.keyStatus = 200; // 401 → Schlüssel abgelehnt
+    this.keyDelay = 0;    // ms, bis der Schlüssel-Test antwortet
     this.queue = [];     // Antwort-Texte (FIFO); leer → `fallback`
     this.fallback = '{"error":"kein Rezept erkennbar"}';
   }
@@ -30,6 +31,7 @@ export class FakeAnthropic {
     // Schlüssel-Test der KI-Einstellungen (Models-API): eigener Zähler, verbraucht keine Antwort.
     if (req.method() === "GET" && /\/v1\/models\//.test(req.url())) {
       this.keyTests++;
+      if (this.keyDelay) await new Promise((r) => setTimeout(r, this.keyDelay));
       return route.fulfill({
         status: this.keyStatus, headers: { ...CORS, "content-type": "application/json" },
         body: JSON.stringify(this.keyStatus === 200 ? { id: "fake", display_name: "Fake Model" } : { type: "error", error: { message: "invalid x-api-key" } }),

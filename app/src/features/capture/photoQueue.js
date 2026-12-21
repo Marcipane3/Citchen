@@ -7,7 +7,9 @@ export const MAX_PHOTOS = 80;
 
 /** Fehlerarten, bei denen weitere Fotos auch scheitern würden → der Lauf hält an, der Rest bleibt gewählt. */
 const STOP_KINDS = new Set(["nokey", "offline", "auth", "ratelimit", "overloaded", "credit"]);
-export function stopsQueue(e) { return !!e && STOP_KINDS.has(e.kind); }
+export function stopsQueue(e) {
+  return !!e && (STOP_KINDS.has(e.kind) || e.status === 403 || e.status === 404 || e.status >= 500); // kein Zugriff, Modell fehlt, Ausfall
+}
 
 /** Fotos → Rezept-Gruppen: `joined` hängt eine Seite an die davor. Das erste Foto beginnt immer eine Gruppe. */
 export function groupPhotos(photos) {

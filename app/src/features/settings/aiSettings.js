@@ -234,8 +234,10 @@ function wireConnection(container) {
   const body = container.querySelector("#ai-conn-body");
   const status = container.querySelector("#key-status");
   const active = container.querySelector("#ai-active");
+  let attempt = 0; // jeder Neuaufbau (Abbrechen, Entfernen) macht einen laufenden Test ungültig
 
   function paint({ editing = false } = {}) {
+    attempt++;
     const connected = gate.isPremium();
     active.hidden = !connected;
     if (connected && !editing) {
@@ -279,17 +281,24 @@ function wireConnection(container) {
     body.querySelector("#key-form").onsubmit = (e) => { e.preventDefault(); connect(input, body.querySelector("#key-save")); };
   }
 
-  /** Ein Schritt: testen und speichern. Ein abgelehnter Schlüssel ersetzt nie einen funktionierenden. */
+  /**
+   * Ein Schritt: testen und speichern. Ein gespeicherter Schlüssel wird nur durch einen erfolgreich getesteten
+   * ersetzt; bei der ersten Einrichtung darf offline/überlastet auch ungetestet gespeichert werden.
+   */
   async function connect(input, btn) {
     const key = input.value.trim();
     if (!key) { status.textContent = t("aiSet.none"); return; }
-    if (!gate.looksLikeKey(key) && !confirm(t("settings.keyWeird"))) return;
+    if (!gate.looksLikeKey(key) && !confirm(t("aiSet.keyWeird"))) return;
+    // Gekürzt kopierte Schlüssel („sk-ant-…abcd“) passen in keinen HTTP-Header und sähen sonst wie „offline“ aus.
+    if (!/^[\x21-\x7e]+$/.test(key)) { status.textContent = t("aiSet.badChars"); return; }
     btn.disabled = true;
     status.textContent = t("aiSet.testing");
-    let msg = t("aiSet.saved");
-    try { await testKey(key, gate.getModel()); }
-    catch (err) {
-      if (err.kind === "auth") {
+    const mine = attempt;
+    let msg = t("aiSet.saved"), err = null;
+    try { await testKey(key, gate.getModel()); } catch (e) { err = e; }
+    if (mine !== attempt || !btn.isConnected) return; // inzwischen abgebrochen oder Ansicht verlassen
+    if (err) {
+      if (err.kind === "auth" || err.status === 403 || gate.isPremium()) {
         status.textContent = t("aiSet.notSaved", { e: aiErrorText(err) });
         btn.disabled = false;
         return;

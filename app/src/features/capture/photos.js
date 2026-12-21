@@ -155,12 +155,10 @@ export function wirePhotos(container, ui) {
         try {
           const recipes = await parsePhotos({ blobs: group.map((p) => p.file), book, staples });
           read += recipes.length;
-          if (!many && recipes.length === 1 && !gone) single = recipes[0];
-          else {
-            drafts.push(...recipes);
-            await saveDrafts();
-            if (activeReview) activeReview.refresh();
-          }
+          if (!many && recipes.length === 1) single = recipes[0];
+          drafts.push(...recipes);
+          await saveDrafts();
+          if (activeReview) activeReview.refresh();
           done++;
         } catch (e) {
           lastError = e;
@@ -181,7 +179,16 @@ export function wirePhotos(container, ui) {
     if (lastError) msg.push(ui.errorHtml(lastError));
     if (many && photos.length) msg.push(esc(t("capture.photos.leftN", { n: photos.length })));
     ui.say(slot, msg.join("<br>"));
-    if (single) openForm(single, { draft: true }); // ein Foto, ein Rezept: direkt ins Prüf-Formular
+    // Ein Foto, ein Rezept: direkt ins Prüf-Formular. Bis zum Speichern bleibt es auch als Entwurf liegen.
+    if (single) openForm(single, {
+      draft: true,
+      onSaved: () => {
+        const at = drafts.indexOf(single);
+        if (at >= 0) drafts.splice(at, 1);
+        if (activeReview) activeReview.refresh();
+        return saveDrafts();
+      },
+    });
   };
 
   return () => {

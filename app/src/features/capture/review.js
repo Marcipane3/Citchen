@@ -9,15 +9,23 @@ import { openForm, similarNoteHtml } from "../cookbook/form.js";
 import { esc } from "../../ui/helpers.js";
 import { t } from "../../i18n.js";
 
+// Gespeichert wird ein Rezept nach dem anderen. Wer dabei die Ansicht verlässt und zurückkommt, bekommt eine neue
+// Prüfliste: „speichert gerade“ und die sichtbare Liste gelten deshalb je Präfix, nicht je Ansicht.
+const saving = new Set();
+const shown = new Map(); // prefix → paint der zuletzt angelegten Liste
+
 /**
  * mount: Element · prefix: ID-Präfix ("bulk" → #bulk-list, #bulk-save) · say(html): Meldung in der Karte.
  * keepRest: nicht Gespeichertes bleibt in der Liste (bezahlte Foto-Entwürfe) statt zu verfallen.
- * onChange(recipes): Liste geändert (bearbeitet, gespeichert, verworfen) · onSaved(): nach dem Speichern.
+ * onChange(recipes): Liste geändert (bearbeitet, verworfen, je gespeichertem Rezept; wird abgewartet) · onSaved(): nach dem Speichern.
  * show(recipes) arbeitet auf dem übergebenen Array, damit Aufrufer weitere Entwürfe anhängen können.
  */
 export function createReview(mount, { prefix, say, keepRest = false, onChange = () => {}, onSaved = () => {} }) {
   let recipes = [];
-  let off = new Set(); // Indizes ohne Haken
+  let off = new Set(); // Rezepte ohne Haken
+  shown.set(prefix, () => paint());
+
+  const busy = () => (saving.has(prefix) ? "disabled" : "");
 
   function rowHtml(r, i) {
     const mins = getTotalMinutes(r);
@@ -26,15 +34,15 @@ export function createReview(mount, { prefix, say, keepRest = false, onChange = 
     const similar = similarNoteHtml(r.name);
     const unmatched = unmatchedNoteHtml(unmatchedLines(r, getItemIndex()), t);
     return `<label class="bulk-row" data-row="${i}">
-      <input type="checkbox" class="bulk-cb" data-i="${i}" ${off.has(i) ? "" : "checked"} />
+      <input type="checkbox" class="bulk-cb" data-i="${i}" ${off.has(r) ? "" : "checked"} ${busy()} />
       <span class="bulk-meta"><span class="bulk-name">${esc(r.name)}</span>${similar ? `<span class="bulk-similar">${similar}</span>` : ""}<span class="bulk-sub">${sub}</span>${unmatched ? `<span class="bulk-unmatched">${unmatched}</span>` : ""}</span>
-      <button type="button" class="btn-sec bulk-edit" data-i="${i}">${t("capture.bulkEdit")}</button>
+      <button type="button" class="btn-sec bulk-edit" data-i="${i}" ${busy()}>${t("capture.bulkEdit")}</button>
     </label>`;
   }
 
   function wireRow(row) {
     const i = +row.dataset.row;
-    row.querySelector(".bulk-cb").onchange = (e) => { if (e.target.checked) off.delete(i); else off.add(i); };
+    row.querySelector(".bulk-cb").onchange = (e) => { if (e.target.checked) off.delete(recipes[i]); else off.add(recipes[i]); };
     row.querySelector(".bulk-edit").onclick = (e) => {
       e.preventDefault();
       const edited = recipes[i];
@@ -44,6 +52,7 @@ export function createReview(mount, { prefix, say, keepRest = false, onChange = 
           const at = recipes.indexOf(edited); // die Liste kann inzwischen gewachsen/geschrumpft sein
           if (at < 0) return;
           recipes[at] = { ...edited, ...fields };
+          if (off.delete(edited)) off.add(recipes[at]);
           paint();
           onChange(recipes);
           say("✓ " + t("capture.bulkEdited"));
@@ -66,8 +75,8 @@ export function createReview(mount, { prefix, say, keepRest = false, onChange = 
     mount.innerHTML = `
       <p class="set-note" style="margin-top:12px">${t("capture.bulkReview", { n: recipes.length })}</p>
       <div id="${prefix}-list">${recipes.map(rowHtml).join("")}</div>
-      <button class="btn-primary" id="${prefix}-save" style="width:100%;margin-top:10px">${t("capture.bulkSave")}</button>
-      ${keepRest ? `<button class="btn-sec btn-del" id="${prefix}-discard" style="width:100%;margin-top:8px">${t("capture.photos.discard")}</button>` : ""}`;
+      <button class="btn-primary" id="${prefix}-save" style="width:100%;margin-top:10px" ${busy()}>${t("capture.bulkSave")}</button>
+      ${keepRest ? `<button class="btn-sec btn-del" id="${prefix}-discard" style="width:100%;margin-top:8px" ${busy()}>${t("capture.photos.discard")}</button>` : ""}`;
     mount.querySelectorAll(".bulk-row").forEach(wireRow);
     mount.querySelector(`#${prefix}-save`).onclick = save;
     const discard = mount.querySelector(`#${prefix}-discard`);
@@ -81,27 +90,28 @@ export function createReview(mount, { prefix, say, keepRest = false, onChange = 
     };
   }
 
-  async function save(e) {
-    const picked = recipes.filter((_, i) => !off.has(i));
+  async function save() {
+    if (saving.has(prefix)) return;
+    const list = recipes;
+    const picked = list.filter((r) => !off.has(r));
     if (!picked.length) { say(t("capture.bulkNonePicked")); return; }
-    e.currentTarget.disabled = true;
-    const saved = new Set();
-    for (const r of picked) { try { await addRecipe(r); saved.add(r); } catch (_) { /* unten gemeldet */ } }
-    if (keepRest) {
-      // Angehakt bleibt, was scheiterte oder während des Speicherns neu dazukam.
-      const unpicked = new Set(recipes.filter((r, i) => off.has(i)));
-      const rest = recipes.filter((r) => !saved.has(r));
-      recipes.splice(0, recipes.length, ...rest);
-      off = new Set(rest.flatMap((r, i) => (unpicked.has(r) ? [i] : [])));
-    } else {
-      recipes = [];
-      off = new Set();
-    }
+    saving.add(prefix);
     paint();
-    onChange(recipes);
+    let saved = 0, failed = 0;
+    try {
+      for (const r of picked) {
+        try { await addRecipe(r); } catch (_) { failed++; continue; }
+        saved++;
+        // Sofort aus der Liste und aus dem Speicher: schließt die App mitten im Speichern, kommt beim
+        // nächsten Öffnen nur zurück, was noch nicht im Kochbuch ist (sonst doppelte Rezepte).
+        list.splice(list.indexOf(r), 1);
+        await onChange(list);
+      }
+    } finally { saving.delete(prefix); }
+    if (!keepRest && recipes === list) recipes = [];
+    shown.get(prefix)();
     onSaved();
-    const failed = picked.length - saved.size;
-    say(t("capture.bulkSaved", { n: saved.size }) + (failed ? " ⚠️ " + t("capture.bulkSomeFailed", { n: failed }) : ""));
+    say(t("capture.bulkSaved", { n: saved }) + (failed ? " ⚠️ " + t("capture.bulkSomeFailed", { n: failed }) : ""));
   }
 
   return {

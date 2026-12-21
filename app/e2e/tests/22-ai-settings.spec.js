@@ -49,6 +49,37 @@ test("a rejected key is not saved and never replaces a working one; offline save
   expect(await storedKey(page)).toBe(KEY);
 });
 
+test("a working key is only replaced by one that passed the test; Cancel really cancels", async ({ device, ai }) => {
+  const dev = await device();
+  const { page } = dev;
+  await openApp(page);
+  await saveKey(page, KEY);
+  const tryKey = async (key) => { await page.locator("#set-key").fill(key); await page.locator("#key-save").click(); };
+  await page.locator("#key-change").click();
+
+  await tryKey("sk-ant-…GOOD"); // gekürzt kopiert
+  await expect(page.locator("#key-status")).toContainText("incomplete");
+  for (const status of [403, 500]) {
+    ai.keyStatus = status;
+    await tryKey("sk-ant-other-other-other");
+    await expect(page.locator("#key-status")).toContainText("Not saved");
+    await expect(page.locator("#key-save")).toBeEnabled();
+    expect(await storedKey(page)).toBe(KEY);
+  }
+
+  ai.keyStatus = 200;
+  await tryKey("no-anthropic-prefix-at-all"); // Rückfrage bestätigt das Fixture
+  expect(dev.dialogs.at(-1).message).toContain("sk-ant-");
+  await expect(page.locator("#key-status")).toHaveText("✓ Saved and connected.");
+
+  await page.locator("#key-change").click();
+  ai.keyDelay = 400;
+  await tryKey(KEY);
+  await page.locator("#key-cancel").click();
+  await page.waitForTimeout(700);
+  expect(await storedKey(page)).toBe("no-anthropic-prefix-at-all");
+});
+
 test("model choice survives a reload; a stored Sonnet 5.5 choice becomes Sonnet 5.6", async ({ page }) => {
   await openApp(page);
   await saveKey(page, KEY);

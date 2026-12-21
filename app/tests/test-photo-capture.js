@@ -25,6 +25,8 @@ test("photos: account and network errors stop the queue, a bad page does not", (
   for (const k of ["auth", "offline", "ratelimit", "overloaded", "credit", "nokey"]) assert(stopsQueue(new AiError("x", k)), k);
   assert(!stopsQueue(new AiError("x", "refusal")));
   assert(!stopsQueue({ kind: "parse", code: "noRecipe" }));
+  for (const s of [403, 404, 500, 503]) assert(stopsQueue(new AiError("x", "api", s)), String(s));
+  assert(!stopsQueue(new AiError("x", "api", 400)), "eine einzelne abgelehnte Anfrage hält nicht an");
 });
 
 test("photos: cost estimate grows with pages and stays in the cent range per page", () => {
