@@ -16,7 +16,7 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&am
  *  - sub:   Untertitel-Text/HTML. Leer = kein Untertitel (außer `subId` ist gesetzt).
  *  - subId: optionale id für das Untertitel-Element (Views füllen es später, z.B. "shop-sub").
  *  - source: aktive Route fürs Menü-Highlight, z.B. "cookbook".
- *  - right: zusätzliches HTML vor dem Menü-Button (z.B. match-Stack).
+ *  - right: zusätzliches HTML vor dem Menü-Button.
  *  - extra: HTML unter der Brand-Zeile (Suche, Filter, Controls).
  *  - left:  Ersatz-Element für die linke Seite statt des Home-Buttons (z.B. Zurück-Button in guide).
  */

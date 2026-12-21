@@ -2,18 +2,11 @@
 // Bestätigungskarte (nur was sich ändert), nichts gespeichert vor „Änderung übernehmen“ — und „✎ Bearbeiten“
 // bleibt ohne Schlüssel die volle Alternative.
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, menu, sheet, openRecipe, fillForm, idb } from "../support/app.js";
+import { openApp, menu, sheet, openRecipe, fillForm, idb, saveKey } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
 const BASE = snapshot().recipes.find((r) => r.id === "r01");               // gespeichert/gesendet: deutsch
 const EN = snapshot("en").recipes.find((r) => r.id === "r01").name;         // sichtbar: englisch
-
-async function saveKey(page) {
-  await menu(page, "settings");
-  await page.locator("#set-key").fill(KEY);
-  await page.locator("#key-save").click();
-  await expect(page.locator("#key-status")).toHaveText(/saved/i);
-}
 
 /** Das geänderte Rezept, wie es das Modell schicken würde (komplett, plus Störfelder, die nie ankommen dürfen). */
 function veganUpdate() {
@@ -26,7 +19,7 @@ function veganUpdate() {
 
 test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nichts gespeichert → übernehmen hält Herz und Bewertung", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
 
   // Herz + 4 Sterne setzen, damit wir sehen, dass sie die Änderung überleben.
@@ -96,7 +89,7 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
 
 test("#73: Änderung ohne Unterschied → nur Text, keine Karte", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
   const detail = await openRecipe(page, EN);
   await detail.locator(".act-ai-change").click();
@@ -109,7 +102,7 @@ test("#73: Änderung ohne Unterschied → nur Text, keine Karte", async ({ page,
 
 test("#73: offener Chat — Änderungswunsch → Knopf öffnet „Mit Assistent ändern“; unbekannte id → nur Text", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await page.locator('nav.tabbar .tab[data-go="assistant"]').click();
 
   ai.reply(JSON.stringify({ type: "change", id: "r99", intro: "Welches Rezept meinst du?" }));
@@ -147,7 +140,7 @@ test("#73: ohne Schlüssel — kein Assistenten-Knopf, „✎ Bearbeiten“ änd
 
 test("#73 B1: übernommene Karte bleibt nach Tab-Wechsel deaktiviert", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
   const detail = await openRecipe(page, EN);
   await detail.locator(".act-ai-change").click();
@@ -168,7 +161,7 @@ test("#73 B1: übernommene Karte bleibt nach Tab-Wechsel deaktiviert", async ({ 
 
 test("#73 B4: neues Rezept aus dem Assistenten → Karte → „In Kochbuch speichern“ legt es an", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await page.locator('nav.tabbar .tab[data-go="assistant"]').click();
   const count = snapshot().recipes.length;
   const recipe = {
@@ -210,7 +203,7 @@ async function ask(page, ai, reply, text) {
 
 test("#74: Grundrezept löschen → Hinweis, kein Knopf, Rezept bleibt; im Rezept selbst weiter löschbar", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await page.locator('nav.tabbar .tab[data-go="assistant"]').click();
   await ask(page, ai, { type: "delete", id: "r01", intro: "Okay, weg damit." }, "lösche das Curry");
   await expect(page.locator(".ai-msg.ai").last()).toContainText("only deletes recipes you created yourself");
@@ -224,7 +217,7 @@ test("#74: Grundrezept löschen → Hinweis, kein Knopf, Rezept bleibt; im Rezep
 
 test("#74: eigenes Rezept → Karte → Abbrechen: bleibt; Bestätigen: gelöscht, Karte zeigt „Deleted“", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   const mine = await createOwn(page);
   await page.locator('nav.tabbar .tab[data-go="assistant"]').click();
   await ask(page, ai, { type: "delete", id: mine.id, intro: "Verstanden." }, "lösche meine Suppe");
@@ -248,7 +241,7 @@ test("#74: eigenes Rezept → Karte → Abbrechen: bleibt; Bestätigen: gelösch
 
 test("#74: alte Karte löscht nichts, wenn das Rezept inzwischen kein Eigenes mehr ist", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   const mine = await createOwn(page);
   await page.locator('nav.tabbar .tab[data-go="assistant"]').click();
   await ask(page, ai, { type: "delete", id: mine.id, intro: "Okay." }, "lösche meine Suppe");

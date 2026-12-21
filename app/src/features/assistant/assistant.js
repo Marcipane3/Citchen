@@ -6,7 +6,8 @@
 
 import { state, addRecipe, getRecipeDe, updateRecipe } from "../../store.js";
 import * as gate from "../../ai/gate.js";
-import { complete, AiError } from "../../ai/client.js";
+import { complete } from "../../ai/client.js";
+import { aiErrorHtml } from "../../ai/errorText.js";
 import { buildSystemPrompt, suggestUserPrompt, leftoverUserPrompt, fromStockUserPrompt, generateUserPrompt, elaborateUserPrompt, changeUserPrompt } from "../../ai/prompts.js";
 import { extractJson, coerceRecipe, coerceSuggestions, coerceUpdate, coerceChange, coerceDelete, recipeChanges, makeUpdatePatch, applyUpdatePatch } from "../../ai/parse.js";
 import { getStaples, getProfile, getInstructions, getNutritionGoal } from "../../data/settings.js";
@@ -53,7 +54,7 @@ function unavailableView(container, reason) {
     <div class="build-line">Build ${esc(BUILD)}</div>`;
   wireHeader(container, "assistant");
   const gs = container.querySelector("#goSettings");
-  if (gs) gs.onclick = () => navigate("settings");
+  if (gs) gs.onclick = () => navigate("ai-settings");
   const rt = container.querySelector("#retry");
   if (rt) rt.onclick = () => renderAssistant(container);
 }
@@ -171,8 +172,7 @@ async function ask(container, displayText, apiPrompt) {
     history.push({ role: "assistant", content: text });
     chatLog.push({ who: "ai", html: renderAnswer(text) });
   } catch (e) {
-    const hint = e instanceof AiError && e.kind === "auth" ? ` <a href="#/settings">${t("assistant.toSettings")}</a>` : "";
-    chatLog.push({ who: "ai", html: `<span style="color:var(--danger)">⚠️ ${esc(e.message)}</span>${hint}` });
+    chatLog.push({ who: "ai", html: `<span style="color:var(--danger)">${aiErrorHtml(e)}</span>` });
   }
   busy = false;
   const b = container.querySelector("#ai-busy");

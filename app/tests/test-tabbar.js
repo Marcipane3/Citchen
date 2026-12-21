@@ -22,7 +22,7 @@ test("J2: jeder Tab zeigt auf eine in app.js registrierte Route", () => {
 });
 
 test("J2: Tab-Labels + Aria-Texte in allen Sprachen vorhanden, ohne gerade Anführungszeichen", () => {
-  const keys = [...TABS.map((x) => x.k), "tab.aria", "tab.badgeAria", "nav.guide"];
+  const keys = [...TABS.map((x) => x.k), "tab.aria", "tab.badgeAria", "nav.settings"];
   for (const { code } of LANGS) {
     for (const k of keys) {
       const v = get(DICT[code], k);
@@ -37,20 +37,20 @@ test("J2: ☰-Menü führt keinen Hauptbereich doppelt, aber alle Nebenbereiche"
   const menu = read("src/features/menu.js");
   const gos = [...menu.matchAll(/go: "([^"]+)"/g)].map((m) => m[1]);
   for (const tab of TABS) assert(!gos.includes(tab.go), "doppelt im Menü: " + tab.go);
-  for (const go of ["match", "capture", "settings", "guide", "__export"]) assert(gos.includes(go), "fehlt im Menü: " + go);
+  assertEqual(gos.join(), "capture,settings", "Import/Export und Features & Versionen liegen in den Einstellungen");
 });
 
-test("J2: jede registrierte Route ist per Tab oder ☰ erreichbar (außer Kochmodus)", () => {
-  const app = read("src/app.js"), menu = read("src/features/menu.js");
+test("J2: jede registrierte Route ist per Tab, ☰ oder Einstellungen erreichbar (außer Kochmodus)", () => {
+  const app = read("src/app.js"), menu = read("src/features/menu.js"), settings = read("src/features/settings/settings.js");
   const routes = [...app.matchAll(/router\.register\("([^"/]+)/g)].map((m) => m[1]);
-  const reach = new Set([...TABS.map((x) => x.go), ...[...menu.matchAll(/go: "([^"]+)"/g)].map((m) => m[1])]);
+  const reach = new Set([...TABS.map((x) => x.go), ...[...menu.matchAll(/go: "([^"]+)"/g)].map((m) => m[1]), ...[...settings.matchAll(/navigate\("([^"]+)"\)/g)].map((m) => m[1])]);
   for (const r of routes) if (r !== "cook") assert(reach.has(r), "nicht erreichbar: " + r);
 });
 
 test("J2: aktiver Tab und Ausblenden je Route", () => {
   assertEqual(tabForRoute("shopping"), "shopping");
   assertEqual(tabForRoute("settings"), null);
-  assertEqual(tabForRoute("match"), null);
+  assertEqual(tabForRoute("ai-settings"), null);
   assert(hidesTabBar("cook"), "Kochmodus blendet die Leiste aus");
   assert(!hidesTabBar("assistant"), "Assistent zeigt die Leiste");
 });
