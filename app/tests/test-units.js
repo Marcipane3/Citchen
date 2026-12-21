@@ -68,3 +68,9 @@ test("unitFromText: kennt jede Einheit, die der Parser im Basis-Kochbuch findet"
   }
   assertDeepEqual([...unknown], []);
 });
+
+test("unitFromText: englische Plurale und Formen → Einheiten-id", () => {
+  const map = { cups: "cup", cloves: "clove", cans: "can", pinches: "pinch", slices: "slice", bunches: "bunch",
+    packets: "packet", pieces: "piece", Cups: "cup", tbsps: "tbsp", tsps: "tsp", jars: "jar", cubes: "cube", tubs: "tub" };
+  for (const [text, id] of Object.entries(map)) assertEqual(unitFromText(text), id, text);
+});

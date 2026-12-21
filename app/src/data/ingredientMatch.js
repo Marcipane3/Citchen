@@ -159,9 +159,9 @@ function readPart(part, index) {
   let head = cut < 0 ? rest : rest.slice(0, cut);
   const tail = (cut < 0 ? "" : rest.slice(cut)).replace(/^\s*,\s*/, "").replace(/\s+/g, " ").trim();
 
-  // Alternative: „Buttermilch oder Joghurt“ → erste Option; der Rest bleibt Text.
+  // Alternative (de „oder“, en „or“): „Buttermilch oder Joghurt“ → erste Option; der Rest bleibt Text.
   let alt = "";
-  const or = head.search(/\s+oder\s+/);
+  const or = head.search(/\s+(?:oder|or)\s+/);
   if (or >= 0) { alt = head.slice(or).trim(); head = head.slice(0, or); }
 
   let words = head.split(/\s+/).filter(Boolean);
