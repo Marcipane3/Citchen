@@ -56,6 +56,32 @@ export function draftFromInput({ url = "", note = "" } = {}) {
 }
 
 /**
+ * Buchtitel aus dem Eingabefeld: eine Zeile, gekürzt, ohne Anführungszeichen (landet im Prompt).
+ */
+export function cleanBook(book) {
+  return String(book || "").replace(/["„“”\s]+/g, " ").trim().slice(0, 120);
+}
+
+/**
+ * Rezept aus einem gekauften Kochbuch: Zutaten/Mengen sind Fakten und bleiben exakt; der Text des
+ * Buchs wird nicht abgeschrieben, sondern knapp in eigenen Worten wiedergegeben.
+ */
+function bookRules(book) {
+  return `\n- Die Fotos stammen aus dem Kochbuch „${book}“. Übernimm Zutaten, Mengen, Zeiten und Temperaturen exakt. Formuliere jeden Schritt kurz in eigenen Worten neu, übernimm keine Sätze aus dem Buch und lass Einleitung, Geschichten und Anekdoten weg.
+- Ergänze pro Rezept "page": int — die aufgedruckte Seitenzahl, falls sichtbar, sonst weglassen.`;
+}
+
+/** Quelle (Buch, Seite) an die Tipps hängen. Kein neues Feld: dieselbe Konvention wie „Quelle: <URL>“. */
+export function withBookSource(recipe, book, page) {
+  if (!book) return recipe;
+  const n = Number(page);
+  const source = `Quelle: ${book}${Number.isInteger(n) && n > 0 && n < 5000 ? `, S. ${n}` : ""}.`;
+  // Punkt davor, damit parseTipps „Quelle:“ als eigenes Segment erkennt.
+  const tips = (recipe.tips || "").trim();
+  return { ...recipe, tips: tips ? `${/[.!?]$/.test(tips) ? tips : tips + "."} ${source}` : source };
+}
+
+/**
  * Pur & testbar: der Extraktions-Prompt (flaches v3-Schema, 16 Kategorien).
  * C3: Mit `staples` (Vorrat) markiert die KI fehlende Zutaten mit 🛒 — inhaltlich bleibt das
  * Rezept der Quelle treu (beim Abschreiben wird nichts ans Profil angepasst).
@@ -78,8 +104,10 @@ Regeln:
  * C3: Beim Erfinden richtet sich die KI nach dem Koch-Profil (Ernährung, Portionen, Zeit,
  * Ausstattung, Gewürze); beim Auslesen bleibt der Text maßgeblich. Beide markieren mit 🛒.
  */
-export function buildBulkPrompt({ generate = false, wish = "", count = 5, profile = null, staples = [] } = {}) {
-  const head = generate
+export function buildBulkPrompt({ generate = false, wish = "", count = 5, profile = null, staples = [], pages = 0, book = "" } = {}) {
+  const head = pages
+    ? `Extrahiere ALLE Rezepte aus ${pages > 1 ? `diesen ${pages} Fotos (aufeinanderfolgende Seiten; ein Rezept kann über mehrere Seiten gehen — dann EIN Rezept daraus machen)` : "diesem Foto"}. Übernimm Mengen, Portionen und Zutaten treu, erfinde nichts. Ein Rezept, von dem nur ein Rest ohne Zutaten zu sehen ist, lässt du weg.`
+    : generate
     ? `Erfinde ${count} verschiedene, alltagstaugliche Rezepte${wish ? " zum Wunsch: " + wish : ""}. Keine Duplikate untereinander.${profile ? "\nRichte dich nach diesem Profil (Ernährung, Portionen, Zeitbudget, Ausstattung, Gewürze):\n" + profileBlock(profile) : ""}`
     : "Extrahiere ALLE Rezepte aus dem folgenden Text (ein oder mehrere, in beliebigem Format). Übernimm sie inhaltlich treu.";
   return `${head}
@@ -91,7 +119,7 @@ Regeln:
 - "category" MUSS exakt eine von diesen 16 sein: ${CATEGORIES.join(" / ")}
 - "ingredients": eine Zutat pro Eintrag, mit Menge ("400g Kichererbsen (Dose)").
 - "steps": kurze, nummerierbare Schritte; Zeitangaben als "X Min".
-- "tips": String (Konvention "Topping: … Swap: … Alltags-Upgrade: …"), darf leer sein.${staples.length ? "\n- " + shopMarkerRule(staples) : ""}
+- "tips": String (Konvention "Topping: … Swap: … Alltags-Upgrade: …"), darf leer sein.${staples.length ? "\n- " + shopMarkerRule(staples) : ""}${book ? bookRules(book) : ""}
 - Wenn keine Rezepte erkennbar sind, gib {"recipes":[]} zurück.
 - Antworte auf Deutsch.`;
 }
@@ -127,17 +155,39 @@ async function runAndCoerce(messages, { tools = null, action }) {
 }
 
 /**
- * input = { photoBlob?, url?, note? } → Promise<Rezept-Entwurf (flach v3, ohne id)>.
+ * Fotos EINER Rezept-Gruppe (1–n aufeinanderfolgende Seiten) → Rezept-Entwürfe (mind. einer).
+ * Eine Buchseite kann mehrere Rezepte enthalten; mit `book` gelten bookRules + Quellenangabe.
+ */
+export async function parsePhotos({ blobs = [], book = "", staples = [] } = {}) {
+  if (!FLAGS.captureParse) throw new CaptureDisabledError();
+  if (!blobs.length) throw new CaptureParseError("noInput");
+  const title = cleanBook(book);
+  const images = [];
+  for (const b of blobs) {
+    let small;
+    try { small = await compressImage(b, 1568, 0.8); } catch (e) { throw new CaptureParseError("badPhoto"); }
+    images.push(await blobToBase64(small));
+  }
+  const prompt = buildBulkPrompt({ pages: blobs.length, book: title, staples });
+  const { text } = await complete({ messages: [visionMessage(images, prompt)], task: "capture", action: "capture.photo" });
+  const json = extractJson(text);
+  const arr = json && Array.isArray(json.recipes) ? json.recipes : (json && json.name ? [json] : []);
+  const recipes = [];
+  for (const raw of arr) {
+    const { recipe } = coerceRecipe(raw);
+    if (recipe) recipes.push(withBookSource(recipe, title, raw.page));
+  }
+  if (!recipes.length) throw new CaptureParseError("noRecipe");
+  return recipes;
+}
+
+/**
+ * input = { url } → Promise<Rezept-Entwurf (flach v3, ohne id)>.
  * IMMER über das Review-Formular speichern (nie automatisch).
  */
 export async function parseCapture(input = {}) {
   if (!FLAGS.captureParse) throw new CaptureDisabledError();
 
-  if (input.photoBlob) {
-    const blob = await compressImage(input.photoBlob, 1568, 0.8);
-    const b64 = await blobToBase64(blob);
-    return runAndCoerce([visionMessage([b64], buildCapturePrompt("aus diesem Bild", { staples: input.staples || [] }))], { action: "capture.photo" });
-  }
   if (input.url) {
     const prompt = `${buildCapturePrompt("von dieser URL", { staples: input.staples || [] })}\nURL: ${input.url}\nNutze das web_fetch-Werkzeug, um die Seite zu lesen.`;
     return runAndCoerce([{ role: "user", content: prompt }], { tools: [WEB_FETCH_TOOL], action: "capture.url" });

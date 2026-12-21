@@ -3,7 +3,8 @@
 // Vorhandene Artikel werden von der Einkaufsliste automatisch abgezogen.
 
 import * as gate from "../../ai/gate.js";
-import { complete, visionMessage, blobToBase64, AiError } from "../../ai/client.js";
+import { aiErrorHtml } from "../../ai/errorText.js";
+import { complete, visionMessage, blobToBase64 } from "../../ai/client.js";
 import { extractJson } from "../../ai/parse.js";
 import { compressImage, esc, appHeader, wireHeader } from "../../ui/helpers.js";
 import { BUILD } from "../../version.js";
@@ -188,7 +189,7 @@ function startScan(container) {
   if (reason) {
     container.querySelector("#scan-area").innerHTML = reason === "offline"
       ? `<p class="set-note">📡 ${t("lager.scanOffline")}</p>`
-      : `<p class="set-note">${t("lager.scanLocked")} <a href="#/settings">${t("nav.settings")}</a></p>`;
+      : `<p class="set-note">${t("lager.scanLocked")} <a href="#/ai-settings">${t("aiSet.title")}</a></p>`;
     return;
   }
   const inp = document.createElement("input");
@@ -227,9 +228,7 @@ async function analyzeScan(container, files, btn) {
     if (!items.length) { status.textContent = t("lager.scanNone"); btn.disabled = false; return; }
     showStaging(container, items);
   } catch (e) {
-    status.innerHTML = (e instanceof AiError && e.kind === "auth")
-      ? `⚠️ ${esc(e.message)} <a href="#/settings">${t("nav.settings")}</a>`
-      : "⚠️ " + esc(e.message);
+    status.innerHTML = aiErrorHtml(e);
     btn.disabled = false;
   }
 }

@@ -25,8 +25,8 @@ const io = {
 
 export function moveCardHtml() {
   return `
-      <div class="card set-card" id="move-card">
-        <h3>${t("settings.move.heading")}</h3>
+      <details id="move-card">
+        <summary>${t("settings.move.heading")}</summary>
         <p class="set-note">${t("settings.move.note")}</p>
         <p class="set-note" id="move-private" style="color:var(--danger);font-weight:600">${t("settings.move.private")}</p>
         <p class="set-note">${t("settings.move.keyNote")}</p>
@@ -35,7 +35,7 @@ export function moveCardHtml() {
           <button class="btn-sec" id="move-import">${t("settings.move.importBtn")}</button>
         </div>
         <p class="set-note" id="move-status"></p>
-      </div>`;
+      </details>`;
 }
 
 /** Rückfrage als Blatt mit zwei Knöpfen → Promise<true (erster Knopf) | false>. Schließen = false. */

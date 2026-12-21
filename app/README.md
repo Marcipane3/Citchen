@@ -6,19 +6,18 @@ Lives in the `app/` folder of this repo and is served at `https://citchen.de/app
 
 ## Features
 - 📖 **Recipe browser** with search (name/ingredient), category/cuisine/season filters, favorites & ratings
-- ✏️ **Recipe capture**: manual entry, photo scan (AI vision), URL import (AI via web_fetch)
+- ✏️ **Recipe capture**: manual entry, photo scan incl. stacks of cookbook pages (AI vision), URL import (AI via web_fetch)
 - 👨‍🍳 **Cooking mode**: full-screen steps, live portion scaler, per-step timers, screen wake-lock
 - 🗓️ **Weekly meal planner**: deterministic generator (everyday/weekend slots, rotation, lock a day,
   reroll, pick from cookbook, leftover days) — plus an optional AI tweak
 - 🛒 **Shopping list**: auto-generated from the meal plan or any recipe; in-stock items subtracted
 - 📦 **Lager**: always-on pantry (on/off toggles) + fridge fresh items with AI photo scan
-- 🔥 **Koch-Match**: Tinder-style swipe discovery
 - 🌍 **Multilingual**: German (default), English, Spanish — switch any time, no reload
 - 🤖 **AI features** powered by your own Anthropic API key (stored locally, sent only to Anthropic)
 
 ## AI Features (BYOK)
 All AI features require an Anthropic API key:
-1. Settings → enter your API key from [console.anthropic.com](https://console.anthropic.com)
+1. Settings → AI settings → paste your API key from the [Anthropic console](https://platform.claude.com/settings/keys)
 2. The key is stored only in your browser's `localStorage` — never synced to Drive, never logged
 3. Unlocks: recipe photo scan, URL recipe import, fridge photo scan, AI recipe suggestions & plan tweaks
 
@@ -34,10 +33,10 @@ AI calls go directly from your browser to the Anthropic API.
 - PWA: installable, offline-capable (service worker + IndexedDB)
 - Data: IndexedDB (recipes/plans/lists/settings); small flags in `localStorage`
 - AI: Anthropic API direct from the browser. **All model IDs and prices live in
-  `src/ai/models.js`** (v2.16): `claude-sonnet-5-5` for capture (photo, URL import via the
-  `web_fetch` server tool) and the fridge scan, `claude-haiku-4-5` (default) / `claude-sonnet-4-6`
-  for text generation (model picker in Settings). The assistant's system prompt is prompt-cached;
-  every call's `usage` is logged on the device (`src/ai/usage.js`, Settings → KI → Verbrauch).
+  `src/ai/models.js`** (v2.16): `claude-sonnet-5-6` for capture (photo, URL import via the
+  `web_fetch` server tool) and the fridge scan, `claude-haiku-5-5` (default) / `claude-sonnet-5-6`
+  for text generation (model picker in Settings → AI settings). The assistant's system prompt is prompt-cached;
+  every call's `usage` is logged on the device (`src/ai/usage.js`, AI settings → Cost).
 - Schema: flat v3 (`SCHEMA.md`) — string ingredients, single `tips` string, 16 fixed categories;
   fully compatible with v1 so both apps share the same Drive file.
 

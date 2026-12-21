@@ -10,6 +10,8 @@ import "./test-catalog-en.js";
 import "./test-ai.js";
 import "./test-minted.js";
 import "./test-capture.js";
+import "./test-photo-capture.js";
+import "./test-ai-errors.js";
 import "./test-lager.js";
 import "./test-i18n.js";
 import "./test-baselang.js";

@@ -2,11 +2,15 @@
 // neue (leerer Browser-Speicher = frischer Kontext) importiert. Rezepte trägt Drive.
 import { readFileSync } from "node:fs";
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, menu, tab, card, sheet, signIn, idb } from "../support/app.js";
+import { openApp, menu, tab, card, sheet, signIn, idb, aiSettings, saveKey } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
 
+/** Der Umzug steckt eingeklappt in der Karte „Back up & import recipes“. */
+const openMove = (page) => page.locator("#move-card").evaluate((d) => { d.open = true; });
+
 async function exportMoveFile(page, { answer } = {}) {
+  await openMove(page);
   await page.evaluate(() => { delete navigator.canShare; });
   const dl = page.waitForEvent("download");
   await page.locator("#move-export").click();
@@ -17,6 +21,7 @@ async function exportMoveFile(page, { answer } = {}) {
 }
 
 async function importMoveFile(page, file) {
+  await openMove(page);
   const chooser = page.waitForEvent("filechooser");
   await page.locator("#move-import").click();
   await (await chooser).setFiles(file);
@@ -39,12 +44,12 @@ test("Umzug: Vorrat + Profil exportieren, frische Adresse importiert → alles w
   await old.page.locator("#fridge-name").fill("Ginger");
   await old.page.locator("#fridge-add").click();
   await expect(old.page.locator("#fridge-list .fi-name", { hasText: "Ginger" })).toHaveCount(1);
-  await menu(old.page, "settings");
+  await saveKey(old.page, KEY);
   await old.page.locator("#prof-level").fill("Umzugs-Profi");
   await old.page.locator("#prof-save").click();
   await expect(old.page.locator("#prof-status")).toHaveText(/Profile saved/);
-  await old.page.locator("#set-key").fill(KEY);
-  await old.page.locator("#key-save").click();
+  await menu(old.page, "settings");
+  await openMove(old.page);
 
   // Vor dem Export sichtbar: privat, Schlüssel neu eingeben
   await expect(old.page.locator("#move-private")).toBeVisible();
@@ -68,7 +73,7 @@ test("Umzug: Vorrat + Profil exportieren, frische Adresse importiert → alles w
   expect((await idb(fresh.page, "kv", "cookProfile")).value.level).toBe("Umzugs-Profi");
   await tab(fresh.page, "lager");
   await expect(fresh.page.locator("#fridge-list .fi-name", { hasText: "Ginger" })).toHaveCount(1);
-  await menu(fresh.page, "settings");
+  await aiSettings(fresh.page);
   await expect(fresh.page.locator("#set-key")).toHaveValue("");
 });
 
@@ -76,10 +81,11 @@ test("Umzug: vorhandene Daten → Rückfrage; „Behalten“ lässt sie, füllt 
   const dev = await device();
   const { page } = dev;
   await openApp(page);
-  await menu(page, "settings");
+  await aiSettings(page);
   await page.locator("#prof-level").fill("Schon hier");
   await page.locator("#prof-save").click();
   await expect(page.locator("#prof-status")).toHaveText(/Profile saved/);
+  await menu(page, "settings");
   const file = moveFile({ profile: { level: "Aus der Datei" }, fridge: [{ name: "Feta", menge: "200 g" }] });
 
   await importMoveFile(page, file);

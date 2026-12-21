@@ -100,12 +100,12 @@ test("AR-13: buildExportFile / exportMarkdown lehnen die lokalisierte Anzeige-Si
   assertThrows(() => exportMarkdown(view));
 });
 
-test("AR-13: menu.js exportiert getRecipesDe(), nie state.recipes (Verdrahtungs-Wächter)", () => {
+test("AR-13: settings.js exportiert getRecipesDe(), nie state.recipes (Verdrahtungs-Wächter)", () => {
   const here = dirname(fileURLToPath(import.meta.url));
-  const src = readFileSync(join(here, "..", "src", "features", "menu.js"), "utf8");
+  const src = readFileSync(join(here, "..", "src", "features", "settings", "settings.js"), "utf8");
   assert(/copyExport\(getRecipesDe\(\)\)/.test(src), "Markdown-Export nicht kanonisch");
   assert(/exportFile\(getRecipesDe\(\)\)/.test(src), "Datei-Export nicht kanonisch");
-  assert(!/(copyExport|exportFile)\(state\.recipes\)/.test(src), "menu.js exportiert die Anzeige-Sicht");
+  assert(!/(copyExport|exportFile)\(state\.recipes\)/.test(src), "settings.js exportiert die Anzeige-Sicht");
 });
 
 // ---- origin (#72): der Store ist die einzige Stelle, die das Feld setzt ----
