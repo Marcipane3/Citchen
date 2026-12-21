@@ -2,7 +2,8 @@
 // Validierung gegen Schema v3 vor dem Speichern.
 
 import { CATEGORIES, EFFORT_VALUES, DIFFICULTY_VALUES } from "../../data/schema.js";
-import { addRecipe, updateRecipe, isTranslated, state, getRecipesDe } from "../../store.js";
+import { addRecipe, updateRecipe, isTranslated, state, getRecipesDe, getItemIndex } from "../../store.js";
+import { itemsForSave } from "../../data/items.js";
 import { similarShown } from "./filter.js";
 import { esc, makeListEditor } from "../../ui/helpers.js";
 import { makeIngredientEditor } from "../../ui/ingredientRows.js";
@@ -97,13 +98,16 @@ export function openForm(existing, { draft = false, onSubmit = null } = {}) {
     saveBtn.disabled = true;
     saveBtn.textContent = t("common.saving");
 
+    const pairs = getIng();
+    const picks = {}; // Zeilentext → gewählte Stamm-ID (#164)
+    for (const p of pairs) if (p.ing) picks[p.line] = p.ing;
     const fields = {
       name,
       category: el.querySelector("#f-cat").value,
       time: el.querySelector("#f-time").value.trim(),
       servings: el.querySelector("#f-serv").value.trim(),
       image: el.querySelector("#f-image").value.trim(),
-      ingredients: getIng(),
+      ingredients: pairs.map((p) => p.line),
       steps: getSteps(),
       tips: el.querySelector("#f-tips").value.trim(),
       effort: el.querySelector("#f-effort").value,
@@ -115,14 +119,20 @@ export function openForm(existing, { draft = false, onSubmit = null } = {}) {
     };
 
     if (onSubmit) { close(); onSubmit(fields); return; }
+    const index = getItemIndex();
 
     try {
       if (ed) {
-        await updateRecipe(ed.id, (x) => Object.assign(x, fields));
+        await updateRecipe(ed.id, (x) => {
+          Object.assign(x, fields);
+          const items = itemsForSave(x, index, picks);
+          if (items) x.items = items;
+        });
         close();
         openDetail(ed.id); // v1-Verhalten: zurück zur Rezeptansicht
       } else {
-        const saved = await addRecipe(fields);
+        const items = itemsForSave(fields, index, picks);
+        const saved = await addRecipe(items ? { ...fields, items } : fields);
         close();
         if (draft) openDetail(saved.id); // Review-Flow: das Ergebnis direkt zeigen
       }

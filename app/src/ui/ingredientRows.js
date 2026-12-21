@@ -36,6 +36,13 @@ export function lineFromRow(row, lang, byId) {
   return composeLine({ ...(row.keep || {}), amount: row.amount, unit: row.unit, name });
 }
 
+/** Zeilen-Zustand → { line, ing }: `ing` nur, solange der Name unverändert der gewählte Anzeigename ist (#164). */
+export function pairFromRow(row, lang, byId) {
+  const line = lineFromRow(row, lang, byId);
+  const rec = !row.free && row.pick && byId ? byId.get(row.pick) : null;
+  return { line, ing: rec && String(row.name || "").trim() === ingName(rec, lang) ? rec.id : null };
+}
+
 /** Bis zu 6 Vorschläge aus dem Stamm (leer, solange er nicht geladen ist). */
 export function suggest(index, query, lang) {
   if (!index || !index.byId) return [];
@@ -45,7 +52,9 @@ export function suggest(index, query, lang) {
 }
 
 /**
- * Baut den Editor in `mount`; liefert eine Funktion, die die deutschen Zeilen (ohne leere) zurückgibt.
+ * Baut den Editor in `mount`; liefert eine Funktion, die { line, ing }-Paare (ohne leere Zeilen) zurückgibt:
+ * `line` ist die deutsche Zeile, `ing` die gewählte Stamm-ID (#164) oder null (Freitext, keine Auswahl,
+ * Name nach der Auswahl geändert).
  * `index` optional (Tests); sonst der geladene Stamm-Index zum Zeitpunkt der Eingabe.
  */
 export function makeIngredientEditor(mount, initial, { getIndex = getItemIndex } = {}) {
@@ -138,5 +147,5 @@ export function makeIngredientEditor(mount, initial, { getIndex = getItemIndex }
   add.onclick = () => addRow("").querySelector(".ing-name").focus();
   mount.appendChild(wrap);
   mount.appendChild(add);
-  return () => rows.map((r) => lineFromRow(r.st, lang(), (getIndex() || {}).byId)).filter(Boolean);
+  return () => rows.map((r) => pairFromRow(r.st, lang(), (getIndex() || {}).byId)).filter((p) => p.line);
 }
