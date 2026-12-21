@@ -92,7 +92,8 @@ export function goalBlock(goal, lang = "de") {
 
 /** C3: 🛒-Regel — Zutaten außerhalb des Vorrats markieren (die Einkaufsliste nutzt die Marker). */
 export function shopMarkerRule(staples = []) {
-  return `Zutaten, die NICHT im Vorrat sind, bekommen am Ende " 🛒". VORRAT (immer da): ${staples.join(", ")}`;
+  const list = Array.isArray(staples) ? staples : [];
+  return `Zutaten, die NICHT im Vorrat sind, bekommen am Ende " 🛒". VORRAT (immer da): ${list.join(", ")}`;
 }
 
 /**
@@ -191,8 +192,13 @@ export function suggestUserPrompt({ isWeekend, extra }) {
   return `Was koche ich heute? ${ctx}${extra ? " Wunsch: " + extra : ""} Gib 3–5 Vorschläge als suggestions-JSON.`;
 }
 
+/** Fehlende/leere Eingabe → "" (nie "undefined"/"null" im Prompt). */
+function textOrEmpty(v) {
+  return typeof v === "string" ? v.trim() : "";
+}
+
 export function leftoverUserPrompt(ingredients) {
-  return `Reste verwerten: Ich habe ${ingredients}. Was kann ich damit kochen? Bevorzugt Rezepte aus meinem Kochbuch, sonst 1–2 neue Ideen. Gib suggestions-JSON.`;
+  return `Reste verwerten: Ich habe ${textOrEmpty(ingredients) || "ein paar Reste"}. Was kann ich damit kochen? Bevorzugt Rezepte aus meinem Kochbuch, sonst 1–2 neue Ideen. Gib suggestions-JSON.`;
 }
 
 /** „Koch aus dem, was ich hab“: nutzt Vorrat + Kühlschrank (stehen schon im
@@ -207,11 +213,11 @@ export function fromStockUserPrompt({ fridge = [] } = {}) {
 }
 
 export function generateUserPrompt(wish) {
-  return `Erfinde ein neues Rezept für mein Kochbuch: ${wish}. Es darf kein Duplikat eines vorhandenen Rezepts sein. Gib recipe-JSON (vollständig, schema-konform, toTry=true).`;
+  return `Erfinde ein neues Rezept für mein Kochbuch: ${textOrEmpty(wish) || "etwas Passendes"}. Es darf kein Duplikat eines vorhandenen Rezepts sein. Gib recipe-JSON (vollständig, schema-konform, toTry=true).`;
 }
 
 export function elaborateUserPrompt(name) {
-  return `Arbeite den Vorschlag "${name}" als vollständiges Rezept aus. Gib recipe-JSON (schema-konform, toTry=true).`;
+  return `Arbeite den Vorschlag${textOrEmpty(name) ? ` "${textOrEmpty(name)}"` : ""} als vollständiges Rezept aus. Gib recipe-JSON (schema-konform, toTry=true).`;
 }
 
 /** Planner-KI-Hook: Wochenplan nach Wunsch anpassen. */

@@ -968,3 +968,29 @@ test("assistant update on a base recipe returns origin user + forkedFrom after s
     assertEqual(written.find((x) => x.id === "r01").forkedFrom, "r01", "so auch gespeichert");
   } finally { setSave142(null); }
 });
+
+// TW-30 (#217): Prompt-Builder dürfen bei fehlender Eingabe nichts Kaputtes in den Prompt schreiben.
+import {
+  leftoverUserPrompt as leftover217, generateUserPrompt as generate217,
+  elaborateUserPrompt as elaborate217, shopMarkerRule as shopRule217,
+} from "../src/ai/prompts.js";
+const clean217 = (s) => typeof s === "string" && !/undefined|null|\[object Object\]/.test(s);
+const empties217 = [undefined, null, "", "  "];
+
+test('TW-30: leftoverUserPrompt mit leerer / fehlender Eingabe → kein "undefined"', () => {
+  for (const v of empties217) assert(clean217(leftover217(v)), String(v));
+  assert(leftover217("Reis, Ei").includes("Ich habe Reis, Ei."));
+});
+test('TW-30: generateUserPrompt mit leerer / fehlender Eingabe → kein "undefined"', () => {
+  for (const v of empties217) assert(clean217(generate217(v)), String(v));
+  assert(generate217("etwas Scharfes").includes("Kochbuch: etwas Scharfes."));
+});
+test('TW-30: elaborateUserPrompt mit leerer / fehlender Eingabe → kein "undefined"', () => {
+  for (const v of empties217) assert(clean217(elaborate217(v)), String(v));
+  assert(elaborate217("Linsensuppe").includes('Vorschlag "Linsensuppe" als'));
+});
+test('TW-30: shopMarkerRule mit null / undefined → wirft nicht, kein "undefined"', () => {
+  assert(clean217(shopRule217(null)));
+  assert(clean217(shopRule217(undefined)));
+  assertEqual(shopRule217(["Salz"]), 'Zutaten, die NICHT im Vorrat sind, bekommen am Ende " 🛒". VORRAT (immer da): Salz');
+});
