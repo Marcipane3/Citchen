@@ -1,7 +1,7 @@
 // ingredientMatch.js — R3.1: Rezeptzeile (Freitext) → strukturierte Items mit Verweis auf den
 // Zutaten-Stamm (ADR-R1 §4 Umrechnung, §5 Rezeptzeile). Pur, unit-testbar.
 // Rezepte werden hier NICHT verändert und nichts wird gespeichert (das ist R3.2).
-import { parseIngredient } from "./derive.js";
+import { parseIngredient, plainThousands } from "./derive.js";
 import { UNITS, unitFromText } from "./units.js";
 import { splitLine } from "../features/shopping/logic.js";
 import { searchNorm } from "../features/cookbook/filter.js";
@@ -151,7 +151,7 @@ function readPart(part, index) {
   let bracketG = null;
   const bw = rest.match(BRACKET_WEIGHT_RE);
   if (bw && p.amount !== null && UNITS[unit]?.kind !== "mass") {
-    bracketG = parseFloat(bw[1].replace(",", ".")) * UNITS[bw[2].toLowerCase()].factor;
+    bracketG = parseFloat(plainThousands(bw[1], bw[2]).replace(",", ".")) * UNITS[bw[2].toLowerCase()].factor;
     rest = rest.replace(bw[0], " ");
   }
 

@@ -238,3 +238,53 @@ test("english snapshot: same amount per ingredient line as the German line", () 
   }
   assertDeepEqual(bad, []);
 });
+
+/* ---------- #208 / #211: Stunden und Minuten nur als ganze Wörter ---------- */
+
+test("#208: Wörter mit H oder Min sind keine Zeitangabe", () => {
+  for (const s of ["2 Hähnchenbrüste anbraten", "2 Hälften belegen", "4 Hühnerschenkel würzen", "2 Hände voll Spinat", "2 hälften",
+    "4 hamburgers", "5 Minzblätter hacken", "3 minced cloves"]) assertEqual(parseMinutes(s), null, s);
+  assertEqual(parseMinutes("2 Hähnchenbrüste 12 Min braten"), 12);
+  assertEqual(parseMinutes("2 h"), 120);
+  assertEqual(parseMinutes("2 hrs"), 120);
+});
+
+test("#211: Stunden und Minuten nebeneinander werden addiert, „Stunden“ zählt", () => {
+  assertEqual(parseMinutes("1 h 30 Min"), 90);
+  assertEqual(parseMinutes("1 Std. 15 Min."), 75);
+  assertEqual(parseMinutes("1 Stunde und 10 Minuten"), 70);
+  assertEqual(parseMinutes("3 Stunden ruhen lassen"), 180);
+  assertEqual(parseMinutes("2 Std gehen lassen, dann 30 Min backen"), 30, "getrennte Angaben: wie bisher die Minuten");
+});
+
+test("#211: halbe Stunden und Dezimalstunden", () => {
+  assertEqual(parseMinutes("1,5 Std"), 90);
+  assertEqual(parseMinutes("1/2 Stunde"), 30);
+  assertEqual(parseMinutes("1 1/2 Stunden"), 90);
+  assertEqual(parseMinutes("½ h"), 30);
+  assertEqual(parseMinutes("1 ½ Std"), 90);
+  assertEqual(parseMinutes("0 Min"), null);
+});
+
+test("parseMinutes: übersetzte Schritte (Spanisch, Dänisch, Englisch)", () => {
+  assertEqual(parseMinutes("cocer 20 minutos"), 20);
+  assertEqual(parseMinutes("kog i 20 minutter"), 20);
+  assertEqual(parseMinutes("simmer 5 mins"), 5);
+});
+
+test("#246: Tausenderpunkt bei g und ml", () => {
+  assertEqual(parseIngredient("1.000 g Mehl").amount, 1000);
+  assertEqual(parseIngredient("1.000–1.200 ml Brühe").amountHigh, 1200);
+  assertEqual(parseIngredient("1.500 kg Kartoffeln").amount, 1.5);
+  assertEqual(parseIngredient("0.125 g Safran").amount, 0.125);
+  assertEqual(parseIngredient("1,5 g Salz").amount, 1.5);
+});
+
+test("parseMinutes: Bereich mit Schrägstrich, Großschreibung, erste Angabe zählt", () => {
+  assertEqual(parseMinutes("10/15 Min"), 15);
+  assertEqual(parseMinutes("30/35 Min"), 35);
+  assertEqual(parseMinutes("3/4 Std"), 45);
+  assertEqual(parseMinutes("20 MIN"), 20);
+  assertEqual(parseMinutes("2 STD"), 120);
+  assertEqual(parseMinutes("10 Min anbraten, dann 1 h 30 Min schmoren"), 10);
+});

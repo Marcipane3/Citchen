@@ -1,7 +1,7 @@
 // ingredientLine.js — R4.2: Editor-Zeile { amount, unit, name } ⇄ kanonische deutsche Zutaten-Zeile.
 // Pur, ohne DOM. Gespeichert wird weiter nur der Text in `ingredients[]` (SCHEMA.md); dieses Modul ist
 // die eine Stelle, die Zeile ⇄ Teile übersetzt. Einheiten kommen aus units.js (keine zweite Tabelle).
-import { parseIngredient } from "./derive.js";
+import { parseIngredient, plainThousands } from "./derive.js";
 import { UNITS, unitFromText } from "./units.js";
 
 const FRACTIONS = { 0.5: "½", 0.25: "¼", 0.75: "¾", 0.125: "⅛" };
@@ -30,11 +30,11 @@ function toNumber(v) {
   return n !== null && n > 0 ? n : null;
 }
 
-// Mengen-Text, der keine Zahl ist (2-3, ca. 2): bleibt wörtlich in der Zeile, nichts wird abgeschnitten.
+// Mengen-Text, der keine positive Zahl ist (2-3, ca. 2, 0): bleibt wörtlich in der Zeile, nichts wird abgeschnitten.
 function verbatimAmount(v) {
   if (typeof v !== "string") return "";
   const s = v.trim();
-  return s && parseAmount(s) === null ? s : "";
+  return s && toNumber(s) === null ? s : "";
 }
 
 // Gleiche Schreibweise wie derive.js (fmtAmount): Brüche bei Zähl-Einheiten, Komma statt Punkt.
@@ -56,10 +56,10 @@ export function composeLine(parts) {
   const p = parts && typeof parts === "object" ? parts : {};
   if (typeof p.free === "string") return p.free;
   const name = str(p.name);
-  const amount = toNumber(p.amount);
-  const verbatim = amount === null ? verbatimAmount(p.amount) : "";
   const raw = str(p.unit);
   const id = raw ? unitFromText(raw) : null;
+  const amount = toNumber(plainThousands(p.amount, id));
+  const verbatim = amount === null ? verbatimAmount(p.amount) : "";
   const unit = id ? UNITS[id].names.de : raw;
   let lead = "";
   if (amount !== null) {

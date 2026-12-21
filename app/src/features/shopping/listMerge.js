@@ -101,26 +101,27 @@ export function collapseLegacyCopies(items = [], legacy = [], now = new Date().t
  * dieselbe), Mengen werden summiert, die anderen werden Tombstones (erreichen so den Partner).
  */
 export function foldSameItems(items = [], now = new Date().toISOString()) {
-  const groups = new Map();
+  // #245: Zwei Zeilen gehören zusammen, wenn ihre Stamm-Id ODER ihr Name gleich ist, auch über eine dritte Zeile.
+  // So faltet derselbe Name auch dann, wenn zwei App-Versionen ihm verschiedene Ids gegeben haben. Das Ergebnis
+  // hängt nur von den Zeilen ab, nicht von ihrer Reihenfolge: jedes Gerät kommt zum selben Stand.
+  const groupOf = new Map(); // Schlüssel → Gruppe (Array); verbundene Schlüssel zeigen auf dasselbe Array
   for (const it of items) {
     if (it.deleted) continue;
-    const k = (it.ing ? "ing:" + it.ing : sameKey(it.nameDe || it.name)) + (it.done ? "|done" : "|open");
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(it);
-  }
-  // Zeilen ohne ing (alte Dateien, Katalog-Kachel) falten in die ing-Gruppe, die ein Mitglied mit
-  // gleichem Namen hat. Bei mehreren Treffern gewinnt der kleinste Gruppenschlüssel (deterministisch).
-  const ingKeys = [...groups.keys()].filter((k) => k.startsWith("ing:")).sort();
-  for (const k of [...groups.keys()]) {
-    if (k.startsWith("ing:")) continue;
-    const state = k.slice(k.lastIndexOf("|"));
-    const target = ingKeys.find((ik) => ik.endsWith(state) && groups.get(ik).some((it) => sameKey(it.nameDe || it.name) + state === k));
-    if (!target) continue;
-    groups.get(target).push(...groups.get(k));
-    groups.delete(k);
+    const state = it.done ? "|done" : "|open";
+    const name = sameKey(it.nameDe || it.name);
+    const keys = it.ing ? ["ing:" + it.ing + state] : [];
+    if (name || !it.ing) keys.push("name:" + name + state);
+    const joined = [...new Set(keys.map((k) => groupOf.get(k)).filter(Boolean))];
+    const group = joined[0] || [];
+    for (const other of joined.slice(1)) {
+      group.push(...other);
+      for (const [k, g] of groupOf) if (g === other) groupOf.set(k, group);
+    }
+    group.push(it);
+    for (const k of keys) groupOf.set(k, group);
   }
   let out = items;
-  for (const group of groups.values()) {
+  for (const group of new Set(groupOf.values())) {
     if (group.length < 2) continue;
     const [first, ...rest] = [...group].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const keep = { ...first, updated: now };

@@ -104,3 +104,15 @@ test("composeLine plain numbers and empty amounts unchanged", () => {
   assertEqual(composeLine({ amount: null, name: "Salz" }), "Salz");
   assertEqual(composeLine({ amount: "  ", name: "Salz" }), "Salz");
 });
+
+test("#246: composeLine reads 1.000 g / ml as thousand, keeps decimals elsewhere", () => {
+  assertEqual(composeLine({ amount: "1.000", unit: "g", name: "Mehl" }), "1000g Mehl");
+  assertEqual(composeLine({ amount: "1,000", unit: "ml", name: "Milch" }), "1000ml Milch");
+  assertEqual(composeLine({ amount: "1.500", unit: "kg", name: "Kartoffeln" }), "1,5kg Kartoffeln");
+  assertEqual(composeLine({ amount: "0.125", unit: "g", name: "Safran" }), "0,13g Safran");
+  assertEqual(composeLine({ amount: "1.5", unit: "g", name: "Salz" }), "1,5g Salz");
+});
+
+test("#246: a typed 0 is kept, not dropped", () => {
+  assertEqual(composeLine({ amount: "0", unit: "g", name: "Mehl" }), "0 g Mehl");
+});

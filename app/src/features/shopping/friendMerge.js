@@ -41,7 +41,7 @@ export function applyFriendItems(items = [], friends = [], { now = new Date().to
     const name = String(f.name || "").replace(/\s+/g, " ").trim();
     if (!name) continue;
     if (out.some((x) => x.id === "fr-" + f.id)) continue;
-    const same = findSame(out, name);
+    const same = findSame(out, name, undefined, { typed: true });
     if (same && same.deleted) {
       Object.assign(same, { deleted: false, done: false, qty: 1, amount: null, unit: null, author: friendAuthor(f.author) });
       delete same.more;

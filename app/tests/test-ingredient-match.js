@@ -484,3 +484,8 @@ test("english 'X or Y' lines keep the first option", () => {
   assertEqual(firstIng("400g red or white beans (canned, drained)", idx), "kidney-beans-canned");
   assertEqual(firstIng("rosemary or paprika powder", idx), "rosemary");
 });
+
+test("#246: Klammergewicht mit Tausenderpunkt", () => {
+  const [it] = matchLine("1 Päckchen Trockenhefe (1.000 g)", index);
+  assertEqual(it.g, 1000);
+});

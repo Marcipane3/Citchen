@@ -1,7 +1,7 @@
 // form.js — Neues Rezept / Bearbeiten (Bottom-Sheet). v1-Parität P7.1–P7.5,
 // Validierung gegen Schema v3 vor dem Speichern.
 
-import { CATEGORIES, EFFORT_VALUES, DIFFICULTY_VALUES } from "../../data/schema.js";
+import { CATEGORIES, EFFORT_VALUES, DIFFICULTY_VALUES, changedFields, repairedFields } from "../../data/schema.js";
 import { addRecipe, updateRecipe, isTranslated, state, getRecipesDe, getItemIndex } from "../../store.js";
 import { itemsForSave } from "../../data/items.js";
 import { similarShown } from "./filter.js";
@@ -88,21 +88,13 @@ export function openForm(existing, { draft = false, onSubmit = null } = {}) {
   const getIng = makeIngredientEditor(el.querySelector("#f-ing"), prefill ? prefill.ingredients : []);
   const getSteps = makeListEditor(el.querySelector("#f-steps"), prefill ? prefill.steps : [], t("form.stepPlaceholder"), true);
 
-  let submitting = false;
-  const saveBtn = el.querySelector(".save-btn");
-  saveBtn.onclick = async () => {
-    if (submitting) return;
-    const name = el.querySelector("#f-name").value.trim();
-    if (!name) { alert(t("form.nameMissing")); return; }
-    submitting = true;
-    saveBtn.disabled = true;
-    saveBtn.textContent = t("common.saving");
-
+  /** Alle Felder, wie sie gerade im Formular stehen, und die gewählten Zutaten. */
+  const readForm = () => {
     const pairs = getIng();
     const picks = {}; // Zeilentext → gewählte Stamm-ID (#164)
     for (const p of pairs) if (p.ing) picks[p.line] = p.ing;
     const fields = {
-      name,
+      name: el.querySelector("#f-name").value.trim(),
       category: el.querySelector("#f-cat").value,
       time: el.querySelector("#f-time").value.trim(),
       servings: el.querySelector("#f-serv").value.trim(),
@@ -117,14 +109,32 @@ export function openForm(existing, { draft = false, onSubmit = null } = {}) {
       mealPrep: el.querySelector("#f-mealprep").checked,
       toTry: el.querySelector("#f-totry").checked,
     };
+    return { fields, picks };
+  };
+  // #209: Stand beim Öffnen. Gespeichert wird nur, was hier geändert wurde: was ein Abgleich inzwischen
+  // an anderen Feldern mitgebracht hat, bleibt, und ohne Änderung entsteht keine eigene Version.
+  const opened = readForm().fields;
+
+  let submitting = false;
+  const saveBtn = el.querySelector(".save-btn");
+  saveBtn.onclick = async () => {
+    if (submitting) return;
+    const name = el.querySelector("#f-name").value.trim();
+    if (!name) { alert(t("form.nameMissing")); return; }
+    submitting = true;
+    saveBtn.disabled = true;
+    saveBtn.textContent = t("common.saving");
+
+    const { fields, picks } = readForm();
 
     if (onSubmit) { close(); onSubmit(fields); return; }
     const index = getItemIndex();
 
     try {
       if (ed) {
+        const changed = changedFields(opened, fields);
         await updateRecipe(ed.id, (x) => {
-          Object.assign(x, fields);
+          Object.assign(x, repairedFields(x, fields), changed); // Ungültiges ersetzt das Formular immer, sonst scheitert jedes Speichern
           const items = itemsForSave(x, index, picks);
           if (items) x.items = items;
         });
