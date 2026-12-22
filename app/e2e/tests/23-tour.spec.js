@@ -70,9 +70,8 @@ test("#199: engine: spotlight, next, back, missing step skipped, tap outside and
 });
 
 test("#200: first run shows the tour once, skip ends it, the menu and the features page reopen it", async ({ device }) => {
-  const { page } = await device({ lang: null });
+  const { page } = await device({ fresh: true });
   await page.goto("/app/");
-  await page.locator('.lang-overlay [data-lang="en"]').click();
   await expect(title(page)).toHaveText("Your cookbook");
   await expect(page.locator(".tour-pos")).toHaveText("1 / 10");
   await page.locator(".tour-skip").click();
@@ -92,14 +91,19 @@ test("#200: first run shows the tour once, skip ends it, the menu and the featur
 });
 
 test("#200: an existing install does not get the tour by itself; a direct link keeps its page", async ({ device }) => {
-  const { page } = await device();
+  // Ältere Version: Sprache gespeichert, von der Tour weiß das Gerät noch nichts.
+  const { page, context } = await device({ fresh: true });
+  await context.addInitScript(() => { if (!sessionStorage.getItem("once")) { sessionStorage.setItem("once", "1"); localStorage.setItem("kochv2_lang", "de"); } });
   await openApp(page);
   await page.waitForTimeout(600);
   await expect(page.locator(".tour")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("#cards .rcard").first()).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page.locator(".tour")).toHaveCount(0);
 
-  const fresh = (await device({ lang: null })).page;
+  const fresh = (await device({ fresh: true })).page;
   await fresh.goto("/app/#/shopping");
-  await fresh.locator('.lang-overlay [data-lang="en"]').click();
   await fresh.waitForTimeout(600);
   await expect(fresh.locator(".tour")).toHaveCount(0);
   await expect(fresh).toHaveURL(/#\/shopping$/);
@@ -203,12 +207,10 @@ test("#199: a double tap moves one step and hits nothing under the last one", as
   await expect(page.locator("#menuBtn")).toBeFocused();
 });
 
-test("#200: slow language files: the tour waits; a reload in the middle shows it again next time", async ({ device }) => {
-  const { page } = await device({ lang: null });
-  await page.goto("/app/");
-  await expect(page.locator("#cards .rcard").first()).toBeVisible(); // Start fertig, erst dann wählt die Person
+test("#200: slow recipe files: the tour waits; a reload in the middle shows it again next time", async ({ device }) => {
+  const { page } = await device({ fresh: true });
   await page.context().route(/\/data\/.*en.*\.json/, async (r) => { await new Promise((d) => setTimeout(d, 1500)); await r.continue(); });
-  await page.locator('.lang-overlay [data-lang="en"]').click();
+  await page.goto("/app/");
   await expect(title(page)).toHaveText("Your cookbook");
   await next(page).click();
   await expect(title(page)).toHaveText("A recipe");

@@ -1,10 +1,9 @@
-// Tests: data/baseLang.js — reine Übersetzungs-Overlay-Logik (B2).
+// Tests: data/baseLang.js — Prüfungen für die übersetzten Starter (B2, nur Werkzeuge).
 // Vertrag: nur name/ingredients/steps/tips überlagern; category (DE-Enum),
 // Nutzer-Status und alle übrigen Felder bleiben unangetastet; nichts wird mutiert.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import {
-  overlayTranslation, buildLangMap, localizeRecipes,
-  countShoppingMarkers, checkTranslation,
+  overlayTranslation, countShoppingMarkers, checkTranslation,
 } from "../src/data/baseLang.js";
 
 const BASE = {
@@ -48,44 +47,6 @@ test("overlayTranslation: fehlende/leere Übersetzung → deutscher Wert bleibt"
   assertEqual(partial.name, "X");
   assertDeepEqual(partial.ingredients, BASE.ingredients, "leere Arrays nicht übernehmen");
   assertEqual(partial.tips, BASE.tips, "leere tips nicht übernehmen");
-});
-
-test("localizeRecipes: Basis-Rezepte (id in Map) lokalisiert, Nutzer-Rezepte unberührt", () => {
-  const userRecipe = { id: "u99", name: "Meine Pasta", category: "Pasta & Nudeln", ingredients: ["x"], steps: ["y"], tips: "" };
-  const langSnap = [{ id: "r01", name: TR.name, ingredients: TR.ingredients, steps: TR.steps, tips: TR.tips, rating: 0, favorite: false }];
-  const map = buildLangMap(langSnap);
-  const out = localizeRecipes([BASE, userRecipe], map);
-  // r01 lokalisiert, aber Nutzer-Status aus dem ORIGINAL (nicht aus dem Snapshot):
-  assertEqual(out[0].name, "Sweet potato curry");
-  assertEqual(out[0].rating, 3, "Nutzer-Rating darf nicht vom Snapshot überschrieben werden");
-  assertEqual(out[0].favorite, true);
-  assertEqual(out[0].category, "Vegetarische Hauptgerichte");
-  // Nutzer-Rezept unverändert:
-  assertEqual(out[1].name, "Meine Pasta");
-  // Leere Map → unveränderte Liste (gleiche Referenz, kein Kopier-Overhead):
-  const input = [BASE, userRecipe];
-  assertEqual(localizeRecipes(input, buildLangMap([])), input);
-});
-
-test("localizeRecipes mit deutschen Originalen: unveränderte Felder übersetzt, bearbeitete Felder bleiben sichtbar", () => {
-  const langSnap = [{ id: "r01", ...TR }];
-  const map = buildLangMap(langSnap, [BASE]);
-  // Unverändert gegenüber dem Snapshot → alles übersetzt (wie bisher).
-  const plain = localizeRecipes([BASE], map)[0];
-  assertDeepEqual([plain.name, plain.steps[0], plain.tips], [TR.name, TR.steps[0], TR.tips]);
-  // Im Deutschen bearbeitet (App-Formular oder Projekt-Claude) → dieses Feld zeigt die Bearbeitung.
-  const edited = { ...BASE, steps: ["Reis aufsetzen.", "Alles 20 Min köcheln."], tips: "" };
-  const out = localizeRecipes([edited], map)[0];
-  assertDeepEqual(out.steps, edited.steps, "bearbeitete Schritte nicht von der alten Übersetzung verdeckt");
-  assertEqual(out.tips, "", "auch ein geleertes Feld bleibt leer");
-  assertEqual(out.name, TR.name, "Name unverändert → weiter übersetzt");
-  assertDeepEqual(out.ingredients, TR.ingredients);
-});
-
-test("buildLangMap ohne deutsche Originale (Snapshot nicht ladbar) → Verhalten wie bisher", () => {
-  const map = buildLangMap([{ id: "r01", ...TR }]);
-  const edited = { ...BASE, steps: ["anders"] };
-  assertDeepEqual(localizeRecipes([edited], map)[0].steps, TR.steps);
 });
 
 test("checkTranslation: erkennt Längen- und Marker-Abweichungen, sauber bei Treffer", () => {

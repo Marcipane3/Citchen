@@ -18,7 +18,7 @@ test("Landing-Seite: App und Datenschutz verlinkt, kein Service Worker, kein Spe
   expect(await page.evaluate(async () => ({
     workers: (await navigator.serviceWorker?.getRegistrations?.() || []).length,
     keys: localStorage.length,
-  }))).toEqual({ workers: 0, keys: 1 }); // 1 = kochv2_lang aus dem Test-Fixture, sonst nichts
+  }))).toEqual({ workers: 0, keys: 1 }); // 1 = kochv2_tour aus dem Test-Fixture, sonst nichts
 });
 
 test("Alter Link /v2/#/shopping landet in der App auf derselben Route", async ({ page }) => {

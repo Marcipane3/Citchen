@@ -1,28 +1,24 @@
 // store.js — In-Memory-Zustand + Mutations-Aktionen.
 //
-// SPRACH-ARCHITEKTUR (B2/B3): `state.recipes` ist die ANZEIGE-Sicht — ggf. mit
-// übersetzten Basis-Rezepten überlagert. Alle Views lesen diese Sicht. Die
-// KANONISCHE deutsche Sammlung lebt privat in `recipesDe` und ist die EINZIGE
-// Quelle für Persistenz (IndexedDB/Drive) und Mutationen. Übersetzter Inhalt wird
-// damit NIE nach Drive geschrieben (Drive-Datei bleibt deutsch, geteilt mit v1 +
-// Projekt-Claude). Sprachneutrale Mutationen (favorite/rating/cookedCount/feedback)
-// treffen das deutsche Objekt und überleben das Overlay sauber.
+// `state.recipes` ist die ANZEIGE-Sicht: die gespeicherten Rezepte plus abgeleitete `items[]`. Alle Views
+// lesen diese Sicht. Die GESPEICHERTE Sammlung lebt privat in `recipesDe` und ist die EINZIGE Quelle für
+// Persistenz (IndexedDB/Drive) und Mutationen: was nur für die Anzeige abgeleitet ist, wird nie geschrieben.
+// Der Text ist seit E2 (#196) in beiden derselbe; eine Übersetzung für die Anzeige gibt es nicht mehr.
 
 import * as sync from "./data/sync.js";
 import { makeIdFactory, withDefaults, validateRecipe, withoutBadItems, withOwnership, ORIGIN_USER } from "./data/schema.js";
-import { buildLangMap, localizeRecipes } from "./data/baseLang.js";
+import { toEnglishAll } from "./data/englishStarters.js";
 import { sameCollection } from "./data/recipeMerge.js";
 import { planImport } from "./data/recipeImport.js";
 import { withItems } from "./data/items.js";
 
 export const state = {
-  recipes: [],      // Anzeige-Sicht (lokalisiert) — Views lesen NUR das
+  recipes: [],      // Anzeige-Sicht — Views lesen NUR das
   meta: null,
   signedIn: false,
 };
 
-let recipesDe = [];        // kanonisch deutsch (Persistenz + Mutationen)
-let langMap = new Map();   // id → übersetzte Inhaltsfelder (leer = Deutsch)
+let recipesDe = [];        // wie gespeichert (Persistenz + Mutationen)
 let itemIndex = null;      // Zutaten-Stamm-Index (buildIndex) — null, solange der Stamm nicht geladen ist
 
 const listeners = new Set();
@@ -32,8 +28,7 @@ export function emit() { for (const fn of listeners) fn(state); }
 // items[] (R3.2) wird nur für die Anzeige-Sicht abgeleitet: recipesDe, Speicher und Drive bleiben unberührt,
 // ein Start macht die Sammlung also nie „dirty“ und löst keinen Drive-Schreibvorgang aus.
 function recomputeView() {
-  const base = itemIndex ? recipesDe.map((r) => withItems(r, itemIndex)) : recipesDe;
-  state.recipes = localizeRecipes(base, langMap);
+  state.recipes = itemIndex ? recipesDe.map((r) => withItems(r, itemIndex)) : recipesDe;
 }
 
 /** Zutaten-Stamm-Index setzen (nach dem Laden der Stamm-Datei) und die Sicht neu ableiten. */
@@ -53,19 +48,6 @@ export function setRecipes(recipes, meta) {
   emit();
 }
 
-/**
- * Sprach-Overlay setzen/wechseln: lädt den gebündelten Sprach-Snapshot, baut die
- * id→Übersetzung-Map und rendert die Anzeige-Sicht neu. Reine Anzeige — schreibt
- * NICHTS nach IndexedDB/Drive. de/fehlende Datei → deutsche Sicht.
- */
-export async function applyLanguageOverlay(lang) {
-  const langRecipes = await sync.fetchLangRecipes(lang);
-  // Mit den deutschen Originalen: im Deutschen bearbeitete Felder zeigen die Bearbeitung, nicht die alte Übersetzung.
-  langMap = langRecipes ? buildLangMap(langRecipes, await sync.fetchBaseRecipesDe()) : new Map();
-  recomputeView();
-  emit();
-}
-
 export function setSignedIn(v) { state.signedIn = v; emit(); }
 
 /**
@@ -79,23 +61,15 @@ export function applySynced(res) {
   if (res.changed && res.recipes && pendingSaves === 0) setRecipes(res.recipes, res.meta);
 }
 
-/** Wird dieses Rezept gerade übersetzt angezeigt? (Basis-Rezept + Nicht-Deutsch-UI) — T3 */
-export function isTranslated(id) { return langMap.has(id); }
-
-/** Anzeige-Rezept (lokalisiert) per id. */
+/** Anzeige-Rezept (mit abgeleiteten `items`) per id. */
 export function getRecipe(id) { return state.recipes.find((r) => r.id === id); }
 
-/**
- * KANONISCH DEUTSCHES Rezept per id. Für Logik, die gegen deutsche Konstanten
- * matcht (Einkaufs-Katalog/Gänge/Icons, Vorrats-Abgleich) — die Zutaten-Texte
- * müssen deutsch sein, sonst greift das Matching nicht. Anzeige bleibt lokalisiert.
- */
-/** Alle Rezepte KANONISCH deutsch (Kopie der Liste) — für ausgehende Exporte, nie state.recipes. */
+/** Alle Rezepte, wie sie gespeichert sind (Kopie der Liste) — für Exporte und zum Bearbeiten, nie state.recipes. */
 export function getRecipesDe() { return recipesDe.slice(); }
 export function getRecipeDe(id) { return recipesDe.find((r) => r.id === id); }
 
 /**
- * Persistiert eine ÄNDERUNG an der kanonisch deutschen Sammlung (v2.15.1): change(rezepte) wird in
+ * Persistiert eine ÄNDERUNG an der gespeicherten Sammlung (v2.15.1): change(rezepte) wird in
  * der Sync-Warteschlange auf den aktuellen lokalen Stand angewendet, dann mit Drive abgeglichen.
  * Der Speicher wurde vorher schon optimistisch geändert; sobald keine Speicherung mehr aussteht,
  * übernimmt er den maßgeblichen Stand (inkl. dessen, was Drive mitbrachte, z. B. Claudes Rezept).
@@ -118,13 +92,12 @@ async function persist(change) {
 }
 
 /**
- * Einzelnes Rezept ändern: fn(recipe) mutiert eine Kopie des DEUTSCHEN Objekts;
- * danach speichern. Inhalte kommen nur aus dem deutschen Original: das Bearbeiten-Formular
- * öffnet seit v2.15.1 getRecipeDe(id), nie die Übersetzung (T3, DG-02).
+ * Einzelnes Rezept ändern: fn(recipe) mutiert eine Kopie des GESPEICHERTEN Objekts;
+ * danach speichern. Das Bearbeiten-Formular öffnet deshalb getRecipeDe(id), nie die Anzeige-Sicht.
  */
 export async function updateRecipe(id, fn) {
   const idx = recipesDe.findIndex((r) => r.id === id);
-  if (idx < 0) throw new Error("Rezept nicht gefunden: " + id);
+  if (idx < 0) throw new Error("Recipe not found: " + id);
   // origin/forkedFrom setzt nie fn(), nur die Regel (#72, R6.1 #142): Inhalt eines Grundrezepts geändert →
   // eigene Version. Ein kaputter Wert (null, Zahl …) fällt weg, sonst scheiterte jede Bearbeitung.
   const edit = (r) => {
@@ -134,7 +107,7 @@ export async function updateRecipe(id, fn) {
   };
   const copy = withoutBadItems(edit(recipesDe[idx]));
   const v = validateRecipe(copy);
-  if (!v.valid) throw new Error("Ungültiges Rezept:\n" + v.errors.join("\n"));
+  if (!v.valid) throw new Error("Invalid recipe:\n" + v.errors.join("\n"));
   recipesDe = recipesDe.map((r, i) => (i === idx ? copy : r));
   recomputeView();
   emit();
@@ -151,7 +124,7 @@ export async function addRecipe(fields) {
   const recipe = withDefaults({ id: nextId(), lastCooked: "", ...fields, origin: ORIGIN_USER });
   delete recipe.forkedFrom; // neu angelegt = keine Version eines Grundrezepts (#142)
   const v = validateRecipe(recipe);
-  if (!v.valid) throw new Error("Ungültiges Rezept:\n" + v.errors.join("\n"));
+  if (!v.valid) throw new Error("Invalid recipe:\n" + v.errors.join("\n"));
   recipesDe = [recipe, ...recipesDe];
   recomputeView();
   emit();
@@ -173,7 +146,9 @@ export async function deleteRecipe(id) {
  * Speicher und dann in der Warteschlange gegen den aktuellen lokalen Stand, damit eine ID-Kollision, die
  * erst dazwischen entsteht, nie ein Rezept überschreibt. Gibt den maßgeblichen Plan zurück.
  */
-export async function importRecipes(incoming) {
+export async function importRecipes(file) {
+  // #197: eine ältere Export-Datei bringt deutsche Starter mit; sie zählen als die englischen, die schon da sind.
+  const incoming = toEnglishAll(file, await sync.loadStarters().catch(() => null));
   let plan = planImport(incoming, recipesDe);
   if (!plan.toAdd.length) return plan;
   let shown = plan.toAdd; // was der Bildschirm gerade zeigt (Identität, nicht ID)

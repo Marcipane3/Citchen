@@ -19,23 +19,23 @@ const PROFILE = { ...DEFAULT_PROFILE, diet: "Vegan, keine Eier", servings: "~2" 
 
 test("C3: Erfassung mit Vorrat → 🛒-Regel nennt den Vorrat; ohne Vorrat keine Regel", () => {
   const withStock = buildCapturePrompt("aus diesem Bild", { staples: ["Salz", "Reis"] });
-  assert(withStock.includes("🛒") && withStock.includes("Salz, Reis"), "🛒-Regel mit Vorrat fehlt");
+  assert(withStock.includes("🛒") && withStock.includes("Salt, Rice"), "🛒-Regel mit Vorrat fehlt");
   const plain = buildCapturePrompt("aus diesem Bild");
-  assert(!plain.includes("bekommen am Ende"), "ohne Vorrat keine 🛒-Regel (rückwärtskompatibel)");
+  assert(!plain.includes("at the end"), "ohne Vorrat keine 🛒-Regel (rückwärtskompatibel)");
 });
 
 test("C3: Abschreiben bleibt quelltreu — kein Koch-Profil im Erfassungs-Prompt", () => {
   const p = buildCapturePrompt("von dieser URL", { staples: ["Salz"] });
-  assert(p.includes("inhaltlich treu"), "Treue-Regel fehlt");
-  assert(!p.includes("KOCH-PROFIL"), "Profil darf eine Vorlage nicht umschreiben");
+  assert(p.includes("true to the source"), "Treue-Regel fehlt");
+  assert(!p.includes("COOKING PROFILE"), "Profil darf eine Vorlage nicht umschreiben");
 });
 
 test("C3: KI-Ideen folgen dem Koch-Profil (Ernährung, Portionen); Auslesen nicht", () => {
   const gen = buildBulkPrompt({ generate: true, wish: "Pasta", count: 3, profile: PROFILE, staples: ["Salz"] });
-  assert(gen.includes("Vegan, keine Eier") && gen.includes("~2 Portionen"), "Profil fehlt beim Erfinden");
+  assert(gen.includes("Vegan, keine Eier") && gen.includes("~2 servings"), "Profil fehlt beim Erfinden");
   assert(gen.includes("🛒"), "🛒-Regel fehlt beim Erfinden");
   const extract = buildBulkPrompt({ generate: false, profile: PROFILE, staples: ["Salz"] });
-  assert(!extract.includes("KOCH-PROFIL"), "beim Auslesen kein Profil");
+  assert(!extract.includes("COOKING PROFILE"), "beim Auslesen kein Profil");
   assert(extract.includes("🛒"), "🛒-Regel auch beim Auslesen");
 });
 

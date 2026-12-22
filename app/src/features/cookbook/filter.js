@@ -7,7 +7,7 @@
 
 import { CATEGORIES } from "../../data/schema.js";
 import { getTotalMinutes } from "../../data/derive.js";
-import { t, tCat, DE_MONTHS, MONTH_DICT } from "../../i18n.js";
+import { t, tCat, DE_MONTHS, MONTH_DICT, canonicalCuisine, canonicalSeason } from "../../i18n.js";
 
 const SPECIAL_KEYS = {
   "__fav": "chip.fav", "__alltag": "chip.alltag", "__besonders": "chip.besonders",
@@ -105,7 +105,7 @@ export function similarRecipe(name, recipes) {
 }
 
 /**
- * Wie similarRecipe, aber gegen die Anzeige-Namen UND die deutschen Originale (übersetzte UI);
+ * Wie similarRecipe, aber gegen die Anzeige-Sicht und die gespeicherten Rezepte;
  * zurück kommt immer das Rezept, wie es angezeigt wird.
  */
 export function similarShown(name, shown, de) {
@@ -157,8 +157,8 @@ export function filterRecipes(recipes, opts = {}) {
   const facets = [];
   if (cats.length) facets.push((r) => cats.includes(r.category));
   if (specials.length) facets.push((r) => specials.some((s) => matchesChip(r, s, estOf)));
-  if (cuisineSel.length) facets.push((r) => cuisineSel.includes(r.cuisine));
-  if (seasonSel.length) facets.push((r) => seasonSel.includes(r.season));
+  if (cuisineSel.length) facets.push((r) => cuisineSel.includes(canonicalCuisine(r.cuisine)));
+  if (seasonSel.length) facets.push((r) => seasonSel.includes(canonicalSeason(r.season)));
 
   return recipes.filter((r) => {
     if (!matchesQuery(r, query)) return false;
@@ -175,7 +175,8 @@ export function activeFilterCount(opts = {}) {
 
 /** Vorhandene Küchen/Saisons für Filter-Dropdowns. */
 export function distinctValues(recipes, field) {
-  return [...new Set(recipes.map((r) => r[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+  const canon = field === "season" ? canonicalSeason : canonicalCuisine; // „Italian“ und "Italienisch" sind EIN Filter
+  return [...new Set(recipes.map((r) => canon(r[field])).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
 }
 
 /* ---------- v2.17 (F4): Sortieren ---------- */

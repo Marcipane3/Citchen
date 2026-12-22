@@ -15,7 +15,7 @@ test("guessNameFromUrl: Slug → Titel, Fallback Hostname", () => {
 test("draftFromInput: URL → Namensvermutung + Quelle in tips, toTry=true", () => {
   const d = draftFromInput({ url: "https://example.com/rezepte/ofen-feta-pasta" });
   assertEqual(d.name, "Ofen Feta Pasta");
-  assert(d.tips.includes("Quelle: https://example.com/rezepte/ofen-feta-pasta"));
+  assert(d.tips.includes("Source: https://example.com/rezepte/ofen-feta-pasta"));
   assertEqual(d.toTry, true);
 });
 

@@ -36,7 +36,8 @@ export const DEFAULT_STAPLES = [
 const itemOf = (text) => parseIngredient(String(text ?? "")).item || String(text ?? "");
 
 // „curry paste“, „peanut butter“: gleich geschriebene Namen (Curry, Butter) stecken in einem anderen Produkt.
-const EN_COMPOUND = /\b\p{L}+ (?:paste|powder|sauce|juice|leaves|chutney|noodles|vinegar)\b|\b(?:peanut|almond|cashew|nut|apple) butter\b|\bbutter (?:beans|lettuce)\b|\bbutter(?:nut|milk)\b/gu;
+// Alle Wörter davor gehören dazu: „apple cider vinegar“ ist kein Apfel, „honey soy sauce“ kein Honig.
+const EN_COMPOUND = /\bchill?i oil\b|\b(?:\p{L}+[ -])+(?:paste|powder|sauce|juice|leaves|chutney|noodles|vinegar)\b|\b(?:peanut|almond|cashew|nut|apple) butter\b|\b(?:pudding|short-grain) rice\b|\bbutter (?:beans|lettuce)\b|\bbutter(?:nut|milk)\b/gu;
 
 /* ============================================================
    #237: englische Zeilen. Vorrat und Lager sind deutsch gespeichert; jeder deutsche Name bringt seine
@@ -80,7 +81,7 @@ function englishName(piece, keepAll = false) {
   const p = parseIngredient(piece);
   const words = ` ${p.item.toLowerCase()} `.replace(keepAll ? /$/ : TRAILING_EN, " ").split(/\s+/).filter((w) => w && !HARMLESS_EN.has(w));
   const name = words.join(" ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  return name === "pepper" && !p.unit && (p.amount !== null || /^(?:an?|half|one)\s/i.test(p.item)) ? "bell pepper" : name; // „1 pepper“ und „half a pepper“ ohne Löffel ist das Gemüse
+  return name;
 }
 
 /** „almond or oat milk“ → „almond milk“, „oat milk“: das gemeinsame Hauptwort gehört zu jeder Möglichkeit. */
@@ -324,6 +325,8 @@ export function findSame(items, name, ing, { typed = false } = {}) {
 
 // Zusätze, die nichts am Einkauf ändern (Menge, Größe, Reife, Frische, Schnitt). Alles andere ist ein anderes Produkt.
 const HARMLESS = /^(?:(?:mittel)?gro(?:ß|ss)|klein|mittel|dick|dünn|reif|überreif|frisch|bio|ganz|(?:(?:fein|grob|klein|frisch)?(?:gehackt|gewürfelt|geschnitten|gerieben|gepresst|gehobelt))|entkernt|fein|grob|etwas|wenig|spritzer)(?:e[rnsm]?)?$/i;
+// Dasselbe auf Englisch (#196). Nicht dabei, weil es ein anderes Produkt sein kann: ground, dried, crushed, minced, smoked, unsalted.
+const HARMLESS_ING_EN = /^(?:large|small|medium(?:-sized)?|big|thick|thin|ripe|overripe|fresh|freshly|organic|whole|firm|active|cold|warm|lukewarm|softened|melted|chopped|diced|sliced|grated|peeled|pitted|halved|finely|coarsely|roughly|thinly|some|little|splash|bit|of|an?|the|basmati|jasmine|long-grain)$/i;
 
 /**
  * AR-16: Stamm-Id einer Zutat, wenn der Matcher genau EINE gefunden hat (Name, Mehrzahl, Alias); sonst undefined.
@@ -332,14 +335,14 @@ const HARMLESS = /^(?:(?:mittel)?gro(?:ß|ss)|klein|mittel|dick|dünn|reif|über
  */
 export function ingOf(name, index) {
   if (!index) return undefined;
-  const base = baseName(name).replace(/\s(?:zum|zur|für|als)\s.*$/i, ""); // „Brot zum Servieren“ ist Brot
-  if (/[+/]|\soder\s/i.test(baseName(name))) return undefined;
+  const base = baseName(name).replace(/\s(?:zum|zur|für|als|for|to|as)\s.*$/i, ""); // „Brot zum Servieren“, "bread for serving" ist Brot
+  if (/[+/]|\s(?:oder|or)\s/i.test(baseName(name))) return undefined;
   const hits = matchLine(base, index);
   if (hits.length !== 1 || !hits[0].ing || isNear(base, index)) return undefined;
   const extra = (hits[0].prep || "").split(/[\s,]+/).filter(Boolean);
   // „frische Kurkuma“ ist nicht das Pulver: Vorrat und Gewürze sind getrocknet oder eingelegt.
-  if (extra.some((w) => /^frisch(?:e[rnsm]?)?$/i.test(w)) && /^(?:pantry|spices)$/.test(index.byId.get(hits[0].ing)?.aisle)) return undefined;
-  return extra.every((w) => HARMLESS.test(w)) ? hits[0].ing : undefined;
+  if (extra.some((w) => /^(?:frisch(?:e[rnsm]?)?|fresh)$/i.test(w)) && /^(?:pantry|spices)$/.test(index.byId.get(hits[0].ing)?.aisle)) return undefined;
+  return extra.every((w) => HARMLESS.test(w) || HARMLESS_ING_EN.test(w)) ? hits[0].ing : undefined;
 }
 
 /**
@@ -412,7 +415,7 @@ export function mergeQuantity(target, other) {
 /** Zahl fürs Kachel-Badge: die Stückzahl der Zeile, sonst ✓ (sie steht mit Gramm o. Ä. drauf). */
 export function badgeOf(row) {
   const count = partsOf(row).find((p) => unitKind(p.unit) === "");
-  return count ? String(Math.round(count.amount * 100) / 100).replace(".", ",") : "✓";
+  return count ? String(Math.round(count.amount * 100) / 100) : "✓";
 }
 
 /**
@@ -576,7 +579,7 @@ export function formatListAsText(items, lang = "de") {
 
 /** Eine Menge als Text: "800g", "2 EL", "1,5". */
 function fmtPart({ amount, unit }, lang) {
-  const numStr = String(Math.round(amount * 100) / 100).replace(".", ",");
+  const numStr = String(Math.round(amount * 100) / 100);
   const unitPart = unit ? (/^(kg|g|ml|l)$/i.test(unit) ? unit : " " + unitLabel(unit, lang, amount)) : "";
   return numStr + unitPart;
 }

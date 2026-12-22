@@ -213,7 +213,7 @@ test("v2.16: Assistent cached den System-Prompt; Einstellungen zeigen den echten
   expect(a.model).toBe(CHAT_DEFAULT);
   expect(a.system).toHaveLength(1);
   expect(a.system[0].cache_control).toEqual({ type: "ephemeral" });
-  expect(a.system[0].text).toContain("KOCHBUCH");
+  expect(a.system[0].text).toContain("COOKBOOK");
   expect(b.system).toEqual(a.system); // Byte-gleich → Cache-Treffer möglich
   expect(a.output_config).toEqual({ effort: "medium" }); // #79: Haiku 5.5 mit explizitem effort
   expect(a.fallbacks).toBeUndefined(); // Haiku 5.5 kennt keinen serverseitigen Fallback

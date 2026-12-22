@@ -38,10 +38,10 @@ test("photos: cost estimate grows with pages and stays in the cent range per pag
 
 test("book prompt: exact amounts, steps in own words, page number; without a book neither", () => {
   const book = buildBulkPrompt({ pages: 2, book: "Ottolenghi – Simple" });
-  assert(book.includes("diesen 2 Fotos") && book.includes("Ottolenghi – Simple"));
-  assert(book.includes("in eigenen Worten") && book.includes("Mengen, Zeiten und Temperaturen exakt") && book.includes('"page": int'));
+  assert(book.includes("these 2 photos") && book.includes("Ottolenghi – Simple"));
+  assert(book.includes("in your own words") && book.includes("amounts, times and temperatures exactly") && book.includes('"page": int'));
   const own = buildBulkPrompt({ pages: 1 });
-  assert(own.includes("diesem Foto") && !own.includes("eigenen Worten") && !own.includes('"page"'));
+  assert(own.includes("this photo") && !own.includes("your own words") && !own.includes('"page"'));
 });
 
 test("book title is cleaned before it reaches the prompt", () => {
@@ -52,10 +52,10 @@ test("book title is cleaned before it reaches the prompt", () => {
 
 test("book source lands in tips as its own segment, with the page when it is plausible", () => {
   const a = withBookSource({ tips: "Swap: Feta statt Ricotta" }, "Ottolenghi – Simple", 45);
-  assertEqual(a.tips, "Swap: Feta statt Ricotta. Quelle: Ottolenghi – Simple, S. 45.");
+  assertEqual(a.tips, "Swap: Feta statt Ricotta. Source: Ottolenghi – Simple, p. 45.");
   const parsed = parseTipps(a.tips);
   assertEqual(parsed.variationen.join(), "Feta statt Ricotta.");
-  assert(parsed.rest.includes("Ottolenghi – Simple, S. 45"));
-  assertEqual(withBookSource({ tips: "" }, "Simple", "abc").tips, "Quelle: Simple.");
+  assert(parsed.rest.includes("Ottolenghi – Simple, p. 45"));
+  assertEqual(withBookSource({ tips: "" }, "Simple", "abc").tips, "Source: Simple.");
   assertEqual(withBookSource({ tips: "T" }, "", 3).tips, "T");
 });

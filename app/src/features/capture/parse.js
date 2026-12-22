@@ -41,7 +41,7 @@ export function guessNameFromUrl(url) {
 export function draftFromInput({ url = "", note = "" } = {}) {
   const tipsParts = [];
   if (note.trim()) tipsParts.push(note.trim());
-  if (url.trim()) tipsParts.push("Quelle: " + url.trim());
+  if (url.trim()) tipsParts.push("Source: " + url.trim());
   return {
     name: url ? guessNameFromUrl(url) : "",
     category: "Vegetarische Hauptgerichte", time: "", servings: "~4",
@@ -63,19 +63,29 @@ export function cleanBook(book) {
  * Buchs wird nicht abgeschrieben, sondern knapp in eigenen Worten wiedergegeben.
  */
 function bookRules(book) {
-  return `\n- Die Fotos stammen aus dem Kochbuch „${book}“. Übernimm Zutaten, Mengen, Zeiten und Temperaturen exakt. Formuliere jeden Schritt kurz in eigenen Worten neu, übernimm keine Sätze aus dem Buch und lass Einleitung, Geschichten und Anekdoten weg.
-- Ergänze pro Rezept "page": int — die aufgedruckte Seitenzahl, falls sichtbar, sonst weglassen.`;
+  return `\n- The photos are from the cookbook “${book}”. Take over ingredients, amounts, times and temperatures exactly. Put every step briefly in your own words, copy no sentences from the book, and leave out the introduction, stories and anecdotes.
+- Add "page": int per recipe — the printed page number if visible, otherwise leave it out.`;
 }
 
-/** Quelle (Buch, Seite) an die Tipps hängen. Kein neues Feld: dieselbe Konvention wie „Quelle: <URL>“. */
+/** Quelle (Buch, Seite) an die Tipps hängen. Kein neues Feld: dieselbe Konvention wie "Source: <URL>". */
 export function withBookSource(recipe, book, page) {
   if (!book) return recipe;
   const n = Number(page);
-  const source = `Quelle: ${book}${Number.isInteger(n) && n > 0 && n < 5000 ? `, S. ${n}` : ""}.`;
-  // Punkt davor, damit parseTipps „Quelle:“ als eigenes Segment erkennt.
+  const source = `Source: ${book}${Number.isInteger(n) && n > 0 && n < 5000 ? `, p. ${n}` : ""}.`;
+  // Punkt davor, damit parseTipps "Source:" als eigenes Segment erkennt.
   const tips = (recipe.tips || "").trim();
   return { ...recipe, tips: tips ? `${/[.!?]$/.test(tips) ? tips : tips + "."} ${source}` : source };
 }
+
+// Für beide Prompts gleich: das flache Schema und die Regeln dazu. Die Texte werden englisch gespeichert (E2, #196).
+const SCHEMA_LINE = `{"name":string,"category":string,"time":"25 min","servings":"~4","effort":"alltag"|"besonders"|"","difficulty":"einfach"|"mittel"|"aufwändig"|"","cuisine":string,"prepTime":int,"cookTime":int,"totalTime":int,"mealPrep":bool,"toTry":true,"season":string,"tags":[string],"ingredients":[string],"steps":[string],"tips":string}`;
+const SCHEMA_RULES = `Rules:
+- The German values of "category", "effort" (alltag = everyday, besonders = special) and "difficulty" (einfach = easy, mittel = medium, aufwändig = challenging) are fixed codes: use them exactly as written.
+- "category" MUST be exactly one of these 16: ${CATEGORIES.join(" / ")}
+- "ingredients": one ingredient per entry, with amount ("400g chickpeas (canned)"). Metric units (g, ml), tsp and tbsp.
+- "steps": short steps that can be numbered; write times as "X min".
+- "tips": one string (form "Topping: … Swap: … Everyday upgrade: …"), may be empty.`;
+const ENGLISH_RULE = "- Write everything in English, also when the source is in another language.";
 
 /**
  * Pur & testbar: der Extraktions-Prompt (flaches v3-Schema, 16 Kategorien).
@@ -83,16 +93,12 @@ export function withBookSource(recipe, book, page) {
  * Rezept der Quelle treu (beim Abschreiben wird nichts ans Profil angepasst).
  */
 export function buildCapturePrompt(sourceHint = "", { staples = [] } = {}) {
-  return `Extrahiere EIN Rezept ${sourceHint} und gib es als GENAU EIN JSON-Objekt zurück (ohne Markdown-Zaun, ohne Text davor/danach), exakt in diesem flachen Schema:
-{"name":string,"category":string,"time":"25 Min","servings":"~4","effort":"alltag"|"besonders"|"","difficulty":"einfach"|"mittel"|"aufwändig"|"","cuisine":string,"prepTime":int,"cookTime":int,"totalTime":int,"mealPrep":bool,"toTry":true,"season":string,"tags":[string],"ingredients":[string],"steps":[string],"tips":string}
-Regeln:
-- "category" MUSS exakt eine von diesen 16 sein: ${CATEGORIES.join(" / ")}
-- "ingredients": eine Zutat pro Eintrag, mit Menge ("400g Kichererbsen (Dose)").
-- "steps": kurze, nummerierbare Schritte; Zeitangaben als "X Min".
-- "tips": ein String (Konvention "Topping: … Swap: … Alltags-Upgrade: …"), darf leer sein.
-- Übernimm das Rezept inhaltlich treu (Mengen, Portionen, Zutaten) — nichts erfinden oder umschreiben.${staples.length ? "\n- " + shopMarkerRule(staples) : ""}
-- Wenn kein Rezept erkennbar ist, gib {"error":"kein Rezept erkennbar"} zurück.
-- Antworte auf Deutsch.`;
+  return `Extract ONE recipe ${sourceHint} and return it as EXACTLY ONE JSON object (no markdown fence, no text before or after), exactly in this flat schema:
+${SCHEMA_LINE}
+${SCHEMA_RULES}
+- Keep the recipe true to the source (amounts, servings, ingredients) — invent or change nothing.${staples.length ? "\n- " + shopMarkerRule(staples) : ""}
+- If no recipe can be recognised, return {"error":"no recipe found"}.
+${ENGLISH_RULE}`;
 }
 
 /**
@@ -102,22 +108,18 @@ Regeln:
  */
 export function buildBulkPrompt({ generate = false, wish = "", count = 5, profile = null, staples = [], pages = 0, book = "" } = {}) {
   const head = pages
-    ? `Extrahiere ALLE Rezepte aus ${pages > 1 ? `diesen ${pages} Fotos (aufeinanderfolgende Seiten; ein Rezept kann über mehrere Seiten gehen — dann EIN Rezept daraus machen)` : "diesem Foto"}. Übernimm Mengen, Portionen und Zutaten treu, erfinde nichts. Ein Rezept, von dem nur ein Rest ohne Zutaten zu sehen ist, lässt du weg.`
+    ? `Extract ALL recipes from ${pages > 1 ? `these ${pages} photos (consecutive pages; one recipe can run over several pages — then make it ONE recipe)` : "this photo"}. Keep amounts, servings and ingredients true to the source, invent nothing. Leave out a recipe of which only a rest without ingredients is visible.`
     : generate
-    ? `Erfinde ${count} verschiedene, alltagstaugliche Rezepte${wish ? " zum Wunsch: " + wish : ""}. Keine Duplikate untereinander.${profile ? "\nRichte dich nach diesem Profil (Ernährung, Portionen, Zeitbudget, Ausstattung, Gewürze):\n" + profileBlock(profile) : ""}`
-    : "Extrahiere ALLE Rezepte aus dem folgenden Text (ein oder mehrere, in beliebigem Format). Übernimm sie inhaltlich treu.";
+    ? `Invent ${count} different everyday recipes${wish ? " for this wish: " + wish : ""}. No duplicates among them.${profile ? "\nFollow this profile (diet, servings, time budget, equipment, spices):\n" + profileBlock(profile) : ""}`
+    : "Extract ALL recipes from the following text (one or several, in any format). Keep them true to the source.";
   return `${head}
-Gib GENAU EIN JSON-Objekt zurück (ohne Markdown-Zaun, ohne Text davor/danach):
-{"recipes":[ <Rezept>, <Rezept>, … ]}
-Jedes <Rezept> exakt in diesem flachen Schema:
-{"name":string,"category":string,"time":"25 Min","servings":"~4","effort":"alltag"|"besonders"|"","difficulty":"einfach"|"mittel"|"aufwändig"|"","cuisine":string,"prepTime":int,"cookTime":int,"totalTime":int,"mealPrep":bool,"toTry":true,"season":string,"tags":[string],"ingredients":[string],"steps":[string],"tips":string}
-Regeln:
-- "category" MUSS exakt eine von diesen 16 sein: ${CATEGORIES.join(" / ")}
-- "ingredients": eine Zutat pro Eintrag, mit Menge ("400g Kichererbsen (Dose)").
-- "steps": kurze, nummerierbare Schritte; Zeitangaben als "X Min".
-- "tips": String (Konvention "Topping: … Swap: … Alltags-Upgrade: …"), darf leer sein.${staples.length ? "\n- " + shopMarkerRule(staples) : ""}${book ? bookRules(book) : ""}
-- Wenn keine Rezepte erkennbar sind, gib {"recipes":[]} zurück.
-- Antworte auf Deutsch.`;
+Return EXACTLY ONE JSON object (no markdown fence, no text before or after):
+{"recipes":[ <recipe>, <recipe>, … ]}
+Each <recipe> exactly in this flat schema:
+${SCHEMA_LINE}
+${SCHEMA_RULES}${staples.length ? "\n- " + shopMarkerRule(staples) : ""}${book ? bookRules(book) : ""}
+- If no recipes can be recognised, return {"recipes":[]}.
+${ENGLISH_RULE}`;
 }
 
 /**
@@ -182,7 +184,7 @@ export async function parsePhotos({ blobs = [], book = "", staples = [] } = {}) 
 export async function parseCapture(input = {}) {
 
   if (input.url) {
-    const prompt = `${buildCapturePrompt("von dieser URL", { staples: input.staples || [] })}\nURL: ${input.url}\nNutze das web_fetch-Werkzeug, um die Seite zu lesen.`;
+    const prompt = `${buildCapturePrompt("from this URL", { staples: input.staples || [] })}\nURL: ${input.url}\nUse the web_fetch tool to read the page.`;
     return runAndCoerce([{ role: "user", content: prompt }], { tools: [WEB_FETCH_TOOL], action: "capture.url" });
   }
   throw new CaptureParseError("noInput");

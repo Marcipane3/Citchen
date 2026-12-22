@@ -25,7 +25,8 @@
  *                  migrateMeta?(meta) → Patch | null
  *                  readLocal() → lokaler Stand
  *                  create({ local, meta, now }) → { content, apply(fileId) }
- *                  merge({ local, remote, meta, now, currentMeta }) → { write: string|null, apply() }
+ *                  merge({ local, remote, meta, now, currentMeta }) → { write: string|null, beforeWrite?(fileId), apply() }
+ *                    beforeWrite läuft nur, wenn geschrieben wird; wirft es, wird nichts geschrieben.
  *                  apply… → { meta: Patch, status, result, after?() }
  *                  errorStatus(e) → Status
  *                  syncing / signedOut — Status während des Abgleichs / ohne Anmeldung (optional)
@@ -111,6 +112,7 @@ export function createSyncEngine(cfg) {
         const remote = await drive.readFile(fileId);
         plan = await rule.merge({ local, remote, meta, now, currentMeta: getMeta });
         write = plan.write;
+        if (write != null && plan.beforeWrite) await plan.beforeWrite(fileId);
         if (write != null) await drive.updateFile(fileId, write); // in place, gleiche Datei-ID
       }
 

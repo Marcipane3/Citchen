@@ -57,7 +57,7 @@ test("Q4.2: eigene Anweisungen speichern → nächste Anfrage trägt sie + feste
   await expect(page.locator("#instr-status")).toHaveText("✓ Instructions saved.");
   await expect(page.locator("#instr-warn")).toBeHidden();
   const custom = systemText(await ask(page, ai, "Was koche ich heute?"));
-  expect(custom.startsWith("Antworte wie ein Pirat, Arrr!\nDu bist der Koch-Assistent")).toBe(true);
+  expect(custom.startsWith("Antworte wie ein Pirat, Arrr!\nYou are the cooking assistant")).toBe(true);
   expect(custom.endsWith(fixed)).toBe(true);
 
   // Reset (mit Bestätigung) → Text wieder Default, nächste Anfrage = Default-Prompt.
@@ -68,7 +68,7 @@ test("Q4.2: eigene Anweisungen speichern → nächste Anfrage trägt sie + feste
   await expect(page.locator("#instr-text")).toHaveValue(DEFAULT);
   const def = systemText(await ask(page, ai, "Und morgen?"));
   expect(def).not.toContain("Pirat");
-  expect(def.startsWith("Du bist der Koch-Assistent")).toBe(true);
+  expect(def.startsWith("You are the cooking assistant")).toBe(true);
   expect(def.endsWith(fixed)).toBe(false); // ohne eigene Vorlage keine Zusatz-Regel 5
   expect(def.endsWith(fixed.slice(0, fixed.indexOf("\n5.")))).toBe(true);
 });
@@ -95,7 +95,7 @@ test("Q4.2: fehlende Variable → Warnung nennt sie; „Wieder einfügen“ hän
   expect(back.endsWith("\n{recipes}")).toBe(true);
   expect(back).toBe(noRecipes + "\n{recipes}");
   const sys = systemText(await ask(page, ai, "Was koche ich heute?"));
-  expect(sys).toContain("KOCHBUCH (");
+  expect(sys).toContain("COOKBOOK (");
 
   // Zwei fehlen → beide genannt; „Trotzdem speichern“ speichert genau den getippten Text.
   await aiSettings(page);
@@ -106,8 +106,8 @@ test("Q4.2: fehlende Variable → Warnung nennt sie; „Wieder einfügen“ hän
   await expect(page.locator("#instr-status")).toHaveText("✓ Instructions saved.");
   await expect(page.locator("#instr-text")).toHaveValue(PIRATE + " {profile} {stock} {fridge}");
   const anyway = systemText(await ask(page, ai, "Und jetzt?"));
-  expect(anyway.startsWith(PIRATE + " KOCH-PROFIL:")).toBe(true);
-  expect(anyway).not.toContain("KOCHBUCH (");
+  expect(anyway.startsWith(PIRATE + " COOKING PROFILE:")).toBe(true);
+  expect(anyway).not.toContain("COOKBOOK (");
 });
 
 test("Q4.2: leerer Text speichern = Zurücksetzen; HTML im Text bleibt Text", async ({ page, ai }) => {
@@ -130,7 +130,7 @@ test("Q4.2: leerer Text speichern = Zurücksetzen; HTML im Text bleibt Text", as
   await expect(page.locator("#instr-status")).toHaveText("✓ Default instructions restored.");
   await expect(page.locator("#instr-text")).toHaveValue(DEFAULT);
   const sys = systemText(await ask(page, ai, "Was koche ich heute?"));
-  expect(sys.startsWith("Du bist der Koch-Assistent")).toBe(true);
+  expect(sys.startsWith("You are the cooking assistant")).toBe(true);
 });
 
 test("Q4.2: Planner-Anfrage bleibt bei den Default-Anweisungen", async ({ page, ai }) => {
@@ -149,7 +149,7 @@ test("Q4.2: Planner-Anfrage bleibt bei den Default-Anweisungen", async ({ page, 
   await expect.poll(() => ai.requests.length).toBe(1);
   const sys = JSON.stringify(ai.requests[0].body.system);
   expect(sys).not.toContain("Pirat");
-  expect(sys).toContain("Du bist der Koch-Assistent");
+  expect(sys).toContain("You are the cooking assistant");
 });
 
 test("M3: gespeichertes Ernährungsziel steht im System-Prompt der nächsten Assistenten-Anfrage", async ({ page, ai }) => {

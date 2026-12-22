@@ -3,13 +3,11 @@
 
 import { expect } from "@playwright/test";
 
-/** UI-Text in der Sprache der Seite, aus app/src/i18n.js (dem Modul der App selbst); `{param}` wird ersetzt. */
+/** UI-Text (Englisch), aus app/src/i18n.js (dem Modul der App selbst); `{param}` wird ersetzt. */
 export async function ui(page, key, params = {}) {
   const text = await page.evaluate(async (key) => {
     const { DICT } = await import("/app/src/i18n.js");
-    const lang = document.documentElement.lang;
-    const hit = (l) => key.split(".").reduce((o, k) => (o == null ? o : o[k]), DICT[l]);
-    return hit(lang) ?? hit("de");
+    return key.split(".").reduce((o, k) => (o == null ? o : o[k]), DICT.en);
   }, key);
   if (typeof text !== "string") throw new Error(`i18n-Schlüssel fehlt: ${key}`);
   return text.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
@@ -104,7 +102,6 @@ async function fillRows(editor, values) {
 export async function signIn(page) {
   await menu(page, "settings");
   await page.locator("#drive-connect").click();
-  // Der Status-Teil nach „·“ kommt aus data/syncRules.js (dort fest deutsch) → nur Vorspann und ✓ prüfen.
   const [head] = (await ui(page, "settings.driveConnected", { s: "\0" })).split("\0");
   await expect(page.locator("#drive-status")).toHaveText(new RegExp("^" + head.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ".* ✓$"));
 }

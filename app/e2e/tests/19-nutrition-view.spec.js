@@ -2,7 +2,7 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, card, sheet, idb, waitForCookbook } from "../support/app.js";
 
-const base = snapshot("en").recipes;                          // sichtbare Namen englisch; gespeichert wird per id geprüft
+const base = snapshot("en").recipes;                         
 const curry = base.find((r) => r.id === "r01");               // „~4“, alle Zutaten im Stamm → exakt
 const starter = base.find((r) => r.id === "r1749400089000");  // „1 Glas Starter“ → keine Schätzung
 

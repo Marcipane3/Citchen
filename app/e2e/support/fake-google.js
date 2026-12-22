@@ -95,6 +95,12 @@ export class FakeDrive {
   find(name, owner) {
     return [...this.files.values()].filter((f) => f.name === name && (!owner || f.owner === owner));
   }
+  /** Datei, die es schon gab, bevor sich ein Gerät anmeldet (von der App angelegt, also für sie sichtbar). */
+  put(name, content, owner) {
+    const id = `fake-${++this.seq}`;
+    this.files.set(id, { id, name, mimeType: "application/json", owner, content: JSON.stringify(content), createdTime: new Date(this.seq).toISOString(), sharedWith: new Set(), granted: new Set() });
+    return id;
+  }
   /** Inhalt als JSON. */
   read(id) { return JSON.parse(this.files.get(id).content); }
   /** Fremder Schreiber (Projekt-Claude, v1, Drive-Web) ändert den Inhalt direkt. fn(json) → json | String. */

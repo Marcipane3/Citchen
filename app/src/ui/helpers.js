@@ -1,7 +1,7 @@
 // helpers.js — kleine geteilte UI-Bausteine (Escaping, Badges, Sterne, Bilder).
 
 import * as drive from "../data/drive.js";
-import { t } from "../i18n.js";
+import { t, tCuisine, tSeason, tDifficulty } from "../i18n.js";
 import { navigate } from "../router.js";
 import { openMenu } from "../features/menu.js";
 import { BUILD } from "../version.js";
@@ -61,11 +61,11 @@ export function metaBadges(r, compact = false) {
   const b = [];
   if (r.effort === "alltag") b.push(`<span class="badge alltag">${t("badge.alltag")}</span>`);
   else if (r.effort === "besonders") b.push(`<span class="badge besonders">${t("badge.besonders")}</span>`);
-  if (r.difficulty) b.push(`<span class="badge">${esc(r.difficulty)}</span>`);
-  if (!compact && r.cuisine) b.push(`<span class="badge">${esc(r.cuisine)}</span>`);
+  if (r.difficulty) b.push(`<span class="badge">${esc(tDifficulty(r.difficulty))}</span>`);
+  if (!compact && r.cuisine) b.push(`<span class="badge">${esc(tCuisine(r.cuisine))}</span>`);
   if (r.mealPrep) b.push(`<span class="badge prep">${t("badge.mealprep")}</span>`);
   if (r.toTry) b.push(`<span class="badge totry">${t("badge.totry")}</span>`);
-  if (!compact && r.season) b.push(`<span class="badge">${esc(r.season)}</span>`);
+  if (!compact && r.season) b.push(`<span class="badge">${esc(tSeason(r.season))}</span>`);
   return b.join("");
 }
 

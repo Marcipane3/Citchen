@@ -35,7 +35,7 @@ export function renderLager(container) {
         <div class="fridge-add" style="margin-top:14px">
           <input class="fa-name" id="pantry-new" placeholder="${t("lager.addCustom")}" />
           <select class="f fa-qty" id="pantry-cat" style="flex:1">
-            ${PANTRY_CATEGORIES.map((c) => `<option>${esc(c)}</option>`).join("")}
+            ${PANTRY_CATEGORIES.map((c) => `<option value="${esc(c)}">${esc(pantryCatLabel(c, getLang()))}</option>`).join("")}
           </select>
           <button class="btn-primary" id="pantry-add">+</button>
         </div>
@@ -208,9 +208,9 @@ function startScan(container) {
   inp.click();
 }
 
-const FRIDGE_PROMPT = `Analysiere diese Kühlschrank-/Vorrats-Fotos. Liste alle klar sichtbaren Lebensmittel auf.
-Gib GENAU EIN JSON-Objekt zurück (ohne Markdown, ohne Text drumherum): {"items":[{"name":string,"menge":string}]}.
-"menge" darf eine Schätzung sein ("1 Stück", "ca. 200g", "halb voll"). Antworte auf Deutsch. Keine Duplikate.`;
+const FRIDGE_PROMPT = `Look at these photos of a fridge or pantry. List every food item that is clearly visible.
+Return EXACTLY ONE JSON object (no markdown, no text around it): {"items":[{"name":string,"menge":string}]}.
+"menge" is the amount and may be an estimate ("1 piece", "about 200g", "half full"). Answer in English. No duplicates.`;
 
 async function analyzeScan(container, files, btn) {
   const status = container.querySelector("#scan-status");

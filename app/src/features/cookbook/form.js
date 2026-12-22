@@ -2,18 +2,18 @@
 // Validierung gegen Schema v3 vor dem Speichern.
 
 import { CATEGORIES, DIFFICULTY_VALUES, changedFields, repairedFields } from "../../data/schema.js";
-import { addRecipe, updateRecipe, isTranslated, state, getRecipesDe, getItemIndex } from "../../store.js";
+import { addRecipe, updateRecipe, state, getRecipesDe, getItemIndex } from "../../store.js";
 import { itemsForSave } from "../../data/items.js";
 import { similarShown } from "./filter.js";
 import { esc, makeListEditor } from "../../ui/helpers.js";
 import { makeIngredientEditor } from "../../ui/ingredientRows.js";
 import { openSheet } from "../../ui/sheet.js";
 import { openDetail } from "./detail.js";
-import { t, tCat } from "../../i18n.js";
+import { t, tCat, tCuisine, tSeason, tDifficulty, canonicalCuisine, canonicalSeason } from "../../i18n.js";
 
 /**
  * #65 (QW-4): Hinweis „Schon in deinem Kochbuch: …“ für einen Entwurfs-Namen (HTML, Name escaped),
- * oder "" ohne Treffer. Vergleicht mit Anzeige-Namen und deutschen Originalen; blockiert nie.
+ * oder "" ohne Treffer. Blockiert nie.
  */
 export function similarNoteHtml(name) {
   const hit = similarShown(name, state.recipes, getRecipesDe());
@@ -34,12 +34,11 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaved = n
 
   const html = `
     <div class="sheet-head"><span class="cat-label">${draft ? t("form.reviewDraft") : ed ? t("form.editRecipe") : t("form.newRecipe")}</span><button class="icon-btn close" aria-label="${t("common.close")}">✕</button></div>
-    ${ed && isTranslated(ed.id) ? `<p class="set-note form-original">${t("form.editsOriginal")}</p>` : ""}
     <label>${t("form.name")}</label><input class="f" id="f-name" placeholder="${t("form.namePlaceholder")}" />
     <label>${t("form.category")}</label>
     <select class="f" id="f-cat">${CATEGORIES.map((c) => `<option value="${esc(c)}" ${prefill && prefill.category === c ? "selected" : ""}>${esc(tCat(c))}</option>`).join("")}</select>
     <div style="display:flex;gap:10px">
-      <div style="flex:1"><label>${t("form.time")}</label><input class="f" id="f-time" placeholder="25 Min" /></div>
+      <div style="flex:1"><label>${t("form.time")}</label><input class="f" id="f-time" placeholder="25 min" /></div>
       <div style="flex:1"><label>${t("form.servings")}</label><input class="f" id="f-serv" value="~4" /></div>
     </div>
     <div style="display:flex;gap:10px">
@@ -47,7 +46,7 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaved = n
         <select class="f" id="f-effort"><option value="">${t("form.effortNone")}</option><option value="alltag">${t("form.effortAlltag")}</option><option value="besonders">${t("form.effortBesonders")}</option></select>
       </div>
       <div style="flex:1"><label>${t("form.difficulty")}</label>
-        <select class="f" id="f-diff"><option value="">${t("form.effortNone")}</option>${DIFFICULTY_VALUES.filter(Boolean).map((d) => `<option>${d}</option>`).join("")}</select>
+        <select class="f" id="f-diff"><option value="">${t("form.effortNone")}</option>${DIFFICULTY_VALUES.filter(Boolean).map((d) => `<option value="${esc(d)}">${esc(tDifficulty(d))}</option>`).join("")}</select>
       </div>
     </div>
     <div style="display:flex;gap:10px">
@@ -74,8 +73,8 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaved = n
     el.querySelector("#f-tips").value = prefill.tips || "";
     el.querySelector("#f-effort").value = prefill.effort || "";
     el.querySelector("#f-diff").value = prefill.difficulty || "";
-    el.querySelector("#f-cuisine").value = prefill.cuisine || "";
-    el.querySelector("#f-season").value = prefill.season || "";
+    el.querySelector("#f-cuisine").value = tCuisine(prefill.cuisine || "");
+    el.querySelector("#f-season").value = tSeason(prefill.season || "");
     el.querySelector("#f-mealprep").checked = !!prefill.mealPrep;
     el.querySelector("#f-totry").checked = !!prefill.toTry;
   }
@@ -105,8 +104,8 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaved = n
       tips: el.querySelector("#f-tips").value.trim(),
       effort: el.querySelector("#f-effort").value,
       difficulty: el.querySelector("#f-diff").value,
-      cuisine: el.querySelector("#f-cuisine").value.trim(),
-      season: el.querySelector("#f-season").value.trim(),
+      cuisine: canonicalCuisine(el.querySelector("#f-cuisine").value),
+      season: canonicalSeason(el.querySelector("#f-season").value),
       mealPrep: el.querySelector("#f-mealprep").checked,
       toTry: el.querySelector("#f-totry").checked,
     };

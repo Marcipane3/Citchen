@@ -307,11 +307,20 @@ export function enForms(en) {
 /** Alle englischen Suchformen eines Katalog-Artikels. */
 export function enNames(it) { return [it.en, ...it.enAlso, ...it.enFind].flatMap(enForms); }
 
-/** Englisch "1 tsp paprika" ist das Pulver, deutsch „2 Paprika“ das Gemüse: eindeutig machen, bevor verglichen wird. */
+// „2 peppers“, „1 large pepper“ und „half a pepper“ sind das Gemüse, „pepper“ und „1 tsp pepper“ das Gewürz.
+const PEPPER_ADJ = "(?:large|small|medium|medium-sized|big|mini|ripe|fresh|sweet|pointed|red|green|yellow|orange|mixed|whole|halved|chopped|diced|sliced|roasted|grilled)";
+const PEPPER_MANY = new RegExp(`(^|[^\\p{L}\\s-]\\s*|\\b(?:${PEPPER_ADJ}|and|or|of|the|some|\\d*(?:g|kg|lbs?|oz))\\s+)(?=peppers\\b)`, "giu");
+const PEPPER_ONE = new RegExp(`((?:[\\d½¼¾⅓⅔]|\\b(?:an?|one|half))\\s*(?:\\b${PEPPER_ADJ}\\s+)*)\\bpepper\\b(?!\\s+(?:mill|flakes|paste|sauce|powder|jelly|corns?)\\b)`, "giu");
+
+/**
+ * Englisch "1 tsp paprika" ist das Pulver, deutsch „2 Paprika“ das Gemüse; "2 peppers" ist Paprika, "pepper" Pfeffer:
+ * eindeutig machen, bevor verglichen wird.
+ */
 export function clearPaprika(text) {
   return String(text ?? "").replace(/\b((?:tsps?|teaspoons?|tbsps?|tablespoons?|pinch(?:es)?)\.?(?:\s+of)?(?:\s+(?:smoked|sweet|hot))*|smoked|ground)\s+paprika\b(?!\s+powder)/gi, "$1 paprika powder")
     .replace(/\b((?:salt|pepper|cumin|oil|flakes|powder)\s*(?:,|and|&)\s*)paprika\b(?!\s+powder)/gi, "$1paprika powder")
-    .replace(/\bpaprika(?=\s+for\s+(?:dusting|sprinkling))/gi, "paprika powder");
+    .replace(/\bpaprika(?=\s+for\s+(?:dusting|sprinkling))/gi, "paprika powder")
+    .replace(PEPPER_MANY, "$1bell ").replace(PEPPER_ONE, "$1bell pepper");
 }
 
 // Englisch wird auf GANZE Wörter verglichen ("tea" trifft nicht "steak").

@@ -21,9 +21,9 @@ export { expect };
 /** BUILD-Stempel des Arbeitsstands (app/src/version.js). */
 export const CURRENT_BUILD = /BUILD\s*=\s*"([^"]+)"/.exec(readFileSync(join(REPO_ROOT, "app/src/version.js"), "utf8"))[1];
 
-/** Basis-Rezepte (kanonisch deutsch) und eine Übersetzung — Erwartungswerte für Tests. */
-export function snapshot(lang = "") {
-  const f = lang ? `rezepte.snapshot.${lang}.json` : "rezepte.snapshot.json";
+/** Starter-Rezepte, wie die App sie mitbringt (Englisch); "de" = die deutschen aus älteren Versionen (#197). */
+export function snapshot(lang = "en") {
+  const f = lang === "de" ? "rezepte.snapshot.json" : `rezepte.snapshot.${lang}.json`;
   return JSON.parse(readFileSync(join(REPO_ROOT, "app/data", f), "utf8"));
 }
 
@@ -57,28 +57,26 @@ export async function wireNetwork(context, { drive, ai, local, server = null }) 
 }
 
 export const test = base.extend({
-  /** Option: Standardsprache der Geräte dieser Datei. `test.use({ lang: "de" })` stellt eine Spec-Datei um. */
-  lang: ["en", { option: true }],
   drive: async ({}, use) => { await use(new FakeDrive()); },
   ai: async ({}, use) => { await use(new FakeAnthropic()); },
 
-  device: async ({ browser, baseURL, serviceWorkers, viewport, drive, ai, lang: defaultLang }, use, testInfo) => {
+  device: async ({ browser, baseURL, serviceWorkers, viewport, drive, ai }, use, testInfo) => {
     const opened = [];
     const local = [new URL(baseURL).origin];
 
     /**
      * Neues Gerät. user = Google-Konto beim Anmelden (null = Anmelden schlägt fehl),
-     * lang = vorgewählte UI-Sprache (Vorgabe: Option `lang`; null = echter Erststart mit Sprachauswahl),
+     * fresh = echter Erststart (die Tour startet von selbst; sonst gilt sie als gesehen),
      * server = eigener Server aus `startServer()` (Service-Worker-Tests: echtes Offline, Deploys).
      */
-    async function device({ user = "marcel", lang = defaultLang, server = null } = {}) {
+    async function device({ user = "marcel", fresh = false, server = null } = {}) {
       if (server) local.push(server.url);
       const context = await browser.newContext({ baseURL: server ? server.url : baseURL, serviceWorkers, viewport });
       await wireNetwork(context, { drive, ai, local, server });
-      await context.addInitScript(({ user, lang }) => {
+      await context.addInitScript(({ user, fresh }) => {
         window.__E2E_USER = user;
-        try { if (lang && !localStorage.getItem("kochv2_lang")) localStorage.setItem("kochv2_lang", lang); } catch (e) { /* egal */ }
-      }, { user, lang });
+        try { if (!fresh && !localStorage.getItem("kochv2_tour")) localStorage.setItem("kochv2_tour", "seen"); } catch (e) { /* egal */ }
+      }, { user, fresh });
 
       const page = await context.newPage();
       const dev = { context, page, user, errors: [], dialogs: [] };

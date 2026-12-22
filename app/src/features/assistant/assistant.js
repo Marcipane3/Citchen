@@ -15,7 +15,7 @@ import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { openSheet, closeAllSheets } from "../../ui/sheet.js";
 import { openDetail, removeRecipe } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
-import { t, getLang } from "../../i18n.js";
+import { t, tCat, tCuisine, tSeason, tDifficulty } from "../../i18n.js";
 
 let history = [];   // [{role, content}] — API-Verlauf (Session, nicht persistiert)
 let chatLog = [];   // gerenderte Einträge {who:"user"|"ai", html}
@@ -163,7 +163,7 @@ async function ask(container, displayText, apiPrompt) {
     const [staples, profile, goal, template, { getFridge }] = await Promise.all([getStaples(), getProfile(), getNutritionGoal(), getInstructions(), import("../../data/lager.js")]);
     const fridge = await getFridge();
     // Q4.2: eigene Anweisungen aus den Einstellungen (Default = unverändert); der Planner nutzt sie nicht.
-    const system = buildSystemPrompt({ recipes: state.recipes, staples, fridge, profile, goal, lang: getLang(), template });
+    const system = buildSystemPrompt({ recipes: state.recipes, staples, fridge, profile, goal, template });
     history.push({ role: "user", content: apiPrompt });
     if (history.length > 12) history = history.slice(-12); // Verlauf begrenzen
     // Q2: System-Prompt (Profil + Vorrat + Kochbuch) bleibt im Gespräch gleich → aus dem Cache.
@@ -207,10 +207,10 @@ function renderAnswer(text) {
       const payload = esc(JSON.stringify(recipe));
       return `${json.intro ? `<p>${esc(json.intro)}</p>` : ""}
         <div class="ai-recipe">
-          <div class="cat-label">${esc(recipe.category)}</div>
+          <div class="cat-label">${esc(tCat(recipe.category))}</div>
           <div class="sug-name" style="font-size:19px">${esc(recipe.name)}</div>
-          <div class="rmeta">${recipe.time ? `⏱ ${esc(recipe.time)}` : ""} · 🍽 ${esc(recipe.servings)}${recipe.cuisine ? ` · ${esc(recipe.cuisine)}` : ""}</div>
-          <p class="sug-reason" style="margin-top:6px">${recipe.ingredients.length} Zutaten · ${recipe.steps.length} Schritte${recipe.tips ? " · mit Tipps" : ""}</p>
+          <div class="rmeta">${recipe.time ? `⏱ ${esc(recipe.time)}` : ""} · 🍽 ${esc(recipe.servings)}${recipe.cuisine ? ` · ${esc(tCuisine(recipe.cuisine))}` : ""}</div>
+          <p class="sug-reason" style="margin-top:6px">${t("assistant.recipeCounts", { i: recipe.ingredients.length, s: recipe.steps.length })}${recipe.tips ? ` · ${t("assistant.withTips")}` : ""}</p>
           <button class="btn-primary" data-save-recipe="${payload}">${t("assistant.saveToCookbook")}</button>
           <button class="btn-sec" data-preview-recipe="${payload}">${t("assistant.lookFirst")}</button>
         </div>`;
@@ -238,7 +238,7 @@ function renderAnswer(text) {
 
 const toStr = (v) => (v === null || v === undefined) ? "" : String(v);
 
-/** Feldname für die Bestätigungskarte (UI-Sprache); Werte bleiben deutsch wie gespeichert. */
+/** Feldname für die Bestätigungskarte (UI-Sprache). */
 function fieldLabel(f) {
   const map = {
     name: "form.name", category: "form.category", time: "form.time", servings: "form.servings",
@@ -247,11 +247,15 @@ function fieldLabel(f) {
   };
   return t(map[f] || "assistant.field." + f);
 }
-function fieldValue(v) {
+const VALUE_LABEL = {
+  category: tCat, cuisine: tCuisine, season: tSeason, difficulty: tDifficulty,
+  effort: (v) => t(v === "alltag" ? "form.effortAlltag" : "form.effortBesonders"),
+};
+function fieldValue(field, v) {
   if (v === undefined || v === null || v === "") return "—";
   if (Array.isArray(v)) return v.length ? v.join(", ") : "—";
   if (typeof v === "boolean") return v ? "✓" : "✗";
-  return String(v);
+  return VALUE_LABEL[field] ? VALUE_LABEL[field](String(v)) : String(v);
 }
 
 /** G3.2: Update-Antwort → Bestätigungskarte (nur was sich ändert). Nichts wird hier gespeichert. */
@@ -269,7 +273,7 @@ function renderUpdate(json) {
         ${!c.added.length && !c.removed.length ? `<div class="upd-order">${t("assistant.updateOrder")}</div>` : ""}</li>`;
     }
     return `<li class="upd-field" data-field="${c.field}"><b>${fieldLabel(c.field)}</b>
-      <div><span class="upd-old">${esc(fieldValue(c.before))}</span> → <span class="upd-new">${esc(fieldValue(c.after))}</span></div></li>`;
+      <div><span class="upd-old">${esc(fieldValue(c.field, c.before))}</span> → <span class="upd-new">${esc(fieldValue(c.field, c.after))}</span></div></li>`;
   }).join("");
   const payload = esc(JSON.stringify(makeUpdatePatch(before, recipe)));
   return `${json.intro ? `<p>${esc(json.intro)}</p>` : ""}
@@ -394,9 +398,9 @@ function previewRecipe(recipe, sourceBtn, opts = {}) {
   const label = opts.label || t("assistant.saveToCookbook");
   const save = opts.save || ((r) => addRecipe(r));
   const { el, close } = openSheet(`
-    <div class="sheet-head"><span class="cat-label">${t("assistant.previewTitle", { cat: esc(recipe.category) })}</span><button class="icon-btn close" aria-label="${t("common.close")}">✕</button></div>
+    <div class="sheet-head"><span class="cat-label">${t("assistant.previewTitle", { cat: esc(tCat(recipe.category)) })}</span><button class="icon-btn close" aria-label="${t("common.close")}">✕</button></div>
     <div class="detail-name">${esc(recipe.name)}</div>
-    <div class="rmeta">${recipe.time ? `⏱ ${esc(recipe.time)}` : ""} · 🍽 ${esc(recipe.servings)}${recipe.cuisine ? ` · ${esc(recipe.cuisine)}` : ""}</div>
+    <div class="rmeta">${recipe.time ? `⏱ ${esc(recipe.time)}` : ""} · 🍽 ${esc(recipe.servings)}${recipe.cuisine ? ` · ${esc(tCuisine(recipe.cuisine))}` : ""}</div>
     <h3>${t("detail.ingredients")}</h3><ul>${recipe.ingredients.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
     <h3>${t("detail.steps")}</h3><ol>${recipe.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
     ${recipe.tips ? `<h3>${t("detail.tips")}</h3><p class="tips-box">${esc(recipe.tips)}</p>` : ""}
@@ -407,7 +411,7 @@ function previewRecipe(recipe, sourceBtn, opts = {}) {
     try {
       const saved = await save(recipe);
       close();
-      if (sourceBtn) { sourceBtn.textContent = opts.done || "✓ Gespeichert!"; sourceBtn.disabled = true; }
+      if (sourceBtn) { sourceBtn.textContent = opts.done || t("common.saved"); sourceBtn.disabled = true; }
       openDetail(saved.id);
     } catch (err) {
       e.currentTarget.disabled = false;
