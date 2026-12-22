@@ -478,3 +478,9 @@ test("filterRecipes applies nutrition chips (OR within the facet)", () => {
 test("nutrition chip labels exist", () => {
   for (const c of ["__protein", "__light", "__lowcarb"]) assert(chipLabel(c) && !chipLabel(c).startsWith("chip."), c);
 });
+
+test("#196 (BH-07): Italian and Italienisch are one cuisine filter that finds both", () => {
+  const recipes = [{ id: "a", name: "A", cuisine: "Italian" }, { id: "b", name: "B", cuisine: "Italienisch" }];
+  assertEqual(distinctValues(recipes, "cuisine").join(), "Italienisch");
+  assertEqual(filterRecipes(recipes, { cuisines: ["Italienisch"] }).length, 2);
+});

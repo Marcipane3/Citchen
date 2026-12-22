@@ -83,7 +83,9 @@ const canonicalOf = (dict) => (text) => {
   return hit ? hit[0] : v;
 };
 export const canonicalCuisine = (text) => canonicalOf(CUISINE_DICT)(text);
-export const canonicalSeason = (text) => canonicalOf(SEASON_DICT)(text);
+export const canonicalSeason = (text) => canonicalOf(SEASON_DICT)(/^\s*fall\s*$/i.test(text) ? "Autumn" : text);
+export const canonicalDifficulty = (text) => canonicalOf(DIFFICULTY_DICT)(text);
+export const canonicalCategory = (text) => canonicalOf(CAT_DICT)(text);
 
 /**
  * Übersetzt den gespeicherten deutschen Datums-String (z.B. "Mai 2026") in die

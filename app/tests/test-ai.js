@@ -972,3 +972,11 @@ test('TW-30: shopMarkerRule mit null / undefined → wirft nicht, kein "undefine
   assert(clean217(shopRule217(undefined)));
   assertEqual(shopRule217(["Salz"]), 'Ingredients that are NOT in the pantry get " 🛒" at the end. PANTRY (always at home): Salt');
 });
+
+test("#196 (BH-05): English words for the fixed values are stored as their German codes", () => {
+  const { recipe, errors } = coerceRecipe({ name: "Noodles", category: "Pasta & Noodles", difficulty: "easy", effort: "everyday", cuisine: "Italian", season: "Fall", ingredients: ["200 g noodles"], steps: ["Cook."] });
+  assertEqual(errors.length, 0, errors.join());
+  assertDeepEqual([recipe.category, recipe.difficulty, recipe.effort, recipe.cuisine, recipe.season], ["Pasta & Nudeln", "einfach", "alltag", "Italienisch", "Herbst"]);
+  const up = coerceUpdate({ id: "x1", recipe: { ...recipe, difficulty: "challenging" } }, { ...recipe, id: "x1" });
+  assertEqual(up.recipe && up.recipe.difficulty, "aufwändig", up.errors.join());
+});

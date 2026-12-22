@@ -36,7 +36,8 @@ export const DEFAULT_STAPLES = [
 const itemOf = (text) => parseIngredient(String(text ?? "")).item || String(text ?? "");
 
 // „curry paste“, „peanut butter“: gleich geschriebene Namen (Curry, Butter) stecken in einem anderen Produkt.
-const EN_COMPOUND = /\b\p{L}+ (?:paste|powder|sauce|juice|leaves|chutney|noodles|vinegar)\b|\b(?:peanut|almond|cashew|nut|apple) butter\b|\b(?:pudding|short-grain) rice\b|\bbutter (?:beans|lettuce)\b|\bbutter(?:nut|milk)\b/gu;
+// Alle Wörter davor gehören dazu: „apple cider vinegar“ ist kein Apfel, „honey soy sauce“ kein Honig.
+const EN_COMPOUND = /\bchill?i oil\b|\b(?:\p{L}+[ -])+(?:paste|powder|sauce|juice|leaves|chutney|noodles|vinegar)\b|\b(?:peanut|almond|cashew|nut|apple) butter\b|\b(?:pudding|short-grain) rice\b|\bbutter (?:beans|lettuce)\b|\bbutter(?:nut|milk)\b/gu;
 
 /* ============================================================
    #237: englische Zeilen. Vorrat und Lager sind deutsch gespeichert; jeder deutsche Name bringt seine
@@ -80,7 +81,7 @@ function englishName(piece, keepAll = false) {
   const p = parseIngredient(piece);
   const words = ` ${p.item.toLowerCase()} `.replace(keepAll ? /$/ : TRAILING_EN, " ").split(/\s+/).filter((w) => w && !HARMLESS_EN.has(w));
   const name = words.join(" ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  return name === "pepper" && !p.unit && (p.amount !== null || /^(?:an?|half|one)\s/i.test(p.item)) ? "bell pepper" : name; // „1 pepper“ und „half a pepper“ ohne Löffel ist das Gemüse
+  return name;
 }
 
 /** „almond or oat milk“ → „almond milk“, „oat milk“: das gemeinsame Hauptwort gehört zu jeder Möglichkeit. */

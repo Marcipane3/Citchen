@@ -2,8 +2,13 @@
 // Modelle halten sich meist, aber nicht immer an "nur JSON" — wir extrahieren
 // das erste JSON-Objekt und koerzieren das Rezept ins flache v3-Schema.
 
-import { canonicalCuisine, canonicalSeason } from "../i18n.js";
+import { canonicalCuisine, canonicalSeason, canonicalDifficulty, canonicalCategory } from "../i18n.js";
 import { CATEGORIES, validateRecipe, isUserRecipe, EFFORT_VALUES, DIFFICULTY_VALUES, RECIPE_FIELDS, PERSONAL_FIELDS } from "../data/schema.js";
+
+// Feste Werte stehen als deutsche Codes im Rezept; antwortet das Modell trotzdem englisch, zählt die Bedeutung.
+const EFFORT_EN = { everyday: "alltag", special: "besonders" };
+const effortOf = (v) => (typeof v === "string" && EFFORT_EN[v.trim().toLowerCase()]) || v;
+const difficultyOf = (v) => (typeof v === "string" ? canonicalDifficulty(v) : v);
 
 /** Erstes vollständiges JSON-Objekt aus Text ziehen (auch in ```-Zäunen). */
 export function extractJson(text) {
@@ -61,7 +66,7 @@ export function coerceRecipe(raw) {
   if (!raw || typeof raw !== "object") return { recipe: null, errors: ["no recipe object received"] };
   const r = {};
   r.name = toStr(raw.name);
-  r.category = toStr(raw.category);
+  r.category = canonicalCategory(toStr(raw.category));
   // Kategorie tolerant matchen (Groß/klein, Teilstring)
   if (!CATEGORIES.includes(r.category)) {
     const low = r.category.toLowerCase();
@@ -71,8 +76,9 @@ export function coerceRecipe(raw) {
   }
   r.time = toStr(raw.time);
   r.servings = toStr(raw.servings) || "~4";
-  r.effort = EFFORT_VALUES.includes(raw.effort) ? raw.effort : "";
-  r.difficulty = DIFFICULTY_VALUES.includes(raw.difficulty) ? raw.difficulty : "";
+  const effort = effortOf(raw.effort), difficulty = difficultyOf(raw.difficulty);
+  r.effort = EFFORT_VALUES.includes(effort) ? effort : "";
+  r.difficulty = DIFFICULTY_VALUES.includes(difficulty) ? difficulty : "";
   r.cuisine = canonicalCuisine(toStr(raw.cuisine)); // „Italian“ → "Italienisch" (gespeicherter Wert)
   r.season = canonicalSeason(toStr(raw.season));
   const pt = toNum(raw.prepTime), ct = toNum(raw.cookTime), tt = toNum(raw.totalTime);
@@ -154,8 +160,8 @@ export function coerceUpdate(json, recipeDe) {
     // Leere Tipps (""/{}/tipps:{}) löschen die gespeicherten nie (#113): nur ein Wert mit Inhalt zählt.
     tips: () => !!content.tips,
     tags: () => Array.isArray(raw.tags),
-    effort: () => EFFORT_VALUES.includes(raw.effort) || raw.effort === "",
-    difficulty: () => DIFFICULTY_VALUES.includes(raw.difficulty) || raw.difficulty === "",
+    effort: () => EFFORT_VALUES.includes(effortOf(raw.effort)),
+    difficulty: () => DIFFICULTY_VALUES.includes(difficultyOf(raw.difficulty)),
   };
   const given = (f) => f === "toTry" ? false // Vertragsvorlage trägt "toTry":true — der Kochstatus kommt nie vom Modell
     : typed[f] ? !!typed[f]()

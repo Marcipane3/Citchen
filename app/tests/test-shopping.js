@@ -4,7 +4,7 @@ import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import { needsBuying, aggregateIngredients, mergeItems, itemKey, itemLabel, formatListAsText, DEFAULT_STAPLES, inStockMatch, stripNote, sameKey } from "../src/features/shopping/logic.js";
 import { ingMatchCat, itemIcon, ingredientIcons, enForms, CATALOG, SECTION_ORDER } from "../src/data/catalog.js";
 import { DEFAULT_PANTRY, getInStockNames } from "../src/features/lager/logic.js";
-import { buildIndex } from "../src/data/ingredientMatch.js";
+import { buildIndex, bilingualIndex, matchLine } from "../src/data/ingredientMatch.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -380,4 +380,32 @@ test("#261: notes about use are no second ingredient, a suggested substitute doe
     ["Zwiebeln, für den Salat", "Zwiebeln"], ["Butter, zum Brot", "Butter"]], false), []);
   assertDeepEqual(wrong261([["Seitan, statt Tofu", "Tofu"], ["Agar-Agar, alternativ Pudding", "Pudding"], ["Dip, am besten mit Joghurt", "Joghurt"]], true, [true]), []);
   assertDeepEqual(wrong261([["Mehl, Zitronensaft"], ["Hähnchen, Salz, frischer Zitronensaft"]], true), []);
+});
+
+/* ---------- PR 266, Befunde aus dem Review: englische Namen im zweisprachigen Index ---------- */
+const MASTER266 = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../data/ingredients.json"), "utf8"));
+const INDEX266 = bilingualIndex(buildIndex(MASTER266), buildIndex(MASTER266, "en"));
+const STOCK266 = ["Pfeffer", "Äpfel", "Honig", "Ingwer", "Knoblauch", "Tomaten", "Zitronen", "Spinat", "Zwiebeln", "Reis", "Mandeln", "Butter", "Milch"];
+const buys266 = (line) => needsBuying(line + " 🛒", { recipeUsesMarkers: true, inStock: STOCK266, index: INDEX266 });
+
+test("#196 (BH-01): counted peppers are the vegetable, pepper is the spice", () => {
+  for (const l of ["2 peppers, sliced", "1 pepper", "2 large peppers", "1 chopped pepper", "half a pepper", "½ pepper", "2 red peppers", "500 g peppers", "1kg peppers"]) {
+    assert(buys266(l), l + " → kaufen");
+    assertEqual(matchLine(l, INDEX266)[0].ing, "bell-pepper", l);
+  }
+  for (const l of ["pepper", "1 tsp pepper", "salt and pepper", "1 pinch of pepper", "2 g black pepper", "freshly ground black pepper"]) {
+    assert(matchLine(l, INDEX266).some((h) => h.ing === "pepper") && !matchLine(l, INDEX266).some((h) => h.ing === "bell-pepper"), l);
+  }
+  assertEqual(matchLine("3 chili peppers", INDEX266)[0].ing, "chili-fresh");
+  const { items } = aggregateIngredients([{ id: "a", ingredients: ["1 tsp pepper 🛒"] }, { id: "b", ingredients: ["2 peppers 🛒"] }], { index: INDEX266 });
+  assertDeepEqual(items.map((i) => [i.ing, i.amount, i.unit]), [["pepper", 1, "tsp"], ["bell-pepper", 2, null]]);
+});
+
+test("#196 (BH-02): a product with a longer name is not its first word", () => {
+  for (const l of ["2 tbsp apple cider vinegar", "3 tbsp honey soy sauce", "honey mustard sauce", "1 tbsp ginger garlic paste", "ginger-garlic paste", "garlic chili sauce",
+    "1 jar tomato basil sauce", "tomato pasta sauce", "tomato chili paste", "lemon curry paste", "spinach lasagna noodles", "onion garlic powder"]) assert(buys266(l), l + " → kaufen");
+  for (const l of ["apple cider vinegar", "tomato pasta sauce", "honey soy sauce", "onion garlic powder"]) {
+    assert(needsBuying(l, { recipeUsesMarkers: false, index: INDEX266 }), l + " ohne 🛒 → kaufen");
+  }
+  for (const l of ["1 tbsp honey", "2 garlic cloves", "2 onions, diced", "100 g butter, melted", "2 apples", "200 g tomatoes"]) assert(!buys266(l), l + " → im Lager");
 });

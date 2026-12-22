@@ -134,7 +134,7 @@ export function renderPlanner(container) {
       </div>`,
     })}
     <main class="app-main">
-      <div id="plan-days"><p class="empty">Lade…</p></div>
+      <div id="plan-days"><p class="empty">…</p></div>
     </main>
     ${buildLine()}
   `;

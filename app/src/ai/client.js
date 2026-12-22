@@ -65,7 +65,7 @@ async function throwForStatus(r) {
   if (r.status === 429) throw new AiError("Rate limit reached — wait a moment and try again.", "ratelimit");
   if (r.status === 529) throw new AiError("The Anthropic API is overloaded — try again in a moment.", "overloaded");
   // Guthaben leer: die API meldet das als 400/402 mit „credit balance“ im Text.
-  if (r.status === 402 || /credit balance/i.test(detail)) throw new AiError("Kein Guthaben auf dem Anthropic-Konto.", "credit");
+  if (r.status === 402 || /credit balance/i.test(detail)) throw new AiError("No credit left on the Anthropic account.", "credit");
   throw new AiError(`HTTP ${r.status}${detail ? ": " + detail : ""}`, "api", r.status);
 }
 
