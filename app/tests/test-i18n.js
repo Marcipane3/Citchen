@@ -1,6 +1,6 @@
 // Tests: i18n.js — jeder benutzte Key hat einen Text, Interpolation, Plural, Namen der festen Werte.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { t, tn, tCat, tCuisine, tSeason, tLastCooked, tDifficulty, tDay, canonicalCuisine, canonicalSeason, DICT, forgetStoredLang } from "../src/i18n.js";
+import { t, tn, tCat, tCuisine, tSeason, tLastCooked, tDifficulty, tDay, canonicalCuisine, canonicalSeason, DICT, forgetStoredLang, shortDate } from "../src/i18n.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -123,4 +123,9 @@ test("#198: no text is empty, and no German is left in the interface", () => {
     assert(typeof v === "string" && v.trim(), k + " ist leer");
     assert(!/[äöüßÄÖÜ„]|\b(?:und|nicht|oder|Rezepte?|Einkaufsliste)\b/.test(v), `${k}: ${v}`);
   }
+});
+
+test("#198: dates are written with the month as a word", () => {
+  assertEqual(shortDate("2026-12-05T12:00:00"), "5 Dec");
+  assertEqual(shortDate("2026-12-05T12:00:00", true), "5 Dec 2026");
 });

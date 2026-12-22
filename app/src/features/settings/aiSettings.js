@@ -12,7 +12,7 @@ import { TEMPLATE_VARIABLES, missingVariables, addBackVariables, appendedFixedPa
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { navigate } from "../../router.js";
 import { BUILD } from "../../version.js";
-import { t, LOCALE } from "../../i18n.js";
+import { t, LOCALE, shortDate } from "../../i18n.js";
 
 const CONSOLE_URL = "https://platform.claude.com/settings/keys";
 const usd = (x) => (x > 0 && x < 0.1 ? x.toFixed(3) : x.toFixed(2));
@@ -367,5 +367,5 @@ function usageTableHtml(sum) {
     <tbody>${sum.rows.map((r) => row(r, label(r.action))).join("")}</tbody>
     <tfoot>${row(sum.total, t("settings.usageTotal"))}</tfoot>
   </table>
-  <p class="set-note">${t("settings.usageSince", { d: esc(new Date(sum.since).toLocaleDateString(LOCALE)) })}</p>`;
+  <p class="set-note">${t("settings.usageSince", { d: esc(shortDate(sum.since, true)) })}</p>`;
 }

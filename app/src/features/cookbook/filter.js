@@ -189,7 +189,7 @@ export function cookedMonthKey(v) {
   return +y[1] * 100 + monthFromWord(v);
 }
 
-/** Monatswörter in DE, EN, ES, DA: nur GANZE Wörter — voller Name oder 3-Buchstaben-Kürzel („Mär.“, „mayo“, „maj“). */
+/** Monatswörter deutsch und englisch: nur GANZE Wörter — voller Name oder 3-Buchstaben-Kürzel („Mär.“, „May“). */
 const plain = (w) => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const MONTH_WORDS = new Map();
 for (const names of [DE_MONTHS, EN_MONTHS]) {

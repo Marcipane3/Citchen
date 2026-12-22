@@ -12,7 +12,7 @@ import { openDetail } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
 import { generatePlan, planRecipeIds, mondayOf, MEAL_CATEGORIES } from "./logic.js";
 import { addRecipesToList, showAddedSheet } from "../shopping/shopping.js";
-import { t, tCat, tCuisine, tDay } from "../../i18n.js";
+import { shortDate, t, tCat, tCuisine, tDay } from "../../i18n.js";
 
 const PLAN_ID = "current";
 const RECENT_KEY = "plannerRecent";
@@ -86,7 +86,7 @@ async function rerollDay(day) {
 function dayDate(weekOf, idx) {
   const d = new Date(weekOf);
   d.setDate(d.getDate() + idx);
-  return d.toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
+  return shortDate(d);
 }
 
 function dayCardHTML(entry, idx) {

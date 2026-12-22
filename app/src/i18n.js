@@ -14,8 +14,13 @@ export function forgetStoredLang() {
   } catch (e) { return false; } // privater Modus
 }
 
-/** Schreibweise von Datum und Zahl in der App: 22 Dec 2026, 1,234.5 */
+/** Schreibweise von Zahl und Uhrzeit in der App: 1,234.5 und 18:30 */
 export const LOCALE = "en-GB";
+
+/** Datum zum Lesen: „22 Dec“, mit Jahr „22 Dec 2026“ — nie nur Ziffern (22/12 ↔ 12/22). */
+export function shortDate(d, year = false) {
+  return new Date(d).toLocaleDateString(LOCALE, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
+}
 
 /** t("nav.cookbook") · t("cookbook.count", {n:5}) */
 export function t(key, params) {
