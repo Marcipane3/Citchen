@@ -288,3 +288,25 @@ test("parseMinutes: Bereich mit Schrägstrich, Großschreibung, erste Angabe zä
   assertEqual(parseMinutes("2 STD"), 120);
   assertEqual(parseMinutes("10 Min anbraten, dann 1 h 30 Min schmoren"), 10);
 });
+
+test("#237: English units are read, a spice called cloves is not a unit", () => {
+  const p = (s) => { const x = parseIngredient(s); return [x.amount, x.unit, x.item]; };
+  assertDeepEqual(p("2 tbsp sugar"), [2, "tbsp", "sugar"]);
+  assertDeepEqual(p("Dough: 1 pinch of salt"), [1, "pinch", "salt"]);
+  assertDeepEqual(p("2 cans tomatoes"), [2, "cans", "tomatoes"]);
+  assertDeepEqual(p("1.2 liters stock"), [1.2, "l", "stock"]);
+  assertDeepEqual(p("1/2 cup flour"), [0.5, "cup", "flour"]);
+  assertDeepEqual(p("1 1/2 cups milk"), [1.5, "cups", "milk"]);
+  assertEqual(scaleIngredient("1 1/2 cups milk", 2), "3 cups milk");
+  assertEqual(scaleIngredient("1/2 to 3/4 cup milk", 2), "1–1 ½ cup milk");
+  assertEqual(scaleIngredient("1 to 1 1/2 cups milk", 2), "2–3 cups milk");
+  assertEqual(scaleIngredient("1/2–3/4 TL Salz", 2), "1–1 ½ TL Salz");
+  assertDeepEqual(p("1-1/2 cups milk"), [1.5, "cups", "milk"]);
+  assertEqual(scaleIngredient("2 to 3 tbsp oil", 2), "4–6 tbsp oil");
+  assertDeepEqual(p("1 can (400g) chickpeas"), [1, "can", "(400g) chickpeas"]);
+  assertDeepEqual(p("3 cloves"), [3, null, "cloves"]);
+  assertDeepEqual(p("3 cloves garlic"), [3, "cloves", "garlic"]);
+  assertDeepEqual(p("2 garlic cloves"), [2, null, "garlic cloves"]);
+  assertEqual(scaleIngredient("1 pinch of salt", 2), "2 pinch of salt");
+  assertEqual(scaleIngredient("1 cup flour 🛒", 0.5), "½ cup flour 🛒");
+});

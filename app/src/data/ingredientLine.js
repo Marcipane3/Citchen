@@ -1,7 +1,7 @@
 // ingredientLine.js — R4.2: Editor-Zeile { amount, unit, name } ⇄ kanonische deutsche Zutaten-Zeile.
 // Pur, ohne DOM. Gespeichert wird weiter nur der Text in `ingredients[]` (SCHEMA.md); dieses Modul ist
 // die eine Stelle, die Zeile ⇄ Teile übersetzt. Einheiten kommen aus units.js (keine zweite Tabelle).
-import { parseIngredient, plainThousands } from "./derive.js";
+import { parseIngredient, plainThousands, isEnglishUnit } from "./derive.js";
 import { UNITS, unitFromText } from "./units.js";
 
 const FRACTIONS = { 0.5: "½", 0.25: "¼", 0.75: "¾", 0.125: "⅛" };
@@ -88,6 +88,11 @@ export function splitLineParts(line) {
   if (typeof line !== "string") return { free: "" };
   const p = parseIngredient(line);
   const unit = p.unit ? unitFromText(p.unit) : null;
+  // Englische Zeilen („2 tbsp sugar“): der Editor schreibt deutsche Einheiten, also bleibt die Einheit Teil des Namens.
+  if (unit && UNITS[unit].names.de !== p.unit && isEnglishUnit(p.unit)) {
+    const kept = { amount: p.amount, amountMax: p.amountHigh, unit: null, name: `${p.unit}${p.of ? " of" : ""} ${p.item}`, group: p.group, optional: p.optional, buy: p.toBuy };
+    if (!LOOSE.test(p.item) && composeLine(kept) === line) return kept;
+  }
   if ((p.unit && !unit) || !p.item || (p.amount === null && (p.group || LOOSE.test(p.item)))) return { free: line };
   if (p.group && LOOSE.test(p.item)) return { free: line };
   const parts = {

@@ -89,7 +89,7 @@ function act(container, fn) {
 
 /** Snackbar-Text nach einem Hinzufügen: neue Zeile oder „+1 → 3 Stück Ingwer“. */
 function addedText(row, wasThere) {
-  return wasThere ? t("shopping.snack.bumped", { label: itemLabel(row) }) : t("shopping.snack.added", { name: row.name });
+  return wasThere ? t("shopping.snack.bumped", { label: itemLabel(row, getLang()) }) : t("shopping.snack.added", { name: row.name });
 }
 
 async function shareList(container) {
@@ -134,7 +134,7 @@ export async function addItemsToList(newItems) {
   const before = snapshotItems(ITEMS);
   ITEMS = ensureItemMeta(mergeItems(ITEMS, newItems));
   const ids = changedIds(before, ITEMS);
-  const lines = addSummary(before, ITEMS, newItems);
+  const lines = addSummary(before, ITEMS, newItems, getLang());
   save();
   return {
     lines,
@@ -454,7 +454,7 @@ function paintList(container) {
     const hasAmount = it.amount !== null && it.amount !== undefined;
     return `<div class="sl-item ${it.done ? "done" : ""}">
       <span class="sl-ic">${esc(it.icon || "🛒")}</span>
-      <span class="sl-name" data-i="${i}">${esc(itemLabel(it))}${originLine(it)}</span>
+      <span class="sl-name" data-i="${i}">${esc(itemLabel(it, getLang()))}${originLine(it)}</span>
       <div class="sl-ctrl">
         ${hasAmount ? "" : `<button class="sl-dec" data-i="${i}" aria-label="${t("shopping.less")}">−</button><span class="sl-qty">${esc(String(it.qty))}</span><button class="sl-inc" data-i="${i}" aria-label="${t("shopping.more")}">+</button>`}
         <button class="sl-rm" data-i="${i}" aria-label="${t("common.remove")}">✕</button>
