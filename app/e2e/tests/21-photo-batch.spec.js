@@ -25,7 +25,7 @@ test("one photo with one recipe opens the review form directly; until saved it s
   ai.reply(answer(recipe("Einzelfoto")));
   await page.locator("#cap-photo-analyze").click();
   await expect((await sheet(page)).locator("#f-name")).toHaveValue("Einzelfoto");
-  expect(prompt(ai.requests[0])).not.toContain("eigenen Worten");
+  expect(prompt(ai.requests[0])).not.toContain("your own words");
 
   await page.reload(); // Formular offen, noch nicht gespeichert
   await expect(page.locator("#photo-list .bulk-name")).toHaveText("Einzelfoto");
@@ -99,14 +99,14 @@ test("a stack of cookbook pages: joined pages are one request, source noted, sav
 
   expect(ai.requests.map(images)).toEqual([2, 1, 1]);
   expect(prompt(ai.requests[0])).toContain("Ottolenghi – Simple");
-  expect(prompt(ai.requests[0])).toContain("in eigenen Worten");
+  expect(prompt(ai.requests[0])).toContain("in your own words");
 
   await rows.nth(1).locator(".bulk-cb").uncheck();
   await page.locator("#photo-save").click();
   await expect(rows).toHaveCount(1); // nicht Angehaktes bleibt
   await expect(rows.first().locator(".bulk-cb")).not.toBeChecked();
   const saved = (await idb(page, "recipes")).find((r) => r.name === "Blumenkohl");
-  expect(saved.tips).toBe("Quelle: Ottolenghi – Simple, S. 45.");
+  expect(saved.tips).toBe("Source: Ottolenghi – Simple, p. 45.");
   expect(saved.photos || []).toEqual([]); // die Buchseite selbst wird nicht gespeichert
   await tab(page, "cookbook");
   await page.locator("#search").fill("ottolenghi");

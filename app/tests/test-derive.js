@@ -154,7 +154,7 @@ test("parseIngredient: Liter und L sind Einheiten (R3.1)", () => {
 });
 
 test("scaleIngredient: Liter wird als metrische Einheit skaliert (R3.1)", () => {
-  assertEqual(scaleIngredient("1,2 Liter Gemüsebrühe 🛒", 2), "2,4l Gemüsebrühe 🛒");
+  assertEqual(scaleIngredient("1,2 Liter Gemüsebrühe 🛒", 2), "2.4l Gemüsebrühe 🛒");
 });
 
 /* ---------- scaleIngredient ---------- */
@@ -179,8 +179,8 @@ test("scaleIngredient: Gruppe + 🛒 bleiben erhalten", () => {
   assertEqual(scaleIngredient("1 EL Zitronensaft 🛒 (optional)", 2), "2 EL Zitronensaft (optional) 🛒");
 });
 
-test("scaleIngredient: Dezimalausgabe mit Komma", () => {
-  assertEqual(scaleIngredient("1,5kg Äpfel, geschält", 0.5), "0,75kg Äpfel, geschält");
+test("scaleIngredient: Dezimalausgabe mit Punkt", () => {
+  assertEqual(scaleIngredient("1,5kg Äpfel, geschält", 0.5), "0.75kg Äpfel, geschält");
 });
 
 /* ---------- parseServings ---------- */

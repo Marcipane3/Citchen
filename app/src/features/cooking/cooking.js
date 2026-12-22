@@ -181,7 +181,7 @@ export function renderCook(container, id) {
     if (!ings.length) return "";
     const display = baseServings !== null
       ? tn("cooking.portion", target)
-      : `×${String(factor).replace(".", ",")}`;
+      : `×${factor}`;
     return `<div class="scaler">
       <span class="lbl">${t("cooking.portions")}</span>
       <button data-scale="-">−</button>
@@ -203,10 +203,10 @@ export function renderCook(container, id) {
     if (!r.tips) return "";
     const inner = hasStructuredTipps(tipps)
       ? [
-          tipps.toppings.length ? `<strong>🧀 Topping:</strong> ${tipps.toppings.map(esc).join(" · ")}` : "",
-          tipps.variationen.length ? `<strong>🔄 Variation:</strong> ${tipps.variationen.map(esc).join(" · ")}` : "",
-          tipps.alltagsUpgrade ? `<strong>✨ Upgrade:</strong> ${esc(tipps.alltagsUpgrade)}` : "",
-          tipps.technik ? `<strong>🧑‍🍳 Technik:</strong> ${esc(tipps.technik)}` : "",
+          tipps.toppings.length ? `<strong>${t("detail.tippTopping")}:</strong> ${tipps.toppings.map(esc).join(" · ")}` : "",
+          tipps.variationen.length ? `<strong>${t("detail.tippVariation")}:</strong> ${tipps.variationen.map(esc).join(" · ")}` : "",
+          tipps.alltagsUpgrade ? `<strong>${t("detail.tippUpgrade")}:</strong> ${esc(tipps.alltagsUpgrade)}` : "",
+          tipps.technik ? `<strong>${t("detail.tippTechnik")}:</strong> ${esc(tipps.technik)}` : "",
           tipps.rest ? esc(tipps.rest) : "",
         ].filter(Boolean).join("<br>")
       : esc(tipps.rest || r.tips);

@@ -9,23 +9,24 @@
 import { toFileString } from "./migrate.js";
 import { decideSync } from "./decideSync.js";
 import { inspectRemote, mergeRecipes, sameCollection, suspiciousDrop, RemoteRejected } from "./recipeMerge.js";
+import { toEnglish, toEnglishAll, alignBase } from "./englishStarters.js";
 import { inspectList } from "./listFile.js";
 import { mergeList, sameItems, syncStep, pruneTombstones, dropBeyondHorizon } from "../features/shopping/listMerge.js";
 
 /* ============================================================
    Rezepte: Drei-Wege-Merge gegen die Basis (T1) + Eingangsprüfung (T2)
-   Status sind (wie bisher) fertige deutsche Texte — die Views zeigen sie direkt an.
+   Status sind (wie bisher) fertige Texte — die Views zeigen sie direkt an.
    ============================================================ */
 
 export const RECIPE_STATUS = Object.freeze({
-  syncing: "Verbinde mit Drive…",
-  synced: "Synchronisiert ✓",
-  saving: "Speichere…",
-  savedLocal: "Lokal gespeichert",
-  savedPending: "Lokal gespeichert — Sync ausstehend",
-  rejected: "Drive-Datei fehlerhaft — lokale Daten behalten",
-  auth: "Anmeldung abgelaufen",
-  offline: "Offline — lokale Daten",
+  syncing: "Connecting to Drive…",
+  synced: "Synced ✓",
+  saving: "Saving…",
+  savedLocal: "Saved on this device",
+  savedPending: "Saved on this device — sync pending",
+  rejected: "Drive file is damaged — kept the data on this device",
+  auth: "Sign-in expired",
+  offline: "Offline — data on this device",
 });
 
 /**
@@ -38,8 +39,11 @@ export const RECIPE_STATUS = Object.freeze({
  * }
  * approveDrop({ count, total }) → bool — Rückfrage, bevor auffällig viele Rezepte lokal verschwinden
  * onRetry() — lokal wurde während des Abgleichs gespeichert → gleich nochmal abgleichen
+ * starters() → Map (englishStarters.buildStarterMap): unberührte deutsche Starter werden vor dem Merge auf allen
+ *   Seiten englisch (#197). Wirft es, wird nichts geschrieben. · backupGerman(remote, fileId) — sichert die
+ *   Drive-Datei einmal, bevor der erste umgestellte Stand geschrieben wird; wirft es, bleibt die Datei, wie sie ist.
  */
-export function recipeSync({ store, approveDrop = async () => false, onRetry = () => {} }) {
+export function recipeSync({ store, approveDrop = async () => false, onRetry = () => {}, starters = async () => null, backupGerman = async () => {} }) {
   const S = RECIPE_STATUS;
   return {
     initialStatus: "",
@@ -59,17 +63,21 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
       },
     }),
 
-    merge: async ({ local, remote, meta, now, currentMeta }) => {
+    merge: async ({ local: stored, remote, meta, now, currentMeta }) => {
       // T2: kaputte Dateien gar nicht erst übernehmen (wirft RemoteRejected → lokale Daten bleiben).
       const { collection, notes } = inspectRemote(remote);
       if (notes.length) console.warn("Drive-Datei repariert:", notes);
+
+      // #197: dieselbe Umstellung auf beiden Seiten, dann erst vergleichen — sonst gälte sie als Bearbeitung.
+      const map = await starters();
+      const local = toEnglishAll(stored, map), drive = toEnglishAll(collection.recipes, map);
 
       // T1: Basis bestimmen. Seit v2.15.1 gespeichert; davor (Umstieg) aus dem Zustand ableiten.
       let base = await store.getBase();
       let prefer = "remote";
       let merged;
       if (!base && meta.source !== "drive" && !meta.dirty) {
-        merged = collection.recipes;                  // nie abgeglichen, nichts geändert → Drive übernehmen
+        merged = drive;                               // nie abgeglichen, nichts geändert → Drive übernehmen
       } else {
         if (!base && meta.source === "drive" && !meta.dirty) base = local; // sauber = zuletzt geeinigt
         if (!base && meta.dirty) {
@@ -77,8 +85,9 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
           const old = decideSync({ hasRemote: true, localUpdated: meta.updated || "", remoteUpdated: collection.updated || "", dirty: true, source: meta.source });
           prefer = old === "push" ? "local" : "remote";
         }
-        const pendingBase = store.getPendingBase ? await store.getPendingBase() : null;
-        const out = mergeRecipes({ base, local, remote: collection.recipes, prefer, pendingBase });
+        const pendingBase = ((store.getPendingBase && await store.getPendingBase()) || [])
+          .map((e) => (e && e.recipe ? { ...e, recipe: toEnglish(e.recipe, map) } : toEnglish(e, map)));
+        const out = mergeRecipes({ base: alignBase(base, local, drive, map), local, remote: drive, prefer, pendingBase });
         merged = out.merged;
         if (out.conflicts.length) console.info("Beidseitig geändert, feldweise zusammengeführt:", out.conflicts);
         if (out.forked.length) console.info("Gleiche id, anderes Rezept — lokales Rezept bekommt eine neue id:", out.forked);
@@ -100,6 +109,7 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
       }
       return {
         write: write ? toFileString({ updated: now, recipes: merged }) : null,
+        beforeWrite: drive !== collection.recipes ? (fileId) => backupGerman(remote, fileId) : undefined,
         apply: async () => {
           await store.setBase(merged);               // so steht es jetzt auf Drive
           const cur = await currentMeta();
@@ -107,9 +117,9 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
             // Während des Roundtrips lokal gespeichert → lokal NICHT überschreiben, gleich nochmal.
             return { meta: { lastSync: now }, status: S.savedPending, after: onRetry };
           }
-          const changed = !sameCollection(merged, local);
+          const changed = !sameCollection(merged, stored);
           if (changed) {
-            await store.backup(local);               // T2: eine Sicherung des vorherigen Stands
+            await store.backup(stored);              // T2: eine Sicherung des vorherigen Stands
             await store.replaceAll(merged);
           }
           return {

@@ -8,7 +8,6 @@
       "category": "Vegetarische Hauptgerichte",
       "time": "35 min",
       "servings": "~4",
-      "lastCooked": "Mai 2026",
       "ingredients": [
         "2 sweet potatoes, diced (~2 cm)",
         "400g chickpeas (canned, drained)",
@@ -30,12 +29,12 @@
         "Serve over rice."
       ],
       "tips": "Topping: A dollop of yogurt or buttermilk on top makes it taste fresher. Swap: Stir in frozen peas or spinach at the end.",
-      "rating": 3,
+      "rating": 0,
       "photos": [],
       "favorite": false,
-      "cookedCount": 3,
+      "cookedCount": 0,
       "image": "",
-      "feedback": "Perfekt für Hühnchen und noch anderes gemüse - wäre voll geiles Curry mit Brokkoli gewesen"
+      "feedback": ""
     },
     {
       "id": "r1748713200000",
@@ -43,7 +42,6 @@
       "category": "Pasta & Nudeln",
       "time": "25 min",
       "servings": "~4",
-      "lastCooked": "Mai 2026",
       "ingredients": [
         "300g spaghetti or short pasta",
         "400g chickpeas (canned, drained)",
@@ -68,7 +66,7 @@
       "rating": 0,
       "photos": [],
       "favorite": false,
-      "cookedCount": 1,
+      "cookedCount": 0,
       "image": "",
       "feedback": ""
     },
@@ -77,7 +75,7 @@
       "name": "Sheet Pan Apple Cake with Crumble (Shortcrust Pastry)",
       "category": "Backen: Süßes & Kuchen",
       "time": "100 min (30 prep · 45 baking · 30 chilling)",
-      "servings": "12 Stücke",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "mittel",
       "cuisine": "Deutsch",
@@ -118,7 +116,7 @@
         "Scatter the crumble evenly on top.",
         "Bake for 40–45 min until the crumble is golden brown. Allow to cool completely before slicing."
       ],
-      "tips": "Topping: dust with powdered sugar 🛒 before serving, or serve with whipped cream or vanilla ice cream 🛒. Swap: lemon juice can be left out, it works fine without it. Alltags-Upgrade: mix 50g chopped almonds into the crumble for extra texture. Technik: the butter really must be cold (freeze it briefly if needed), and don't slice the apples too thin or they will turn mushy.",
+      "tips": "Topping: dust with powdered sugar 🛒 before serving, or serve with whipped cream or vanilla ice cream 🛒. Swap: lemon juice can be left out, it works fine without it. Everyday upgrade: mix 50g chopped almonds into the crumble for extra texture. Technique: the butter really must be cold (freeze it briefly if needed), and don't slice the apples too thin or they will turn mushy.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -131,7 +129,7 @@
       "name": "Sheet Pan Apple Cake with Streusel (Yeast Dough)",
       "category": "Backen: Süßes & Kuchen",
       "time": "125 min (30 prep · 35 baking · 60 proofing)",
-      "servings": "12 Stücke",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "mittel",
       "cuisine": "Deutsch",
@@ -155,7 +153,7 @@
         "Dough: 250ml milk, lukewarm",
         "Dough: 80g butter, softened",
         "Dough: 1 egg",
-        "Topping: 1,5kg apples, peeled, sliced",
+        "Topping: 1.5kg apples, peeled, sliced",
         "Topping: 2 tbsp sugar",
         "Topping: 1 tsp cinnamon",
         "Streusel: 200g flour",
@@ -174,7 +172,7 @@
         "Spread the apples evenly over the dough and crumble the streusel on top.",
         "Bake for 35–40 min until golden brown. Allow to cool."
       ],
-      "tips": "Topping: serve warm with whipped cream 🛒 or vanilla custard. Swap: yeast dough instead of shortcrust makes it moister and fluffier. Alltags-Upgrade: let the dough rise in a slightly preheated (30°C) then switched-off oven — rises reliably every time. Technik: never heat the milk above 45°C or the yeast will die. Best enjoyed fresh or the next day.",
+      "tips": "Topping: serve warm with whipped cream 🛒 or vanilla custard. Swap: yeast dough instead of shortcrust makes it moister and fluffier. Everyday upgrade: let the dough rise in a slightly preheated (30°C) then switched-off oven — rises reliably every time. Technique: never heat the milk above 45°C or the yeast will die. Best enjoyed fresh or the next day.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -187,7 +185,7 @@
       "name": "Sheet Pan Apple Cake with Crumble Topping (Baking Powder Batter)",
       "category": "Backen: Süßes & Kuchen",
       "time": "55 min (15 prep · 40 baking)",
-      "servings": "12 Stücke",
+      "servings": "12 pieces",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "Deutsch",
@@ -213,7 +211,7 @@
         "Dough: 3 eggs",
         "Dough: 150g butter, softened",
         "Dough: 150ml milk",
-        "Topping: 1,5kg apples, peeled, sliced",
+        "Topping: 1.5kg apples, peeled, sliced",
         "Topping: 2 tbsp sugar",
         "Topping: 1 tsp cinnamon",
         "Crumble: 200g flour",
@@ -230,7 +228,7 @@
         "Mix the flour, sugar, cinnamon, and cold butter together to form a crumble and scatter it over the apples.",
         "Bake for 40–45 min until golden brown and a toothpick inserted in the center comes out clean."
       ],
-      "tips": "Topping: Dust with powdered sugar 🛒 or add a dollop of whipped cream. Swap: Replace the vanilla sugar with 1 tsp cinnamon — entirely from pantry staples. Alltags-Upgrade: the quickest version with no waiting time; adding 50g ground almonds to the crumble gives extra texture. Keeps for 3–4 days covered at room temperature.",
+      "tips": "Topping: Dust with powdered sugar 🛒 or add a dollop of whipped cream. Swap: Replace the vanilla sugar with 1 tsp cinnamon — entirely from pantry staples. Everyday upgrade: the quickest version with no waiting time; adding 50g ground almonds to the crumble gives extra texture. Keeps for 3–4 days covered at room temperature.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -272,7 +270,7 @@
         "Stir in the diced apple and cinnamon, and let it warm through briefly.",
         "Spoon into bowls and top with honey and almonds."
       ],
-      "tips": "Topping: toasted almonds or sunflower seeds and a few banana slices. Swap: instead of apple, stir in mashed banana (then use less honey). Alltags-Upgrade: stir in 1 tbsp peanut butter for a creamier, more filling result.",
+      "tips": "Topping: toasted almonds or sunflower seeds and a few banana slices. Swap: instead of apple, stir in mashed banana (then use less honey). Everyday upgrade: stir in 1 tbsp peanut butter for a creamier, more filling result.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -309,11 +307,11 @@
       ],
       "steps": [
         "Add all ingredients to the blender.",
-        "Blend for 30–60 Sek until smooth and frothy.",
+        "Blend for 30–60 sec until smooth and frothy.",
         "Taste and add more milk if a thinner consistency is desired.",
         "Serve immediately."
       ],
-      "tips": "Topping: a few oats and a sprinkle of cinnamon on top. Swap: leave out the honey if the bananas are very ripe. Alltags-Upgrade: use 1 frozen banana overnight — makes the smoothie ice-cold and creamy like a milkshake.",
+      "tips": "Topping: a few oats and a sprinkle of cinnamon on top. Swap: leave out the honey if the bananas are very ripe. Everyday upgrade: use 1 frozen banana overnight — makes the smoothie ice-cold and creamy like a milkshake.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -356,7 +354,7 @@
         "Just before they are fully set, stir in the cheese and remove from the heat.",
         "Serve on toasted bread and sprinkle with chives."
       ],
-      "tips": "Topping: Chives or chili flakes and a few slices of tomato. Swap: Leave out the cheese and season with paprika instead. Alltags-Upgrade: Toast the bread in the butter before adding the eggs — it adds extra flavor.",
+      "tips": "Topping: Chives or chili flakes and a few slices of tomato. Swap: Leave out the cheese and season with paprika instead. Everyday upgrade: Toast the bread in the butter before adding the eggs — it adds extra flavor.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -404,7 +402,7 @@
         "Put the lid on and cook for 6–8 min until the egg whites are set but the yolks are still soft.",
         "Sprinkle with feta and parsley and serve with bread."
       ],
-      "tips": "Topping: crumbled feta, parsley and a drizzle of olive oil. Swap: skip the feta and add extra paprika to keep it entirely pantry-based. Alltags-Upgrade: stir in a can of chickpeas while simmering = more filling and a complete dinner.",
+      "tips": "Topping: crumbled feta, parsley and a drizzle of olive oil. Swap: skip the feta and add extra paprika to keep it entirely pantry-based. Everyday upgrade: stir in a can of chickpeas while simmering = more filling and a complete dinner.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -449,7 +447,7 @@
         "Pour a ladle of batter over the apples and cook over medium heat until golden brown, then flip.",
         "Serve with honey or powdered sugar. Cook the remaining batter the same way."
       ],
-      "tips": "Topping: cinnamon sugar, honey, or a dollop of buttermilk. Swap: banana instead of apple in the batter. Alltags-Upgrade: add a handful of oats to the batter for a slightly heartier and more filling pancake. Technik: letting the batter rest ensures a lighter, more tender result.",
+      "tips": "Topping: cinnamon sugar, honey, or a dollop of buttermilk. Swap: banana instead of apple in the batter. Everyday upgrade: add a handful of oats to the batter for a slightly heartier and more filling pancake. Technique: letting the batter rest ensures a lighter, more tender result.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -492,7 +490,7 @@
         "Fry the slices over medium heat until golden brown, then flip.",
         "Serve with honey, cinnamon sugar, or banana slices."
       ],
-      "tips": "Topping: Cinnamon sugar and banana slices, or applesauce. Swap: skip the sugar in the batter and go savory with cheese — makes a great lunch instead. Alltags-Upgrade: perfect for day-old bread — rescues leftovers and actually tastes even better than with fresh bread.",
+      "tips": "Topping: Cinnamon sugar and banana slices, or applesauce. Swap: skip the sugar in the batter and go savory with cheese — makes a great lunch instead. Everyday upgrade: perfect for day-old bread — rescues leftovers and actually tastes even better than with fresh bread.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -538,7 +536,7 @@
         "Add the cooked rice, deglaze with soy sauce, and stir-fry everything for 2–3 min.",
         "Optionally, crack an egg at the edge of the pan, let it set, then stir it in."
       ],
-      "tips": "Topping: toasted sunflower seeds and chili flakes. Swap: replace soy sauce with salt + paprika powder if you don't have any. Alltags-Upgrade: use day-old rice — fried rice turns out much better with cold rice (fluffy instead of mushy).",
+      "tips": "Topping: toasted sunflower seeds and chili flakes. Swap: replace soy sauce with salt + paprika powder if you don't have any. Everyday upgrade: use day-old rice — fried rice turns out much better with cold rice (fluffy instead of mushy).",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -583,7 +581,7 @@
         "Drain the pasta and mix with the sauce.",
         "Serve with Parmesan."
       ],
-      "tips": "Topping: Chili flakes and a squeeze of lemon. Swap: Chickpeas instead of tuna for a vegetarian version. Alltags-Upgrade: Stir 1 tbsp of the sauce with a little pasta water until smooth — this helps the sauce coat the pasta nicely.",
+      "tips": "Topping: Chili flakes and a squeeze of lemon. Swap: Chickpeas instead of tuna for a vegetarian version. Everyday upgrade: Stir 1 tbsp of the sauce with a little pasta water until smooth — this helps the sauce coat the pasta nicely.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -627,7 +625,7 @@
         "Mix everything together and season to taste with lemon juice, olive oil, salt, and pepper.",
         "Top with parsley and feta."
       ],
-      "tips": "Topping: Feta, parsley, and a few roasted chickpeas on top. Swap: Bulgur instead of couscous (then let it steam for 12 min). Alltags-Upgrade: Roast the chickpeas with paprika until crispy — adds bite and warmth to the bowl. Keeps well for 3 days in the fridge.",
+      "tips": "Topping: Feta, parsley, and a few roasted chickpeas on top. Swap: Bulgur instead of couscous (then let it steam for 12 min). Everyday upgrade: Roast the chickpeas with paprika until crispy — adds bite and warmth to the bowl. Keeps well for 3 days in the fridge.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -673,7 +671,7 @@
         "Put the lid on, simmer for 12 min until the bulgur is soft and the liquid is absorbed.",
         "Season to taste and let rest briefly."
       ],
-      "tips": "Topping: a dollop of buttermilk and chili flakes. Swap: use frozen vegetables instead of fresh when you're short on time. Alltags-Upgrade: stir in chickpeas = more protein and a complete one-pot meal.",
+      "tips": "Topping: a dollop of buttermilk and chili flakes. Swap: use frozen vegetables instead of fresh when you're short on time. Everyday upgrade: stir in chickpeas = more protein and a complete one-pot meal.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -718,7 +716,7 @@
         "Add the noodles and soy sauce, stir-fry everything for 2–3 min.",
         "Season to taste with chili flakes."
       ],
-      "tips": "Topping: soy sauce, chili flakes, and toasted sunflower seeds as a sesame substitute. Swap: leave out the egg and use chickpeas or tuna instead. Alltags-Upgrade: a splash of honey in the soy sauce gives you that classic sweet-salty wok flavor.",
+      "tips": "Topping: soy sauce, chili flakes, and toasted sunflower seeds as a sesame substitute. Swap: leave out the egg and use chickpeas or tuna instead. Everyday upgrade: a splash of honey in the soy sauce gives you that classic sweet-salty wok flavor.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -765,7 +763,7 @@
         "Scatter cheese on top, put the lid on, and cook for 6–8 min until the eggs are set.",
         "Serve with bread or rice."
       ],
-      "tips": "Topping: grated cheese, chili flakes, a dollop of buttermilk as a sour cream substitute. Swap: chickpeas instead of red beans. Alltags-Upgrade: leftovers the next day eaten cold with bread or in a wrap — the flavors meld together and it tastes even better. Technik: keep the heat low once the eggs go in so the whites set gently without the bottoms burning.",
+      "tips": "Topping: grated cheese, chili flakes, a dollop of buttermilk as a sour cream substitute. Swap: chickpeas instead of red beans. Everyday upgrade: leftovers the next day eaten cold with bread or in a wrap — the flavors meld together and it tastes even better. Technique: keep the heat low once the eggs go in so the whites set gently without the bottoms burning.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -808,7 +806,7 @@
         "Add the spaghetti and toss to coat with the garlic-oil emulsion.",
         "Season with salt, pepper, and parsley, and add Parmesan to taste."
       ],
-      "tips": "Topping: plenty of freshly ground pepper and a touch of Parmesan. Swap: skip the parsley and use a little grated lemon zest for freshness instead. Alltags-Upgrade: the starchy pasta water is the secret — it makes the oil creamy and stops it from separating. Never let the garlic burn or it will turn bitter.",
+      "tips": "Topping: plenty of freshly ground pepper and a touch of Parmesan. Swap: skip the parsley and use a little grated lemon zest for freshness instead. Everyday upgrade: the starchy pasta water is the secret — it makes the oil creamy and stops it from separating. Never let the garlic burn or it will turn bitter.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -854,7 +852,7 @@
         "Stir in cream, season to taste, and let rest for 2 min.",
         "Mix in pasta and serve with cheese."
       ],
-      "tips": "Topping: grated cheese and chili flakes. Swap: bell pepper or frozen vegetables instead of zucchini. Alltags-Upgrade: fry a spoonful of tomato paste along with the garlic for a deeper, rounder tomato flavor.",
+      "tips": "Topping: grated cheese and chili flakes. Swap: bell pepper or frozen vegetables instead of zucchini. Everyday upgrade: fry a spoonful of tomato paste along with the garlic for a deeper, rounder tomato flavor.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -898,7 +896,7 @@
         "Stir in cream and nutmeg, then season to taste.",
         "Serve sprinkled with cheese."
       ],
-      "tips": "Topping: nutmeg, pepper, and grated cheese. Swap: fresh spinach (stir in at the end) or frozen peas. Alltags-Upgrade: everything in one pot — no draining pasta water, less washing up, and the pasta absorbs the sauce directly.",
+      "tips": "Topping: nutmeg, pepper, and grated cheese. Swap: fresh spinach (stir in at the end) or frozen peas. Everyday upgrade: everything in one pot — no draining pasta water, less washing up, and the pasta absorbs the sauce directly.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -943,7 +941,7 @@
         "Meanwhile, cook the pasta al dente.",
         "Squeeze out the garlic, stir everything in the dish into a creamy sauce, mix in the pasta, and serve with basil."
       ],
-      "tips": "Topping: fresh basil and a drizzle of olive oil. Swap: regular tomatoes cut into wedges instead of cherry tomatoes. Alltags-Upgrade: practically runs itself in the oven — the roasted tomatoes and feta come together into a creamy sauce with no extra effort. Leftovers taste great cold as a pasta salad.",
+      "tips": "Topping: fresh basil and a drizzle of olive oil. Swap: regular tomatoes cut into wedges instead of cherry tomatoes. Everyday upgrade: practically runs itself in the oven — the roasted tomatoes and feta come together into a creamy sauce with no extra effort. Leftovers taste great cold as a pasta salad.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -989,7 +987,7 @@
         "In a baking dish, layer the tomato vegetables, sheets and béchamel alternately, finishing with béchamel and cheese.",
         "Bake for 30–40 min until golden brown. Leave to rest for 5 min."
       ],
-      "tips": "Topping: add extra cheese and chili flakes in the last 10 min. Swap: add frozen spinach to the vegetable layer. Alltags-Upgrade: prepare the day before and refrigerate — just bake the next day; the lasagne will also cut more cleanly. Technik: press the lasagne sheets gently into each layer so they absorb the sauce evenly.",
+      "tips": "Topping: add extra cheese and chili flakes in the last 10 min. Swap: add frozen spinach to the vegetable layer. Everyday upgrade: prepare the day before and refrigerate — just bake the next day; the lasagne will also cut more cleanly. Technique: press the lasagne sheets gently into each layer so they absorb the sauce evenly.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1033,7 +1031,7 @@
         "Mix pasta with the sauce and transfer to a baking dish.",
         "Top with cheese and bake at 200°C for 20–25 min until golden brown."
       ],
-      "tips": "Topping: crispy cheese edges and chili flakes. Swap: add chickpeas or tuna to the sauce for extra substance. Alltags-Upgrade: works great with leftover pasta — just mix with sauce and cheese, put it in the dish, and pop it in the oven. Freezes well in individual portions.",
+      "tips": "Topping: crispy cheese edges and chili flakes. Swap: add chickpeas or tuna to the sauce for extra substance. Everyday upgrade: works great with leftover pasta — just mix with sauce and cheese, put it in the dish, and pop it in the oven. Freezes well in individual portions.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1077,7 +1075,7 @@
         "Add the rice, deglaze with soy sauce, and stir-fry everything over high heat for 3–4 min.",
         "Season to taste with pepper and chili flakes."
       ],
-      "tips": "Topping: Chili flakes and a substitute for spring onions: thin raw onion rings. Swap: Frozen mixed vegetables instead of peas & carrots. Alltags-Upgrade: cold leftover rice from the day before is the key — it turns out grainy instead of mushy. Perfect for using up leftovers.",
+      "tips": "Topping: Chili flakes and a substitute for spring onions: thin raw onion rings. Swap: Frozen mixed vegetables instead of peas & carrots. Everyday upgrade: cold leftover rice from the day before is the key — it turns out grainy instead of mushy. Perfect for using up leftovers.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1121,7 +1119,7 @@
         "Stir together a dressing from lemon juice, olive oil, salt, pepper, and cumin, then fold it in.",
         "Sprinkle with parsley and serve cold."
       ],
-      "tips": "Topping: Feta, toasted almonds, or sunflower seeds. Swap: Bulgur instead of couscous. Alltags-Upgrade: Add canned chickpeas and it transforms from a side dish into a hearty main course. Keeps in the fridge for 3 days.",
+      "tips": "Topping: Feta, toasted almonds, or sunflower seeds. Swap: Bulgur instead of couscous. Everyday upgrade: Add canned chickpeas and it transforms from a side dish into a hearty main course. Keeps in the fridge for 3 days.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1164,7 +1162,7 @@
         "Put the lid on and simmer for 12–15 min until the bulgur is tender.",
         "Remove from the heat, let rest for 5 min, then fluff up."
       ],
-      "tips": "Topping: a dollop of buttermilk and chili flakes. Swap: rice instead of bulgur (adjust cooking time accordingly). Alltags-Upgrade: toast the bulgur in butter before adding any liquid — this gives the pilaf a nutty aroma.",
+      "tips": "Topping: a dollop of buttermilk and chili flakes. Swap: rice instead of bulgur (adjust cooking time accordingly). Everyday upgrade: toast the bulgur in butter before adding any liquid — this gives the pilaf a nutty aroma.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1209,7 +1207,7 @@
         "Fill the peppers, place them in a baking dish, and pour the remaining tomatoes around them.",
         "Top with cheese and bake for 30–35 min until the peppers are tender."
       ],
-      "tips": "Topping: melted cheese and parsley. Swap: replace rice with bulgur or couscous. Alltags-Upgrade: add red beans or chickpeas to the filling for a more protein-rich and filling meal. Leftovers taste great reheated.",
+      "tips": "Topping: melted cheese and parsley. Swap: replace rice with bulgur or couscous. Everyday upgrade: add red beans or chickpeas to the filling for a more protein-rich and filling meal. Leftovers taste great reheated.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1241,7 +1239,7 @@
         "1 zucchini, diced",
         "1 onion, finely diced",
         "2 garlic cloves 🛒",
-        "1 Liter vegetable broth 🛒",
+        "1 liter vegetable broth 🛒",
         "100ml cream",
         "80g cheese/Parmesan, grated 🛒",
         "salt, pepper, oil/butter"
@@ -1254,7 +1252,7 @@
         "Stir in the cream and cheese, then season to taste.",
         "Let rest briefly, then serve."
       ],
-      "tips": "Topping: extra Parmesan and pepper. Swap: regular rice works fine; risotto rice will make it even creamier. Alltags-Upgrade: stir in frozen peas during the last 5 min = color, sweetness, and more vegetables. Technik: stirring is the key to creaminess.",
+      "tips": "Topping: extra Parmesan and pepper. Swap: regular rice works fine; risotto rice will make it even creamier. Everyday upgrade: stir in frozen peas during the last 5 min = color, sweetness, and more vegetables. Technique: stirring is the key to creaminess.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1298,7 +1296,7 @@
         "Top with the remaining crispy onions.",
         "Serve with buttermilk or yogurt."
       ],
-      "tips": "Topping: pile on the crispy onions generously and add a dollop of buttermilk. Swap: bulgur instead of rice (typical in the bazaar). Alltags-Upgrade: really take your time caramelizing the onions until deeply dark — they are the entire flavor of this dish. Leftovers taste great cold with cucumber salad.",
+      "tips": "Topping: pile on the crispy onions generously and add a dollop of buttermilk. Swap: bulgur instead of rice (typical in the bazaar). Everyday upgrade: really take your time caramelizing the onions until deeply dark — they are the entire flavor of this dish. Leftovers taste great cold with cucumber salad.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1344,7 +1342,7 @@
         "Stir in cream and adjust seasoning to taste.",
         "Serve with basil and bread."
       ],
-      "tips": "Topping: A swirl of cream, basil, and a few toasted sunflower seeds. Swap: Leave out the cream for a lighter version. Alltags-Upgrade: Toast bread cubes in oil until crispy (croutons) — turns this quick soup into a proper meal.",
+      "tips": "Topping: A swirl of cream, basil, and a few toasted sunflower seeds. Swap: Leave out the cream for a lighter version. Everyday upgrade: Toast bread cubes in oil until crispy (croutons) — turns this quick soup into a proper meal.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1377,7 +1375,7 @@
         "2 garlic cloves 🛒",
         "200g peas & carrots (canned)",
         "1 tsp cumin, 1 tsp curry powder",
-        "1 Liter vegetable broth 🛒",
+        "1 liter vegetable broth 🛒",
         "200ml coconut milk",
         "salt, pepper, oil",
         "1 lemon 🛒 (optional)"
@@ -1390,7 +1388,7 @@
         "Blend smooth if desired.",
         "Serve with a squeeze of lemon."
       ],
-      "tips": "Topping: chili flakes, a coconut milk swirl, and toasted seeds. Swap: leave out the coconut milk and use a dollop of buttermilk instead. Alltags-Upgrade: red lentils need no soaking and turn naturally creamy on their own — the ideal quick and filling meal. Keeps for 4 days.",
+      "tips": "Topping: chili flakes, a coconut milk swirl, and toasted seeds. Swap: leave out the coconut milk and use a dollop of buttermilk instead. Everyday upgrade: red lentils need no soaking and turn naturally creamy on their own — the ideal quick and filling meal. Keeps for 4 days.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1422,7 +1420,7 @@
         "1 onion, diced",
         "300g frozen vegetable mix",
         "200g peas & carrots (canned)",
-        "1,2 liters vegetable broth 🛒",
+        "1.2 liters vegetable broth 🛒",
         "400g canned tomatoes (optional)",
         "salt, pepper, oil",
         "parsley 🛒"
@@ -1435,7 +1433,7 @@
         "Add the peas & carrots and season to taste.",
         "Serve garnished with parsley."
       ],
-      "tips": "Topping: Parsley and freshly ground pepper. Swap: Rice instead of pasta. Alltags-Upgrade: cook the pasta separately if you're making leftovers — otherwise it will soak up all the broth overnight. Whisk an egg into the hot soup for a silky, egg-drop-style binding. Technik: keeping the pasta separate helps maintain the right broth-to-noodle ratio when reheating.",
+      "tips": "Topping: Parsley and freshly ground pepper. Swap: Rice instead of pasta. Everyday upgrade: cook the pasta separately if you're making leftovers — otherwise it will soak up all the broth overnight. Whisk an egg into the hot soup for a silky, egg-drop-style binding. Technique: keeping the pasta separate helps maintain the right broth-to-noodle ratio when reheating.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1467,7 +1465,7 @@
         "3 potatoes, diced 🛒",
         "2 carrots, diced 🛒",
         "1 onion, diced",
-        "1,2 Liter vegetable broth 🛒",
+        "1.2 liters vegetable broth 🛒",
         "1 bay leaf 🛒",
         "2 tbsp vinegar 🛒",
         "salt, pepper, oil"
@@ -1480,7 +1478,7 @@
         "Remove the bay leaf and season to taste with salt, pepper, and a splash of vinegar.",
         "Serve hot."
       ],
-      "tips": "Topping: a splash of vinegar and fresh parsley — the vinegar rounds out the stew beautifully. Swap: red lentils instead of brown for a creamier, quicker version. Alltags-Upgrade: tastes even better the next day; simply make a big batch and enjoy it throughout the week. Freezes well.",
+      "tips": "Topping: a splash of vinegar and fresh parsley — the vinegar rounds out the stew beautifully. Swap: red lentils instead of brown for a creamier, quicker version. Everyday upgrade: tastes even better the next day; simply make a big batch and enjoy it throughout the week. Freezes well.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1525,7 +1523,7 @@
         "Stir in frozen spinach and let it cook for another 5 min.",
         "Season to taste and serve with bread."
       ],
-      "tips": "Topping: a dollop of buttermilk, chili flakes, and olive oil. Swap: red beans instead of chickpeas. Alltags-Upgrade: crush a few chickpeas against the side of the pan — it makes the stew creamier without any cream. Great for meal prep, keeps for 4 days.",
+      "tips": "Topping: a dollop of buttermilk, chili flakes, and olive oil. Swap: red beans instead of chickpeas. Everyday upgrade: crush a few chickpeas against the side of the pan — it makes the stew creamier without any cream. Great for meal prep, keeps for 4 days.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1560,7 +1558,7 @@
         "2 carrots, diced 🛒",
         "1 onion, diced",
         "2 garlic cloves 🛒",
-        "1,2 Liter vegetable broth 🛒",
+        "1.2 liters vegetable broth 🛒",
         "Salt, pepper, oil, Parmesan 🛒"
       ],
       "steps": [
@@ -1571,7 +1569,7 @@
         "Season to taste.",
         "Serve with Parmesan and olive oil."
       ],
-      "tips": "Topping: Parmesan, olive oil, and pepper. Swap: any vegetables you have on hand — minestrone is a great use-it-up dish. Alltags-Upgrade: simmer a Parmesan rind along with the soup (if you have one) for incredible depth of flavor. Cook the pasta separately if you plan on having leftovers.",
+      "tips": "Topping: Parmesan, olive oil, and pepper. Swap: any vegetables you have on hand — minestrone is a great use-it-up dish. Everyday upgrade: simmer a Parmesan rind along with the soup (if you have one) for incredible depth of flavor. Cook the pasta separately if you plan on having leftovers.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1614,7 +1612,7 @@
         "Chill briefly in the fridge.",
         "Serve the classic way with warm jacket potatoes."
       ],
-      "tips": "Topping: fresh dill and coarsely ground pepper. Swap: cream with a splash of vinegar instead of buttermilk. Alltags-Upgrade: salt the cucumber beforehand and drain off the water — this keeps the salad nice and creamy rather than watery. Your summer classic alongside jacket potatoes.",
+      "tips": "Topping: fresh dill and coarsely ground pepper. Swap: cream with a splash of vinegar instead of buttermilk. Everyday upgrade: salt the cucumber beforehand and drain off the water — this keeps the salad nice and creamy rather than watery. Your summer classic alongside jacket potatoes.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1657,7 +1655,7 @@
         "Let it sit briefly to soak.",
         "Top with feta if you like."
       ],
-      "tips": "Topping: crumbled feta and a few olives. Swap: lemon juice instead of vinegar. Alltags-Upgrade: dip a piece of bread into the salad juices (like panzanella) — the flavorful juice is too good to throw away.",
+      "tips": "Topping: crumbled feta and a few olives. Swap: lemon juice instead of vinegar. Everyday upgrade: dip a piece of bread into the salad juices (like panzanella) — the flavorful juice is too good to throw away.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1700,7 +1698,7 @@
         "Toss everything together and sprinkle with parsley.",
         "Let the salad sit briefly to allow the flavors to meld."
       ],
-      "tips": "Topping: parsley, olive oil, and a few chili flakes. Swap: chickpeas instead of beans, or egg instead of tuna (vegetarian). Alltags-Upgrade: adding a hard-boiled egg turns the salad into a complete meal. Perfect office lunch — keeps for 2 days.",
+      "tips": "Topping: parsley, olive oil, and a few chili flakes. Swap: chickpeas instead of beans, or egg instead of tuna (vegetarian). Everyday upgrade: adding a hard-boiled egg turns the salad into a complete meal. Perfect office lunch — keeps for 2 days.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1745,7 +1743,7 @@
         "Whisk together lime juice, olive oil, cumin, chili, salt, and pepper to make a dressing, then pour it over.",
         "Toss gently to combine."
       ],
-      "tips": "Topping: extra lime, chili flakes, and a dollop of buttermilk as a dressing. Swap: chickpeas instead of red beans, couscous instead of bulgur. Alltags-Upgrade: add the avocado just before serving so it doesn't brown — the rest keeps well as meal prep.",
+      "tips": "Topping: extra lime, chili flakes, and a dollop of buttermilk as a dressing. Swap: chickpeas instead of red beans, couscous instead of bulgur. Everyday upgrade: add the avocado just before serving so it doesn't brown — the rest keeps well as meal prep.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1789,7 +1787,7 @@
         "Arrange the rice, vegetables, and eggs in bowls.",
         "Top with peanut dressing and chili flakes."
       ],
-      "tips": "Topping: peanut dressing, chili flakes, and toasted sunflower seeds. Swap: tofu or fried chickpeas instead of egg. Alltags-Upgrade: make the peanut dressing in bulk — it goes with almost any bowl, noodles, or as a veggie dip. Keeps in a jar for one week.",
+      "tips": "Topping: peanut dressing, chili flakes, and toasted sunflower seeds. Swap: tofu or fried chickpeas instead of egg. Everyday upgrade: make the peanut dressing in bulk — it goes with almost any bowl, noodles, or as a veggie dip. Keeps in a jar for one week.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1834,7 +1832,7 @@
         "Spoon the couscous into bowls and top with the roasted vegetables.",
         "Top with feta and a drizzle of olive oil."
       ],
-      "tips": "Topping: feta, olive oil, and fresh parsley. Swap: bulgur instead of couscous. Alltags-Upgrade: roasting the vegetables on a baking sheet instead of frying them in a pan gives more roasted flavour and means only one sheet to wash up. Roast a large batch and enjoy as a bowl for 3 days. Technik: roasting at high heat brings out the natural sweetness of the vegetables.",
+      "tips": "Topping: feta, olive oil, and fresh parsley. Swap: bulgur instead of couscous. Everyday upgrade: roasting the vegetables on a baking sheet instead of frying them in a pan gives more roasted flavour and means only one sheet to wash up. Roast a large batch and enjoy as a bowl for 3 days. Technique: roasting at high heat brings out the natural sweetness of the vegetables.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1879,7 +1877,7 @@
         "In a baking dish, layer tomato sauce, eggplant, mozzarella, and Parmesan alternately.",
         "Finish with a layer of Parmesan and bake for 25–30 min until golden brown. Let rest for 10 min before cutting."
       ],
-      "tips": "Topping: fresh basil and a drizzle of olive oil. Swap: zucchini instead of eggplant. Alltags-Upgrade: roast the eggplant on a baking sheet instead of frying — saves oil and effort. Tastes even better the next day once it has had time to meld. Technik: salting the eggplant draws out moisture and reduces bitterness, giving you a better texture when baked.",
+      "tips": "Topping: fresh basil and a drizzle of olive oil. Swap: zucchini instead of eggplant. Everyday upgrade: roast the eggplant on a baking sheet instead of frying — saves oil and effort. Tastes even better the next day once it has had time to meld. Technique: salting the eggplant draws out moisture and reduces bitterness, giving you a better texture when baked.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1913,7 +1911,7 @@
         "Parsley 🛒",
         "1 tsp cumin, 1 tsp ground coriander 🛒",
         "3 tbsp flour",
-        "Tahini-Sauce: 3 tbsp tahini 🛒, 1 lemon 🛒, water, salt",
+        "Sauce: 3 tbsp tahini 🛒, 1 lemon 🛒, water, salt",
         "Oil for frying"
       ],
       "steps": [
@@ -1924,7 +1922,7 @@
         "Drain the falafel on paper towels.",
         "Serve with tahini sauce, couscous, and cucumber salad."
       ],
-      "tips": "Topping: Tahini sauce, tomato-cucumber salad, and chili flakes. Swap: Oven instead of pan — brush falafel with oil and bake at 200°C for 20 min. Alltags-Upgrade: Make the mixture in bulk and freeze in portions; the tahini sauce also goes great with bowls and roasted vegetables.",
+      "tips": "Topping: Tahini sauce, tomato-cucumber salad, and chili flakes. Swap: Oven instead of pan — brush falafel with oil and bake at 200°C for 20 min. Everyday upgrade: Make the mixture in bulk and freeze in portions; the tahini sauce also goes great with bowls and roasted vegetables.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -1969,7 +1967,7 @@
         "Layer the Spaetzle and cheese alternately in a warm bowl or dish, tossing until the cheese melts.",
         "Top with the crispy fried onions."
       ],
-      "tips": "Topping: plenty of crispy fried onions and pepper. Swap: use ready-made Spaetzle if you want to save time. Alltags-Upgrade: briefly bake the Cheese Spaetzle in the oven at the end for a golden-brown crust. Serve with cucumber or green salad.",
+      "tips": "Topping: plenty of crispy fried onions and pepper. Swap: use ready-made Spaetzle if you want to save time. Everyday upgrade: briefly bake the Cheese Spaetzle in the oven at the end for a golden-brown crust. Serve with cucumber or green salad.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2017,7 +2015,7 @@
         "Pour in the coconut milk, add the soy sauce, and simmer for 10 min.",
         "Season with lime juice and serve over rice."
       ],
-      "tips": "Topping: lime wedges, chili flakes, and toasted peanuts or seeds. Swap: chickpeas or tofu for extra protein. Alltags-Upgrade: a spoonful of peanut butter stirred into the sauce makes it richer and more rounded — it gets surprisingly close to that Thai flavor without any special paste. Technik:",
+      "tips": "Topping: lime wedges, chili flakes, and toasted peanuts or seeds. Swap: chickpeas or tofu for extra protein. Everyday upgrade: a spoonful of peanut butter stirred into the sauce makes it richer and more rounded — it gets surprisingly close to that Thai flavor without any special paste. Technique:",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2063,7 +2061,7 @@
         "Carefully pour in just enough water to barely cover the rice, season with salt. Put the lid on and cook on low heat for 25–30 min.",
         "Let rest for 5 min, then flip the pot onto a serving plate. Serve with yogurt."
       ],
-      "tips": "Topping: toasted almonds and a dollop of buttermilk/yogurt. Swap: zucchini instead of eggplant, peas instead of cauliflower. Alltags-Upgrade: the flip is the showstopper moment — let it rest briefly, then turn it over with confidence. If it doesn't come out perfectly, it still tastes great; simply serve it as a layered rice dish.",
+      "tips": "Topping: toasted almonds and a dollop of buttermilk/yogurt. Swap: zucchini instead of eggplant, peas instead of cauliflower. Everyday upgrade: the flip is the showstopper moment — let it rest briefly, then turn it over with confidence. If it doesn't come out perfectly, it still tastes great; simply serve it as a layered rice dish.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2095,7 +2093,7 @@
         "300g mushrooms, sliced 🛒",
         "1 onion, finely diced",
         "2 garlic cloves 🛒",
-        "1,2 Liter vegetable stock 🛒",
+        "1.2 liters vegetable stock 🛒",
         "80g Parmesan, grated 🛒",
         "50ml cream",
         "butter, salt, pepper"
@@ -2108,7 +2106,7 @@
         "Stir in the mushrooms, Parmesan and cream, then season to taste.",
         "Leave to rest briefly, then serve with pepper."
       ],
-      "tips": "Topping: extra Parmesan, pepper and a few reserved sautéed mushrooms. Swap: skip the cream and instead stir in a knob of cold butter at the end (mantecare). Alltags-Upgrade: constant stirring releases the starch and makes the risotto creamy — no cream substitute needed. Shape leftovers into risotto balls and fry them.",
+      "tips": "Topping: extra Parmesan, pepper and a few reserved sautéed mushrooms. Swap: skip the cream and instead stir in a knob of cold butter at the end (mantecare). Everyday upgrade: constant stirring releases the starch and makes the risotto creamy — no cream substitute needed. Shape leftovers into risotto balls and fry them.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2151,7 +2149,7 @@
         "Return the halloumi to the pan and toss everything together briefly.",
         "Adjust seasoning with chili flakes and serve with couscous or bread."
       ],
-      "tips": "Topping: Chili flakes and a squeeze of lemon. Swap: Feta (crumbled on cold) instead of fried halloumi. Alltags-Upgrade: Halloumi squeaks and browns best in a hot pan with no oil at all — it gives a wonderfully crispy crust. A quick, satisfying weeknight meal.",
+      "tips": "Topping: Chili flakes and a squeeze of lemon. Swap: Feta (crumbled on cold) instead of fried halloumi. Everyday upgrade: Halloumi squeaks and browns best in a hot pan with no oil at all — it gives a wonderfully crispy crust. A quick, satisfying weeknight meal.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2196,7 +2194,7 @@
         "Season to taste.",
         "Serve over rice."
       ],
-      "tips": "Topping: a dollop of buttermilk, chili flakes, and toasted almonds. Swap: red beans instead of chickpeas, fresh spinach stirred in at the end. Alltags-Upgrade: mashing a few chickpeas thickens the sauce. One of the quickest satisfying veggie meals — made almost entirely from pantry staples.",
+      "tips": "Topping: a dollop of buttermilk, chili flakes, and toasted almonds. Swap: red beans instead of chickpeas, fresh spinach stirred in at the end. Everyday upgrade: mashing a few chickpeas thickens the sauce. One of the quickest satisfying veggie meals — made almost entirely from pantry staples.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2240,7 +2238,7 @@
         "Scatter cubed feta on top and bake for a further 5–8 min.",
         "Serve with bread or couscous."
       ],
-      "tips": "Topping: Olive oil, chili flakes, and the melted feta. Swap: Halloumi instead of feta, any seasonal vegetables. Alltags-Upgrade: Roast chickpeas alongside for a complete one-pan main course. Leftovers work great cold as a bowl or spread on bread.",
+      "tips": "Topping: Olive oil, chili flakes, and the melted feta. Swap: Halloumi instead of feta, any seasonal vegetables. Everyday upgrade: Roast chickpeas alongside for a complete one-pan main course. Leftovers work great cold as a bowl or spread on bread.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2285,7 +2283,7 @@
         "Fill the zucchini halves, place them in a baking dish, and spoon the remaining tomatoes around them.",
         "Top with cheese and bake for 25 min until the zucchini are tender."
       ],
-      "tips": "Topping: melted cheese and parsley. Swap: use bell peppers instead of zucchini. Alltags-Upgrade: stir the scooped-out zucchini flesh into the filling — zero waste and more flavour. Great to prep ahead and just bake in the evening.",
+      "tips": "Topping: melted cheese and parsley. Swap: use bell peppers instead of zucchini. Everyday upgrade: stir the scooped-out zucchini flesh into the filling — zero waste and more flavour. Great to prep ahead and just bake in the evening.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2331,7 +2329,7 @@
         "Cook pasta al dente.",
         "Serve with the lentil bolognese and Parmesan."
       ],
-      "tips": "Topping: Parmesan, pepper and olive oil. Swap: serve over rice or mashed potatoes instead of pasta. Alltags-Upgrade: make a double batch of the sauce and freeze it — lentil bolognese is a perfect pantry hero for quick weeknight pasta.",
+      "tips": "Topping: Parmesan, pepper and olive oil. Swap: serve over rice or mashed potatoes instead of pasta. Everyday upgrade: make a double batch of the sauce and freeze it — lentil bolognese is a perfect pantry hero for quick weeknight pasta.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2377,7 +2375,7 @@
         "Season to taste (feel free to add a little more chili).",
         "Serve with rice or bread."
       ],
-      "tips": "Topping: grated cheese, a dollop of buttermilk, and chili flakes. Swap: red lentils instead of some of the beans for a thicker consistency. Alltags-Upgrade: a piece of dark chocolate 🛒 or a little extra cumin adds depth. Tastes even better the next day and freezes beautifully.",
+      "tips": "Topping: grated cheese, a dollop of buttermilk, and chili flakes. Swap: red lentils instead of some of the beans for a thicker consistency. Everyday upgrade: a piece of dark chocolate 🛒 or a little extra cumin adds depth. Tastes even better the next day and freezes beautifully.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2419,7 +2417,7 @@
         "Fry the eggs sunny-side up in a second pan.",
         "Serve the pan-fried potatoes topped with the fried eggs and chives."
       ],
-      "tips": "Topping: chives, paprika, and a crispy fried egg with a runny yolk. Swap: melt cheese over the potatoes instead of using an egg. Alltags-Upgrade: day-old boiled potatoes get the crispiest — don't flip too early in the pan or they'll fall apart.",
+      "tips": "Topping: chives, paprika, and a crispy fried egg with a runny yolk. Swap: melt cheese over the potatoes instead of using an egg. Everyday upgrade: day-old boiled potatoes get the crispiest — don't flip too early in the pan or they'll fall apart.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2461,7 +2459,7 @@
         "Drain the potatoes and let them steam off briefly.",
         "Serve the jacket potatoes with the herb quark."
       ],
-      "tips": "Topping: plenty of fresh chives and coarsely ground pepper stirred into the quark. Swap: no quark — use a buttermilk cucumber salad instead. Alltags-Upgrade: a drizzle of linseed oil and toasted flaxseeds mixed into the quark = nutty and healthy, very German (Spreewald-style).",
+      "tips": "Topping: plenty of fresh chives and coarsely ground pepper stirred into the quark. Swap: no quark — use a buttermilk cucumber salad instead. Everyday upgrade: a drizzle of linseed oil and toasted flaxseeds mixed into the quark = nutty and healthy, very German (Spreewald-style).",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2490,7 +2488,7 @@
       ],
       "ingredients": [
         "250g pudding rice (short-grain rice)",
-        "1 Liter milk",
+        "1 liter milk",
         "3 tbsp sugar",
         "1 pinch salt",
         "1 tsp cinnamon",
@@ -2503,7 +2501,7 @@
         "Let it rest briefly (it will thicken further).",
         "Serve with cinnamon sugar and fruit."
       ],
-      "tips": "Topping: Cinnamon sugar, applesauce, or banana slices with honey. Swap: use coconut milk in place of some of the milk for a more exotic flavour. Alltags-Upgrade: Stir the rice pudding at the bottom of the pot regularly to prevent sticking; leftovers served cold with fruit make a quick breakfast.",
+      "tips": "Topping: Cinnamon sugar, applesauce, or banana slices with honey. Swap: use coconut milk in place of some of the milk for a more exotic flavour. Everyday upgrade: Stir the rice pudding at the bottom of the pot regularly to prevent sticking; leftovers served cold with fruit make a quick breakfast.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2547,7 +2545,7 @@
         "Drain on paper towels.",
         "Serve with applesauce."
       ],
-      "tips": "Topping: classic applesauce, or savory with herb quark. Swap: make your own applesauce — cook apples with a little water, sugar, and cinnamon until soft. Alltags-Upgrade: really squeeze the potato mixture well — that's the whole difference between soggy and crispy.",
+      "tips": "Topping: classic applesauce, or savory with herb quark. Swap: make your own applesauce — cook apples with a little water, sugar, and cinnamon until soft. Everyday upgrade: really squeeze the potato mixture well — that's the whole difference between soggy and crispy.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2591,7 +2589,7 @@
         "Sprinkle the cheese on top and bake for 50–55 min until the potatoes are tender and the surface is golden brown.",
         "Let rest briefly before serving."
       ],
-      "tips": "Topping: golden-brown cheese crust and pepper. Swap: replace half the potatoes with zucchini or carrot slices. Alltags-Upgrade: slice the potatoes as thin as possible (use a mandoline) — this ensures they cook evenly and turn out creamy. Works great as a side dish or on its own with a salad.",
+      "tips": "Topping: golden-brown cheese crust and pepper. Swap: replace half the potatoes with zucchini or carrot slices. Everyday upgrade: slice the potatoes as thin as possible (use a mandoline) — this ensures they cook evenly and turn out creamy. Works great as a side dish or on its own with a salad.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2634,7 +2632,7 @@
         "Deglaze with heavy cream, simmer briefly to reduce, and season to taste.",
         "Serve the dumplings with the creamy mushroom sauce."
       ],
-      "tips": "Topping: parsley and pepper over the sauce. Swap: the sauce also works great with pasta or rice. Alltags-Upgrade: a perfect way to use up old bread/bread rolls; shape extra dumplings and freeze them for later. The water must only simmer — if it boils, the dumplings will fall apart.",
+      "tips": "Topping: parsley and pepper over the sauce. Swap: the sauce also works great with pasta or rice. Everyday upgrade: a perfect way to use up old bread/bread rolls; shape extra dumplings and freeze them for later. The water must only simmer — if it boils, the dumplings will fall apart.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2679,7 +2677,7 @@
         "Taste and adjust seasoning.",
         "Serve drizzled with olive oil and a dusting of paprika."
       ],
-      "tips": "Topping: olive oil, paprika, and a few whole chickpeas. Swap: skip the tahini and use extra olive oil — slightly lighter but still delicious. Alltags-Upgrade: add an ice cube instead of water while blending for an especially airy and pale result. Keeps for 4 days — perfect as a bread spread or bowl component.",
+      "tips": "Topping: olive oil, paprika, and a few whole chickpeas. Swap: skip the tahini and use extra olive oil — slightly lighter but still delicious. Everyday upgrade: add an ice cube instead of water while blending for an especially airy and pale result. Keeps for 4 days — perfect as a bread spread or bowl component.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2722,7 +2720,7 @@
         "Mash or briefly blend with the tahini, lemon juice, garlic, olive oil, and salt.",
         "Season to taste and serve drizzled with olive oil and topped with parsley."
       ],
-      "tips": "Topping: olive oil, parsley, and paprika. Swap: roast the eggplant over an open flame or grill for a smokier flavor. Alltags-Upgrade: really roast the eggplants until deeply charred — that smoky aroma is the whole character of the dip. Serve with bread or as a side dish with falafel.",
+      "tips": "Topping: olive oil, parsley, and paprika. Swap: roast the eggplant over an open flame or grill for a smokier flavor. Everyday upgrade: really roast the eggplants until deeply charred — that smoky aroma is the whole character of the dip. Serve with bread or as a side dish with falafel.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2767,7 +2765,7 @@
         "Whisk together the lemon juice, olive oil, salt, and pepper to make a dressing, then stir it in.",
         "Let the salad rest for at least 15 min."
       ],
-      "tips": "Topping: extra lemon and a drizzle of olive oil. Swap: couscous instead of bulgur. Alltags-Upgrade: traditionally, tabbouleh is very herb-heavy — don't hold back on the parsley, the bulgur is just a supporting ingredient. A fresh contrast to falafel, hummus, and roasted vegetables.",
+      "tips": "Topping: extra lemon and a drizzle of olive oil. Swap: couscous instead of bulgur. Everyday upgrade: traditionally, tabbouleh is very herb-heavy — don't hold back on the parsley, the bulgur is just a supporting ingredient. A fresh contrast to falafel, hummus, and roasted vegetables.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2812,7 +2810,7 @@
         "Braise at 180°C for 25–30 min.",
         "Serve lukewarm or cold, garnished with parsley."
       ],
-      "tips": "Topping: plenty of parsley and a drizzle of olive oil. Swap: adding chickpeas to the filling makes it more hearty. Alltags-Upgrade: tastes best lukewarm and even better cold the next day — a classic mezze dish that's great to prepare ahead. Serve with bread and hummus.",
+      "tips": "Topping: plenty of parsley and a drizzle of olive oil. Swap: adding chickpeas to the filling makes it more hearty. Everyday upgrade: tastes best lukewarm and even better cold the next day — a classic mezze dish that's great to prepare ahead. Serve with bread and hummus.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2858,7 +2856,7 @@
         "Season to taste.",
         "Serve with couscous."
       ],
-      "tips": "Topping: toasted almonds and fresh parsley. Swap: sweet potato instead of carrots, whatever you have on hand. Alltags-Upgrade: the hint of cinnamon in this savory braised dish is typically North African and makes it truly special. A few raisins 🛒 highlight the sweet-savory balance.",
+      "tips": "Topping: toasted almonds and fresh parsley. Swap: sweet potato instead of carrots, whatever you have on hand. Everyday upgrade: the hint of cinnamon in this savory braised dish is typically North African and makes it truly special. A few raisins 🛒 highlight the sweet-savory balance.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2904,7 +2902,7 @@
         "Shape into small oval balls with wet hands.",
         "Serve chilled on lettuce leaves."
       ],
-      "tips": "Topping: lemon, parsley, and lettuce leaves for wrapping. Swap: omit the tomato paste and use a little extra paprika instead. Alltags-Upgrade: straight from the fridge they make a great snack or mezze; the mixture keeps for 3 days and can be shaped fresh as needed. A classic on any bazaar mezze platter.",
+      "tips": "Topping: lemon, parsley, and lettuce leaves for wrapping. Swap: omit the tomato paste and use a little extra paprika instead. Everyday upgrade: straight from the fridge they make a great snack or mezze; the mixture keeps for 3 days and can be shaped fresh as needed. A classic on any bazaar mezze platter.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2946,7 +2944,7 @@
         "Toss the noodles with the vegetables and peanut sauce.",
         "Serve topped with cucumber sticks and chili flakes."
       ],
-      "tips": "Topping: toasted peanuts/sunflower seeds, chili flakes, and raw cucumber. Swap: can be served warm or cold; soy sauce can be replaced with salt (though less authentic). Alltags-Upgrade: a squeeze of lemon juice in the sauce balances out the peanut butter. Keeps for 2 days in the fridge as a packed lunch.",
+      "tips": "Topping: toasted peanuts/sunflower seeds, chili flakes, and raw cucumber. Swap: can be served warm or cold; soy sauce can be replaced with salt (though less authentic). Everyday upgrade: a squeeze of lemon juice in the sauce balances out the peanut butter. Keeps for 2 days in the fridge as a packed lunch.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -2975,7 +2973,7 @@
       ],
       "ingredients": [
         "300g Chinese noodles",
-        "1,2 Liter vegetable broth 🛒",
+        "1.2 liters vegetable broth 🛒",
         "4 tbsp soy sauce 🛒",
         "1 piece of ginger 🛒",
         "2 garlic cloves 🛒",
@@ -2991,7 +2989,7 @@
         "Let the noodles cook through in the broth.",
         "Ladle into bowls and top with the eggs and chili flakes."
       ],
-      "tips": "Topping: soft-boiled egg, chili flakes, and raw onion rings as a spring onion substitute. Swap: rice noodles or regular noodles. Alltags-Upgrade: stir 1 tsp of peanut butter or tahini into the broth for a creamier, more filling soup. Technik: Ginger and garlic are the backbone of the flavor.",
+      "tips": "Topping: soft-boiled egg, chili flakes, and raw onion rings as a spring onion substitute. Swap: rice noodles or regular noodles. Everyday upgrade: stir 1 tsp of peanut butter or tahini into the broth for a creamier, more filling soup. Technique: Ginger and garlic are the backbone of the flavor.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3038,7 +3036,7 @@
         "Deglaze with soy sauce and a drizzle of honey.",
         "Serve over rice and sprinkle with toasted almonds and chili flakes."
       ],
-      "tips": "Topping: toasted almonds and chili flakes. Swap: cashews would be more classic; almonds from the pantry work just as well. Alltags-Upgrade: high heat and constant movement keep the vegetables crisp — don't overcrowd the pan or they'll steam instead of fry.",
+      "tips": "Topping: toasted almonds and chili flakes. Swap: cashews would be more classic; almonds from the pantry work just as well. Everyday upgrade: high heat and constant movement keep the vegetables crisp — don't overcrowd the pan or they'll steam instead of fry.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3085,7 +3083,7 @@
         "Season to taste.",
         "Serve over rice and sprinkle with toasted peanuts or almonds."
       ],
-      "tips": "Topping: toasted peanuts and a squeeze of lime. Swap: sweet potato instead of regular potato, chickpeas for extra protein. Alltags-Upgrade: the peanut butter makes the curry creamy and nutty — very close to a Massaman without any special paste. The flavors deepen the next day.",
+      "tips": "Topping: toasted peanuts and a squeeze of lime. Swap: sweet potato instead of regular potato, chickpeas for extra protein. Everyday upgrade: the peanut butter makes the curry creamy and nutty — very close to a Massaman without any special paste. The flavors deepen the next day.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3131,7 +3129,7 @@
         "Mix the cornstarch with a little cold water, stir in until the sauce thickens.",
         "Return the tofu to the pan, toss briefly, and serve over rice."
       ],
-      "tips": "Topping: chili flakes and raw onion rings. Swap: crumbled feta or chickpeas instead of tofu. Alltags-Upgrade: pat the tofu dry thoroughly before frying and toss in cornstarch for a crispy coating that soaks up the sauce. Increase spice level to taste.",
+      "tips": "Topping: chili flakes and raw onion rings. Swap: crumbled feta or chickpeas instead of tofu. Everyday upgrade: pat the tofu dry thoroughly before frying and toss in cornstarch for a crispy coating that soaks up the sauce. Increase spice level to taste.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3176,7 +3174,7 @@
         "Spoon rice into bowls, arrange the vegetables in a circle on top, and place an egg in the center.",
         "Drizzle with sauce, sprinkle with sunflower seeds, and mix everything together before eating."
       ],
-      "tips": "Topping: sunny-side-up egg with a runny yolk, toasted seeds, spicy sauce. Swap: any vegetables you have on hand — bibimbap is a great colorful way to use up leftovers. Alltags-Upgrade: sautéing the vegetables separately keeps the colors and flavors distinct; the sweet-spicy sauce is what gives bibimbap its character (a substitute for gochujang).",
+      "tips": "Topping: sunny-side-up egg with a runny yolk, toasted seeds, spicy sauce. Swap: any vegetables you have on hand — bibimbap is a great colorful way to use up leftovers. Everyday upgrade: sautéing the vegetables separately keeps the colors and flavors distinct; the sweet-spicy sauce is what gives bibimbap its character (a substitute for gochujang).",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3189,7 +3187,7 @@
       "name": "Quick Soda Bread (No Rise Time)",
       "category": "Backen: Brot & Herzhaftes",
       "time": "55 min",
-      "servings": "1 Laib",
+      "servings": "1 loaf",
       "effort": "besonders",
       "difficulty": "einfach",
       "cuisine": "International",
@@ -3219,7 +3217,7 @@
         "Bake for 35–45 min until the bread sounds hollow when tapped on the bottom.",
         "Let cool on a wire rack."
       ],
-      "tips": "Topping: Sunflower seeds, flaxseeds, or coarse salt before baking. Swap: Milk + 1 tbsp vinegar instead of buttermilk. Alltags-Upgrade: Soda bread needs no yeast and no rise time — fresh bread in one hour. Mix the dough only briefly, otherwise it will turn out tough. Technik: Keep mixing to a minimum to ensure a light, tender crumb.",
+      "tips": "Topping: Sunflower seeds, flaxseeds, or coarse salt before baking. Swap: Milk + 1 tbsp vinegar instead of buttermilk. Everyday upgrade: Soda bread needs no yeast and no rise time — fresh bread in one hour. Mix the dough only briefly, otherwise it will turn out tough. Technique: Keep mixing to a minimum to ensure a light, tender crumb.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3232,7 +3230,7 @@
       "name": "Quick Pan Flatbread",
       "category": "Backen: Brot & Herzhaftes",
       "time": "30 min",
-      "servings": "4 Stück",
+      "servings": "4 pieces",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "Middle Eastern",
@@ -3262,7 +3260,7 @@
         "Cook each flatbread for 1–2 min per side until bubbles form and brown spots appear.",
         "Wrap warm in a cloth to keep them soft."
       ],
-      "tips": "Topping: brush with garlic butter or sprinkle with sesame seeds 🛒. Swap: yogurt instead of buttermilk. Alltags-Upgrade: perfect with hummus, baba ganoush, and falafel — fresh from the pan beats any store-bought flatbread. Toast any leftovers briefly.",
+      "tips": "Topping: brush with garlic butter or sprinkle with sesame seeds 🛒. Swap: yogurt instead of buttermilk. Everyday upgrade: perfect with hummus, baba ganoush, and falafel — fresh from the pan beats any store-bought flatbread. Toast any leftovers briefly.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3275,7 +3273,7 @@
       "name": "Cheese & Herb Rolls (Quark-Oil Dough)",
       "category": "Backen: Brot & Herzhaftes",
       "time": "35 min",
-      "servings": "8 Stück",
+      "servings": "8 pieces",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "Deutsch",
@@ -3307,7 +3305,7 @@
         "Shape into 8 rolls and place on the tray.",
         "Bake for 20 min until golden brown."
       ],
-      "tips": "Topping: brush with milk before baking and sprinkle extra cheese or seeds on top. Swap: leave out the cheese for plain neutral rolls to serve at breakfast. Alltags-Upgrade: quark-oil dough needs no yeast and no resting time — fresh rolls in 35 min, perfect for a spontaneous brunch.",
+      "tips": "Topping: brush with milk before baking and sprinkle extra cheese or seeds on top. Swap: leave out the cheese for plain neutral rolls to serve at breakfast. Everyday upgrade: quark-oil dough needs no yeast and no resting time — fresh rolls in 35 min, perfect for a spontaneous brunch.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3320,7 +3318,7 @@
       "name": "Classic Mixed Wheat Bread with Yeast",
       "category": "Backen: Brot & Herzhaftes",
       "time": "150 min",
-      "servings": "1 Laib",
+      "servings": "1 loaf",
       "effort": "besonders",
       "difficulty": "mittel",
       "cuisine": "Deutsch",
@@ -3351,7 +3349,7 @@
         "Preheat the oven to 220°C and place a heatproof dish of water on the bottom (steam).",
         "Score the top of the bread and bake for 40–45 min until it sounds hollow when tapped."
       ],
-      "tips": "Topping: Press seeds or rolled oats onto the moist crust before baking. Swap: use only wheat flour for a lighter, softer loaf. Alltags-Upgrade: the dish of water in the oven creates steam — this gives you that crispy bakery-style crust. Let the bread cool completely before slicing.",
+      "tips": "Topping: Press seeds or rolled oats onto the moist crust before baking. Swap: use only wheat flour for a lighter, softer loaf. Everyday upgrade: the dish of water in the oven creates steam — this gives you that crispy bakery-style crust. Let the bread cool completely before slicing.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3364,7 +3362,7 @@
       "name": "Focaccia with Rosemary",
       "category": "Backen: Brot & Herzhaftes",
       "time": "120 min",
-      "servings": "1 Blech",
+      "servings": "1 tray",
       "effort": "besonders",
       "difficulty": "mittel",
       "cuisine": "Italienisch",
@@ -3381,7 +3379,7 @@
       "ingredients": [
         "500g flour",
         "1 packet dry yeast (7g)",
-        "1,5 tsp salt",
+        "1.5 tsp salt",
         "350ml water, lukewarm",
         "6 tbsp olive oil",
         "rosemary",
@@ -3395,7 +3393,7 @@
         "Drizzle with olive oil, scatter rosemary and coarse salt on top, and let rise for another 20 min.",
         "Bake at 220°C for 20–25 min until golden brown."
       ],
-      "tips": "Topping: rosemary, coarse salt, optionally diced tomatoes or olives 🛒. Swap: onion rings or thinly sliced potatoes as a topping. Alltags-Upgrade: using plenty of good olive oil is no place to cut corners here — it's what gives focaccia its signature moist, crispy texture. Best served warm.",
+      "tips": "Topping: rosemary, coarse salt, optionally diced tomatoes or olives 🛒. Swap: onion rings or thinly sliced potatoes as a topping. Everyday upgrade: using plenty of good olive oil is no place to cut corners here — it's what gives focaccia its signature moist, crispy texture. Best served warm.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3438,7 +3436,7 @@
         "Spread the vegetables over the dough and pour the egg mixture on top.",
         "Bake for 35–40 min until the filling is set and golden brown."
       ],
-      "tips": "Topping: extra cheese and pepper; fresh herbs after baking. Swap: frozen spinach or mushrooms as a filling. Alltags-Upgrade: tastes great warm and cold — ideal for preparing ahead and as lunch the next day. Serve with a green salad for a complete meal.",
+      "tips": "Topping: extra cheese and pepper; fresh herbs after baking. Swap: frozen spinach or mushrooms as a filling. Everyday upgrade: tastes great warm and cold — ideal for preparing ahead and as lunch the next day. Serve with a green salad for a complete meal.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3451,7 +3449,7 @@
       "name": "Classic Cheesecake",
       "category": "Backen: Süßes & Kuchen",
       "time": "90 min",
-      "servings": "12 Stücke",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "mittel",
       "cuisine": "Deutsch",
@@ -3483,7 +3481,7 @@
         "Bake at 170°C for about 60 min until the surface is golden and just set.",
         "Let cool in the switched-off oven with the door slightly ajar (this prevents cracking)."
       ],
-      "tips": "Topping: plain, dusted with powdered sugar 🛒, or topped with a few frozen berries 🛒. Swap: add lemon zest or juice to the filling for a fresh twist. Alltags-Upgrade: cooling the cheesecake slowly in the oven keeps it from sinking and cracking — patience is the whole trick here.",
+      "tips": "Topping: plain, dusted with powdered sugar 🛒, or topped with a few frozen berries 🛒. Swap: add lemon zest or juice to the filling for a fresh twist. Everyday upgrade: cooling the cheesecake slowly in the oven keeps it from sinking and cracking — patience is the whole trick here.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3496,7 +3494,7 @@
       "name": "Marble Cake",
       "category": "Backen: Süßes & Kuchen",
       "time": "75 min",
-      "servings": "12 Stücke",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "einfach",
       "cuisine": "Deutsch",
@@ -3529,7 +3527,7 @@
         "Stir cocoa and 1 tbsp milk into the remaining batter, spoon the dark batter on top, then draw a fork through both batters in a spiral motion.",
         "Bake for 50–55 min (skewer test), leave to cool, then turn out."
       ],
-      "tips": "Topping: Powdered sugar 🛒 or a thin chocolate glaze 🛒. Swap: replace some of the milk with buttermilk for a moister result. Alltags-Upgrade: draw the fork through the batter only once and loosely — too much swirling will blur the marble pattern. Stays moist for 4 days.",
+      "tips": "Topping: Powdered sugar 🛒 or a thin chocolate glaze 🛒. Swap: replace some of the milk with buttermilk for a moister result. Everyday upgrade: draw the fork through the batter only once and loosely — too much swirling will blur the marble pattern. Stays moist for 4 days.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3542,7 +3540,7 @@
       "name": "Moist Lemon Cake",
       "category": "Backen: Süßes & Kuchen",
       "time": "65 min",
-      "servings": "12 Stücke",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "einfach",
       "cuisine": "Deutsch",
@@ -3574,7 +3572,7 @@
         "Pour into the pan and bake for 40–45 min (skewer test).",
         "While still warm, spread with lemon powdered sugar glaze."
       ],
-      "tips": "Topping: lemon glaze and a little grated lemon zest. Swap: orange instead of lemon. Alltags-Upgrade: poke the still-warm cake all over with a skewer and soak with lemon syrup (juice + sugar) — makes it extra moist and intensely flavored.",
+      "tips": "Topping: lemon glaze and a little grated lemon zest. Swap: orange instead of lemon. Everyday upgrade: poke the still-warm cake all over with a skewer and soak with lemon syrup (juice + sugar) — makes it extra moist and intensely flavored.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3587,7 +3585,7 @@
       "name": "Carrot Cake",
       "category": "Backen: Süßes & Kuchen",
       "time": "75 min",
-      "servings": "12 Stücke",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "mittel",
       "cuisine": "International",
@@ -3621,7 +3619,7 @@
         "Pour into the tin and bake for 40–45 min (check with a skewer), then leave to cool.",
         "Beat cream cheese with powdered sugar until smooth and spread over the cooled cake."
       ],
-      "tips": "Topping: Cream cheese frosting and chopped almonds/walnuts 🛒. Swap: skip the frosting and dust with powdered sugar instead. Alltags-Upgrade: Grate the carrots really finely so they melt into the batter; the almonds keep it wonderfully moist. It tastes even better on the second day. Technik: Make sure the cake is fully cooled before spreading the frosting so it doesn't slide off.",
+      "tips": "Topping: Cream cheese frosting and chopped almonds/walnuts 🛒. Swap: skip the frosting and dust with powdered sugar instead. Everyday upgrade: Grate the carrots really finely so they melt into the batter; the almonds keep it wonderfully moist. It tastes even better on the second day. Technique: Make sure the cake is fully cooled before spreading the frosting so it doesn't slide off.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3634,7 +3632,7 @@
       "name": "Chocolate Brownies",
       "category": "Backen: Süßes & Kuchen",
       "time": "45 min",
-      "servings": "16 Stücke",
+      "servings": "16 pieces",
       "effort": "besonders",
       "difficulty": "einfach",
       "cuisine": "International",
@@ -3666,7 +3664,7 @@
         "Pour into the pan and bake for 25–30 min — the center should still be slightly moist.",
         "Let cool completely, then cut into squares."
       ],
-      "tips": "Topping: Powdered sugar 🛒 or a scoop of vanilla ice cream 🛒 with a warm brownie. Swap: Replace almonds with walnuts 🛒 or chocolate chips. Alltags-Upgrade: don't bake them all the way through — brownies should stay fudgy in the middle; it's better to take them out 2 min too early than too late.",
+      "tips": "Topping: Powdered sugar 🛒 or a scoop of vanilla ice cream 🛒 with a warm brownie. Swap: Replace almonds with walnuts 🛒 or chocolate chips. Everyday upgrade: don't bake them all the way through — brownies should stay fudgy in the middle; it's better to take them out 2 min too early than too late.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3679,7 +3677,7 @@
       "name": "Banana Bread",
       "category": "Backen: Süßes & Kuchen",
       "time": "70 min",
-      "servings": "10 Stücke",
+      "servings": "10 pieces",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "International",
@@ -3712,7 +3710,7 @@
         "Fold in the almonds/chocolate chips, then pour the batter into the pan.",
         "Bake for 50–55 min (test with a skewer), then let cool."
       ],
-      "tips": "Topping: place a few banana slices on top of the batter before baking, or spread peanut butter on each slice. Swap: replace half the flour with oats for more texture. Alltags-Upgrade: the riper (browner) the bananas, the sweeter and more moist the bread — a perfect way to use up overripe bananas.",
+      "tips": "Topping: place a few banana slices on top of the batter before baking, or spread peanut butter on each slice. Swap: replace half the flour with oats for more texture. Everyday upgrade: the riper (browner) the bananas, the sweeter and more moist the bread — a perfect way to use up overripe bananas.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3725,7 +3723,7 @@
       "name": "Plum Crumble Cake",
       "category": "Backen: Süßes & Kuchen",
       "time": "70 min",
-      "servings": "12 Stücke",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "mittel",
       "cuisine": "Deutsch",
@@ -3754,7 +3752,7 @@
         "Arrange the plum halves closely on top.",
         "Scatter the crumble over the top and bake for 35–40 min until golden brown."
       ],
-      "tips": "Topping: Powdered sugar 🛒 or a dollop of cream. Swap: Frozen berries or apricots instead of plums (depending on the season). Alltags-Upgrade: sprinkle a little semolina or ground almonds onto the dough before adding the plums — it absorbs the juice and keeps the base crispy.",
+      "tips": "Topping: Powdered sugar 🛒 or a dollop of cream. Swap: Frozen berries or apricots instead of plums (depending on the season). Everyday upgrade: sprinkle a little semolina or ground almonds onto the dough before adding the plums — it absorbs the juice and keeps the base crispy.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3767,7 +3765,7 @@
       "name": "Berry Sheet Cake",
       "category": "Backen: Süßes & Kuchen",
       "time": "55 min",
-      "servings": "12 Stücke",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "einfach",
       "cuisine": "International",
@@ -3802,7 +3800,7 @@
         "Distribute berries evenly on top (do not thaw frozen berries — toss them lightly in flour first).",
         "Bake for 35–40 min, let cool, then dust with powdered sugar."
       ],
-      "tips": "Topping: Powdered sugar or whipped cream; add a few fresh berries on top. Swap: any berry mix or cherries. Alltags-Upgrade: Toss frozen berries in a little flour before placing them on the batter — this keeps them from sinking and prevents them from turning the cake blue.",
+      "tips": "Topping: Powdered sugar or whipped cream; add a few fresh berries on top. Swap: any berry mix or cherries. Everyday upgrade: Toss frozen berries in a little flour before placing them on the batter — this keeps them from sinking and prevents them from turning the cake blue.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3815,7 +3813,7 @@
       "name": "Spice Cake",
       "category": "Backen: Süßes & Kuchen",
       "time": "70 min",
-      "servings": "12 Stücke",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "einfach",
       "cuisine": "Deutsch",
@@ -3850,7 +3848,7 @@
         "Pour into the pan and bake for 45–50 min (check with a skewer).",
         "Leave to cool, then glaze with icing sugar if desired."
       ],
-      "tips": "Topping: a thin drizzle of icing 🛒 or a dusting of powdered sugar, plus a few chopped almonds. Swap: if you don't have all the spices on hand, just use cinnamon and nutmeg from your pantry. Alltags-Upgrade: tastes best on day 2–3 once it's had time to rest — the spices mellow and round out beautifully. Perfect for the cold season with a cup of tea.",
+      "tips": "Topping: a thin drizzle of icing 🛒 or a dusting of powdered sugar, plus a few chopped almonds. Swap: if you don't have all the spices on hand, just use cinnamon and nutmeg from your pantry. Everyday upgrade: tastes best on day 2–3 once it's had time to rest — the spices mellow and round out beautifully. Perfect for the cold season with a cup of tea.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3893,7 +3891,7 @@
         "Pour the pudding over the top.",
         "Sprinkle with cinnamon and almonds, then refrigerate."
       ],
-      "tips": "Topping: bananas, cinnamon, and toasted almonds; a dollop of peanut butter works surprisingly well. Swap: chocolate pudding instead of vanilla; any fruit instead of banana. Alltags-Upgrade: fold in a layer of crumbled cookies 🛒 or oats for a quick layered dessert. Pressing a sheet of plastic wrap directly onto the pudding prevents a skin from forming.",
+      "tips": "Topping: bananas, cinnamon, and toasted almonds; a dollop of peanut butter works surprisingly well. Swap: chocolate pudding instead of vanilla; any fruit instead of banana. Everyday upgrade: fold in a layer of crumbled cookies 🛒 or oats for a quick layered dessert. Pressing a sheet of plastic wrap directly onto the pudding prevents a skin from forming.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3906,7 +3904,7 @@
       "name": "Chocolate Muffins",
       "category": "Muffins & Kleingebäck",
       "time": "35 min",
-      "servings": "12 Stück",
+      "servings": "12 pieces",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "International",
@@ -3939,7 +3937,7 @@
         "Fill the cases with batter (to 2/3 full).",
         "Bake for 18–20 min (toothpick test)."
       ],
-      "tips": "Topping: place a few chocolate chips on top of the batter before baking. Swap: leave out the cocoa and bake vanilla muffins instead. Alltags-Upgrade: only stir the batter briefly — small lumps are fine; overmixing makes muffins tough and flat. Technik: keeping the mixing to a minimum prevents too much gluten from developing, which keeps the muffins light and fluffy.",
+      "tips": "Topping: place a few chocolate chips on top of the batter before baking. Swap: leave out the cocoa and bake vanilla muffins instead. Everyday upgrade: only stir the batter briefly — small lumps are fine; overmixing makes muffins tough and flat. Technique: keeping the mixing to a minimum prevents too much gluten from developing, which keeps the muffins light and fluffy.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3952,7 +3950,7 @@
       "name": "Banana Oat Muffins",
       "category": "Muffins & Kleingebäck",
       "time": "35 min",
-      "servings": "12 Stück",
+      "servings": "12 pieces",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "International",
@@ -3985,7 +3983,7 @@
         "Bake for 18–20 min (check with a skewer).",
         "Allow to cool completely."
       ],
-      "tips": "Topping: sprinkle a few rolled oats or banana slices on top before baking. Swap: fold in 50g of almonds or chocolate chips. Alltags-Upgrade: using honey instead of sugar and very ripe bananas means these muffins need hardly any added sugar — a great breakfast to go. They freeze well too.",
+      "tips": "Topping: sprinkle a few rolled oats or banana slices on top before baking. Swap: fold in 50g of almonds or chocolate chips. Everyday upgrade: using honey instead of sugar and very ripe bananas means these muffins need hardly any added sugar — a great breakfast to go. They freeze well too.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -3998,7 +3996,7 @@
       "name": "Apple Cinnamon Muffins",
       "category": "Muffins & Kleingebäck",
       "time": "35 min",
-      "servings": "12 Stück",
+      "servings": "12 pieces",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "Deutsch",
@@ -4032,7 +4030,7 @@
         "Fill the muffin cases with the batter.",
         "Bake for 20 min (check with a skewer)."
       ],
-      "tips": "Topping: Sprinkle a cinnamon-sugar mixture over the batter before baking for a crispy top. Swap: Use pear instead of apple. Alltags-Upgrade: A handful of chopped almonds or crumble topping sprinkled on top turns these muffins into a little treat. Keep the apple pieces small so they don't sink to the bottom.",
+      "tips": "Topping: Sprinkle a cinnamon-sugar mixture over the batter before baking for a crispy top. Swap: Use pear instead of apple. Everyday upgrade: A handful of chopped almonds or crumble topping sprinkled on top turns these muffins into a little treat. Keep the apple pieces small so they don't sink to the bottom.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4045,7 +4043,7 @@
       "name": "Blueberry Muffins",
       "category": "Muffins & Kleingebäck",
       "time": "35 min",
-      "servings": "12 Stück",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "einfach",
       "cuisine": "International",
@@ -4079,7 +4077,7 @@
         "Spoon the batter into the muffin cases.",
         "Bake for 20–22 min (check with a skewer)."
       ],
-      "tips": "Topping: place a few berries and a little sugar on top for a crispy domed crust. Swap: raspberries or mixed frozen berries. Alltags-Upgrade: toss the berries in flour so they don't sink to the bottom; don't thaw frozen berries beforehand or the batter will turn purple.",
+      "tips": "Topping: place a few berries and a little sugar on top for a crispy domed crust. Swap: raspberries or mixed frozen berries. Everyday upgrade: toss the berries in flour so they don't sink to the bottom; don't thaw frozen berries beforehand or the batter will turn purple.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4092,7 +4090,7 @@
       "name": "Savory Cheese Muffins",
       "category": "Muffins & Kleingebäck",
       "time": "35 min",
-      "servings": "12 Stück",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "einfach",
       "cuisine": "International",
@@ -4125,7 +4123,7 @@
         "Fold in the cheese and zucchini.",
         "Fill the muffin cases and bake for 20 min until golden brown."
       ],
-      "tips": "Topping: add extra cheese on top of the batter before baking. Swap: corn 🛒, diced bell pepper, or herbs instead of zucchini. Alltags-Upgrade: savory muffins are the perfect lunchbox and brunch treat and taste best slightly warm. Squeeze the zucchini out well, otherwise the muffins will turn out soggy. Technik: squeeze the zucchini out well, otherwise the muffins will turn out soggy.",
+      "tips": "Topping: add extra cheese on top of the batter before baking. Swap: corn 🛒, diced bell pepper, or herbs instead of zucchini. Everyday upgrade: savory muffins are the perfect lunchbox and brunch treat and taste best slightly warm. Squeeze the zucchini out well, otherwise the muffins will turn out soggy. Technique: squeeze the zucchini out well, otherwise the muffins will turn out soggy.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4138,7 +4136,7 @@
       "name": "Lemon-Almond Muffins",
       "category": "Muffins & Kleingebäck",
       "time": "35 min",
-      "servings": "12 Stück",
+      "servings": "12 pieces",
       "effort": "besonders",
       "difficulty": "einfach",
       "cuisine": "Mediterran",
@@ -4171,7 +4169,7 @@
         "Bake for 20 min (check with a skewer).",
         "Drizzle with a little lemon icing sugar while still warm."
       ],
-      "tips": "Topping: Lemon glaze 🛒 and flaked almonds. Swap: Use orange instead of lemon. Alltags-Upgrade: the ground almonds keep the muffins moist for a long time; scattering a few almond flakes on top adds a satisfying crunch and looks elegant.",
+      "tips": "Topping: Lemon glaze 🛒 and flaked almonds. Swap: Use orange instead of lemon. Everyday upgrade: the ground almonds keep the muffins moist for a long time; scattering a few almond flakes on top adds a satisfying crunch and looks elegant.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4184,7 +4182,7 @@
       "name": "Starting & Maintaining a Sourdough Starter",
       "category": "Sourdough & Sauerteig",
       "time": "5–7 days (each 5 min/day)",
-      "servings": "1 Glas Starter",
+      "servings": "1 jar of starter",
       "effort": "besonders",
       "difficulty": "mittel",
       "cuisine": "International",
@@ -4211,7 +4209,7 @@
         "Storage: keep the active starter in the fridge and feed it 1×/week.",
         "Before baking, refresh 1–2× at room temperature until it's actively bubbling."
       ],
-      "tips": "Topping/Verwendung: use an active starter for bread, pizza, and focaccia; use the removed discard for pancakes or crackers — don't throw anything away. Swap: whole rye flour gets started more reliably than white flour. Alltags-Upgrade: if there's a good bakery nearby, a spoonful of their mature starter can cut the whole project down to 1–2 days. Mark the jar with a rubber band to track the rise.",
+      "tips": "Usage: use an active starter for bread, pizza, and focaccia; use the removed discard for pancakes or crackers — don't throw anything away. Swap: whole rye flour gets started more reliably than white flour. Everyday upgrade: if there's a good bakery nearby, a spoonful of their mature starter can cut the whole project down to 1–2 days. Mark the jar with a rubber band to track the rise.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4224,7 +4222,7 @@
       "name": "Sourdough Bread (Loaf)",
       "category": "Sourdough & Sauerteig",
       "time": "24 h (incl. proofing time)",
-      "servings": "1 Laib",
+      "servings": "1 loaf",
       "effort": "besonders",
       "difficulty": "aufwändig",
       "cuisine": "International",
@@ -4254,7 +4252,7 @@
         "Preheat the oven with a pot (Dutch Oven) to 240°C. Score the dough, bake in the hot pot with the lid on for 20 min, then remove the lid and bake for a further 20–25 min until golden brown.",
         "Let the loaf cool completely on a wire rack before slicing."
       ],
-      "tips": "Topping: Press seeds or rolled oats onto the moist crust; top with cheese for a savory version. Swap: without a Dutch Oven, place a dish of water in the oven to create steam. Alltags-Upgrade: the cold overnight proof develops the characteristic tangy flavor and fits perfectly into daily life — set it up in the evening, bake in the morning. Be patient when cooling, otherwise the crumb will be gummy.",
+      "tips": "Topping: Press seeds or rolled oats onto the moist crust; top with cheese for a savory version. Swap: without a Dutch Oven, place a dish of water in the oven to create steam. Everyday upgrade: the cold overnight proof develops the characteristic tangy flavor and fits perfectly into daily life — set it up in the evening, bake in the morning. Be patient when cooling, otherwise the crumb will be gummy.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4267,7 +4265,7 @@
       "name": "Sourdough Pizza",
       "category": "Sourdough & Sauerteig",
       "time": "6 h (mostly proofing time)",
-      "servings": "2 Pizzen",
+      "servings": "2 pizzas",
       "effort": "besonders",
       "difficulty": "mittel",
       "cuisine": "Italienisch",
@@ -4287,7 +4285,7 @@
         "260ml water",
         "8g salt",
         "1 tbsp olive oil",
-        "Belag: tomato sauce, cheese, vegetables of your choice"
+        "Topping: tomato sauce, cheese, vegetables of your choice"
       ],
       "steps": [
         "Knead the starter, flour, water, salt, and oil into a smooth dough.",
@@ -4297,7 +4295,7 @@
         "Stretch the dough thin with your hands and add your toppings.",
         "Bake for 8–12 min until the crust has puffed up and is nicely browned."
       ],
-      "tips": "Topping: finish with fresh basil 🛒 and a drizzle of olive oil. Swap: also works with regular yeast dough if you don't have an active starter. Alltags-Upgrade: really crank the oven up to full heat and preheat the baking sheet — intense bottom heat is what makes the crust crispy. Leftover dough keeps in the fridge for 2–3 days and develops even more flavor.",
+      "tips": "Topping: finish with fresh basil 🛒 and a drizzle of olive oil. Swap: also works with regular yeast dough if you don't have an active starter. Everyday upgrade: really crank the oven up to full heat and preheat the baking sheet — intense bottom heat is what makes the crust crispy. Leftover dough keeps in the fridge for 2–3 days and develops even more flavor.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4343,7 +4341,7 @@
         "Cook until golden brown.",
         "Serve with honey, banana, or berries."
       ],
-      "tips": "Topping: banana, honey, or berries; also great savory with cheese. Swap: leaving out the baking powder makes them flatter and tangier (more of a crêpe style). Alltags-Upgrade: a perfect way to use up your sourdough starter discard — no waste. The sourdough gives a pleasantly tangy flavor.",
+      "tips": "Topping: banana, honey, or berries; also great savory with cheese. Swap: leaving out the baking powder makes them flatter and tangier (more of a crêpe style). Everyday upgrade: a perfect way to use up your sourdough starter discard — no waste. The sourdough gives a pleasantly tangy flavor.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4356,7 +4354,7 @@
       "name": "Sourdough Discard Crackers",
       "category": "Sourdough & Sauerteig",
       "time": "45 min",
-      "servings": "1 Blech",
+      "servings": "1 tray",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "International",
@@ -4387,7 +4385,7 @@
         "Bake for 20–25 min until golden brown and crispy.",
         "Let cool on the baking sheet, then break into pieces."
       ],
-      "tips": "Topping: coarse salt, sesame 🛒 or herbs before baking. Swap: paprika and chili flakes for spicy crackers. Alltags-Upgrade: roll out as thinly as possible — the thinner, the crispier. Goes perfectly with hummus and baba ganoush and makes great use of your discard.",
+      "tips": "Topping: coarse salt, sesame 🛒 or herbs before baking. Swap: paprika and chili flakes for spicy crackers. Everyday upgrade: roll out as thinly as possible — the thinner, the crispier. Goes perfectly with hummus and baba ganoush and makes great use of your discard.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4400,7 +4398,7 @@
       "name": "Sourdough Focaccia",
       "category": "Sourdough & Sauerteig",
       "time": "8 h (mostly proofing time)",
-      "servings": "1 Blech",
+      "servings": "1 tray",
       "effort": "besonders",
       "difficulty": "mittel",
       "cuisine": "Italienisch",
@@ -4430,7 +4428,7 @@
         "Drizzle with olive oil, scatter over rosemary and coarse salt, then let rest for 30–45 min.",
         "Bake at 220°C for 20–25 min until golden brown."
       ],
-      "tips": "Topping: Rosemary, coarse salt, chopped tomatoes or olives 🛒. Swap: A discard-heavy version with a little extra yeast if your starter is weak. Alltags-Upgrade: the long, cold rise makes the focaccia especially airy and flavourful — mix it in the evening and bake it the next day. A generous amount of olive oil gives you that classic crispy-yet-moist crust. Technik: keep your hands well oiled when dimpling — this prevents sticking and helps the dough spread evenly.",
+      "tips": "Topping: Rosemary, coarse salt, chopped tomatoes or olives 🛒. Swap: A discard-heavy version with a little extra yeast if your starter is weak. Everyday upgrade: the long, cold rise makes the focaccia especially airy and flavourful — mix it in the evening and bake it the next day. A generous amount of olive oil gives you that classic crispy-yet-moist crust. Technique: keep your hands well oiled when dimpling — this prevents sticking and helps the dough spread evenly.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4443,7 +4441,7 @@
       "name": "Quick Tomato Sauce (Base)",
       "category": "Grundrezepte & Basissoßen",
       "time": "25 min",
-      "servings": "~4 (Basis)",
+      "servings": "~4 (base)",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "Italienisch",
@@ -4473,7 +4471,7 @@
         "Blend smooth if desired.",
         "Taste and adjust seasoning."
       ],
-      "tips": "Topping: base for pasta, pizza, casseroles, and shakshuka. Swap: stir in cream to make a tomato cream sauce, or add vegetables for a complete pasta sauce. Alltags-Upgrade: make a double batch and freeze in portions — the fastest route to a weeknight meal. A pinch of sugar takes the edge off the acidity of canned tomatoes.",
+      "tips": "Topping: base for pasta, pizza, casseroles, and shakshuka. Swap: stir in cream to make a tomato cream sauce, or add vegetables for a complete pasta sauce. Everyday upgrade: make a double batch and freeze in portions — the fastest route to a weeknight meal. A pinch of sugar takes the edge off the acidity of canned tomatoes.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4486,7 +4484,7 @@
       "name": "Cheese Cream Sauce (Béchamel Base)",
       "category": "Grundrezepte & Basissoßen",
       "time": "15 min",
-      "servings": "~4 (Basis)",
+      "servings": "~4 (base)",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "Französisch",
@@ -4515,7 +4513,7 @@
         "Simmer for 5 min until thickened.",
         "Stir in the cheese until melted, then season with nutmeg, salt, and pepper."
       ],
-      "tips": "Topping: use for lasagne, casseroles, over vegetables (e.g. cauliflower), or as a pasta sauce. Swap: omit the cheese for a plain béchamel. Alltags-Upgrade: add the milk in small amounts and stir well — guaranteed lump-free. A little mustard 🛒 or an egg yolk makes it even more rounded in flavor. Technik: always keep stirring when adding the milk to prevent lumps.",
+      "tips": "Topping: use for lasagne, casseroles, over vegetables (e.g. cauliflower), or as a pasta sauce. Swap: omit the cheese for a plain béchamel. Everyday upgrade: add the milk in small amounts and stir well — guaranteed lump-free. A little mustard 🛒 or an egg yolk makes it even more rounded in flavor. Technique: always keep stirring when adding the milk to prevent lumps.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4528,7 +4526,7 @@
       "name": "Pesto (with Almonds)",
       "category": "Grundrezepte & Basissoßen",
       "time": "10 min",
-      "servings": "1 Glas",
+      "servings": "1 jar",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "Italienisch",
@@ -4558,7 +4556,7 @@
         "Season to taste with salt, pepper, and a little lemon.",
         "Transfer to a jar and cover with a thin layer of oil."
       ],
-      "tips": "Topping: for pasta, on bread, in soups, or over roasted vegetables. Swap: sunflower seeds instead of almonds, parsley instead of basil. Alltags-Upgrade: covered with a thin layer of oil, pesto keeps in the fridge for 1–2 weeks; freeze in ice cube trays for individual portions.",
+      "tips": "Topping: for pasta, on bread, in soups, or over roasted vegetables. Swap: sunflower seeds instead of almonds, parsley instead of basil. Everyday upgrade: covered with a thin layer of oil, pesto keeps in the fridge for 1–2 weeks; freeze in ice cube trays for individual portions.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4571,7 +4569,7 @@
       "name": "Tahini Dressing",
       "category": "Grundrezepte & Basissoßen",
       "time": "5 min",
-      "servings": "1 kleines Glas",
+      "servings": "1 small jar",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "Middle Eastern",
@@ -4599,7 +4597,7 @@
         "Season with salt and a little cumin to taste.",
         "Add more water to reach your desired consistency."
       ],
-      "tips": "Topping: over falafel, bowls, roasted vegetables, salads, or as a dip. Swap: mixed with yogurt 🛒 it becomes milder and more dip-like. Alltags-Upgrade: don't be alarmed if the mixture clumps at first — that's normal; adding water will make it turn silky almost instantly. Keeps in the fridge for one week.",
+      "tips": "Topping: over falafel, bowls, roasted vegetables, salads, or as a dip. Swap: mixed with yogurt 🛒 it becomes milder and more dip-like. Everyday upgrade: don't be alarmed if the mixture clumps at first — that's normal; adding water will make it turn silky almost instantly. Keeps in the fridge for one week.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4612,7 +4610,7 @@
       "name": "Vinaigrette (Salad Base)",
       "category": "Grundrezepte & Basissoßen",
       "time": "5 min",
-      "servings": "1 kleines Glas",
+      "servings": "1 small jar",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "Französisch",
@@ -4640,7 +4638,7 @@
         "Add finely chopped onion if desired.",
         "Taste and adjust — add more acid or oil to your liking."
       ],
-      "tips": "Topping: use on any green salad, tomato-cucumber salad, or drizzled over roasted vegetables. Swap: lemon juice instead of vinegar, maple syrup instead of honey. Alltags-Upgrade: the mustard is the emulsifier — it binds the oil and acid into a creamy vinaigrette that won't separate. It keeps for one week in a jar; shake before use.",
+      "tips": "Topping: use on any green salad, tomato-cucumber salad, or drizzled over roasted vegetables. Swap: lemon juice instead of vinegar, maple syrup instead of honey. Everyday upgrade: the mustard is the emulsifier — it binds the oil and acid into a creamy vinaigrette that won't separate. It keeps for one week in a jar; shake before use.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,
@@ -4653,7 +4651,7 @@
       "name": "Universal Pizza Dough (Yeast Dough)",
       "category": "Grundrezepte & Basissoßen",
       "time": "90 min (mostly proofing time)",
-      "servings": "2 Pizzen / 1 Blech",
+      "servings": "2 pizzas / 1 tray",
       "effort": "alltag",
       "difficulty": "einfach",
       "cuisine": "Italienisch",
@@ -4683,7 +4681,7 @@
         "Roll or stretch out thinly and add toppings.",
         "Bake at the highest oven temperature (250°C+) for 10–12 min."
       ],
-      "tips": "Usage: Base for pizza, flatbread, focaccia, or savory stuffed dough pockets. Swap: half the flour with whole wheat flour for more flavor. Alltags-Upgrade: Prepare the dough the day before and let it rise overnight in the fridge — it develops more flavor and is ready to bake when you get home. Make sure to fully preheat the oven.",
+      "tips": "Usage: Base for pizza, flatbread, focaccia, or savory stuffed dough pockets. Swap: half the flour with whole wheat flour for more flavor. Everyday upgrade: Prepare the dough the day before and let it rise overnight in the fridge — it develops more flavor and is ready to bake when you get home. Make sure to fully preheat the oven.",
       "rating": 0,
       "favorite": false,
       "cookedCount": 0,

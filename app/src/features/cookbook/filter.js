@@ -105,7 +105,7 @@ export function similarRecipe(name, recipes) {
 }
 
 /**
- * Wie similarRecipe, aber gegen die Anzeige-Namen UND die deutschen Originale (übersetzte UI);
+ * Wie similarRecipe, aber gegen die Anzeige-Sicht und die gespeicherten Rezepte;
  * zurück kommt immer das Rezept, wie es angezeigt wird.
  */
 export function similarShown(name, shown, de) {

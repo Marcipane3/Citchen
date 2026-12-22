@@ -5,7 +5,7 @@ import {
   sortRecipes, cookedMonthKey, searchNorm, SORTS, similarRecipe, similarShown, nutritionChips,
 } from "../src/features/cookbook/filter.js";
 import { exportMarkdown, recipeToMarkdown, CATEGORY_LABELS_EN, shareRecipeText } from "../src/features/cookbook/export.js";
-import { setLang, DE_MONTHS } from "../src/i18n.js";
+import { DE_MONTHS } from "../src/i18n.js";
 import { CATEGORIES } from "../src/data/schema.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -55,10 +55,9 @@ test("Chips: Spezial-Chips fehlen, wenn Daten sie nicht hergeben", () => {
 });
 
 test("chipLabel: Kürzungen wie v1", () => {
-  setLang("de");
-  assertEqual(chipLabel("Alle"), "Alle");
-  assertEqual(chipLabel("__fav"), "♥ Favoriten");
-  assertEqual(chipLabel("Backen: Süßes & Kuchen"), "Backen");
+  assertEqual(chipLabel("Alle"), "All");
+  assertEqual(chipLabel("__fav"), "♥ Favorites");
+  assertEqual(chipLabel("Backen: Süßes & Kuchen"), "Baking");
   assertEqual(chipLabel("Middle Eastern & Mediterran"), "Middle");
 });
 
@@ -204,13 +203,9 @@ test("G2.4: recipeToMarkdown — ohne Tipps/Bewertung keine leeren Abschnitte", 
   assert(md.startsWith("# Linsen-Dal\n"));
 });
 
-test("G2.4: recipeToMarkdown — Labels bleiben Englisch, egal welche UI-Sprache", () => {
-  for (const l of ["en", "de", "es", "da"]) {
-    setLang(l);
-    const md = recipeToMarkdown(one);
-    assert(md.includes("## Ingredients") && md.includes("Rice & grains"), "Sprache " + l);
-  }
-  setLang("de");
+test("G2.4: recipeToMarkdown — Labels sind Englisch", () => {
+  const md = recipeToMarkdown(one);
+  assert(md.includes("## Ingredients") && md.includes("Rice & grains"));
 });
 
 test("G2.4: shareRecipeText — navigator.share({text}) wenn vorhanden", async () => {
@@ -426,24 +421,14 @@ test("#65 similarShown: passt gegen Anzeige-Namen UND deutsche Originale, zeigt 
   assertEqual(similarShown("Linsensuppe", [], de)?.name, "Linsensuppe");
 });
 
-test("#65 similarNoteHtml: vorhandener Name wird escaped, Text in DE/EN/ES/DA mit geschwungenen Anführungen", async () => {
+test("#65 similarNoteHtml: vorhandener Name wird escaped, Text mit geschwungenen Anführungen", async () => {
   const { similarNoteHtml } = await import("../src/features/cookbook/form.js");
   const { setRecipes } = await import("../src/store.js");
   setRecipes([{ id: "x1", name: "Toast <b>&</b> Ei" }]);
   try {
-    const want = {
-      de: "Schon in deinem Kochbuch: „Toast &lt;b&gt;&amp;&lt;/b&gt; Ei“",
-      en: "Already in your cookbook: “Toast &lt;b&gt;&amp;&lt;/b&gt; Ei”",
-      es: "Ya está en tu recetario: “Toast &lt;b&gt;&amp;&lt;/b&gt; Ei”",
-      da: "Allerede i din kogebog: „Toast &lt;b&gt;&amp;&lt;/b&gt; Ei“",
-    };
-    for (const [lang, html] of Object.entries(want)) {
-      setLang(lang);
-      assertEqual(similarNoteHtml("ei toast <b>&</b>"), html, lang);
-    }
+    assertEqual(similarNoteHtml("ei toast <b>&</b>"), "Already in your cookbook: “Toast &lt;b&gt;&amp;&lt;/b&gt; Ei”");
     assertEqual(similarNoteHtml("Rührei"), "");
   } finally {
-    setLang("de");
     setRecipes([]);
   }
 });
@@ -490,13 +475,6 @@ test("filterRecipes applies nutrition chips (OR within the facet)", () => {
   assertEqual(filterRecipes(rs, { chips: ["__light"] }).length, 0);
 });
 
-test("nutrition chip labels exist in DE/EN/ES/DA", () => {
-  try {
-    for (const lang of ["de", "en", "es", "da"]) {
-      setLang(lang);
-      for (const c of ["__protein", "__light", "__lowcarb"]) {
-        assert(chipLabel(c) && !chipLabel(c).startsWith("chip."), `${lang} ${c}`);
-      }
-    }
-  } finally { setLang("de"); }
+test("nutrition chip labels exist", () => {
+  for (const c of ["__protein", "__light", "__lowcarb"]) assert(chipLabel(c) && !chipLabel(c).startsWith("chip."), c);
 });

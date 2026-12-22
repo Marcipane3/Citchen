@@ -144,7 +144,7 @@ export async function addItemsToList(newItems) {
 
 /**
  * SI-06: Rezepte → Einkaufsliste, EIN Ablauf für Rezeptansicht und Wochenplan.
- * recipes = deutsche (kanonische) Rezepte; displayById = dieselben in der UI-Sprache (S3).
+ * recipes = Rezepte, wie sie gespeichert sind.
  * Lager (T6) und Basics werden abgezogen. → { items, skipped }
  */
 export async function addRecipesToList(recipes, { displayById = {}, plan = false } = {}) {

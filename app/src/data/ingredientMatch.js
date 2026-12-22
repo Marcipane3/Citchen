@@ -4,6 +4,7 @@
 import { parseIngredient, plainThousands } from "./derive.js";
 import { UNITS, unitFromText } from "./units.js";
 import { AISLES } from "./ingredients.js";
+import { clearPaprika } from "./catalog.js";
 import { splitLine } from "../features/shopping/logic.js";
 import { searchNorm } from "../features/cookbook/filter.js";
 
@@ -24,7 +25,7 @@ const round = (n) => Math.round(n * 1000) / 1000;
 const listOf = (master) => (Array.isArray(master) ? master : Array.isArray(master?.ingredients) ? master.ingredients : []);
 
 /**
- * Nachschlage-Index über Namen, Plurale und Aliase einer Sprache (gespeicherte Daten sind deutsch).
+ * Nachschlage-Index über Namen, Plurale und Aliase einer Sprache.
  * Groß-/Kleinschreibung, Akzente und ß sind egal (searchNorm).
  * @param master die Stamm-Datei ({ ingredients }) oder die nackte Liste
  * `near` (Stamm-Feld) = ähnlich genug für Nährwerte und Gang, aber ein anderes Produkt („Rum“ bei Brandy): trifft
@@ -59,6 +60,22 @@ export function buildIndex(master, lang = "de") {
     if (keys.length) forms.push({ rec, name: typeof rec.names?.[lang] === "string" ? fold(rec.names[lang]) : keys[0], keys });
   }
   return { byName, byId, maxWords, forms, near };
+}
+
+/**
+ * Ein Index für beide Sprachen (E2, #196): gespeicherte Zeilen sind englisch (Starter, neue Rezepte) oder deutsch
+ * (eigene und bearbeitete Rezepte von früher). Ein Name, den es in beiden gibt, zählt deutsch; das einzige Wort
+ * mit zwei Bedeutungen, „paprika“, macht matchLine vorher eindeutig.
+ * @param de, en Ergebnisse von buildIndex
+ */
+export function bilingualIndex(de, en) {
+  return {
+    ...de,
+    byName: new Map([...en.byName, ...de.byName]),
+    maxWords: Math.max(de.maxWords, en.maxWords),
+    near: new Set([...de.near, ...[...en.near].filter((k) => !de.byName.has(k))]),
+    bilingual: true,
+  };
 }
 
 /** Steht im Text nur ein ähnliches Produkt der Zutat (`near`)? „200 ml Fischfond“ → true, „Rinderbrühe“ → false. */
@@ -148,7 +165,7 @@ function splitTop(s, isSep) {
 const isComma = (s, i) => (s[i] === "," ? 1 : 0);
 const isConj = (s, i) => {
   if (s[i] !== " ") return 0;
-  if (s.startsWith(" und ", i)) return 5;
+  if (s.startsWith(" und ", i) || s.startsWith(" and ", i)) return 5;
   if (s.startsWith(" & ", i)) return 3;
   return 0;
 };
@@ -175,7 +192,7 @@ function splitParts(body, index) {
       const head = seg.slice(0, (seg + "(").search(/[(,]/));
       const sides = splitTop(head, isConj);
       const whole = findName(headWords(head).map(foldWord), index);
-      const spansConj = whole && headWords(head).slice(whole.from, whole.to).some((w) => w === "&" || fold(w) === "und");
+      const spansConj = whole && headWords(head).slice(whole.from, whole.to).some((w) => w === "&" || /^(?:und|and)$/.test(fold(w)));
       if (sides.length > 1 && !spansConj && sides.every((x) => x.trim() && isIngredient(x, index))) {
         const rest = seg.slice(head.length);
         sides.forEach((x, i) => parts.push(i === sides.length - 1 ? x + rest : x));
@@ -219,6 +236,11 @@ function readPart(part, index) {
     else hit = null;
   }
   if (!hit) return null;
+  // "3 garlic cloves" wie „3 Knoblauchzehen“; "cloves" allein sind Nelken.
+  if (hit.ing === "garlic") {
+    const to = [hit.to, hit.to - 1].find((i) => /^cloves?$/i.test(words[i] || ""));
+    if (to !== undefined) hit = { ...hit, unit: "clove", to: to + 1 };
+  }
 
   const out = { ing: hit.ing };
   if (p.amount !== null) {
@@ -247,7 +269,7 @@ export function matchLine(text, index) {
   const free = [{ text: raw, ...line }];
   if (!index?.byName?.size || !clean(raw)) return free;
 
-  let body = raw.trim(), group = null;
+  let body = index.bilingual ? clearPaprika(raw.trim()) : raw.trim(), group = null;
   const g = body.match(GROUP_RE);
   if (g) { group = g[1]; body = g[2]; }
 

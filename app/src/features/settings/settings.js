@@ -1,6 +1,6 @@
 // settings.js — Einstellungen (#/settings).
 // 🔑 KI (Status, Details in aiSettings.js) · ☁️ Drive · 📚 Rezepte sichern/importieren (+ Umzug) ·
-// 🥫 Lager-Link · 🌍 Sprache · 🎨 Design · ℹ️ Features & Versionen.
+// 🥫 Lager-Link · 🎨 Design · ℹ️ Features & Versionen.
 
 import { state, applySynced, getRecipesDe } from "../../store.js";
 import * as drive from "../../data/drive.js";
@@ -14,7 +14,7 @@ import { appHeader, wireHeader } from "../../ui/helpers.js";
 import { moveCardHtml, wireMove } from "./move.js";
 import { navigate } from "../../router.js";
 import { BUILD } from "../../version.js";
-import { t, LANGS, getLang, setLang } from "../../i18n.js";
+import { t } from "../../i18n.js";
 
 export function renderSettings(container) {
   container.innerHTML = `
@@ -51,13 +51,6 @@ ${moveCardHtml()}
         <h3>${t("settings.lagerHeading")}</h3>
         <p class="set-note">${t("settings.lagerNote")}</p>
         <button class="btn-sec" id="open-lager" style="width:100%">${t("settings.lagerOpen")}</button>
-      </div>
-
-      <div class="card set-card">
-        <h3>${t("settings.langHeading")}</h3>
-        <div class="lang-toggle">
-          ${LANGS.map((l) => `<button class="lang-btn ${getLang() === l.code ? "on" : ""}" data-setlang="${l.code}"><span class="lang-flag">${l.flag}</span>${l.label}</button>`).join("")}
-        </div>
       </div>
 
       <div class="card set-card">
@@ -114,11 +107,6 @@ ${moveCardHtml()}
 
   /* ---------- Umzug auf die neue Adresse (P5, #108) ---------- */
   wireMove(container);
-
-  /* ---------- Sprache ---------- */
-  container.querySelectorAll("[data-setlang]").forEach((b) => {
-    b.onclick = () => setLang(b.dataset.setlang); // löst Re-Render via onLangChange aus
-  });
 
   /* ---------- Theme ---------- */
   getTheme().then((th) => {

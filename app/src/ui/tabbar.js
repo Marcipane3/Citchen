@@ -4,7 +4,7 @@
 
 import { TABS, tabForRoute, hidesTabBar, badgeText } from "./tabs.js";
 import { navigate } from "../router.js";
-import { t, onLangChange } from "../i18n.js";
+import { t } from "../i18n.js";
 import * as listSync from "../data/listSync.js";
 
 let bar = null;
@@ -39,7 +39,6 @@ export function mountTabBar() {
   bar.className = "tabbar";
   document.body.appendChild(bar);
   paint();
-  onLangChange(paint);
   listSync.onCount((n) => { openCount = n; paint(); });
   listSync.getOpenCount().then((n) => { openCount = n; paint(); }).catch(() => {});
   // Bildschirmtastatur offen → Leiste weg, sonst frisst sie Platz über der Tastatur (nur Touch, s. CSS).

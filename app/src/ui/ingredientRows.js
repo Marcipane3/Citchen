@@ -1,5 +1,5 @@
 // ingredientRows.js — R4.3: Zutaten-Editor mit Zeilen Menge · Einheit · Name (Type-ahead über den Stamm)
-// und Freitext-Umschalter je Zeile. Gespeichert wird weiter nur Text (kanonisch deutsch) über composeLine.
+// und Freitext-Umschalter je Zeile. Gespeichert wird weiter nur Text über composeLine.
 import { composeLine, splitLineParts } from "../data/ingredientLine.js";
 import { UNITS, UNIT_IDS } from "../data/units.js";
 import { searchIngredients } from "../data/ingredientMatch.js";
@@ -15,30 +15,24 @@ export function ingName(rec, lang) {
   return (rec && rec.names && (rec.names[lang] || rec.names.de)) || "";
 }
 
-/** Zeile (deutscher Text) → Zeilen-Zustand. Zeilen, die nicht verlustfrei zerlegbar sind, bleiben Freitext. */
+/** Zeile → Zeilen-Zustand. Zeilen, die nicht verlustfrei zerlegbar sind, bleiben Freitext. */
 export function rowFromLine(line) {
   const p = splitLineParts(line);
   if (typeof p.free === "string") return { free: true, text: p.free };
-  const amount = p.amount === null || p.amount === undefined ? "" : String(p.amount).replace(".", ",");
-  const keep = { amountMax: p.amountMax, group: p.group, optional: p.optional, buy: p.buy };
+  const amount = p.amount === null || p.amount === undefined ? "" : String(p.amount);
+  const keep = { amountMax: p.amountMax, group: p.group, optional: p.optional, buy: p.buy, written: p.written };
   return { free: false, amount, unit: p.unit || "", name: p.name, keep, pick: null };
 }
 
-/**
- * Zeilen-Zustand → deutsche Zeile. Eine aus dem Stamm gewählte Zutat (`pick`, solange der Name
- * unverändert der Anzeigename ist) wird mit ihrem deutschen Stamm-Namen gespeichert (Regel 2).
- */
-export function lineFromRow(row, lang, byId) {
+/** Zeilen-Zustand → Zeile. */
+export function lineFromRow(row) {
   if (row.free) return String(row.text || "").trim();
-  let name = String(row.name || "").trim();
-  const rec = row.pick && byId ? byId.get(row.pick) : null;
-  if (rec && name === ingName(rec, lang)) name = ingName(rec, "de");
-  return composeLine({ ...(row.keep || {}), amount: row.amount, unit: row.unit, name });
+  return composeLine({ ...(row.keep || {}), amount: row.amount, unit: row.unit, name: String(row.name || "").trim() });
 }
 
 /** Zeilen-Zustand → { line, ing }: `ing` nur, solange der Name unverändert der gewählte Anzeigename ist (#164). */
 export function pairFromRow(row, lang, byId) {
-  const line = lineFromRow(row, lang, byId);
+  const line = lineFromRow(row);
   const rec = !row.free && row.pick && byId ? byId.get(row.pick) : null;
   return { line, ing: rec && String(row.name || "").trim() === ingName(rec, lang) ? rec.id : null };
 }
@@ -53,7 +47,7 @@ export function suggest(index, query, lang) {
 
 /**
  * Baut den Editor in `mount`; liefert eine Funktion, die { line, ing }-Paare (ohne leere Zeilen) zurückgibt:
- * `line` ist die deutsche Zeile, `ing` die gewählte Stamm-ID (#164) oder null (Freitext, keine Auswahl,
+ * `line` ist die Zeile, `ing` die gewählte Stamm-ID (#164) oder null (Freitext, keine Auswahl,
  * Name nach der Auswahl geändert).
  * `index` optional (Tests); sonst der geladene Stamm-Index zum Zeitpunkt der Eingabe.
  */
@@ -127,7 +121,7 @@ export function makeIngredientEditor(mount, initial, { getIndex = getItemIndex }
         if (next.free) return;
         Object.assign(st, next); amount.value = st.amount; unit.value = st.unit; name.value = st.name;
       } else {
-        st.text = lineFromRow(st, lang(), (getIndex() || {}).byId); st.free = true; free.value = st.text;
+        st.text = lineFromRow(st); st.free = true; free.value = st.text;
       }
       paint();
     };

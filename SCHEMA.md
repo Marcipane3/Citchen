@@ -43,6 +43,21 @@
 > `tips` bleibt **ein String**, `servings`/`time` bleiben **Strings** (Anzeige). Die neuen
 > Zeit-Felder sind **Zahlen** (Minuten) für Filter/Sortierung; `time` bleibt der Anzeige-String.
 
+### Sprache der Inhalte (seit #196/#197)
+- **Text, den die App liefert oder schreiben lässt, ist Englisch:** die mitgelieferten Starter-Rezepte und alles, was
+  Assistent, Foto- und Text-Erfassung neu anlegen (`name`, `ingredients`, `steps`, `tips`, `servings`, `time`).
+- **Eigene Rezepte bleiben in der Sprache, in der sie geschrieben sind.** Die App liest deutsche und englische
+  Zeilen (Mengen, Einheiten, Zuordnung der Zutaten) und übersetzt nie etwas von sich aus.
+- **Claude:** neue Rezepte auf Englisch; ein vorhandenes Rezept in seiner eigenen Sprache weiterbearbeiten, nie halb
+  übersetzen. Tipps-Konvention: `"Topping: … Swap: … Everyday upgrade: …"` (die deutschen Wörter werden weiter gelesen).
+- **Feste Werte bleiben deutsch**, egal in welcher Sprache das Rezept ist: `category`, `effort`, `difficulty`, die
+  bekannten Werte von `cuisine` und `season`, Monatsnamen in `lastCooked`. Die App zeigt sie englisch an.
+- **Einmalige Umstellung:** ein deutscher Starter, dessen `name`, `ingredients`, `steps` und `tips` noch genau wie
+  geliefert sind, bekommt den englischen Text (gleiche `id`; Notiz, Bewertung, ♥, Koch-Daten und Fotos bleiben).
+  Ist eins der vier Felder geändert, auch durch Claude, bleibt das ganze Rezept deutsch. Kein Formatwechsel,
+  `version` bleibt `3`. Vor dem ersten Schreiben legt die App die Datei, wie sie war, als
+  **`rezepte.de-backup.json`** daneben; die App liest sie nie, sie darf gelöscht werden.
+
 ## Rezept-Objekt
 
 ```json
@@ -69,7 +84,7 @@
 | `id` | string | ja | Eindeutig. Schema: `"r" + Timestamp in ms` (z.B. `r1717152000000`). ⚠️ Die Beispiel-ids in dieser Datei (`r1000000000000`) sind **Platzhalter** — nie übernehmen; `r01` ist eine **echte** id (Süßkartoffel-Curry). |
 | `name` | string | ja | Rezeptname. |
 | `category` | string | ja | MUSS einer der 16 Werte unten sein. |
-| `time` | string | nein | Frei, z.B. `"25 Min"`. |
+| `time` | string | nein | Frei, z.B. `"25 min"`. |
 | `servings` | string | nein | Frei, z.B. `"~4"` oder `"1 Zucchini, 2 Paprika"`. |
 | `lastCooked` | string | nein | Z.B. `"Mai 2026"` oder `""`. Die App schreibt deutsche Monatsnamen; beim Sortieren werden zusätzlich gelesen: Monatsnamen/-kürzel in DE/EN/ES/DA (`"May 2026"`, `"mayo 2026"`, `"maj 2026"`, `"Mär 2026"`, `"Okt. 2026"`), `"06/2026"` und `"2026-06"`. Nicht lesbar → zählt als „nie gekocht“. |
 | `rating` | number | nein | Bewertung `0`–`5` (Sterne). `0` = nicht bewertet. |
@@ -80,7 +95,7 @@
 | `feedback` | string | nein | Freitext-Notiz des Nutzers an Claude (siehe „KI-Feedback" unten). Standard `""`. |
 | `ingredients` | string[] | nein | Array, eine Zutat pro Eintrag. Nicht-Vorrats-Zutaten mit `🛒` markiert (s.u.). |
 | `steps` | string[] | nein | Array, ein Schritt pro Eintrag. |
-| `tips` | string | nein | Freitext (ein String). Konvention: ausführlich, mit Toppings, Swap und Alltags-Upgrade. |
+| `tips` | string | nein | Freitext (ein String). Konvention: ausführlich, mit Topping, Swap und Everyday upgrade. |
 | `effort` | string | nein | `"alltag"` (schnell, Wochentags) oder `"besonders"` (aufwändiger). Treibt einen App-Filter. |
 | `difficulty` | string | nein | `"einfach"` \| `"mittel"` \| `"aufwändig"`. |
 | `cuisine` | string | nein | Küche, z.B. `"Italienisch"`, `"Middle Eastern"`, `"Deutsch"`, `"Asiatisch"`, `"Mediterran"`. |
@@ -91,7 +106,7 @@
 | `toTry` | boolean | nein | `true` bei neuen, noch nie gekochten Ideen. Treibt einen App-Filter. |
 | `season` | string | nein | Saison, falls relevant, z.B. `"Herbst"`, `"Sommer"`. |
 | `tags` | string[] | nein | Freie Schlagworte (z.B. `["bowl","mealprep","scharf"]`). |
-| `items` | object[] | nein | Strukturierte Zutaten, **optional und abgeleitet**, **additives Feld** (`version` bleibt `3`). Jedes Item: `{ text, ing?, amount?, amountMax?, unit?, g?, group?, prep?, buy, optional }`; `text` ist die **unveränderte deutsche Zeile aus `ingredients`**, über die das Item zugeordnet wird. Die App leitet `items` aus `ingredients` ab; **`ingredients` bleibt der Vertrag** und wird nie davon verändert. **App-verwaltet — Claude NICHT schreiben**; fehlt das Feld oder ist eine Zeile geändert, ordnet die App neu zu (ein Item, dessen `text` nicht mehr in `ingredients` steht, fällt weg). |
+| `items` | object[] | nein | Strukturierte Zutaten, **optional und abgeleitet**, **additives Feld** (`version` bleibt `3`). Jedes Item: `{ text, ing?, amount?, amountMax?, unit?, g?, group?, prep?, buy, optional }`; `text` ist die **unveränderte Zeile aus `ingredients`**, über die das Item zugeordnet wird. Die App leitet `items` aus `ingredients` ab; **`ingredients` bleibt der Vertrag** und wird nie davon verändert. **App-verwaltet — Claude NICHT schreiben**; fehlt das Feld oder ist eine Zeile geändert, ordnet die App neu zu (ein Item, dessen `text` nicht mehr in `ingredients` steht, fällt weg). |
 | `origin` | string | nein | Herkunft, **additives Feld** (`version` bleibt `3`). `"user"` = vom Nutzer in der App angelegt (Formular, Erfassung, Assistent, Datei-Import). **Fehlt das Feld = Grundrezept.** **App-verwaltet — Claude NICHT setzen oder ändern** (siehe unten). |
 | `forkedFrom` | string | nein | Eigene Version eines Grundrezepts, **additives Feld** (`version` bleibt `3`, seit v2.19b). Die `id` des Grundrezepts, aus dem diese Version entstand (bei der Bearbeitung an Ort und Stelle = die eigene `id`). Steht nur zusammen mit `"origin": "user"`. **App-verwaltet — Claude NICHT setzen oder ändern** (siehe unten). |
 
@@ -224,7 +239,7 @@ den Stand, auf den sie sich zuletzt mit Drive geeinigt hat. Abgeglichen wird **p
    Format setzen (ältere App-Stände und v1 lesen es noch).
 
 **Was die App ablehnt** (Datei wird nicht übernommen, lokale Daten bleiben, Statuszeile zeigt
-„Drive-Datei fehlerhaft — lokale Daten behalten“, und die App **schreibt die Datei nicht zurück**,
+“Drive file is damaged — kept the data on this device”, und die App **schreibt die Datei nicht zurück**,
 bis sie wieder gültig ist):
 - kein JSON-Objekt (`null`, Array, Text) oder kaputtes JSON,
 - kein `recipes`-Array (z. B. `{}` oder ein falscher Schlüssel wie `"Rezepte"`),
@@ -252,7 +267,7 @@ Installation einlesen — ohne Drive auf beiden Seiten. Die Datei hat **dieselbe
   `citchen-rezepte-JJJJ-MM-TT.json`.
 - **Der Export lässt die persönlichen Felder weg:** `photos`, `feedback`, `favorite`, `rating`,
   `cookedCount`, `lastCooked`. Alles andere (Inhalt, `image`-URL, `id`) steht in der Datei.
-  Inhalte sind immer das deutsche Original, nie eine Übersetzung.
+  Inhalte stehen so in der Datei, wie sie gespeichert sind.
 - **Der Import behandelt die Datei als fremden Kanal** und übernimmt nur, was er prüfen kann:
 
 | Prüfung | Verhalten |
@@ -271,7 +286,8 @@ Installation einlesen — ohne Drive auf beiden Seiten. Die Datei hat **dieselbe
 - **Eine Import-`id` überschreibt nie ein vorhandenes Rezept.** Gleiche `id` und gleicher Inhalt →
   übersprungen („bereits vorhanden“; so verdoppelt der eigene Vollexport nichts). Gleiche `id`,
   anderer Inhalt → das importierte Rezept bekommt eine neue `id`. Ist die `id` frei, bleibt sie
-  erhalten (wichtig für Sicherung + Wiederherstellen: Übersetzungen und Wochenplan hängen an der `id`).
+  erhalten (wichtig für Sicherung + Wiederherstellen: der Wochenplan hängt an der `id`). Unberührte deutsche Starter
+  aus einer älteren Datei zählen als die englischen, die schon da sind.
 
 ## Nebenbei: Umzugs-Datei (`citchen-umzug-JJJJ-MM-TT.json`, P5 #108)
 
@@ -286,7 +302,7 @@ Einstellungen → „Umzug auf die neue Adresse“; Code: `v2/src/data/moveFile.
 
 - **Dabei:** Vorrat, Kühlschrank, Koch-Profil, Assistenten-Anweisungen, Wochenplan (+ Rotation, Reste),
   Einkaufsliste, Verbindung der Einkaufsliste mit dem Partner (nur Drive-Datei-IDs), Freunde-Link
-  **mit Besitzer-Token** (die Datei ist deshalb privat), Rezept-Matches, Theme, Sprache, Modellwahl,
+  **mit Besitzer-Token** (die Datei ist deshalb privat), Rezept-Matches, Theme, Modellwahl,
   Sortierungen, Portions-Faktoren, KI-Verbrauchsprotokoll, Ernährungsziel (`nutritionGoal`, beim Import
   durch `cleanGoal`), Gerätekennung (`deviceId`; eine schon vorhandene Kennung der neuen Adresse bleibt, sie wird nie ersetzt).
 - **Nie dabei:** Anthropic-Schlüssel, Google-Token, Entwickler-Weiche `koch.supabase`, Rezepte und
@@ -316,7 +332,7 @@ Google-Freigabe in **dieselbe** Datei. Claude muss sie normalerweise nicht anfas
   "items": [
     { "id": "li-mg3x7k-a1b2c3",              // Pflicht, eindeutig, nie wiederverwenden
       "name": "Hafermilch",                  // Pflicht (Text, ≤ 200 Zeichen)
-      "nameDe": "Hafermilch",                // optional: deutscher Schlüssel, wenn `name` übersetzt ist
+      "nameDe": "Hafermilch",                // optional: deutscher Schlüssel zum englischen `name`
       "qty": 1, "amount": null, "unit": null, // Menge: `amount` + `unit` ODER `qty`
       "more": [{ "amount": 2, "unit": "EL" }], // optional (v2.15.3): weitere Mengen in anderer Einheit
       "ing": "garlic",                       // optional (AR-16): Zutaten-Stamm-Id (≤ 80 Zeichen); gleiche id = gleiche Zeile

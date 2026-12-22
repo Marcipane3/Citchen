@@ -1,62 +1,23 @@
-// i18n.js — Mehrsprachigkeit (EN Standard für neue Installationen, DE, ES, DA). Sprache in localStorage
-// (kochv2_lang) für synchronen Erst-Render ohne Flackern. t(key, params)
-// löst Punkt-Pfade auf; fehlt ein Key, Fallback auf DE, dann auf den Key selbst.
-// Rezeptinhalte bleiben in der Eingabesprache — übersetzt wird nur das UI.
+// i18n.js — Texte der Oberfläche. Die App spricht seit E1.2 (#192) nur noch Englisch; die Wörterbücher für
+// DE/ES/DA stehen bis E3 (#198) noch hier. t(key, params) löst Punkt-Pfade auf; fehlt ein Key im Englischen,
+// gilt DE, dann der Key selbst. Rezeptinhalte bleiben, wie sie gespeichert sind — übersetzt wird nur das UI.
 // WICHTIG: in Werten niemals ein gerades " verwenden (außer escaped \"),
 // sonst bricht der String. Anführungen als curly: DE „ … “ · EN/ES “ … ”.
 
-const LANG_KEY = "kochv2_lang";
+const LANG_KEY = "kochv2_lang"; // bis v3.0-a1: gewählte Sprache
 
-export const LANGS = [
-  { code: "de", label: "Deutsch", flag: "🇩🇪" },
-  { code: "en", label: "English", flag: "🇬🇧" },
-  { code: "es", label: "Español", flag: "🇪🇸" },
-  { code: "da", label: "Dansk", flag: "🇩🇰" },
-];
+export const LANGS = [{ code: "de" }, { code: "en" }, { code: "es" }, { code: "da" }]; // Wörterbücher in DICT
 
-const listeners = new Set();
-let current = null;
+export function getLang() { return "en"; }
 
-export function hasLang() {
-  try { return !!localStorage.getItem(LANG_KEY); } catch (e) { return false; }
-}
-export function getLang() {
-  if (current) return current;
-  try { current = localStorage.getItem(LANG_KEY); } catch (e) { current = null; }
-  if (!LANGS.some((l) => l.code === current)) current = "en";
-  return current;
-}
-/** Nur für Tests: Cache verwerfen, damit getLang() wieder aus localStorage liest. */
-export function _resetLangCache() { current = null; }
-/**
- * P8.2: Neue Installation → Englisch. Bestehende Nutzer (hasData) ohne gespeicherte Sprache
- * bekommen einmalig "de" gespeichert und sehen weiter Deutsch. Gibt true zurück, wenn gespeichert wurde.
- */
-export function migrateDefaultLang(hasData) {
-  if (!hasData || hasLang()) return false;
-  try { localStorage.setItem(LANG_KEY, "de"); } catch (e) { return false; }
-  current = null;
-  return true;
-}
-/** Hat dieses Gerät schon Daten einer früheren Version? (Rezepte in IndexedDB oder irgendeine kochv2_-Einstellung) */
-export function hasLegacyLocalData(recipeCount) {
-  if (recipeCount > 0) return true;
+/** Beim Start: die früher gewählte Sprache vergessen (#192). true = es gab eine, die App lief hier also schon. */
+export function forgetStoredLang() {
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith("kochv2_") && k !== LANG_KEY) return true;
-    }
-  } catch (e) { /* egal */ }
-  return false;
+    const had = localStorage.getItem(LANG_KEY) !== null;
+    localStorage.removeItem(LANG_KEY);
+    return had;
+  } catch (e) { return false; } // privater Modus
 }
-export function setLang(code) {
-  if (!LANGS.some((l) => l.code === code)) return;
-  current = code;
-  try { localStorage.setItem(LANG_KEY, code); } catch (e) { /* egal */ }
-  if (typeof document !== "undefined") document.documentElement.setAttribute("lang", code);
-  for (const fn of listeners) fn(code);
-}
-export function onLangChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 /** t("nav.cookbook") · t("cookbook.count", {n:5}) */
 export function t(key, params) {
@@ -101,6 +62,28 @@ export function tSeason(canonical) {
   const m = SEASON_DICT[lang];
   return (m && m[canonical]) || canonical;
 }
+
+/** Tages-Kürzel des Wochenplans (gespeichert als Mo…So) → Anzeigesprache. */
+const DAY_EN = { Mo: "Mon", Di: "Tue", Mi: "Wed", Do: "Thu", Fr: "Fri", Sa: "Sat", So: "Sun" };
+export function tDay(day) { return DAY_EN[day] || day; }
+
+/** Schwierigkeit (gespeicherter DE-Enum, schema.js DIFFICULTY_VALUES) → Anzeigesprache. */
+export function tDifficulty(canonical) {
+  const m = DIFFICULTY_DICT[getLang()];
+  return (m && m[canonical]) || canonical;
+}
+
+/**
+ * Eingabe oder KI-Antwort → gespeicherter Wert: „Italian“ wird "Italienisch", damit Filter und Wochenplan nicht
+ * zwei Küchen daraus machen. Unbekanntes („Korean“) bleibt, wie es geschrieben wurde.
+ */
+const canonicalOf = (dict) => (text) => {
+  const v = String(text ?? "").trim(), low = v.toLowerCase();
+  const hit = Object.entries(dict.en).find(([de, en]) => de.toLowerCase() === low || en.toLowerCase() === low);
+  return hit ? hit[0] : v;
+};
+export const canonicalCuisine = (text) => canonicalOf(CUISINE_DICT)(text);
+export const canonicalSeason = (text) => canonicalOf(SEASON_DICT)(text);
 
 /**
  * Übersetzt den gespeicherten deutschen Datums-String (z.B. "Mai 2026") in die
@@ -191,7 +174,6 @@ export const DICT = {
     sync: { confirmDrop: "Auf Google Drive fehlen {n} von {total} Rezepten. Ist die Datei beschädigt? OK = Löschen übernehmen · Abbrechen = lokale Rezepte behalten." },
     form: {
       apply: "Übernehmen",
-      editsOriginal: "Du bearbeitest das deutsche Original — die Rezeptdatei ist deutsch, Übersetzungen werden nur angezeigt. Was du änderst, siehst du danach auch in deiner Sprache.",
       newRecipe: "Neues Rezept", editRecipe: "Rezept bearbeiten", reviewDraft: "Rezept-Entwurf prüfen",
       similar: "Schon in deinem Kochbuch: „{name}“",
       name: "Name", namePlaceholder: "z.B. Linsensuppe", category: "Kategorie",
@@ -272,7 +254,8 @@ export const DICT = {
       toolSuggest: "🍽 Was koche ich heute?", toolFromStock: "🥕 Aus Vorrat kochen", toolLeftover: "🧺 Reste verwerten", toolGenerate: "✨ Rezept erfinden",
       offlineTitle: "Gerade offline", offlineBody: "Der KI-Assistent braucht eine Internetverbindung. Dein Kochbuch, Kochmodus, Wochenplan und die Einkaufsliste laufen offline weiter.", retry: "🔄 Erneut versuchen",
       inputPlaceholder: "Frag mich was — z.B. „schnelles Abendessen mit Feta“",
-      empty: "Wähle oben ein Werkzeug oder frag frei heraus.<br>Antworten kommen auf Deutsch — und Rezepte direkt ins Kochbuch.",
+      recipeCounts: "{i} Zutaten · {s} Schritte", withTips: "mit Tipps",
+      empty: "Wähle oben ein Werkzeug oder frag frei heraus.<br>Rezepte gehen direkt ins Kochbuch.",
       thinking: "🤔 Denke nach…", newIdea: "🆕 neue Idee", openInCookbook: "📖 Im Kochbuch öffnen",
       elaborate: "✨ Rezept ausarbeiten", saveToCookbook: "💾 Ins Kochbuch speichern", lookFirst: "👀 Erst ansehen",
       leftoverPrompt: "Welche Zutaten hast du übrig? (z.B. „½ Zucchini, Feta, 200g Kichererbsen“)",
@@ -419,7 +402,6 @@ export const DICT = {
       driveConnected: "☁️ Verbunden · {s}", driveNot: "Nicht verbunden — Daten nur lokal auf diesem Gerät.",
       driveConfirmDisconnect: "Drive trennen? Die Rezepte bleiben lokal erhalten; Sync stoppt.",
       themeHeading: "🎨 Design", themeSystem: "🌗 System folgen", themeLight: "☀️ Hell", themeDark: "🌙 Dunkel",
-      langHeading: "🌍 Language / Sprache / Idioma",
       aboutHeading: "ℹ️ App", aboutLine: "Build {b} · {n} Rezepte · Schema v3 · Quelle: {src}",
       guideBtn: "ℹ️ Features & Versionen", srcDrive: "Google Drive", srcLocal: "lokal",
       move: {
@@ -446,7 +428,7 @@ export const DICT = {
           notMove: "Nichts importiert: Das ist keine Umzugs-Datei. Rezept-Dateien importierst du unter Einstellungen mit „Rezepte aus Datei importieren“.",
           newer: "Nichts importiert: Die Datei stammt aus einer neueren App-Version. Lade die App neu und versuch es noch einmal.",
         },
-        section: { lager: "Vorrat & Kühlschrank", profile: "Koch-Profil", instructions: "Assistenten-Anweisungen", planner: "Wochenplan", shoppingLink: "Verbindung der Einkaufsliste mit dem Partner", friends: "Freunde-Link", prefs: "Einstellungen (Sprache, Design, Modell, Sortierung, Portionen)" },
+        section: { lager: "Vorrat & Kühlschrank", profile: "Koch-Profil", instructions: "Assistenten-Anweisungen", planner: "Wochenplan", shoppingLink: "Verbindung der Einkaufsliste mit dem Partner", friends: "Freunde-Link", prefs: "Einstellungen (Design, Modell, Sortierung, Portionen)" },
       },
     },
     guide: {
@@ -475,7 +457,6 @@ export const DICT = {
       aiT: "KI einrichten (freiwillig)", aiB: "Dafür brauchst du einen eigenen Schlüssel, eine Art Passwort für die KI. Eine Frage kostet meist weniger als einen Cent, ein Foto ein paar Cent. Wie der Assistent antwortet, kannst du in den KI-Einstellungen selbst anpassen.",
       googleT: "Sichern und teilen", googleB: "Im ☰-Menü kannst du Google Drive verbinden. Dann sind deine Rezepte gesichert und auf allen Geräten gleich. Auch diese Tour findest du dort wieder.",
     },
-    onboarding: { pick: "Sprache wählen", pickSub: "Language · Idioma" },
     errors: {
       nokey: "Kein API-Schlüssel hinterlegt.",
       offline: "Offline — KI braucht eine Internetverbindung.",
@@ -558,7 +539,6 @@ export const DICT = {
     sync: { confirmDrop: "{n} of {total} recipes are missing on Google Drive. Is the file damaged? OK = apply the deletions · Cancel = keep your local recipes." },
     form: {
       apply: "Apply",
-      editsOriginal: "You are editing the German original — the recipe file is German; translations are only shown. What you change is shown as you wrote it afterwards.",
       newRecipe: "New recipe", editRecipe: "Edit recipe", reviewDraft: "Review recipe draft",
       similar: "Already in your cookbook: “{name}”",
       name: "Name", namePlaceholder: "e.g. Lentil soup", category: "Category",
@@ -639,7 +619,8 @@ export const DICT = {
       toolSuggest: "🍽 What should I cook?", toolFromStock: "🥕 Cook from stock", toolLeftover: "🧺 Use leftovers", toolGenerate: "✨ Invent a recipe",
       offlineTitle: "You’re offline", offlineBody: "The AI assistant needs an internet connection. Your cookbook, cooking mode, meal plan and shopping list keep working offline.", retry: "🔄 Try again",
       inputPlaceholder: "Ask me anything — e.g. “quick dinner with feta”",
-      empty: "Pick a tool above or just ask.<br>Answers come in German — and recipes go straight into the cookbook.",
+      recipeCounts: "{i} ingredients · {s} steps", withTips: "with tips",
+      empty: "Pick a tool above or just ask.<br>Recipes go straight into the cookbook.",
       thinking: "🤔 Thinking…", newIdea: "🆕 new idea", openInCookbook: "📖 Open in cookbook",
       elaborate: "✨ Flesh out recipe", saveToCookbook: "💾 Save to cookbook", lookFirst: "👀 Look first",
       leftoverPrompt: "Which ingredients do you have left? (e.g. “½ zucchini, feta, 200g chickpeas”)",
@@ -786,7 +767,6 @@ export const DICT = {
       driveConnected: "☁️ Connected · {s}", driveNot: "Not connected — data only local on this device.",
       driveConfirmDisconnect: "Disconnect Drive? Recipes stay local; sync stops.",
       themeHeading: "🎨 Theme", themeSystem: "🌗 Follow system", themeLight: "☀️ Light", themeDark: "🌙 Dark",
-      langHeading: "🌍 Language / Sprache / Idioma",
       aboutHeading: "ℹ️ App", aboutLine: "Build {b} · {n} recipes · schema v3 · source: {src}",
       guideBtn: "ℹ️ Features & versions", srcDrive: "Google Drive", srcLocal: "local",
       move: {
@@ -813,7 +793,7 @@ export const DICT = {
           notMove: "Nothing imported: this is not a move file. Import recipe files in Settings with “Import recipes from file”.",
           newer: "Nothing imported: the file comes from a newer app version. Reload the app and try again.",
         },
-        section: { lager: "Pantry & fridge", profile: "Cook profile", instructions: "Assistant instructions", planner: "Meal plan", shoppingLink: "Shopping list link with your partner", friends: "Friends link", prefs: "Settings (language, theme, model, sorting, portions)" },
+        section: { lager: "Pantry & fridge", profile: "Cook profile", instructions: "Assistant instructions", planner: "Meal plan", shoppingLink: "Shopping list link with your partner", friends: "Friends link", prefs: "Settings (theme, model, sorting, portions)" },
       },
     },
     guide: {
@@ -842,7 +822,6 @@ export const DICT = {
       aiT: "Set up AI (optional)", aiB: "You need your own key, a kind of password for the AI. A question usually costs less than a cent, a photo a few cents. You can change how the assistant answers in the AI settings.",
       googleT: "Back up and share", googleB: "You can connect Google Drive in the ☰ menu. Your recipes are then backed up and the same on all your devices. You can also find this tour there again.",
     },
-    onboarding: { pick: "Choose language", pickSub: "Sprache · Idioma" },
     errors: {
       nokey: "No API key set.",
       offline: "Offline — AI needs an internet connection.",
@@ -925,7 +904,6 @@ export const DICT = {
     sync: { confirmDrop: "Faltan {n} de {total} recetas en Google Drive. ¿Está dañado el archivo? Aceptar = aplicar las eliminaciones · Cancelar = conservar tus recetas locales." },
     form: {
       apply: "Aplicar",
-      editsOriginal: "Estás editando el original en alemán — el archivo de recetas es alemán; las traducciones solo se muestran. Lo que cambies se mostrará después tal como lo escribiste.",
       newRecipe: "Nueva receta", editRecipe: "Editar receta", reviewDraft: "Revisar borrador",
       similar: "Ya está en tu recetario: “{name}”",
       name: "Nombre", namePlaceholder: "p. ej. Sopa de lentejas", category: "Categoría",
@@ -1006,7 +984,8 @@ export const DICT = {
       toolSuggest: "🍽 ¿Qué cocino hoy?", toolFromStock: "🥕 Cocinar con lo que hay", toolLeftover: "🧺 Usar sobras", toolGenerate: "✨ Inventar receta",
       offlineTitle: "Estás sin conexión", offlineBody: "El asistente de IA necesita conexión a internet. Tu recetario, modo cocina, plan y lista de la compra siguen funcionando sin conexión.", retry: "🔄 Reintentar",
       inputPlaceholder: "Pregúntame algo — p. ej. “cena rápida con feta”",
-      empty: "Elige una herramienta arriba o pregunta libremente.<br>Las respuestas llegan en alemán — y las recetas directas al recetario.",
+      recipeCounts: "{i} ingredientes · {s} pasos", withTips: "con consejos",
+      empty: "Elige una herramienta arriba o pregunta libremente.<br>Las recetas van directas al recetario.",
       thinking: "🤔 Pensando…", newIdea: "🆕 nueva idea", openInCookbook: "📖 Abrir en recetario",
       elaborate: "✨ Desarrollar receta", saveToCookbook: "💾 Guardar en recetario", lookFirst: "👀 Ver primero",
       leftoverPrompt: "¿Qué ingredientes te sobran? (p. ej. “½ calabacín, feta, 200g garbanzos”)",
@@ -1153,7 +1132,6 @@ export const DICT = {
       driveConnected: "☁️ Conectado · {s}", driveNot: "Sin conectar — datos solo locales en este dispositivo.",
       driveConfirmDisconnect: "¿Desconectar Drive? Las recetas quedan locales; el sync se detiene.",
       themeHeading: "🎨 Tema", themeSystem: "🌗 Seguir sistema", themeLight: "☀️ Claro", themeDark: "🌙 Oscuro",
-      langHeading: "🌍 Language / Sprache / Idioma",
       aboutHeading: "ℹ️ App", aboutLine: "Build {b} · {n} recetas · esquema v3 · fuente: {src}",
       guideBtn: "ℹ️ Funciones y versiones", srcDrive: "Google Drive", srcLocal: "local",
       move: {
@@ -1180,7 +1158,7 @@ export const DICT = {
           notMove: "No se importó nada: no es un archivo de mudanza. Los archivos de recetas se importan en Ajustes con “Importar recetas desde archivo”.",
           newer: "No se importó nada: el archivo viene de una versión más nueva de la app. Recarga la app e inténtalo de nuevo.",
         },
-        section: { lager: "Despensa y nevera", profile: "Perfil de cocina", instructions: "Instrucciones del asistente", planner: "Plan semanal", shoppingLink: "Conexión de la lista de la compra con tu pareja", friends: "Enlace de amigos", prefs: "Ajustes (idioma, tema, modelo, orden, raciones)" },
+        section: { lager: "Despensa y nevera", profile: "Perfil de cocina", instructions: "Instrucciones del asistente", planner: "Plan semanal", shoppingLink: "Conexión de la lista de la compra con tu pareja", friends: "Enlace de amigos", prefs: "Ajustes (tema, modelo, orden, raciones)" },
       },
     },
     guide: {
@@ -1209,7 +1187,6 @@ export const DICT = {
       aiT: "Configurar la IA (opcional)", aiB: "Necesitas tu propia clave, una especie de contraseña para la IA. Una pregunta suele costar menos de un céntimo y una foto, unos céntimos. En los ajustes de IA puedes cambiar cómo responde el asistente.",
       googleT: "Guardar y compartir", googleB: "En el menú ☰ puedes conectar Google Drive. Así tus recetas quedan guardadas y son iguales en todos tus dispositivos. Allí también encuentras este recorrido.",
     },
-    onboarding: { pick: "Elige idioma", pickSub: "Language · Sprache" },
     errors: {
       nokey: "No hay clave API.",
       offline: "Sin conexión — la IA necesita internet.",
@@ -1292,7 +1269,6 @@ export const DICT = {
     sync: { confirmDrop: "{n} af {total} opskrifter mangler på Google Drive. Er filen beskadiget? OK = anvend sletningerne · Annuller = behold dine lokale opskrifter." },
     form: {
       apply: "Anvend",
-      editsOriginal: "Du redigerer den tyske original — opskriftsfilen er på tysk; oversættelser vises kun. Det, du ændrer, vises bagefter, som du skrev det.",
       newRecipe: "Ny opskrift", editRecipe: "Rediger opskrift", reviewDraft: "Tjek opskriftsudkast",
       similar: "Allerede i din kogebog: „{name}“",
       name: "Navn", namePlaceholder: "f.eks. Linsesuppe", category: "Kategori",
@@ -1373,7 +1349,8 @@ export const DICT = {
       toolSuggest: "🍽 Hvad skal jeg lave?", toolFromStock: "🥕 Lav mad fra lager", toolLeftover: "🧺 Brug rester", toolGenerate: "✨ Find på en opskrift",
       offlineTitle: "Du er offline", offlineBody: "AI-assistenten kræver en internetforbindelse. Din kogebog, kogetilstand, madplan og indkøbsliste virker fortsat offline.", retry: "🔄 Prøv igen",
       inputPlaceholder: "Spørg mig om noget — f.eks. „hurtig aftensmad med feta“",
-      empty: "Vælg et værktøj ovenfor eller spørg frit.<br>Svar kommer på dansk — og opskrifter direkte i kogebogen.",
+      recipeCounts: "{i} ingredienser · {s} trin", withTips: "med tips",
+      empty: "Vælg et værktøj ovenfor eller spørg frit.<br>Opskrifter går direkte i kogebogen.",
       thinking: "🤔 Tænker…", newIdea: "🆕 ny idé", openInCookbook: "📖 Åbn i kogebog",
       elaborate: "✨ Uddyb opskrift", saveToCookbook: "💾 Gem i kogebog", lookFirst: "👀 Se først",
       leftoverPrompt: "Hvilke ingredienser har du tilovers? (f.eks. „½ squash, feta, 200g kikærter“)",
@@ -1520,7 +1497,6 @@ export const DICT = {
       driveConnected: "☁️ Forbundet · {s}", driveNot: "Ikke forbundet — data kun lokalt på denne enhed.",
       driveConfirmDisconnect: "Afbryd Drive? Opskrifterne bliver lokalt; sync stopper.",
       themeHeading: "🎨 Tema", themeSystem: "🌗 Følg system", themeLight: "☀️ Lys", themeDark: "🌙 Mørk",
-      langHeading: "🌍 Language / Sprache / Idioma",
       aboutHeading: "ℹ️ App", aboutLine: "Build {b} · {n} opskrifter · skema v3 · kilde: {src}",
       guideBtn: "ℹ️ Funktioner & versioner", srcDrive: "Google Drive", srcLocal: "lokal",
       move: {
@@ -1547,7 +1523,7 @@ export const DICT = {
           notMove: "Intet importeret: dette er ikke en flyttefil. Opskriftsfiler importerer du i Indstillinger med „Importér opskrifter fra fil“.",
           newer: "Intet importeret: filen kommer fra en nyere version af appen. Genindlæs appen, og prøv igen.",
         },
-        section: { lager: "Forråd & køleskab", profile: "Madprofil", instructions: "Assistentens instruktioner", planner: "Madplan", shoppingLink: "Indkøbslistens forbindelse til din partner", friends: "Vennelink", prefs: "Indstillinger (sprog, tema, model, sortering, portioner)" },
+        section: { lager: "Forråd & køleskab", profile: "Madprofil", instructions: "Assistentens instruktioner", planner: "Madplan", shoppingLink: "Indkøbslistens forbindelse til din partner", friends: "Vennelink", prefs: "Indstillinger (tema, model, sortering, portioner)" },
       },
     },
     guide: {
@@ -1576,7 +1552,6 @@ export const DICT = {
       aiT: "Sæt AI op (frivilligt)", aiB: "Du skal bruge din egen nøgle, en slags adgangskode til AI’en. Et spørgsmål koster som regel under en cent, et foto et par cent. I AI-indstillingerne kan du ændre, hvordan assistenten svarer.",
       googleT: "Sikkerhedskopi og deling", googleB: "I ☰-menuen kan du forbinde Google Drive. Så er dine opskrifter sikret og ens på alle dine enheder. Du finder også rundvisningen der igen.",
     },
-    onboarding: { pick: "Vælg sprog", pickSub: "Language · Sprache" },
     errors: {
       nokey: "Ingen API-nøgle angivet.",
       offline: "Offline — AI kræver internetforbindelse.",
@@ -1630,9 +1605,18 @@ const CUISINE_DICT = {
    SAISON-LABELS — Anzeige-Übersetzung der bekannten Saison-Werte.
    ============================================================ */
 const SEASON_DICT = {
-  en: { "Herbst": "Autumn", "Sommer": "Summer", "Spätsommer": "Late summer", "Winter": "Winter" },
-  es: { "Herbst": "Otoño", "Sommer": "Verano", "Spätsommer": "Finales de verano", "Winter": "Invierno" },
-  da: { "Herbst": "Efterår", "Sommer": "Sommer", "Spätsommer": "Sensommer", "Winter": "Vinter" },
+  en: { "Frühling": "Spring", "Herbst": "Autumn", "Sommer": "Summer", "Spätsommer": "Late summer", "Winter": "Winter" },
+  es: { "Frühling": "Primavera", "Herbst": "Otoño", "Sommer": "Verano", "Spätsommer": "Finales de verano", "Winter": "Invierno" },
+  da: { "Frühling": "Forår", "Herbst": "Efterår", "Sommer": "Sommer", "Spätsommer": "Sensommer", "Winter": "Vinter" },
+};
+
+/* ============================================================
+   SCHWIERIGKEIT — Anzeige-Übersetzung des festen Enums.
+   ============================================================ */
+const DIFFICULTY_DICT = {
+  en: { "einfach": "easy", "mittel": "medium", "aufwändig": "challenging" },
+  es: { "einfach": "fácil", "mittel": "media", "aufwändig": "elaborada" },
+  da: { "einfach": "let", "mittel": "middel", "aufwändig": "krævende" },
 };
 
 /* ============================================================

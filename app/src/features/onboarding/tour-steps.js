@@ -41,9 +41,9 @@ const markSeen = () => { try { localStorage.setItem(TOUR_KEY, "seen"); } catch (
 /** Erst das Ende zählt als gesehen: schließt das Handy die App zwischendurch, kommt die Tour beim nächsten Start wieder. */
 export const showTour = () => startTour(tourSteps(state.recipes), { onEnd: markSeen });
 
-/** Nur nach einer Neuinstallation (Sprachwahl beim ersten Start), nicht bei bestehenden Nutzern nach einem Update. */
+/** Nur nach einer Neuinstallation (leerer Speicher), nicht bei bestehenden Nutzern nach einem Update. */
 export function markFirstRun() {
-  try { localStorage.setItem(TOUR_KEY, "new"); } catch (e) { /* privater Modus: keine Tour */ }
+  try { if (!localStorage.getItem(TOUR_KEY)) localStorage.setItem(TOUR_KEY, "new"); } catch (e) { /* privater Modus: keine Tour */ }
 }
 
 /** Startet die Tour nach der Installation. Wer über einen direkten Link kommt oder schon etwas geöffnet hat, sieht sie beim nächsten Start. */

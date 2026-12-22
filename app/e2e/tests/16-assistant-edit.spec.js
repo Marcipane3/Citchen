@@ -5,12 +5,13 @@ import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, menu, sheet, openRecipe, fillForm, idb, saveKey } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
-const BASE = snapshot().recipes.find((r) => r.id === "r01");               // gespeichert/gesendet: deutsch
-const EN = snapshot("en").recipes.find((r) => r.id === "r01").name;         // sichtbar: englisch
+const BASE = snapshot().recipes.find((r) => r.id === "r01");
+
+const SIDE = BASE.ingredients.at(-1);
 
 /** Das geänderte Rezept, wie es das Modell schicken würde (komplett, plus Störfelder, die nie ankommen dürfen). */
 function veganUpdate() {
-  const ingredients = BASE.ingredients.map((l) => (l === "Reis als Beilage" ? "Quinoa als Beilage <b>bio</b>" : l));
+  const ingredients = BASE.ingredients.map((l) => (l === SIDE ? "Quinoa als Beilage <b>bio</b>" : l));
   return {
     type: "update", id: "r01", intro: "Mit Quinoa statt Reis. <img src=x onerror=\"window.__xss=1\">",
     recipe: { ...BASE, name: BASE.name + " und Quinoa", ingredients, favorite: false, rating: 0, origin: "shared" },
@@ -23,7 +24,7 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
 
   // Herz + 4 Sterne setzen, damit wir sehen, dass sie die Änderung überleben.
-  let detail = await openRecipe(page, EN);
+  let detail = await openRecipe(page, BASE.name);
   await detail.locator(".heart").click();
   await detail.locator('[data-rate] .star[data-v="4"]').click();
   await expect.poll(async () => (await idb(page, "recipes", "r01")).rating).toBe(4);
@@ -43,7 +44,7 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
   await expect.poll(() => ai.requests.length).toBe(1);
   await expect(page.locator("#ai-attach")).toHaveCount(0); // gilt nur für diese eine Nachricht
 
-  // Die Anfrage trägt den vollen deutschen Rezepttext (Zutaten + Schritte), nichts Persönliches.
+  // Die Anfrage trägt den vollen Rezepttext (Zutaten + Schritte), nichts Persönliches.
   const sent = ai.requests[0].body.messages.at(-1).content;
   for (const line of [...BASE.ingredients, ...BASE.steps]) expect(sent).toContain(JSON.stringify(line));
   expect(sent).toContain("mach es vegan");
@@ -56,7 +57,7 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
   await expect(card.locator('[data-field="name"] .upd-old')).toHaveText(BASE.name);
   await expect(card.locator('[data-field="name"] .upd-new')).toHaveText(BASE.name + " und Quinoa");
   await expect(card.locator('[data-field="ingredients"] .upd-add')).toHaveText(["+ Quinoa als Beilage <b>bio</b>"]);
-  await expect(card.locator('[data-field="ingredients"] .upd-rm')).toHaveText(["− Reis als Beilage"]);
+  await expect(card.locator('[data-field="ingredients"] .upd-rm')).toHaveText(["− " + SIDE]);
   await expect(card.locator(".upd-field")).toHaveCount(2);
   await expect(card.locator("b:text('bio')")).toHaveCount(0);
   await expect(page.locator(".ai-msg.ai")).toContainText('<img src=x onerror="window.__xss=1">');
@@ -80,7 +81,7 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
   await expect.poll(async () => (await idb(page, "recipes", "r01")).name).toBe(BASE.name + " und Quinoa");
   const after = await idb(page, "recipes", "r01");
   expect(after.ingredients).toContain("Quinoa als Beilage <b>bio</b>");
-  expect(after.ingredients).not.toContain("Reis als Beilage");
+  expect(after.ingredients).not.toContain(SIDE);
   for (const f of ["favorite", "rating", "cookedCount", "lastCooked", "photos", "feedback"]) expect(after[f]).toEqual(before[f]);
   expect(after.origin).toBe("user");
   expect(after.forkedFrom).toBe("r01");
@@ -91,7 +92,7 @@ test("#73: Änderung ohne Unterschied → nur Text, keine Karte", async ({ page,
   await openApp(page);
   await saveKey(page, KEY);
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
-  const detail = await openRecipe(page, EN);
+  const detail = await openRecipe(page, BASE.name);
   await detail.locator(".act-ai-change").click();
   ai.reply(JSON.stringify({ type: "update", id: "r01", intro: "Schon vegan!", recipe: { ...BASE } }));
   await page.locator("#ai-input").fill("mach es vegan");
@@ -126,12 +127,12 @@ test("#73: offener Chat — Änderungswunsch → Knopf öffnet „Mit Assistent 
 
 test("#73: ohne Schlüssel — kein Assistenten-Knopf, „✎ Bearbeiten“ ändert eine Zutat und speichert", async ({ page, ai }) => {
   await openApp(page);
-  const detail = await openRecipe(page, EN);
+  const detail = await openRecipe(page, BASE.name);
   await expect(detail.locator(".act-ai-change")).toHaveCount(0);
   await expect(detail.locator(".edit")).toBeVisible();
   await detail.locator(".edit").click();
   const form = await sheet(page);
-  const ingredients = BASE.ingredients.map((l) => (l === "Reis als Beilage" ? "Couscous als Beilage" : l));
+  const ingredients = BASE.ingredients.map((l) => (l === SIDE ? "Couscous als Beilage" : l));
   await fillForm(form, { ingredients });
   await form.locator(".save-btn").click();
   await expect.poll(async () => (await idb(page, "recipes", "r01")).ingredients).toEqual(ingredients);
@@ -142,7 +143,7 @@ test("#73 B1: übernommene Karte bleibt nach Tab-Wechsel deaktiviert", async ({ 
   await openApp(page);
   await saveKey(page, KEY);
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
-  const detail = await openRecipe(page, EN);
+  const detail = await openRecipe(page, BASE.name);
   await detail.locator(".act-ai-change").click();
   ai.reply(JSON.stringify(veganUpdate()));
   await page.locator("#ai-input").fill("mach es vegan");
@@ -211,7 +212,7 @@ test("#74: Grundrezept löschen → Hinweis, kein Knopf, Rezept bleibt; im Rezep
   expect(await idb(page, "recipes", "r01")).toBeDefined();
   // manuell weiterhin möglich
   await page.locator('nav.tabbar .tab[data-go="cookbook"]').click();
-  const detail = await openRecipe(page, EN);
+  const detail = await openRecipe(page, BASE.name);
   await expect(detail.locator(".del")).toBeVisible();
 });
 

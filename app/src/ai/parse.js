@@ -2,6 +2,7 @@
 // Modelle halten sich meist, aber nicht immer an "nur JSON" — wir extrahieren
 // das erste JSON-Objekt und koerzieren das Rezept ins flache v3-Schema.
 
+import { canonicalCuisine, canonicalSeason } from "../i18n.js";
 import { CATEGORIES, validateRecipe, isUserRecipe, EFFORT_VALUES, DIFFICULTY_VALUES, RECIPE_FIELDS, PERSONAL_FIELDS } from "../data/schema.js";
 
 /** Erstes vollständiges JSON-Objekt aus Text ziehen (auch in ```-Zäunen). */
@@ -45,10 +46,10 @@ export function tippsToString(t) {
   const parts = [];
   const toppings = toStrArr(t.toppings);
   const vars = toStrArr(t.variationen || t.variations);
-  if (toppings.length) parts.push("Topping: " + toppings.join(" oder ") + ".");
+  if (toppings.length) parts.push("Topping: " + toppings.join(" or ") + ".");
   if (vars.length) parts.push("Swap: " + vars.join(" ") + ".");
-  if (t.alltagsUpgrade) parts.push("Alltags-Upgrade: " + toStr(t.alltagsUpgrade) + ".");
-  if (t.technik) parts.push("Technik: " + toStr(t.technik) + ".");
+  if (t.alltagsUpgrade) parts.push("Everyday upgrade: " + toStr(t.alltagsUpgrade) + ".");
+  if (t.technik) parts.push("Technique: " + toStr(t.technik) + ".");
   return parts.join(" ").replace(/\.\.+/g, ".");
 }
 
@@ -57,7 +58,7 @@ export function tippsToString(t) {
  * Gibt { recipe, errors } zurück; errors leer = validateRecipe-konform.
  */
 export function coerceRecipe(raw) {
-  if (!raw || typeof raw !== "object") return { recipe: null, errors: ["Kein Rezept-Objekt erhalten"] };
+  if (!raw || typeof raw !== "object") return { recipe: null, errors: ["no recipe object received"] };
   const r = {};
   r.name = toStr(raw.name);
   r.category = toStr(raw.category);
@@ -72,8 +73,8 @@ export function coerceRecipe(raw) {
   r.servings = toStr(raw.servings) || "~4";
   r.effort = EFFORT_VALUES.includes(raw.effort) ? raw.effort : "";
   r.difficulty = DIFFICULTY_VALUES.includes(raw.difficulty) ? raw.difficulty : "";
-  r.cuisine = toStr(raw.cuisine);
-  r.season = toStr(raw.season);
+  r.cuisine = canonicalCuisine(toStr(raw.cuisine)); // „Italian“ → "Italienisch" (gespeicherter Wert)
+  r.season = canonicalSeason(toStr(raw.season));
   const pt = toNum(raw.prepTime), ct = toNum(raw.cookTime), tt = toNum(raw.totalTime);
   if (pt !== undefined) r.prepTime = pt;
   if (ct !== undefined) r.cookTime = ct;
@@ -81,7 +82,7 @@ export function coerceRecipe(raw) {
   if (r.totalTime === undefined && r.prepTime !== undefined && r.cookTime !== undefined) {
     r.totalTime = r.prepTime + r.cookTime;
   }
-  if (!r.time && r.totalTime) r.time = r.totalTime + " Min";
+  if (!r.time && r.totalTime) r.time = r.totalTime + " min";
   r.mealPrep = raw.mealPrep === true;
   r.toTry = raw.toTry !== false; // KI-generiert = noch nie gekocht
   r.tags = toStrArr(raw.tags);
@@ -92,8 +93,8 @@ export function coerceRecipe(raw) {
   // Validierung (mit Dummy-id — die echte vergibt addRecipe)
   const v = validateRecipe({ ...r, id: "r0" });
   const errors = [...v.errors];
-  if (!r.ingredients.length) errors.push("Keine Zutaten");
-  if (!r.steps.length) errors.push("Keine Zubereitungsschritte");
+  if (!r.ingredients.length) errors.push("no ingredients");
+  if (!r.steps.length) errors.push("no steps");
   return { recipe: errors.length ? null : r, errors };
 }
 
@@ -137,13 +138,13 @@ export function applyContentFields(target, source) {
 
 /**
  * Update-Antwort {"type":"update","id","recipe"} → das komplette geänderte Rezept.
- * `recipeDe` = das gespeicherte (deutsche) Rezept. Unbekannte/abweichende id → Fehler.
+ * `recipeDe` = das gespeicherte Rezept. Unbekannte/abweichende id → Fehler.
  * Nur Inhaltsfelder kommen vom Modell; was es weglässt, bleibt wie gespeichert. Alles andere
  * (id, origin, Herz, Bewertung, Notiz, Fotos, Koch-Daten, Bild, unbekannte Zusatzfelder) bleibt.
  */
 export function coerceUpdate(json, recipeDe) {
   if (!recipeDe || !json || typeof json !== "object" || toStr(json.id) !== recipeDe.id) {
-    return { recipe: null, errors: ["Unbekanntes Rezept: " + toStr(json && json.id)] };
+    return { recipe: null, errors: ["unknown recipe: " + toStr(json && json.id)] };
   }
   const raw = json.recipe;
   const { recipe: content, errors } = coerceRecipe(raw);
@@ -168,7 +169,7 @@ export function coerceUpdate(json, recipeDe) {
   // Zeitfelder hängen zusammen: wurde eins geändert, die abgeleiteten aus dem Ergebnis neu bilden.
   if (["time", "prepTime", "cookTime", "totalTime"].some(given)) {
     if (!given("totalTime") && out.prepTime !== undefined && out.cookTime !== undefined) out.totalTime = out.prepTime + out.cookTime;
-    if (!given("time") && out.totalTime) out.time = out.totalTime + " Min";
+    if (!given("time") && out.totalTime) out.time = out.totalTime + " min";
   }
   const v = validateRecipe(out);
   return v.valid ? { recipe: out, errors: [] } : { recipe: null, errors: v.errors };
@@ -241,7 +242,7 @@ export function coerceChange(json, knownIds) {
 
 /**
  * G3.3 (#74): Löschen-Antwort {"type":"delete","id","intro"} → {recipe, intro} oder {recipe:null, reason}.
- * `recipesDe` = gespeicherte deutsche Rezepte. Nur ein EXISTIERENDES Rezept mit origin "user" (isUserRecipe)
+ * `recipesDe` = gespeicherte Rezepte. Nur ein EXISTIERENDES Rezept mit origin "user" (isUserRecipe)
  * darf gelöscht werden; Grundrezepte (kein origin) und jeder andere origin-Wert werden verweigert.
  * Eine eigene Version eines Grundrezepts (origin "user" + forkedFrom, #142) wird ebenfalls verweigert:
  * Löschen würde das Grundrezept aus dem Kochbuch nehmen.

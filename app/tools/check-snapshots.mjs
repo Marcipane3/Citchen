@@ -12,9 +12,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = join(__dirname, "..", "data");
 const LANGS = (process.argv[2] ? process.argv[2].split(",") : ["da", "es", "en"]).map((s) => s.trim());
 
-// Deutsche Einheiten/Umlaute, die im englischen Snapshot nichts verloren haben (category bleibt kanonisch deutsch).
-const GERMAN_EN = /\b(Min|Std|TL|EL|Prise|Stk|Bund|Zehe)\b|[äöüßÄÖÜ]/;
-const englishText = (r) => [r.name, r.time, r.tips, ...(r.ingredients || []), ...(r.steps || [])].filter((x) => typeof x === "string").join("\n");
+// Deutsche Einheiten/Umlaute/Tipp-Wörter und Dezimalkommas, die im englischen Snapshot nichts verloren haben:
+// er ist der gespeicherte Text der Starter-Rezepte (E2, #196). category bleibt kanonisch deutsch.
+const GERMAN_EN = /\b(Min|Std|Sek|TL|EL|Liter|Prise|Stk|Bund|Zehe|Laib|Blech|Pizzen|Glas|Basis|Belag|Verwendung|Technik|Alltags-Upgrade)\b|[äöüßÄÖÜ]|\d,\d/;
+// Persönliches gehört nicht in die ausgelieferten Rezepte.
+const personal = (r) => !!(r.feedback || r.rating || r.cookedCount || r.lastCooked || r.favorite || (r.photos || []).length);
+const englishText = (r) => [r.name, r.time, r.servings, r.feedback, r.tips, ...(r.ingredients || []), ...(r.steps || [])].filter((x) => typeof x === "string").join("\n");
 
 const base = JSON.parse(readFileSync(join(DATA, "rezepte.snapshot.json"), "utf8"));
 const baseById = new Map(base.recipes.map((r) => [r.id, r]));
@@ -42,6 +45,7 @@ for (const lang of LANGS) {
       const bad = GERMAN_EN.exec(englishText(r));
       if (bad) { germanLeft++; if (germanLeft <= 5) probs.push(`${r.id} deutsches Token im EN-Snapshot: "${bad[0]}"`); }
     }
+    if (lang === "en" && personal(r)) probs.push(`${r.id} trägt persönliche Angaben`);
     if (b.category !== r.category) probs.push(`${r.id} category geändert: ${r.category}`);
 
     const warns = checkTranslation(b, { name: r.name, ingredients: r.ingredients, steps: r.steps, tips: r.tips });

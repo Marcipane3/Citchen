@@ -169,9 +169,8 @@ export function openDetail(id) {
       const shop = await import("../shopping/shopping.js");
       const { addRecipesToList } = shop;
       showAddedSheet = shop.showAddedSheet;
-      // Einkaufsliste matcht gegen den deutschen Katalog → deutsches Rezept aggregieren;
-      // angezeigt wird der Artikelname in der UI-Sprache (S3). Lager wird abgezogen (T6).
-      res = await addRecipesToList([getRecipeDe(r.id) || r], { displayById: { [r.id]: r } });
+      // Lager wird abgezogen (T6).
+      res = await addRecipesToList([getRecipeDe(r.id) || r]);
     } finally {
       addIngBtn.disabled = false;
     }
@@ -187,7 +186,7 @@ export function openDetail(id) {
     const btn = e.currentTarget;
     const orig = btn.textContent;
     try {
-      // Immer das deutsche Original teilen, nie die Übersetzung (Rezepttext „wie gespeichert“).
+      // Rezepttext „wie gespeichert“.
       const src = getRecipeDe(r.id) || r;
       const res = await shareRecipeText(recipeToMarkdown(src), src.name);
       if (res === "copied") {

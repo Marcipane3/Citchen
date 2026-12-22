@@ -121,7 +121,7 @@ test("mergeItems: summiert Mengen, erhöht qty, weckt erledigte Artikel", () => 
 test("itemKey/itemLabel", () => {
   assertEqual(itemKey("  Feta ", "g"), "feta|g");
   assertEqual(itemLabel({ name: "Feta", amount: 300, unit: "g" }), "300g Feta");
-  assertEqual(itemLabel({ name: "Zitrone", amount: 1.5, unit: null }), "1,5 Zitrone");
+  assertEqual(itemLabel({ name: "Zitrone", amount: 1.5, unit: null }), "1.5 Zitrone");
   assertEqual(itemLabel({ name: "Brot", amount: null, unit: null, qty: 2 }), "Brot");
 });
 

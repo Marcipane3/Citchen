@@ -119,11 +119,11 @@ test("Umzug: ungesyncte Rezept-Änderung → Hinweis, „Zuerst synchronisieren�
   await openApp(page);
   await signIn(page);
   const id = (await idb(page, "recipes")).map((r) => r.id).sort()[0];
-  const name = snapshot("en").recipes.find((r) => r.id === id).name; // angezeigt wird der englische Name
+  const name = snapshot("en").recipes.find((r) => r.id === id).name;
   await page.context().setOffline(true);
   await tab(page, "cookbook");
   await card(page, name).locator(".card-heart").click();
-  await expect(page.locator(".sync-line")).toHaveText("Lokal gespeichert");
+  await expect(page.locator(".sync-line")).toHaveText("Saved on this device");
   expect((await idb(page, "kv", "collection")).value.dirty).toBe(true);
 
   // Noch offline Export tippen (online stößt die App den Abgleich sofort selbst an)

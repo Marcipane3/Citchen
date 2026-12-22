@@ -3,7 +3,6 @@ import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import { buildExportFile, exportFileName } from "../src/data/recipeExport.js";
 import { RECIPE_FIELDS, PERSONAL_FIELDS } from "../src/data/schema.js";
 import { deliverExportFile, exportFile, exportMarkdown } from "../src/features/cookbook/export.js";
-import { localizeRecipes, buildLangMap } from "../src/data/baseLang.js";
 
 const full = () => ({
   id: "r1", name: "Süßkartoffel-Curry", category: "Vegetarische Hauptgerichte", time: "30 Min", servings: "2",
@@ -96,9 +95,10 @@ test("deliver: anderer Share-Fehler (z. B. NotAllowedError) → Download statt F
 });
 
 test("exportFile: Builder-Fehler wirft nie synchron, sondern als abgelehntes Promise (BH-15)", async () => {
-  const view = localizeRecipes([full()], buildLangMap([{ id: "r1", name: "Translated", ingredients: ["x"], steps: ["y"], tips: "z" }]));
+  const broken = full();
+  broken.self = broken; // nicht als JSON darstellbar → der Builder wirft
   let p;
-  try { p = exportFile(view); } catch { assert(false, "exportFile wirft synchron"); }
+  try { p = exportFile([broken]); } catch { assert(false, "exportFile wirft synchron"); }
   assert(p && typeof p.then === "function", "exportFile liefert kein Promise");
   let rejected = false;
   await p.catch(() => { rejected = true; });
@@ -125,35 +125,6 @@ test("export: origin ist Vertragsfeld, nicht persönlich, und bleibt in der Date
   const [mine, baseRecipe] = buildExportFile([{ ...full(), origin: "user" }, { ...full(), id: "r2" }]).recipes;
   assertEqual(mine.origin, "user");
   assert(!("origin" in baseRecipe), "Grundrezept bekommt beim Export kein origin");
-});
-
-// DG-17: der Marker überlebt Kopien, erreicht aber nie Datei oder Speicher.
-const localizedCopy = () => localizeRecipes([full()], buildLangMap([{ id: "r1", name: "Translated", ingredients: ["x"], steps: ["y"], tips: "z" }]))[0];
-const throws = (fn) => { try { fn(); return false; } catch { return true; } };
-
-test("DG-17: lokalisierte Kopie per {...r} wird von buildExportFile und exportMarkdown abgelehnt", () => {
-  const copy = { ...localizedCopy() };
-  assert(throws(() => buildExportFile([copy])), "buildExportFile lässt {...r}-Kopie durch");
-  assert(throws(() => exportMarkdown([copy])), "exportMarkdown lässt {...r}-Kopie durch");
-});
-
-test("DG-17: lokalisierte Kopie per Object.assign({}, r) wird von buildExportFile und exportMarkdown abgelehnt", () => {
-  const copy = Object.assign({}, localizedCopy());
-  assert(throws(() => buildExportFile([copy])), "buildExportFile lässt Object.assign-Kopie durch");
-  assert(throws(() => exportMarkdown([copy])), "exportMarkdown lässt Object.assign-Kopie durch");
-});
-
-test("DG-17: Marker erscheint nie in JSON/structuredClone; deutsche Rezepte exportieren unverändert", () => {
-  const view = localizedCopy();
-  const json = JSON.stringify(view);
-  assertDeepEqual(Object.keys(JSON.parse(json)).sort(), Object.keys(full()).sort());
-  assertEqual(Object.getOwnPropertySymbols(structuredClone(view)).length, 0);
-  assertEqual(Object.getOwnPropertySymbols(JSON.parse(json)).length, 0);
-  const de = [full(), { ...full(), id: "r2" }];
-  // Feste Uhr: sonst kann `updated` zwischen den beiden Aufrufen um 1 ms springen (#95).
-  const now = new Date("2026-01-01T00:00:00Z");
-  assertEqual(JSON.stringify(buildExportFile(de, now)), JSON.stringify(buildExportFile(JSON.parse(JSON.stringify(de)), now)));
-  assertEqual(JSON.stringify(buildExportFile(de, now)).includes("localized"), false);
 });
 
 test("export/import: items überleben die Runde unverändert (#107)", async () => {

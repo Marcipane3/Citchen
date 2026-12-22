@@ -1,10 +1,10 @@
 // Tests: i18n.js — Key-Parität DE/EN/ES, Interpolation, Plural, Fallback.
-import { test, assert, assertEqual } from "./runner.js";
-import { t, tn, tCat, tCuisine, tSeason, tLastCooked, setLang, getLang, LANGS, DICT, migrateDefaultLang, hasLegacyLocalData, hasLang, _resetLangCache } from "../src/i18n.js";
+import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
+import { t, tn, tCat, tCuisine, tSeason, tLastCooked, tDifficulty, tDay, canonicalCuisine, canonicalSeason, getLang, LANGS, DICT, forgetStoredLang } from "../src/i18n.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { CATEGORIES } from "../src/data/schema.js";
+import { CATEGORIES, DIFFICULTY_VALUES } from "../src/data/schema.js";
 
 // Sammelt alle Punkt-Pfade eines verschachtelten Objekts (Blätter = Strings).
 function leafKeys(obj, prefix = "") {
@@ -17,72 +17,29 @@ function leafKeys(obj, prefix = "") {
   return out;
 }
 
-// Zugriff aufs interne DICT über t() — wir prüfen Parität strukturell, indem
-// wir eine repräsentative Key-Liste in allen Sprachen auflösen.
-const SAMPLE_KEYS = [
-  "common.save", "nav.cookbook", "nav.lager", "cookbook.searchPlaceholder",
-  "detail.ingredients", "cooking.overview", "shopping.myList", "planner.newWeek",
-  "assistant.title", "capture.title", "lager.stockHeading", "settings.title",
-  "guide.title", "errors.nokey", "badge.alltag", "chip.fav",
-];
-
 // localStorage-Attrappe für Node
 function fakeStorage(init = {}) {
   const m = new Map(Object.entries(init));
   globalThis.localStorage = {
-    getItem: (k) => (m.has(k) ? m.get(k) : null),
-    setItem: (k, v) => m.set(k, String(v)),
-    get length() { return m.size; },
-    key: (i) => [...m.keys()][i] ?? null,
+    getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k),
+    get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null,
   };
-  _resetLangCache();
   return m;
 }
 
-test("P8.2: Default ist Englisch, wenn nichts gespeichert ist", () => {
-  fakeStorage();
-  assertEqual(getLang(), "en");
-});
-
-test("P8.2: Bestehender Nutzer ohne Sprache bekommt einmalig de gespeichert", () => {
-  const m = fakeStorage({ kochv2_theme: "dark" });
-  assert(hasLegacyLocalData(0), "kochv2_-Einstellung zählt als Bestandsdaten");
-  assert(migrateDefaultLang(hasLegacyLocalData(0)), "Migration läuft");
-  assertEqual(m.get("kochv2_lang"), "de");
-  assertEqual(getLang(), "de");
-  assert(!migrateDefaultLang(true), "zweiter Aufruf ändert nichts");
-});
-
-test("P8.2: Rezepte in IndexedDB zählen als Bestandsdaten", () => {
-  fakeStorage();
-  assert(hasLegacyLocalData(3));
-  assert(!hasLegacyLocalData(0), "frische Installation hat keine Bestandsdaten");
-});
-
-test("P8.2: Neue Installation: keine Migration, Sprachauswahl bleibt nötig", () => {
-  const m = fakeStorage();
-  assert(!migrateDefaultLang(false));
-  assert(!hasLang());
-  assertEqual(m.has("kochv2_lang"), false);
-  assertEqual(getLang(), "en");
-});
-
-test("P8.2: Gewählte Sprache bleibt erhalten", () => {
-  const m = fakeStorage({ kochv2_lang: "es", kochv2_theme: "dark" });
-  assert(!migrateDefaultLang(true));
-  assertEqual(m.get("kochv2_lang"), "es");
-  assertEqual(getLang(), "es");
-});
-
-test("Alle Beispiel-Keys in DE/EN/ES vorhanden (kein Key-Echo)", () => {
-  for (const lang of LANGS.map((l) => l.code)) {
-    setLang(lang);
-    for (const k of SAMPLE_KEYS) {
-      const v = t(k);
-      assert(v && v !== k, `Key fehlt in ${lang}: ${k}`);
-    }
+test("E1.2 (#192): the app is English, whatever language was stored before", () => {
+  for (const lang of [null, "de", "es", "da", "xx"]) {
+    fakeStorage(lang ? { kochv2_lang: lang } : {});
+    assertEqual(getLang(), "en", String(lang));
+    assertEqual(t("common.save"), DICT.en.common.save);
   }
-  setLang("de");
+});
+
+test("E1.2 (#192): the stored language is removed once and tells that the app ran here before", () => {
+  const m = fakeStorage({ kochv2_lang: "de", kochv2_theme: "dark" });
+  assertEqual(forgetStoredLang(), true);
+  assertDeepEqual([...m.keys()], ["kochv2_theme"], "nur der Sprach-Schlüssel ist weg");
+  assertEqual(forgetStoredLang(), false, "zweiter Start");
 });
 
 test("Volle Key-Parität: jede Sprache hat exakt die DE-Keys (kein Loch, kein Extra)", () => {
@@ -97,126 +54,48 @@ test("Volle Key-Parität: jede Sprache hat exakt die DE-Keys (kein Loch, kein Ex
   }
 });
 
-test("tCat: DE gibt kanonisch zurück, andere Sprachen übersetzen, Unbekanntes bleibt", () => {
-  setLang("de");
-  assertEqual(tCat("Pasta & Nudeln"), "Pasta & Nudeln");
-  setLang("en");
+test("tCat: every category has an English name; unknown values stay", () => {
+  for (const c of CATEGORIES) assert(tCat(c) !== c, `Kategorie nicht übersetzt: ${c}`);
   assertEqual(tCat("Pasta & Nudeln"), "Pasta & noodles");
-  setLang("da");
-  assertEqual(tCat("Vegetarische Hauptgerichte"), "Vegetariske hovedretter");
-  // Unbekannte/nicht-kanonische Kategorie → unverändert zurück (kein Absturz)
   assertEqual(tCat("Phantasie-Kategorie"), "Phantasie-Kategorie");
-  setLang("de");
 });
 
-test("tCat: jede der 16 Kategorien ist in EN/ES/DA übersetzt (keine Lücke)", () => {
-  for (const lang of ["en", "es", "da"]) {
-    setLang(lang);
-    for (const c of CATEGORIES) {
-      assert(tCat(c) !== c, `Kategorie nicht übersetzt in ${lang}: ${c}`);
-    }
-  }
-  setLang("de");
-});
-
-test("Interpolation {n}", () => {
-  setLang("de");
-  assertEqual(t("cookbook.count_other", { n: 5 }), "5 Rezepte");
-  setLang("en");
+test("Interpolation {n} and plural", () => {
   assertEqual(t("cookbook.count_other", { n: 5 }), "5 recipes");
-  setLang("de");
-});
-
-test("tn: Plural one/other", () => {
-  setLang("en");
   assertEqual(tn("cookbook.count", 1), "1 recipe");
   assertEqual(tn("cookbook.count", 3), "3 recipes");
-  setLang("de");
-  assertEqual(tn("cookbook.count", 1), "1 Rezept");
 });
 
-test("Fallback auf DE bei fehlendem Key, Key-Echo bei komplett unbekanntem", () => {
-  setLang("es");
-  // erfundener Key existiert nirgends → Key zurück
-  assertEqual(t("nope.nada"), "nope.nada");
-  setLang("de");
+test("unknown key echoes the key", () => assertEqual(t("nope.nada"), "nope.nada"));
+
+test("tCuisine / tSeason / tDifficulty / tDay: stored German values show in English, unknown stays", () => {
+  assertDeepEqual(["Italienisch", "Asiatisch", "Middle Eastern", "Unbekannt"].map(tCuisine), ["Italian", "Asian", "Middle Eastern", "Unbekannt"]);
+  assertDeepEqual(["Sommer", "Herbst", "Spätsommer", "Unbekannt"].map(tSeason), ["Summer", "Autumn", "Late summer", "Unbekannt"]);
+  for (const d of DIFFICULTY_VALUES.filter(Boolean)) assert(tDifficulty(d) !== d, d);
+  assertDeepEqual(["Mo", "Mi", "So", "?"].map(tDay), ["Mon", "Wed", "Sun", "?"]);
 });
 
-test("setLang ignoriert unbekannte Sprachen", () => {
-  fakeStorage();
-  setLang("de");
-  setLang("xx");
-  assertEqual(getLang(), "de");
+test("#196: canonicalCuisine / canonicalSeason turn English input into the stored value and keep the rest", () => {
+  assertDeepEqual(["Italian", " italian ", "Italienisch", "Korean", "", null].map(canonicalCuisine), ["Italienisch", "Italienisch", "Italienisch", "Korean", "", ""]);
+  assertDeepEqual(["Summer", "spring", "Herbst", "all year"].map(canonicalSeason), ["Sommer", "Frühling", "Herbst", "all year"]);
+  // Hin und zurück: was das Formular zeigt, speichert es unverändert wieder.
+  for (const f of ["rezepte.snapshot.json", "rezepte.snapshot.en.json"]) {
+    for (const r of JSON.parse(readFileSync(new URL("../data/" + f, import.meta.url), "utf8")).recipes) {
+      if (r.cuisine) assertEqual(canonicalCuisine(tCuisine(r.cuisine)), r.cuisine);
+      if (r.season) assertEqual(canonicalSeason(tSeason(r.season)), r.season);
+    }
+  }
 });
 
-test("tCuisine: DE gibt canonical zurück, andere Sprachen übersetzen, Unbekanntes bleibt", () => {
-  setLang("de");
-  assertEqual(tCuisine("Italienisch"), "Italienisch");
-  setLang("en");
-  assertEqual(tCuisine("Italienisch"), "Italian");
-  assertEqual(tCuisine("Asiatisch"), "Asian");
-  assertEqual(tCuisine("Middle Eastern"), "Middle Eastern");
-  setLang("da");
-  assertEqual(tCuisine("Mexikanisch"), "Mexicansk");
-  assertEqual(tCuisine("Unbekannt"), "Unbekannt");
-  setLang("de");
-});
-
-test("tSeason: DE gibt canonical zurück, andere Sprachen übersetzen, Unbekanntes bleibt", () => {
-  setLang("de");
-  assertEqual(tSeason("Sommer"), "Sommer");
-  setLang("en");
-  assertEqual(tSeason("Sommer"), "Summer");
-  assertEqual(tSeason("Herbst"), "Autumn");
-  assertEqual(tSeason("Spätsommer"), "Late summer");
-  setLang("es");
-  assertEqual(tSeason("Winter"), "Invierno");
-  assertEqual(tSeason("Unbekannt"), "Unbekannt");
-  setLang("de");
-});
-
-test("tLastCooked: DE gibt unverändert zurück, andere Sprachen übersetzen Monatsnamen", () => {
-  setLang("de");
-  assertEqual(tLastCooked("Mai 2026"), "Mai 2026");
-  setLang("en");
+test("tLastCooked: German month names show in English", () => {
   assertEqual(tLastCooked("Mai 2026"), "May 2026");
   assertEqual(tLastCooked("Januar 2025"), "January 2025");
   assertEqual(tLastCooked("Dezember 2024"), "December 2024");
-  setLang("da");
-  assertEqual(tLastCooked("März 2026"), "marts 2026");
-  assertEqual(tLastCooked("Juni 2026"), "juni 2026");
-  setLang("es");
-  assertEqual(tLastCooked("Oktober 2025"), "octubre 2025");
-  // Unbekanntes Format bleibt unverändert
-  setLang("en");
   assertEqual(tLastCooked("2026-05"), "2026-05");
   assertEqual(tLastCooked(null), null);
-  setLang("de");
 });
 
 // P8.1 (#26): ehemals hartcodierte deutsche UI-Texte laufen über i18n.
-const P81_KEYS = ["form.addRow", "form.saveFailed", "cookbook.newRecipe", "detail.favoriteTitle", "aiSet.show", "export.copied", "export.copyFail"];
-
-test("P8.1: neue Keys in allen 4 Sprachen vorhanden, EN ist englisch", () => {
-  for (const lang of LANGS.map((l) => l.code)) {
-    setLang(lang);
-    for (const k of P81_KEYS) {
-      const v = t(k, { e: "x", msg: "x" });
-      assert(v && v !== k, `Key fehlt in ${lang}: ${k}`);
-    }
-  }
-  setLang("en");
-  assertEqual(t("detail.favoriteTitle"), "Favorite");
-  assertEqual(t("aiSet.show"), "Show key");
-  assertEqual(t("cookbook.newRecipe"), "New recipe");
-  assertEqual(t("form.addRow"), "+ Add row");
-  assertEqual(t("form.saveFailed", { e: "boom" }), "Save failed: boom");
-  setLang("de");
-  assertEqual(t("detail.favoriteTitle"), "Favorit");
-  assertEqual(t("aiSet.show"), "Schlüssel anzeigen");
-  assertEqual(t("form.addRow"), "+ Zeile hinzufügen");
-});
-
 test("P8.1: keine hartcodierten deutschen Literale mehr in den UI-Dateien", async () => {
   const fs = await import("node:fs");
   const base = new URL("../src/", import.meta.url);

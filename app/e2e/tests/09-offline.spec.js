@@ -48,16 +48,9 @@ test("Offline-Start: App, Daten und alle Ansichten kommen aus dem Cache", async 
   await page.locator("#open-guide").click();
   await expect(page.locator("main")).toContainText(CURRENT_BUILD.split("-v")[1]);
 
-  // Sprachwechsel offline: übersetzter Snapshot kommt ebenfalls aus dem Cache.
-  const es = snapshot("es").recipes.find((r) => r.id === "r01");
-  await menu(page, "settings");
-  await page.locator('[data-setlang="es"]').click();
-  await tab(page, "cookbook");
-  await expect(card(page, es.name)).toBeVisible();
-
   // Kochmodus offline
   await page.goto("/app/#/cook/r01");
-  await expect(page.locator(".cook h2")).toHaveText(es.name);
+  await expect(page.locator(".cook h2")).toHaveText(snapshot().recipes.find((r) => r.id === "r01").name);
 
   // Beweis: nichts davon kam vom Server.
   expect(server.stats.served).toBe(served);

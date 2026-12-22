@@ -69,12 +69,13 @@ export function getTags(r) {
 
 /* ---------- Strukturierte Tipps (02_DATA_SCHEMA §3) ---------- */
 
-// Labels, die in den Bestandsdaten vorkommen ("Topping: … Swap: … Alltags-Upgrade: … Technik: …")
+// Labels, die in den Bestandsdaten vorkommen ("Topping: … Swap: … Alltags-Upgrade: … Technik: …"),
+// und dieselben auf Englisch (#196: "Everyday upgrade: … Technique: …")
 const TIPP_LABELS = [
   { key: "toppings", re: /^Toppings?$/i },
-  { key: "variationen", re: /^(Swap|Variante|Variation(en)?)$/i },
-  { key: "alltagsUpgrade", re: /^Alltags[- ]?Upgrade$/i },
-  { key: "technik", re: /^Technik$/i },
+  { key: "variationen", re: /^(Swaps?|Variante|Variation(en|s)?)$/i },
+  { key: "alltagsUpgrade", re: /^(Alltags[- ]?|Everyday )Upgrade$/i },
+  { key: "technik", re: /^(Technik|Technique)$/i },
 ];
 
 /**
@@ -87,7 +88,7 @@ export function parseTipps(tips) {
   if (!tips || typeof tips !== "string") return out;
 
   // Segmente an "Label:" Grenzen schneiden. Label = 1–2 Wörter vor einem Doppelpunkt.
-  const re = /(?:^|(?<=[.!?])\s+)([A-ZÄÖÜ][\wÄÖÜäöüß-]*(?:[- ][A-ZÄÖÜ][\wÄÖÜäöüß-]*)?):\s*/g;
+  const re = /(?:^|(?<=[.!?])\s+)(Everyday upgrade|[A-ZÄÖÜ][\wÄÖÜäöüß-]*(?:[- ][A-ZÄÖÜ][\wÄÖÜäöüß-]*)?):\s*/g;
   const segments = [];
   let lastLabel = null, lastIndex = 0, m;
   while ((m = re.exec(tips)) !== null) {
@@ -213,7 +214,7 @@ function fmtAmount(n, { metric = false } = {}) {
     if (fracStr && frac > 0.01) return (whole ? whole + " " : "") + fracStr[0];
   }
   if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
-  return String(Math.round(n * 100) / 100).replace(".", ",");
+  return String(Math.round(n * 100) / 100);
 }
 
 /**
