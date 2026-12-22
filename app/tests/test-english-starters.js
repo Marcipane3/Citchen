@@ -310,3 +310,15 @@ test("#196: doubling a recipe scales the same lines in both languages", () => {
     d.ingredients.forEach((l, i) => assertEqual(num(scaleIngredient(e.ingredients[i], 2)), num(scaleIngredient(l, 2)), `„${l}“ | "${e.ingredients[i]}"`));
   }
 });
+
+test("#198: the two starter files match line by line and carry nothing personal", () => {
+  const carts = (r) => (r.ingredients.join(" ").match(/🛒/g) || []).length;
+  assertEqual(EN.length, DE.length);
+  DE.forEach((d, i) => {
+    const e = EN[i];
+    assertEqual(e.id, d.id);
+    for (const f of ["ingredients", "steps"]) assertEqual(e[f].length, d[f].length, `${d.id}.${f}`);
+    assertEqual(carts(e), carts(d), d.id + " 🛒");
+    for (const r of [d, e]) assert(!r.feedback && !r.rating && !r.cookedCount && !r.lastCooked && !r.favorite && !(r.photos || []).length, `${r.id} trägt persönliche Angaben`);
+  });
+});

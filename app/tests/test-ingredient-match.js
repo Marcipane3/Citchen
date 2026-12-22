@@ -7,7 +7,7 @@ import { buildIndex, matchLine, gramsOf, searchIngredients } from "../src/data/i
 const read = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
 
 // Kleiner Test-Stamm (NICHT die ausgelieferte Datei): nur was die Fälle brauchen.
-const ing = (id, de, extra = {}) => ({ id, names: { de, en: id, es: id, da: id }, base: "g", shop: "g", ...extra });
+const ing = (id, de, extra = {}) => ({ id, names: { de, en: id }, base: "g", shop: "g", ...extra });
 const MASTER = {
   version: 1,
   ingredients: [

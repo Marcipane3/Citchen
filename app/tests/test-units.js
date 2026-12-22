@@ -5,7 +5,7 @@ import { UNITS, UNIT_IDS, unitFromText } from "../src/data/units.js";
 import { parseIngredient } from "../src/data/derive.js";
 import { splitLine } from "../src/features/shopping/logic.js";
 
-const LANGS = ["de", "en", "es", "da"];
+const LANGS = ["de", "en"];
 
 test("units: genau die 18 Einheiten-ids aus ADR §4", () => {
   assertDeepEqual(UNIT_IDS, ["g", "kg", "ml", "l", "tsp", "tbsp", "cup", "piece", "clove", "slice",
@@ -29,7 +29,7 @@ test("units: feste Faktoren — Masse in g, Volumen in ml, Prise 0,5 g; Zähl-Ei
   }
 });
 
-test("units: Anzeigenamen in de/en/es/da, nicht leer", () => {
+test("units: Anzeigenamen in de/en, nicht leer", () => {
   for (const id of UNIT_IDS) for (const lang of LANGS) {
     const n = UNITS[id].names[lang];
     assert(typeof n === "string" && n.trim().length > 0, `${id}.names.${lang} fehlt`);

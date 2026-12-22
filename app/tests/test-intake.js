@@ -8,7 +8,7 @@ import { buildCapturePrompt, buildBulkPrompt } from "../src/features/capture/par
 import { buildSystemPrompt, profileBlock, DEFAULT_PROFILE } from "../src/ai/prompts.js";
 import { ingMatchCat, itemIcon, ingredientIcons } from "../src/data/catalog.js";
 import { DEFAULT_PANTRY } from "../src/features/lager/logic.js";
-import { DICT, LANGS } from "../src/i18n.js";
+import { DICT } from "../src/i18n.js";
 
 const v2 = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(v2, p), "utf8");
@@ -46,13 +46,11 @@ test("C3: Assistent und Erfassung nutzen denselben Profil-Block (eine Quelle)", 
 
 /* ---------- C2 ---------- */
 
-test("C2: jeder Erfassungs-Fehlercode hat eine Übersetzung in allen Sprachen", () => {
+test("C2: jeder Erfassungs-Fehlercode hat einen Text", () => {
   const src = read("src/features/capture/parse.js");
   const codes = new Set(["invalid", ...[...src.matchAll(/CaptureParseError\("(\w+)"/g)].map((m) => m[1])]);
   assert(codes.size >= 5, "Fehlercodes nicht gefunden");
-  for (const { code } of LANGS) for (const c of codes) {
-    assert(typeof get(DICT[code], "capture.err." + c) === "string", `${code}: capture.err.${c} fehlt`);
-  }
+  for (const c of codes) assert(typeof get(DICT, "capture.err." + c) === "string", `capture.err.${c} fehlt`);
 });
 
 test("C2: keine fest verdrahteten deutschen Texte mehr in der Sammel-Erfassung", () => {
@@ -96,8 +94,7 @@ test("D2: ≥ 95 % der Zutaten der Basis-Rezepte bekommen ein Symbol", () => {
   assert(hit / all.length >= 0.95, `nur ${hit}/${all.length}`);
 });
 
-test("D2: ingredientIcons matcht auf Deutsch, zeigt lokalisiert; bei Längen-Abweichung Anzeige", () => {
-  assertEqual(ingredientIcons(["2 onions", "salt"], ["2 Zwiebeln", "Salz"]).join(), "🧅,🧂");
-  assertEqual(ingredientIcons(["2 Zwiebeln"], ["a", "b"]).join(), "🧅");
+test("D2: ingredientIcons — ein Symbol je Zeile, deutsch und englisch", () => {
+  assertEqual(ingredientIcons(["2 onions", "Salz"]).join(), "🧅,🧂");
   assertEqual(ingredientIcons(["etwas Liebe"]).join(), "");
 });

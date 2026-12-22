@@ -3,7 +3,7 @@
 // Fortschritt, Schritt-Timer mit Alarm, einklappbare Zutaten ohne Re-Render)
 // + v2: Portions-Scaler (live skalierte Mengen) und kontextuelle Tipps.
 
-import { getRecipe, getRecipeDe } from "../../store.js";
+import { getRecipe } from "../../store.js";
 import { ingredientIcons } from "../../data/catalog.js";
 import * as db from "../../data/db.js";
 import { parseMinutes, parseTipps, hasStructuredTipps, scaleIngredient, parseServings } from "../../data/derive.js";
@@ -61,7 +61,7 @@ export function renderCook(container, id) {
   if (!r) { navigate("cookbook"); return () => {}; }
 
   const ings = r.ingredients || [], steps = r.steps || [];
-  const ingIcons = ingredientIcons(ings, (getRecipeDe(r.id) || {}).ingredients || []); // D2
+  const ingIcons = ingredientIcons(ings); // D2
   const tipps = parseTipps(r.tips || "");
   const baseServings = parseServings(r.servings);
 

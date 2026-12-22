@@ -2,7 +2,7 @@
 // Tag sperren / neu würfeln / manuell wählen, Reste-Tage, "Einkaufsliste erstellen".
 // Persistenz: 'plans' (id "current") + kv 'plannerRecent' (Rotation über Wochen).
 
-import { state, getRecipe, getRecipeDe } from "../../store.js";
+import { state, getRecipe, getStoredRecipe } from "../../store.js";
 import * as db from "../../data/db.js";
 import { getTotalMinutes } from "../../data/derive.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
@@ -165,7 +165,7 @@ export function renderPlanner(container) {
     btn.disabled = true;
     let res;
     try {
-      const recipes = planRecipeIds(PLAN).map((id) => getRecipeDe(id)).filter(Boolean);
+      const recipes = planRecipeIds(PLAN).map((id) => getStoredRecipe(id)).filter(Boolean);
       res = await addRecipesToList(recipes, { plan: true }); // Lager + Basics abgezogen (T6); Herkunft „Wochenplan“ (T9)
     } finally {
       btn.disabled = false;

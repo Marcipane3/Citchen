@@ -54,11 +54,9 @@ test("Verlustfreiheit: nur die 6 v1-Default-Felder dürfen hinzukommen", () => {
 });
 
 test("Pending Feedback (r01) übersteht Migration unangetastet", () => {
-  const { collection } = loadCollection(ORIGINAL);
-  const r01 = collection.recipes.find((r) => r.id === "r01");
-  const orig = ORIGINAL.recipes.find((r) => r.id === "r01");
-  assert(orig.feedback.length > 0, "Vorbedingung: r01 hat Feedback");
-  assertEqual(r01.feedback, orig.feedback);
+  const feedback = "Mehr Knoblauch – und „weniger“ Salz 🧄\nZweite Zeile";
+  const { collection } = loadCollection({ ...ORIGINAL, recipes: ORIGINAL.recipes.map((r) => (r.id === "r01" ? { ...r, feedback } : r)) });
+  assertEqual(collection.recipes.find((r) => r.id === "r01").feedback, feedback);
 });
 
 test("Round-Trip: serialize(load(x)) erneut geladen = identisch (Fixpunkt)", () => {

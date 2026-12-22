@@ -3,7 +3,7 @@
 // Pur, ohne DOM. Gespeichert wird weiter nur der Text in `ingredients[]` (SCHEMA.md); dieses Modul ist
 // die eine Stelle, die Zeile ⇄ Teile übersetzt. Einheiten kommen aus units.js (keine zweite Tabelle).
 import { parseIngredient, plainThousands, isEnglishUnit } from "./derive.js";
-import { UNITS, unitFromText, unitLabel } from "./units.js";
+import { unitFromText, unitLabel } from "./units.js";
 
 const FRACTIONS = { 0.5: "½", 0.25: "¼", 0.75: "¾", 0.125: "⅛" };
 const METRIC = new Set(["g", "kg", "ml", "l"]);
@@ -58,8 +58,8 @@ function fmt(n, metric, comma) {
  */
 function unitText(id, amount, written) {
   const was = written && unitFromText(written.unit) === id ? written : null;
-  if (!was) return unitLabel(id, "en", amount ?? 1);
-  const word = was.amount === amount || !isEnglishUnit(was.unit) ? was.unit : unitLabel(id, "en", amount ?? 1);
+  if (!was) return unitLabel(id, amount ?? 1);
+  const word = was.amount === amount || !isEnglishUnit(was.unit) ? was.unit : unitLabel(id, amount ?? 1);
   return word + (was.of ? " of" : "");
 }
 

@@ -51,7 +51,6 @@ const SHELL = [
   "./src/data/recipeExport.js",
   "./src/data/moveFile.js",
   "./src/data/listFile.js",
-  "./src/data/baseLang.js",
   "./src/ui/sheet.js",
   "./src/ui/helpers.js",
   "./src/ui/ingredientRows.js",
@@ -111,8 +110,6 @@ const SHELL = [
   "./src/data/lager.js",
   "./src/features/guide/guide.js",
   "./data/rezepte.snapshot.json",
-  "./data/rezepte.snapshot.da.json",
-  "./data/rezepte.snapshot.es.json",
   "./data/rezepte.snapshot.en.json",
   "./data/ingredients.json",
 ];

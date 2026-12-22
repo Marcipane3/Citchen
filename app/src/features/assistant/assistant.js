@@ -4,7 +4,7 @@
 // generierte Rezepte gehen über eine Vorschau in die Sammlung (addRecipe).
 // Ohne Key: freundlicher Hinweis Richtung Einstellungen — Free-Tier bleibt voll nutzbar.
 
-import { state, addRecipe, getRecipeDe, updateRecipe } from "../../store.js";
+import { state, addRecipe, getStoredRecipe, updateRecipe } from "../../store.js";
 import * as gate from "../../ai/gate.js";
 import { complete } from "../../ai/client.js";
 import { aiErrorHtml } from "../../ai/errorText.js";
@@ -24,7 +24,7 @@ let attachedId = null; // G3.2 (#73): Rezept, das die nächste Nachricht im Wort
 
 /** G3.2: „✨ Mit Assistent ändern“ — dieses Rezept anhängen und den Assistenten öffnen. */
 export function startChange(id) {
-  if (!getRecipeDe(id)) return;
+  if (!getStoredRecipe(id)) return;
   attachedId = id;
   closeAllSheets();
   navigate("assistant");
@@ -95,12 +95,12 @@ export function renderAssistant(container) {
     const v = input.value.trim();
     if (!v || busy) return;
     input.value = "";
-    const de = attachedId && getRecipeDe(attachedId);
-    if (de) {
-      // Das deutsche Original geht mit, egal in welcher Sprache die App läuft (Rezeptdatei bleibt deutsch).
+    const target = attachedId && getStoredRecipe(attachedId);
+    if (target) {
+      // Das gespeicherte Rezept geht mit, ohne abgeleitete items.
       attachedId = null;
       renderAssistant(container);
-      ask(container, `📎 ${de.name}: ${v}`, changeUserPrompt(de, v));
+      ask(container, `📎 ${target.name}: ${v}`, changeUserPrompt(target, v));
     } else ask(container, v, v);
   };
   container.querySelector("#ai-send").onclick = send;
@@ -132,9 +132,9 @@ export function renderAssistant(container) {
 }
 
 function attachedHTML() {
-  const de = attachedId && getRecipeDe(attachedId);
-  if (!de) { attachedId = null; return ""; }
-  return `<div class="ai-attach" id="ai-attach">📎 <span>${esc(t("assistant.attached", { name: de.name }))}</span>
+  const target = attachedId && getStoredRecipe(attachedId);
+  if (!target) { attachedId = null; return ""; }
+  return `<div class="ai-attach" id="ai-attach">📎 <span>${esc(t("assistant.attached", { name: target.name }))}</span>
     <button class="icon-btn" id="ai-detach" aria-label="${t("common.remove")}">✕</button></div>`;
 }
 
@@ -224,10 +224,10 @@ function renderAnswer(text) {
 
   if (json && json.type === "change") {
     const c = coerceChange(json, knownIds);
-    const de = c && getRecipeDe(c.id);
-    if (de) {
+    const target = c && getStoredRecipe(c.id);
+    if (target) {
       return `${c.intro ? `<p>${esc(c.intro)}</p>` : ""}
-        <button class="btn-primary" data-change-recipe="${esc(c.id)}">${esc(t("assistant.changeThis", { name: de.name }))}</button>`;
+        <button class="btn-primary" data-change-recipe="${esc(c.id)}">${esc(t("assistant.changeThis", { name: target.name }))}</button>`;
     }
     return `<p>${esc(toStr(json.intro) || text)}</p>`; // unbekannte id: nur Klartext, kein Raten
   }
@@ -238,7 +238,7 @@ function renderAnswer(text) {
 
 const toStr = (v) => (v === null || v === undefined) ? "" : String(v);
 
-/** Feldname für die Bestätigungskarte (UI-Sprache). */
+/** Feldname für die Bestätigungskarte (Anzeigetext). */
 function fieldLabel(f) {
   const map = {
     name: "form.name", category: "form.category", time: "form.time", servings: "form.servings",
@@ -260,7 +260,7 @@ function fieldValue(field, v) {
 
 /** G3.2: Update-Antwort → Bestätigungskarte (nur was sich ändert). Nichts wird hier gespeichert. */
 function renderUpdate(json) {
-  const before = getRecipeDe(toStr(json.id));
+  const before = getStoredRecipe(toStr(json.id));
   const { recipe, errors } = coerceUpdate(json, before);
   if (!recipe) return `<p>${t("assistant.schemaFail", { errors: esc(errors.join("; ")) })}</p>`;
   const changes = recipeChanges(before, recipe);
@@ -287,7 +287,7 @@ function renderUpdate(json) {
 
 /** G3.3 (#74): Löschen-Antwort → Karte mit Knopf, nur für selbst angelegte Rezepte; sonst Hinweis ohne Knopf. */
 function renderDelete(json) {
-  const stored = typeof json.id === "string" ? getRecipeDe(json.id.trim()) : null;
+  const stored = typeof json.id === "string" ? getStoredRecipe(json.id.trim()) : null;
   const d = coerceDelete(json, stored ? [stored] : []);
   if (!d.recipe) return `<p>${esc(t("assistant.deleteRefused." + d.reason))}</p>`;
   return `${d.intro ? `<p>${esc(d.intro)}</p>` : ""}
@@ -299,7 +299,7 @@ function renderDelete(json) {
 
 /** „Rezept löschen“: Guard erneut gegen das aktuell gespeicherte Rezept, dann dieselbe Bestätigung wie in der Detailansicht. */
 export async function deleteFromCard(id) {
-  const stored = getRecipeDe(id);
+  const stored = getStoredRecipe(id);
   const d = coerceDelete({ id }, stored ? [stored] : []);
   if (!d.recipe) throw new Error(t("assistant.deleteRefused." + d.reason));
   if (!confirm(t("detail.confirmDelete"))) return false;
@@ -312,7 +312,7 @@ async function applyUpdate(patch) {
   let result;
   await updateRecipe(patch.id, (x) => { result = applyUpdatePatch(x, patch); });
   if (!result.applied) throw new Error(t("assistant.changeStale"));
-  return getRecipeDe(patch.id);
+  return getStoredRecipe(patch.id);
 }
 
 /** Karte als übernommen merken, damit sie nach einem Neuzeichnen deaktiviert bleibt. */
@@ -360,7 +360,7 @@ function wireChat(container) {
     b.onclick = () => {
       const patch = JSON.parse(b.dataset.previewUpdate);
       const applyBtn = b.parentElement.querySelector("[data-apply-update]");
-      const current = getRecipeDe(patch.id);
+      const current = getStoredRecipe(patch.id);
       if (!current) return;
       const merged = { ...current };
       if (!applyUpdatePatch(merged, patch).applied) { alert(t("assistant.changeStale")); return; }

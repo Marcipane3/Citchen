@@ -117,10 +117,9 @@ test("#226 Lager schlägt 🛒: englische Kachel stoppt den Einkauf von Ingwer",
   assert(!needsBuying("1 Stück Ingwer 🛒", { inStock: legacy }), "alte englische Einträge zählen auch");
 });
 
-test("#226 fridgeLabel: Anzeige in Anzeigesprache, gespeichert bleibt Deutsch", () => {
-  assertEqual(fridgeLabel("Ingwer", "en"), "Ginger");
-  assertEqual(fridgeLabel("Ingwer", "de"), "Ingwer");
-  assertEqual(fridgeLabel("Selbstgemachtes", "en"), "Selbstgemachtes");
+test("#226 fridgeLabel: Anzeige englisch, gespeichert bleibt Deutsch", () => {
+  assertEqual(fridgeLabel("Ingwer"), "Ginger");
+  assertEqual(fridgeLabel("Selbstgemachtes"), "Selbstgemachtes");
 });
 
 test("#226 addFridgeItem: alte 'Ginger'-Zeile + 'Ingwer' → eine Zeile 'Ingwer', Menge bleibt", () => {
@@ -128,10 +127,6 @@ test("#226 addFridgeItem: alte 'Ginger'-Zeile + 'Ingwer' → eine Zeile 'Ingwer'
   assertEqual(f.length, 1);
   assertEqual(f[0].name, "Ingwer");
   assertEqual(f[0].menge, "1 Stück");
-});
-
-test("#226 fridgeLabel: alte 'Ginger'-Zeile erscheint deutsch als 'Ingwer'", () => {
-  assertEqual(fridgeLabel("Ginger", "de"), "Ingwer");
 });
 
 test("#226 removeFridgeItem: 'Ingwer' entfernt auch alte 'Ginger'-Zeile", () => {

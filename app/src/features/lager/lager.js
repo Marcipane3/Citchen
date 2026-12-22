@@ -7,7 +7,7 @@ import { aiErrorHtml } from "../../ai/errorText.js";
 import { complete, visionMessage, blobToBase64 } from "../../ai/client.js";
 import { extractJson } from "../../ai/parse.js";
 import { compressImage, esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
-import { t, getLang } from "../../i18n.js";
+import { t } from "../../i18n.js";
 import * as store from "../../data/lager.js";
 import { CATALOG, ingMatchCat, itemIcon, catName, catTiles, sectionLabel } from "../../data/catalog.js";
 import {
@@ -35,7 +35,7 @@ export function renderLager(container) {
         <div class="fridge-add" style="margin-top:14px">
           <input class="fa-name" id="pantry-new" placeholder="${t("lager.addCustom")}" />
           <select class="f fa-qty" id="pantry-cat" style="flex:1">
-            ${PANTRY_CATEGORIES.map((c) => `<option value="${esc(c)}">${esc(pantryCatLabel(c, getLang()))}</option>`).join("")}
+            ${PANTRY_CATEGORIES.map((c) => `<option value="${esc(c)}">${esc(pantryCatLabel(c))}</option>`).join("")}
           </select>
           <button class="btn-primary" id="pantry-add">+</button>
         </div>
@@ -109,10 +109,10 @@ function paintPantry(container) {
   if (cnt) cnt.textContent = t("lager.onStockCount", { n: onCount });
 
   el.innerHTML = groupPantry(pantry).map((g) => `
-    <div class="lager-cat">${esc(pantryCatLabel(g.cat, getLang()))}</div>
+    <div class="lager-cat">${esc(pantryCatLabel(g.cat))}</div>
     <div class="stock-grid">
       ${g.items.map((it) => `<button class="stock-chip ${it.on ? "on" : ""}" data-toggle="${esc(it.name)}">
-        ${itemIcon(it.name) ? `<span class="sc-ic" aria-hidden="true">${itemIcon(it.name)}</span>` : ""}${esc(pantryLabel(it.name, getLang()))}${it.custom ? `<span class="x" data-rm="${esc(it.name)}">✕</span>` : ""}</button>`).join("")}
+        ${itemIcon(it.name) ? `<span class="sc-ic" aria-hidden="true">${itemIcon(it.name)}</span>` : ""}${esc(pantryLabel(it.name))}${it.custom ? `<span class="x" data-rm="${esc(it.name)}">✕</span>` : ""}</button>`).join("")}
     </div>`).join("");
 
   el.querySelectorAll("[data-toggle]").forEach((b) => {
@@ -135,7 +135,7 @@ function paintFridge(container) {
   el.innerHTML = fridge.map((f, i) => `
     <div class="fridge-item">
       <span class="fi-ic">${fridgeIcon(f)}</span>
-      <span class="fi-name">${esc(fridgeLabel(f.name, getLang()))}</span>
+      <span class="fi-name">${esc(fridgeLabel(f.name))}</span>
       <span class="fi-qty">${esc(f.menge || "")}</span>
       <button class="fi-used" data-used="${i}">${t("lager.usedUp")}</button>
       <button class="fi-del" data-del="${i}" aria-label="${t("common.remove")}">✕</button>
@@ -156,9 +156,9 @@ function paintCatalog(container) {
   el.innerHTML = CATALOG.map((sec) => {
     const open = openCatSection === sec.name;
     return `<div class="cat-sec">
-      <button class="cat-head" data-sec="${esc(sec.name)}">${sec.icon} ${esc(sectionLabel(sec.name, getLang()))} <span class="chev">${open ? "▾" : "▸"}</span></button>
-      ${open ? `<div class="cat-grid">${catTiles(sec, getLang()).map((it) => {
-        const shown = catName(it, getLang());
+      <button class="cat-head" data-sec="${esc(sec.name)}">${sec.icon} ${esc(sectionLabel(sec.name))} <span class="chev">${open ? "▾" : "▸"}</span></button>
+      ${open ? `<div class="cat-grid">${catTiles(sec).map((it) => {
+        const shown = catName(it);
         const has = inFridge(shown) || inFridge(it.name);
         return `<button class="cat-item ${has ? "in" : ""}" data-name="${esc(it.name)}" data-icon="${esc(it.icon || sec.icon)}">
           <span class="ci-ic">${it.icon || sec.icon}</span><span class="ci-nm">${esc(shown)}</span>${has ? `<span class="ci-badge">✓</span>` : ""}</button>`;

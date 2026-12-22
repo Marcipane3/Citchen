@@ -3,7 +3,7 @@ import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import { buildIndex } from "../src/data/ingredientMatch.js";
 import { relinkItems, withItems, unmatchedLines } from "../src/data/items.js";
 
-const ing = (id, de, extra = {}) => ({ id, names: { de, en: id, es: id, da: id }, base: "g", shop: "g", ...extra });
+const ing = (id, de, extra = {}) => ({ id, names: { de, en: id }, base: "g", shop: "g", ...extra });
 const index = buildIndex({ ingredients: [
   ing("rice", "Reis"), ing("salt", "Salz"), ing("egg", "Ei", { plural: { de: "Eier" }, units: { piece: 55 } }),
   ing("butter", "Butter"),
@@ -84,7 +84,7 @@ test("relink: gespeicherter text ist die deutsche Originalzeile", () => {
 });
 
 /* ---------- Store: nur Anzeige-Sicht, kein Sync-Churn ---------- */
-import { setRecipes, setItemIndex, state, getRecipesDe, setSaveChangeForTest } from "../src/store.js";
+import { setRecipes, setItemIndex, state, getStoredRecipes, setSaveChangeForTest } from "../src/store.js";
 
 test("store: items entstehen beim Laden nur in der Anzeige-Sicht; Persistenz-Sammlung bleibt unberührt, kein Speichern", () => {
   let saves = 0;
@@ -97,7 +97,7 @@ test("store: items entstehen beim Laden nur in der Anzeige-Sicht; Persistenz-Sam
     assertEqual(state.recipes[0].items.length, 2);
     assertEqual(state.recipes[0].items[0].ing, "rice");
     assertDeepEqual(state.recipes[0].ingredients, ["200 g Reis", "Salz"]);
-    assert(!("items" in getRecipesDe()[0]), "kanonische Sammlung (Drive/IndexedDB) bekommt keine items");
+    assert(!("items" in getStoredRecipes()[0]), "kanonische Sammlung (Drive/IndexedDB) bekommt keine items");
     assertEqual(saves, 0);
   } finally { setSaveChangeForTest(null); setItemIndex(null); setRecipes([], null); }
 });

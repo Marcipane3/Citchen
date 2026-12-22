@@ -14,7 +14,6 @@ import "./test-photo-capture.js";
 import "./test-ai-errors.js";
 import "./test-lager.js";
 import "./test-i18n.js";
-import "./test-baselang.js";
 import "./test-sw-shell.js";
 import "./test-syntax.js";
 import "./test-decide-sync.js";

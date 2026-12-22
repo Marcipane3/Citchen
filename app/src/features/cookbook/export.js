@@ -5,7 +5,7 @@ import { CATEGORIES } from "../../data/schema.js";
 import { t } from "../../i18n.js";
 import { buildExportFile, exportFileName } from "../../data/recipeExport.js";
 
-// Markdown ist immer Englisch (G2-Q3): feste Labels, unabhängig von der UI-Sprache.
+// Markdown ist immer Englisch (G2-Q3): feste Labels.
 // Rezepttext selbst wird so exportiert, wie er gespeichert ist.
 export const CATEGORY_LABELS_EN = Object.freeze({
   "Frühstück & Brunch": "Breakfast & Brunch",
@@ -108,7 +108,7 @@ export async function deliverExportFile(file, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// async: ein Builder-Fehler (z. B. lokalisierte Kopie) kommt als abgelehntes Promise beim Menü an.
+// async: ein Builder-Fehler kommt als abgelehntes Promise beim Menü an.
 export async function exportFile(recipes) {
   return deliverExportFile(buildExportFile(recipes), exportFileName(recipes));
 }

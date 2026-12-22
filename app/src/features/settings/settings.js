@@ -2,7 +2,7 @@
 // 🔑 KI (Status, Details in aiSettings.js) · ☁️ Drive · 📚 Rezepte sichern/importieren (+ Umzug) ·
 // 🥫 Lager-Link · 🎨 Design · ℹ️ Features & Versionen.
 
-import { state, applySynced, getRecipesDe } from "../../store.js";
+import { state, applySynced, getStoredRecipes } from "../../store.js";
 import * as drive from "../../data/drive.js";
 import * as sync from "../../data/sync.js";
 import { getTheme, setTheme } from "../../data/settings.js";
@@ -76,8 +76,8 @@ ${moveCardHtml()}
 
   /* ---------- Rezepte sichern & importieren ---------- */
   container.querySelector("#data-import").onclick = () => pickAndImport();
-  container.querySelector("#data-export").onclick = () => exportFile(getRecipesDe()).catch((e) => alert(e.message));
-  container.querySelector("#data-md").onclick = () => copyExport(getRecipesDe());
+  container.querySelector("#data-export").onclick = () => exportFile(getStoredRecipes()).catch((e) => alert(e.message));
+  container.querySelector("#data-md").onclick = () => copyExport(getStoredRecipes());
 
   /* ---------- Drive ---------- */
   const driveStatus = container.querySelector("#drive-status");

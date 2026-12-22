@@ -22,7 +22,8 @@ Plans: `ROADMAP.md` (what's next, index) → `ROADMAP-V2.md` (v2.x line) · `ROA
   `supabase/migrations/`).
 - AI: Anthropic API from the browser with the user's own key (BYOK). Model IDs live **only** in
   `app/src/ai/models.js` (a test enforces this).
-- i18n: DE/EN/ES/DA in `app/src/i18n.js`. Stored data is canonical German; translations are display only.
+- Interface text: English only, in `app/src/i18n.js`. Starter recipes are English; fixed values are stored in German
+  and shown in English.
 
 ## Map
 `app/src/app.js` (boot) · `router.js` · `store.js` · `data/` (persistence, sync, schema, merge) ·
@@ -35,7 +36,7 @@ Ignore unless asked: `00_`–`05_*.md`, `Projektwissen1.md`, `files.zip`, `.plan
 ## Commands
 ```bash
 node app/tests/run.js                         # unit, offline, ~seconds — must stay green
-node app/tools/check-snapshots.mjs            # language snapshots valid
+node app/tools/check-snapshots.mjs            # starter recipes valid
 npm --prefix app/e2e ci && npm --prefix app/e2e test   # Playwright e2e (Chromium preinstalled in cloud)
 bash supabase/tests/run.sh                   # migrations on a throwaway Postgres (needs Postgres ≥ 15)
 python -m http.server 8011                   # run locally: http://localhost:8011/app/ (landing at /)
@@ -43,11 +44,12 @@ python -m http.server 8011                   # run locally: http://localhost:801
 
 ## Rules that are never broken
 1. `rezepte.json` stays flat-v3 per `SCHEMA.md`; **additive fields only**. A format change is `risk:needs-human`.
-2. Canonical German in stored data; `category` stays the German enum (`test-canonical.js`).
+2. Text the app supplies is English; own recipes stay as written; fixed values such as `category` stay German
+   (`test-canonical.js`, `test-english-starters.js`).
 3. Shopping list: every edit calls `touch()`; deletes are tombstones.
 4. Everything rendered from files or users goes through `esc()`. No `innerHTML` with raw data.
 5. Every new `app/src/**/*.js` module is added to `SHELL` in `app/sw.js` (`test-sw-shell.js`).
-6. New UI text in all four languages, with curly inner quotes.
+6. New UI text in English, with curly inner quotes.
 7. No secrets in the repo. The Supabase publishable key is public by design; nothing else is.
 8. Never call production Drive, Supabase or Anthropic from tests or scripts.
 9. A test that fails is a bug to fix, never a test to skip or delete.

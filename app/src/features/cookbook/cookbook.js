@@ -13,7 +13,7 @@ import { esc, starsMini, metaBadges, hydrateHeroes, appHeader, wireHeader, build
 import { availableChips, chipLabel, filterRecipes, distinctValues, activeFilterCount, sortRecipes, SORTS } from "./filter.js";
 import { openDetail } from "./detail.js";
 import { openForm } from "./form.js";
-import { t, tn, tCat, tCuisine, tSeason, tLastCooked, getLang } from "../../i18n.js";
+import { t, tn, tCat, tCuisine, tSeason, tLastCooked } from "../../i18n.js";
 
 // Filterzustand überlebt Re-Renders (Modul-Scope)
 let query = "";
@@ -47,7 +47,7 @@ function toggleIn(arr, val) {
 }
 
 function kcalSpan(r) {
-  const k = formatKcal(estimateNutrition(r, getItemIndex()), getLang());
+  const k = formatKcal(estimateNutrition(r, getItemIndex()));
   return k ? `<span class="kcal">${esc(k)}</span>` : "";
 }
 

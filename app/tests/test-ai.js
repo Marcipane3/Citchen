@@ -653,7 +653,7 @@ const ITEMS114 = [
 const STORED114 = { ...STORED73, items: ITEMS114 };
 const INDEX114 = buildIndex({ ingredients: ["pasta:Spaghetti", "mince:Hackfleisch", "tomato:Tomaten", "lentil:Linsen"].map((s) => {
   const [id, de] = s.split(":");
-  return { id, names: { de, en: id, es: id, da: id }, base: "g", shop: "g" };
+  return { id, names: { de, en: id }, base: "g", shop: "g" };
 }) });
 
 test("#114: coerceUpdate mit geänderten Zutaten — gespeicherte items bleiben unberührt, Ergebnis valide", () => {
@@ -895,7 +895,7 @@ test("M3: Sync-Payload-Builder lesen das Ziel nicht (GOAL_KEY)", async () => {
 
 /* ---------- R6.1 (#142): eigene Version eines Grundrezepts ---------- */
 import { DICT as DICT142 } from "../src/i18n.js";
-import { updateRecipe as update142, setRecipes as setRecipes142, setSaveChangeForTest as setSave142, getRecipeDe as getDe142 } from "../src/store.js";
+import { updateRecipe as update142, setRecipes as setRecipes142, setSaveChangeForTest as setSave142, getStoredRecipe as getDe142 } from "../src/store.js";
 
 test("delete guard refuses a forked base recipe", () => {
   const list = [
@@ -908,11 +908,9 @@ test("delete guard refuses a forked base recipe", () => {
   assertEqual(coerceDelete({ type: "delete", id: "r02" }, list).recipe.id, "r02", "eigenes Rezept bleibt löschbar");
 });
 
-test("#142: Ablehnung „forkedBase“ hat einen Text in allen vier Sprachen", () => {
-  for (const lang of ["de", "en", "es", "da"]) {
-    const msg = DICT142[lang].assistant.deleteRefused.forkedBase;
-    assert(typeof msg === "string" && msg.length > 10, "Text fehlt: " + lang);
-  }
+test("#142: Ablehnung „forkedBase“ hat einen Text", () => {
+  const msg = DICT142.assistant.deleteRefused.forkedBase;
+  assert(typeof msg === "string" && msg.length > 10, "Text fehlt");
 });
 
 test("#142: der Assistent kann forkedFrom weder setzen noch ändern", () => {

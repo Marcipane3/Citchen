@@ -251,8 +251,8 @@ test("#74: alte Karte löscht nichts, wenn das Rezept inzwischen kein Eigenes me
 
   // Gespeicherter Stand hat jetzt kein origin mehr (z. B. von woanders synchronisiert) — Karte ist veraltet.
   await page.evaluate(async (id) => {
-    const { setRecipes, getRecipeDe, state } = await import("/app/src/store.js");
-    setRecipes(state.recipes.map((r) => { const c = { ...getRecipeDe(r.id) }; if (c.id === id) delete c.origin; return c; }), state.meta);
+    const { setRecipes, getStoredRecipe, state } = await import("/app/src/store.js");
+    setRecipes(state.recipes.map((r) => { const c = { ...getStoredRecipe(r.id) }; if (c.id === id) delete c.origin; return c; }), state.meta);
   }, mine.id);
 
   const dialogs = [];

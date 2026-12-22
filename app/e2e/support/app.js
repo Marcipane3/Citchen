@@ -7,7 +7,7 @@ import { expect } from "@playwright/test";
 export async function ui(page, key, params = {}) {
   const text = await page.evaluate(async (key) => {
     const { DICT } = await import("/app/src/i18n.js");
-    return key.split(".").reduce((o, k) => (o == null ? o : o[k]), DICT.en);
+    return key.split(".").reduce((o, k) => (o == null ? o : o[k]), DICT);
   }, key);
   if (typeof text !== "string") throw new Error(`i18n-Schlüssel fehlt: ${key}`);
   return text.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));

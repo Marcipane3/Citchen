@@ -236,14 +236,12 @@ test("#108 moveFile: Dateiname citchen-umzug-JJJJ-MM-TT.json", () => {
   assertEqual(moveFileName(new Date("2026-12-03T23:00:00Z")), "citchen-umzug-2026-12-03.json");
 });
 
-test("#108 moveFile: jeder Ablehnungs-Code und jeder Rückfrage-Bereich hat Text in DE/EN/ES/DA", async () => {
+test("#108 moveFile: jeder Ablehnungs-Code und jeder Rückfrage-Bereich hat Text", async () => {
   const { DICT } = await import("../src/i18n.js");
   const sections = [...new Set(ENTRIES.filter((e) => !e.merge).map((e) => e.section))];
-  for (const lang of ["de", "en", "es", "da"]) {
-    const m = DICT[lang].settings.move;
-    for (const code of ["notText", "tooBig", "notJson", "notMove", "newer"]) assert(typeof m.err[code] === "string" && m.err[code], `${lang}: err.${code} fehlt`);
-    for (const s of sections) assert(typeof m.section[s] === "string" && m.section[s], `${lang}: section.${s} fehlt`);
-  }
+  const m = DICT.settings.move;
+  for (const code of ["notText", "tooBig", "notJson", "notMove", "newer"]) assert(typeof m.err[code] === "string" && m.err[code], `err.${code} fehlt`);
+  for (const s of sections) assert(typeof m.section[s] === "string" && m.section[s], `section.${s} fehlt`);
 });
 
 /* ---------- #174: Ernährungsziel + deviceId, und ein Inventar aller Speicherschlüssel ---------- */

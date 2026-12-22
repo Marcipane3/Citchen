@@ -2,7 +2,7 @@
 // Pur, unit-testbar. Geladen wird die Datei in app.js; gelesen wird sie von ingredientMatch.js, nutrition.js und catalog.js.
 import { UNITS } from "./units.js";
 
-const LANGS = ["de", "en", "es", "da"];
+const LANGS = ["de", "en"]; // Deutsch bleibt: eigene Rezepte und alte Listen sind deutsch
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** Neutrale Gang-Schlüssel → Gang in catalog.js (bis der Stamm den Katalog ablöst, D2). */

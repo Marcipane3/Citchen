@@ -5,7 +5,7 @@
 
 /**
  * Textmodelle, die der Nutzer in den KI-Einstellungen wählt (Assistent, Wochenplan, Text/Ideen).
- * - label: nur der Name; die Beschreibung steht übersetzt in i18n (aiSet.modelDesc.<tier>).
+ * - label: nur der Name; die Beschreibung steht in i18n (aiSet.modelDesc.<tier>).
  * - effort: explizit setzen (Default der API kann sich ändern).
  * - maxTokens: Boden für Chat-Aufrufe. Denken ist bei beiden Modellen an und zählt ins Limit —
  *   ein kleineres Limit des Aufrufers wird darauf angehoben (client.buildRequest).

@@ -33,13 +33,13 @@ const PANTRY_EN = {
 };
 const PANTRY_CAT_EN = { "Trockenwaren": "Dry goods", "Konserven": "Canned goods", "Gewürze": "Spices", "Backzutaten": "Baking", "Sonstiges": "Other" };
 
-/** Anzeigename eines Vorrats-Artikels in der Sprache `lang` (nur Standard-Artikel, nur Englisch). */
-export function pantryLabel(name, lang) {
-  return lang === "en" && Object.prototype.hasOwnProperty.call(PANTRY_EN, name) ? PANTRY_EN[name] : name;
+/** Englischer Anzeigename eines Standard-Artikels; eigene Artikel bleiben, wie sie getippt sind. */
+export function pantryLabel(name) {
+  return Object.prototype.hasOwnProperty.call(PANTRY_EN, name) ? PANTRY_EN[name] : name;
 }
 /** Anzeigename einer Vorrats-Gruppe; unbekannte (eigene) Gruppen bleiben wie eingegeben. */
-export function pantryCatLabel(cat, lang) {
-  return lang === "en" && Object.prototype.hasOwnProperty.call(PANTRY_CAT_EN, cat) ? PANTRY_CAT_EN[cat] : cat;
+export function pantryCatLabel(cat) {
+  return Object.prototype.hasOwnProperty.call(PANTRY_CAT_EN, cat) ? PANTRY_CAT_EN[cat] : cat;
 }
 
 export const PANTRY_CATEGORIES = ["Trockenwaren", "Konserven", "Gewürze", "Backzutaten", "Sonstiges"];
@@ -86,10 +86,10 @@ export function germanFridgeName(name) {
   return n;
 }
 
-/** Anzeigename eines Kühlschrank-Eintrags (Englisch in der englischen App, sonst wie gespeichert). */
-export function fridgeLabel(name, lang) {
+/** Anzeigename eines Kühlschrank-Eintrags (Katalog und Standard-Vorrat englisch, sonst wie gespeichert). */
+export function fridgeLabel(name) {
   const k = norm(germanFridgeName(name));
-  for (const sec of CATALOG) for (const it of sec.items || []) if (norm(it.name) === k) return catName(it, lang);
+  for (const sec of CATALOG) for (const it of sec.items || []) if (norm(it.name) === k) return catName(it);
   return name;
 }
 

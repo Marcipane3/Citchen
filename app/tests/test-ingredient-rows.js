@@ -27,7 +27,7 @@ test("unberührte Zeilen aller Snapshot-Rezepte bleiben unverändert (Vorbelegun
 test("saved line is the English name for a pick", () => {
   const rec = master.ingredients.find((x) => x.names.en !== x.names.de);
   assert(rec, "kein Stamm-Eintrag mit abweichendem englischen Namen");
-  const en = suggest(index, rec.names.en, "en").find((x) => x.id === rec.id);
+  const en = suggest(index, rec.names.en).find((x) => x.id === rec.id);
   assert(en, "Vorschlag nicht gefunden");
   const row = { free: false, amount: "2", unit: "tbsp", name: rec.names.en, keep: {}, pick: rec.id };
   assertEqual(lineFromRow(row), `2 tbsp ${rec.names.en}`);
@@ -44,9 +44,9 @@ test("a line picked in the editor is found again under the same ingredient (#196
 });
 
 test("suggest: höchstens 6, leer ohne Stamm oder ohne Eingabe", () => {
-  assert(suggest(index, "a", "de").length <= 6);
-  assertEqual(suggest(null, "mehl", "de").length, 0);
-  assertEqual(suggest(index, "", "de").length, 0);
+  assert(suggest(index, "a").length <= 6);
+  assertEqual(suggest(null, "mehl").length, 0);
+  assertEqual(suggest(index, "").length, 0);
 });
 
 test("lineFromRow: Freitext unverändert; Mengenbereich/optional bleiben erhalten", () => {
@@ -65,8 +65,8 @@ test("editor row keeps amounts it cannot parse", () => {
 test("editor returns line and picked ing", () => {
   const rec = master.ingredients.find((x) => x.names.en !== x.names.de);
   const row = { free: false, amount: "2", unit: "tbsp", name: rec.names.en, keep: {}, pick: rec.id };
-  assertEqual(JSON.stringify(pairFromRow(row, "en", index.byId)), JSON.stringify({ line: `2 tbsp ${rec.names.en}`, ing: rec.id }));
-  assertEqual(pairFromRow({ ...row, name: rec.names.en + "x" }, "en", index.byId).ing, null, "Name geändert → keine Wahl");
-  assertEqual(pairFromRow({ ...row, pick: null }, "en", index.byId).ing, null, "ohne Wahl");
-  assertEqual(pairFromRow({ free: true, text: "Salz" }, "en", index.byId).ing, null, "Freitext");
+  assertEqual(JSON.stringify(pairFromRow(row, index.byId)), JSON.stringify({ line: `2 tbsp ${rec.names.en}`, ing: rec.id }));
+  assertEqual(pairFromRow({ ...row, name: rec.names.en + "x" }, index.byId).ing, null, "Name geändert → keine Wahl");
+  assertEqual(pairFromRow({ ...row, pick: null }, index.byId).ing, null, "ohne Wahl");
+  assertEqual(pairFromRow({ free: true, text: "Salz" }, index.byId).ing, null, "Freitext");
 });

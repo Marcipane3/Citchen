@@ -5,7 +5,7 @@ import { estimateNutrition, parseServings } from "../src/data/nutrition.js";
 import { buildIndex, matchLine } from "../src/data/ingredientMatch.js";
 
 const read = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
-const ing = (id, de, extra = {}) => ({ id, names: { de, en: id, es: id, da: id }, base: "g", shop: "g", ...extra });
+const ing = (id, de, extra = {}) => ({ id, names: { de, en: id }, base: "g", shop: "g", ...extra });
 const MASTER = { version: 1, ingredients: [
   ing("rice", "Reis", { per100: { kcal: 350, protein: 7, carbs: 78, fat: 1 } }),
   ing("egg", "Ei", { plural: { de: "Eier" }, units: { piece: 50 }, per100: { kcal: 140, protein: 12, carbs: 1, fat: 10 } }),
