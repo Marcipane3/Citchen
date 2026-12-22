@@ -322,3 +322,26 @@ test("#261: a marked line is bought although a different product is in stock; th
   assertEqual(list("1 rote Zwiebel 🛒", ["Zwiebeln"]), 0);
   assertEqual(list("50 g Zucker 🛒", ["Zucker"]), 0);
 });
+
+test("#261: several ingredients in one line are all needed at home, an unknown addition does not count", () => {
+  const inStock = ["Zwiebeln", "Butter", "Milch", "Sahne", "Mehl", "Zucker", "Salz", "Pfeffer", "Eier"];
+  const buys = (l) => needsBuying(l, { ...PLAIN, staples: [...inStock, "Wasser", "Öl"], index: MASTER_INDEX });
+  for (const l of ["Petersilie, Salz, Pfeffer", "1 Zitrone, Wasser, Salz", "Zwiebeln und Frühlingszwiebeln", "Mehl, Butter, Puderzucker", "500 g Mehl + 50 g Puderzucker"]) {
+    assert(buys(l), l);
+    assert(needsBuying(l + " 🛒", { recipeUsesMarkers: true, inStock, index: MASTER_INDEX }), l + " 🛒");
+  }
+  for (const l of ["Salz und Pfeffer nach Geschmack", "Zwiebel, gewürfelt", "3 Eier, Größe M", "Butter, Zimmertemperatur", "Teig: 500 g Mehl, 250 ml Milch", "100 g Butter, geschmolzen (oder Öl)"]) assert(!buys(l), l);
+});
+
+test("#261: the same ingredient under another name is at home (Dosentomaten, Rapsöl, Salzwasser)", () => {
+  const o = { recipeUsesMarkers: true, inStock: ["Dosentomaten", "Tomaten", "Paprikapulver", "Paprika", "Öl", "Wasser", "Eier"], index: MASTER_INDEX };
+  for (const l of ["400 g gehackte Tomaten (Dose) 🛒", "1 TL Paprika edelsüß 🛒", "2 EL Rapsöl 🛒", "500 ml Salzwasser 🛒", "100 ml Nudelwasser 🛒", "2 Rispentomaten 🛒", "2 Eigelb 🛒"]) assert(!needsBuying(l, o), l);
+  for (const l of ["30 g Eiweiß-Pulver 🛒", "2 Cherry-Tomaten 🛒"]) assert(needsBuying(l, o), l);
+});
+
+test("#261: „oder“: one of both is enough, a replacement in brackets does not cancel a marked line", () => {
+  const o = { recipeUsesMarkers: true, inStock: ["Zucker", "Mehl"], index: MASTER_INDEX };
+  assert(!needsBuying("50 g weißer oder brauner Zucker 🛒", o));
+  assert(!needsBuying("50 g brauner oder weißer Zucker 🛒", o));
+  assert(needsBuying("1 TL Speisestärke 🛒 (oder Mehl)", o));
+});
