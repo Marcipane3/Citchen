@@ -98,7 +98,6 @@ const SHELL = [
   "./src/ai/parse.js",
   "./src/ai/models.js",
   "./src/ai/usage.js",
-  "./src/flags.js",
   "./src/i18n.js",
   "./src/features/capture/capture.js",
   "./src/features/capture/parse.js",

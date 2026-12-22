@@ -26,7 +26,6 @@ import { showLanguageModal } from "./features/onboarding/language.js";
 import { markFirstRun, maybeShowTour } from "./features/onboarding/tour-steps.js";
 import { closeAllSheets } from "./ui/sheet.js";
 import { mountTabBar, setActiveTab } from "./ui/tabbar.js";
-import { esc } from "./ui/helpers.js";
 import { BUILD } from "./version.js";
 
 const app = () => document.getElementById("app");

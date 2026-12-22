@@ -1,7 +1,7 @@
 // guide.js — ℹ️ Features & Versionen (#/guide). In-App-Übersicht, aus den
 // Einstellungen geöffnet. Reines HTML (kein Markdown), i18n-fähig.
 
-import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { navigate } from "../../router.js";
 import { BUILD } from "../../version.js";
 import { APP_VERSION, CHANGELOG } from "../../version.js";
@@ -33,7 +33,7 @@ export function renderGuide(container) {
         </ul>
       </div>
     </main>
-    <div class="build-line">Build ${esc(BUILD)}</div>`;
+    ${buildLine()}`;
 
   container.querySelector("#backBtn").onclick = () => navigate("settings");
   container.querySelector("#guide-tour").onclick = showTour;

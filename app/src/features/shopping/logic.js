@@ -9,7 +9,7 @@
 import { parseIngredient, scaleIngredient } from "../../data/derive.js";
 import { matchLine, isNear } from "../../data/ingredientMatch.js";
 import { unitFromText, unitLabel } from "../../data/units.js";
-import { CATALOG, ingMatchCat, SECTION_ORDER, sectionIcon, sectionLabel, enForms, enNames, clearPaprika } from "../../data/catalog.js";
+import { CATALOG, ingMatchCat, sectionRank, sectionIcon, sectionLabel, enForms, enNames, clearPaprika } from "../../data/catalog.js";
 import { pantryLabel } from "../lager/logic.js";
 
 /** Vorrats-Grundausstattung aus Projektwissen1.md — in Phase 3 editierbar (Settings). */
@@ -285,18 +285,21 @@ const COUNT_UNIT = /^(stück|stk|st|pieces?)\.?$/i;
 /** Einheiten-Art: "" = Stückzahl (keine Einheit oder „Stück“), sonst die Einheiten-id („EL“ = „tbsp“, „Dose“ = „Dosen“). */
 const unitKind = (u) => (!u || COUNT_UNIT.test(String(u).trim()) ? "" : unitFromText(String(u)) || String(u).trim().toLowerCase());
 
+/** Trägt die Zeile eine Menge („500 g“)? Sonst zählt `qty`. */
+export const hasAmount = (x) => x.amount !== null && x.amount !== undefined;
+
 /** Mengen einer Zeile als Teile: [{amount, unit}] — eine Zeile ohne Menge ist „qty Stück“. */
 export function partsOf(row) {
-  if (row.amount === null || row.amount === undefined) return [{ amount: row.qty || 1, unit: null }];
+  if (!hasAmount(row)) return [{ amount: row.qty || 1, unit: null }];
   return [{ amount: row.amount, unit: row.unit ?? null }, ...(Array.isArray(row.more) ? row.more.map((p) => ({ ...p })) : [])];
 }
 
 function setParts(row, parts) {
   const [first, ...rest] = parts;
-  if ((row.amount === null || row.amount === undefined) && !rest.length && first.unit === null) {
+  if (!hasAmount(row) && !rest.length && first.unit === null) {
     row.qty = first.amount;                       // bleibt eine Zählzeile (mit +/−)
   } else {
-    if (row.amount === null || row.amount === undefined) row.qty = 1;
+    if (!hasAmount(row)) row.qty = 1;
     row.amount = first.amount;
     row.unit = first.unit;
   }
@@ -319,8 +322,8 @@ export function addAmount(row, amount, unit = null) {
 
 /** Menge einer anderen Zeile einrechnen. Ohne Mengenangabe („Feta 🛒“) zählt sie nur bei Zählzeilen. */
 export function mergeQuantity(target, other) {
-  if (other.amount === null || other.amount === undefined) {
-    if (target.amount === null || target.amount === undefined) target.qty = (target.qty || 1) + (other.qty || 1);
+  if (!hasAmount(other)) {
+    if (!hasAmount(target)) target.qty = (target.qty || 1) + (other.qty || 1);
     return target;
   }
   for (const p of partsOf(other)) addAmount(target, p.amount, p.unit);
@@ -472,14 +475,11 @@ export function mergeItems(existing, incoming, now = new Date().toISOString()) {
 
 /**
  * Formatiert die Einkaufsliste als Klartext für Teilen / Zwischenablage.
- * Aisle-grouped (SECTION_ORDER), offene Artikel vor erledigten, ✓-Prefix für done.
+ * Nach Gang gruppiert (sectionRank), offene Artikel vor erledigten, ✓-Prefix für done.
  */
 export function formatListAsText(items, lang = "de") {
   if (!items.length) return "";
-  const cats = [...new Set(items.map((x) => x.cat))].sort((a, b) => {
-    const ia = SECTION_ORDER.indexOf(a), ib = SECTION_ORDER.indexOf(b);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-  });
+  const cats = [...new Set(items.map((x) => x.cat))].sort((a, b) => sectionRank(a) - sectionRank(b));
   const lines = [];
   for (const cat of cats) {
     const group = items.filter((x) => x.cat === cat);
@@ -488,7 +488,7 @@ export function formatListAsText(items, lang = "de") {
     lines.push(`\n${sectionIcon(cat)} ${sectionLabel(cat, lang)}`);
     for (const it of [...open, ...done]) {
       const label = itemLabel(it, lang);
-      const suffix = (it.amount === null || it.amount === undefined) && it.qty > 1 ? ` ×${it.qty}` : "";
+      const suffix = !hasAmount(it) && it.qty > 1 ? ` ×${it.qty}` : "";
       lines.push(`${it.done ? "✓" : "•"} ${label}${suffix}`);
     }
   }
@@ -504,7 +504,7 @@ function fmtPart({ amount, unit }, lang) {
 
 /** Anzeige-Label eines Artikels: "800g Kichererbsen (Dose)" / "200g + 2 EL Joghurt" / "Zitronen ×2". */
 export function itemLabel(it, lang = "de") {
-  if (it.amount !== null && it.amount !== undefined) {
+  if (hasAmount(it)) {
     return `${partsOf(it).map((p) => fmtPart(p, lang)).join(" + ")} ${it.name}`.trim();
   }
   return it.name;

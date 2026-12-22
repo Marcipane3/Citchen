@@ -11,11 +11,10 @@ import { aiErrorHtml } from "../../ai/errorText.js";
 import { buildSystemPrompt, suggestUserPrompt, leftoverUserPrompt, fromStockUserPrompt, generateUserPrompt, elaborateUserPrompt, changeUserPrompt } from "../../ai/prompts.js";
 import { extractJson, coerceRecipe, coerceSuggestions, coerceUpdate, coerceChange, coerceDelete, recipeChanges, makeUpdatePatch, applyUpdatePatch } from "../../ai/parse.js";
 import { getStaples, getProfile, getInstructions, getNutritionGoal } from "../../data/settings.js";
-import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { openSheet, closeAllSheets } from "../../ui/sheet.js";
 import { openDetail, removeRecipe } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
-import { BUILD } from "../../version.js";
 import { t, getLang } from "../../i18n.js";
 
 let history = [];   // [{role, content}] — API-Verlauf (Session, nicht persistiert)
@@ -51,7 +50,7 @@ function unavailableView(container, reason) {
         ${btn}
       </div>
     </main>
-    <div class="build-line">Build ${esc(BUILD)}</div>`;
+    ${buildLine()}`;
   wireHeader(container, "assistant");
   const gs = container.querySelector("#goSettings");
   if (gs) gs.onclick = () => navigate("ai-settings");

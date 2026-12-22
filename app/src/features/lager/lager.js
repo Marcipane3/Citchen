@@ -6,14 +6,13 @@ import * as gate from "../../ai/gate.js";
 import { aiErrorHtml } from "../../ai/errorText.js";
 import { complete, visionMessage, blobToBase64 } from "../../ai/client.js";
 import { extractJson } from "../../ai/parse.js";
-import { compressImage, esc, appHeader, wireHeader } from "../../ui/helpers.js";
-import { BUILD } from "../../version.js";
+import { compressImage, esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { t, getLang } from "../../i18n.js";
 import * as store from "../../data/lager.js";
 import { CATALOG, ingMatchCat, itemIcon, catName, catTiles, sectionLabel } from "../../data/catalog.js";
 import {
   togglePantry, addPantryItem, removePantryItem, groupPantry,
-  addFridgeItem, removeFridgeItem, mergeFridge, PANTRY_CATEGORIES, pantryLabel, pantryCatLabel, fridgeLabel, sameFridgeName,
+  addFridgeItem, mergeFridge, PANTRY_CATEGORIES, pantryLabel, pantryCatLabel, fridgeLabel, sameFridgeName,
 } from "./logic.js";
 
 let pantry = [];
@@ -60,7 +59,7 @@ export function renderLager(container) {
         <div id="fridge-catalog"></div>
       </div>
     </main>
-    <div class="build-line">Build ${esc(BUILD)}</div>`;
+    ${buildLine()}`;
 
   wireHeader(container, "lager");
 

@@ -9,7 +9,7 @@ import { getUsageLog, summarizeUsage, clearUsage, entriesOfMonth } from "../../a
 import { getProfile, setProfile, resetProfile, getInstructions, setInstructions, resetInstructions, getNutritionGoal, setNutritionGoal, resetNutritionGoal } from "../../data/settings.js";
 import { GOAL_PRESETS, KCAL_RANGE, PROTEIN_RANGE, goalRangeErrors } from "../../data/nutritionGoal.js";
 import { TEMPLATE_VARIABLES, missingVariables, addBackVariables, appendedFixedPart } from "../../ai/prompts.js";
-import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { navigate } from "../../router.js";
 import { BUILD } from "../../version.js";
 import { t, getLang } from "../../i18n.js";
@@ -141,7 +141,7 @@ ${fold("goal-card", t("settings.goalHeading"), goalBody())}
 ${fold("profile-card", t("settings.profileHeading"), profileBody())}
 ${fold("instr-card", t("settings.instrHeading"), instructionsBody())}
     </main>
-    <div class="build-line">Build ${esc(BUILD)}</div>`;
+    ${buildLine()}`;
 
   container.querySelector("#backBtn").onclick = () => navigate("settings");
   wireHeader(container, "settings");

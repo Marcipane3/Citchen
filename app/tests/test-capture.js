@@ -2,13 +2,8 @@
 // buildCapturePrompt). Der echte parseCapture-Pfad braucht Netz/Browser → hier
 // nur die reinen Bausteine.
 import { test, assert, assertEqual } from "./runner.js";
-import { FLAGS } from "../src/flags.js";
 import { guessNameFromUrl, draftFromInput, buildCapturePrompt, unmatchedNoteHtml } from "../src/features/capture/parse.js";
 import { validateRecipe, CATEGORIES } from "../src/data/schema.js";
-
-test("captureParse-Flag ist jetzt aktiv", () => {
-  assertEqual(FLAGS.captureParse, true);
-});
 
 test("guessNameFromUrl: Slug → Titel, Fallback Hostname", () => {
   assertEqual(guessNameFromUrl("https://kochbar.de/rezepte/shakshuka-mit-feta"), "Shakshuka Mit Feta");

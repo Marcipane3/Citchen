@@ -17,9 +17,7 @@ const PUBLISH_DELAY = 1500;  // ms — bündelt schnelle Taps wie listSync
 // Status als Code (UI übersetzt): off | idle | syncing | offline | gone | error
 let status = "off";
 const statusListeners = new Set();
-const importListeners = new Set();
 export function onStatus(fn) { statusListeners.add(fn); return () => statusListeners.delete(fn); }
-export function onImported(fn) { importListeners.add(fn); return () => importListeners.delete(fn); }
 export function getStatus() { return status; }
 function setStatus(s) { status = s; for (const fn of statusListeners) fn(s); }
 
@@ -101,7 +99,6 @@ async function doSync() {
     }
     await publishNow();
     setStatus("idle");
-    if (added) for (const fn of importListeners) fn(added, pulled);
     return { added };
   } catch (e) {
     console.warn("Freunde-Sync fehlgeschlagen:", e);

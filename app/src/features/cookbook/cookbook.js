@@ -9,11 +9,10 @@ import * as sync from "../../data/sync.js";
 import * as drive from "../../data/drive.js";
 import { updateRecipe } from "../../store.js";
 import { formatTime } from "../../data/derive.js";
-import { esc, starsMini, metaBadges, hydrateHeroes, appHeader, wireHeader } from "../../ui/helpers.js";
+import { esc, starsMini, metaBadges, hydrateHeroes, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { availableChips, chipLabel, filterRecipes, distinctValues, activeFilterCount, sortRecipes, SORTS } from "./filter.js";
 import { openDetail } from "./detail.js";
 import { openForm } from "./form.js";
-import { BUILD } from "../../version.js";
 import { t, tn, tCat, tCuisine, tSeason, tLastCooked, getLang } from "../../i18n.js";
 
 // Filterzustand überlebt Re-Renders (Modul-Scope)
@@ -202,7 +201,7 @@ export function renderCookbook(container) {
       <div id="cards"></div>
     </main>
     <div class="sync-line">${esc(sync.getStatus())}</div>
-    <div class="build-line">Build ${esc(BUILD)}</div>
+    ${buildLine()}
     <button class="fab" id="addBtn" title="${t("cookbook.newRecipe")}">+</button>
   `;
 
