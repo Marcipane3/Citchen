@@ -6,7 +6,6 @@ import { UNITS, unitFromText } from "./units.js";
 import { splitLine } from "../features/shopping/logic.js";
 import { searchNorm } from "../features/cookbook/filter.js";
 
-const AMOUNT_START = /^[\d½¼¾⅓⅔⅛]/;
 const GROUP_RE = /^(\p{Lu}[\p{L}\d-]{1,20}):\s+(.*)$/su;
 // „(7g)“, „(400 g)“, „(ca. 1,5 kg)“ — die ganze Klammer ist ein Gewicht
 const BRACKET_WEIGHT_RE = /\(\s*(?:ca\.?|etwa|à|je|~)?\s*(\d+(?:[.,]\d+)?)\s*(kg|g)\s*\)/i;

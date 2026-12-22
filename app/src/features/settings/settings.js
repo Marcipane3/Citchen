@@ -10,7 +10,7 @@ import { copyExport, exportFile } from "../cookbook/export.js";
 import { pickAndImport } from "../cookbook/importFile.js";
 import { aiStatusHtml } from "./aiSettings.js";
 import * as gate from "../../ai/gate.js";
-import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
+import { appHeader, wireHeader } from "../../ui/helpers.js";
 import { moveCardHtml, wireMove } from "./move.js";
 import { navigate } from "../../router.js";
 import { BUILD } from "../../version.js";

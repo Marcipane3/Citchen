@@ -4,7 +4,6 @@
 // Ergebnis läuft IMMER durch coerceRecipe (Schema-Validierung) und dann durchs
 // Review-Formular — nie auto-speichern.
 
-import { FLAGS } from "../../flags.js";
 import { complete, visionMessage, blobToBase64, WEB_FETCH_TOOL } from "../../ai/client.js";
 import { extractJson, coerceRecipe } from "../../ai/parse.js";
 import { compressImage, esc } from "../../ui/helpers.js";
@@ -12,9 +11,6 @@ import { CATEGORIES } from "../../data/schema.js";
 import { profileBlock, shopMarkerRule } from "../../ai/prompts.js";
 
 // C2: Fehler tragen einen CODE — die UI übersetzt ihn via t("capture.err.<code>"); Details optional.
-export class CaptureDisabledError extends Error {
-  constructor() { super("disabled"); this.kind = "disabled"; this.code = "disabled"; }
-}
 export class CaptureParseError extends Error {
   constructor(code, detail = "") { super(detail || code); this.kind = "parse"; this.code = code; this.detail = detail; }
 }
@@ -129,7 +125,6 @@ Regeln:
  * Liefert nur schema-konforme Rezepte; ungültige werden verworfen.
  */
 export async function parseBulk({ text = "", generate = false, wish = "", count = 5, profile = null, staples = [] } = {}) {
-  if (!FLAGS.captureParse) throw new CaptureDisabledError();
   if (!generate && !text.trim()) throw new CaptureParseError("noText");
   const prompt = buildBulkPrompt({ generate, wish, count, profile, staples });
   const content = generate ? prompt : `${prompt}\n\nTEXT:\n${text}`;
@@ -159,7 +154,6 @@ async function runAndCoerce(messages, { tools = null, action }) {
  * Eine Buchseite kann mehrere Rezepte enthalten; mit `book` gelten bookRules + Quellenangabe.
  */
 export async function parsePhotos({ blobs = [], book = "", staples = [] } = {}) {
-  if (!FLAGS.captureParse) throw new CaptureDisabledError();
   if (!blobs.length) throw new CaptureParseError("noInput");
   const title = cleanBook(book);
   const images = [];
@@ -186,7 +180,6 @@ export async function parsePhotos({ blobs = [], book = "", staples = [] } = {}) 
  * IMMER über das Review-Formular speichern (nie automatisch).
  */
 export async function parseCapture(input = {}) {
-  if (!FLAGS.captureParse) throw new CaptureDisabledError();
 
   if (input.url) {
     const prompt = `${buildCapturePrompt("von dieser URL", { staples: input.staples || [] })}\nURL: ${input.url}\nNutze das web_fetch-Werkzeug, um die Seite zu lesen.`;

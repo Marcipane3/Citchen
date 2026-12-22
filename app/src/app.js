@@ -7,7 +7,7 @@ import * as sync from "./data/sync.js";
 import * as db from "./data/db.js";
 import * as drive from "./data/drive.js";
 import * as friendInbox from "./data/friendInbox.js";
-import { state, onState, setRecipes, setSignedIn, applySynced, applyLanguageOverlay, setItemIndex } from "./store.js";
+import { onState, setRecipes, setSignedIn, applySynced, applyLanguageOverlay, setItemIndex } from "./store.js";
 import { buildIndex } from "./data/ingredientMatch.js";
 import { renderCookbook } from "./features/cookbook/cookbook.js";
 import { renderCook } from "./features/cooking/cooking.js";
@@ -25,7 +25,6 @@ import { showLanguageModal } from "./features/onboarding/language.js";
 import { markFirstRun, maybeShowTour } from "./features/onboarding/tour-steps.js";
 import { closeAllSheets } from "./ui/sheet.js";
 import { mountTabBar, setActiveTab } from "./ui/tabbar.js";
-import { esc } from "./ui/helpers.js";
 import { BUILD } from "./version.js";
 
 const app = () => document.getElementById("app");

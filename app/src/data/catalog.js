@@ -276,6 +276,8 @@ for (const sec of CATALOG) {
 
 /** Anzeige-Reihenfolge der Gänge in der Liste (v1: Katalog-Reihenfolge + Sonderfächer). */
 export const SECTION_ORDER = [...CATALOG.map((s) => s.name), "Aus Rezepten", "Sonstiges"];
+/** Reihenfolge eines Gangs beim Sortieren; unbekannte Gänge kommen ans Ende. */
+export const sectionRank = (cat) => { const i = SECTION_ORDER.indexOf(cat); return i < 0 ? 99 : i; };
 
 /** Suchformen eines Katalog-Artikels: Name ohne Klammerzusatz + Singular für Plural auf -n
  *  („Zwiebeln“ findet auch „1 Zwiebel“, „Karotten“ auch „Karotte“). */

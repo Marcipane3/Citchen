@@ -13,8 +13,6 @@
 // time, servings sowie aller Nutzer-Status (favorite, rating, cookedCount,
 // photos, image, feedback, lastCooked).
 
-const CONTENT_FIELDS = ["name", "ingredients", "steps", "tips"];
-
 /**
  * Überlagert die übersetzten Inhaltsfelder auf ein deutsches Basis-Rezept.
  * Fehlt/leer eine Übersetzung, bleibt der deutsche Wert (graceful fallback).
@@ -115,5 +113,3 @@ export function checkTranslation(base, tr) {
   if (baseMk !== trMk) warns.push(`🛒-Marker ${trMk}≠${baseMk}`);
   return warns;
 }
-
-export const _CONTENT_FIELDS = CONTENT_FIELDS;

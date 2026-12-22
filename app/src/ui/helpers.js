@@ -4,8 +4,12 @@ import * as drive from "../data/drive.js";
 import { t } from "../i18n.js";
 import { navigate } from "../router.js";
 import { openMenu } from "../features/menu.js";
+import { BUILD } from "../version.js";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/** Fußzeile jeder Ansicht mit dem Build-Stand. */
+export const buildLine = () => `<div class="build-line">Build ${esc(BUILD)}</div>`;
 
 /**
  * Geteilter App-Header (K1 / A5+J1). Das Symbol links ist ein Home-Button → Startseite (cookbook).
@@ -103,6 +107,24 @@ export function compressImage(file, maxDim = 1280, quality = 0.72) {
     };
     fr.readAsDataURL(file);
   });
+}
+
+/** JSON-Datei wählen lassen (Klick muss aus der Nutzergeste kommen) und ihren Text an `onText` geben; Fehler → `onError`. */
+export function pickJsonFile(onText, onError) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.style.display = "none";
+  document.body.appendChild(input);
+  input.addEventListener("change", async () => {
+    const file = input.files && input.files[0];
+    input.remove();
+    if (!file) return;
+    try { await onText(await file.text()); }
+    catch (e) { onError(e); }
+  });
+  input.addEventListener("cancel", () => input.remove());
+  input.click();
 }
 
 /** Wiederverwendbarer Zeilen-Editor (Zutaten/Schritte). Gibt einen Getter zurück (v1-Parität). */

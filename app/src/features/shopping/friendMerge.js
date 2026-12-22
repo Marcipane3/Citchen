@@ -6,8 +6,8 @@
 // Umgekehrt veröffentlicht die App die offenen Artikel als kompaktes Schaufenster ([{n,i,c,q}]).
 
 import { touch } from "./listMerge.js";
-import { itemLabel, findSame, addAmount } from "./logic.js";
-import { ingMatchCat, SECTION_ORDER } from "../../data/catalog.js";
+import { itemLabel, findSame, addAmount, hasAmount } from "./logic.js";
+import { ingMatchCat, sectionRank } from "../../data/catalog.js";
 
 const FRIEND = "friend";
 
@@ -82,16 +82,15 @@ export function applyFriendBatch(row, pulled = [], { now = new Date().toISOStrin
 
 /** Schaufenster für Freunde: nur offene Artikel, nach Supermarkt-Gang sortiert, kompakt. */
 export function snapshotOf(items = []) {
-  const rank = (c) => { const i = SECTION_ORDER.indexOf(c); return i < 0 ? 99 : i; };
   return items
     .filter((x) => !x.deleted && !x.done)
-    .sort((a, b) => (rank(a.cat) - rank(b.cat)) || String(a.name).localeCompare(String(b.name)))
+    .sort((a, b) => (sectionRank(a.cat) - sectionRank(b.cat)) || String(a.name).localeCompare(String(b.name)))
     .slice(0, 300)
     .map((x) => ({
       n: itemLabel(x).slice(0, 120),
       i: x.icon || "🛒",
       c: x.cat || "Sonstiges",
-      q: (x.amount === null || x.amount === undefined) ? (x.qty || 1) : 1,
+      q: hasAmount(x) ? 1 : (x.qty || 1),
     }));
 }
 

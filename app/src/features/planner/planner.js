@@ -5,14 +5,13 @@
 import { state, getRecipe, getRecipeDe } from "../../store.js";
 import * as db from "../../data/db.js";
 import { getTotalMinutes } from "../../data/derive.js";
-import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { aiErrorText } from "../../ai/errorText.js";
 import { openSheet } from "../../ui/sheet.js";
 import { openDetail } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
-import { generatePlan, planRecipeIds, mondayOf, DAYS, MEAL_CATEGORIES } from "./logic.js";
+import { generatePlan, planRecipeIds, mondayOf, MEAL_CATEGORIES } from "./logic.js";
 import { addRecipesToList, showAddedSheet } from "../shopping/shopping.js";
-import { BUILD } from "../../version.js";
 import { t } from "../../i18n.js";
 
 const PLAN_ID = "current";
@@ -137,7 +136,7 @@ export function renderPlanner(container) {
     <main class="app-main">
       <div id="plan-days"><p class="empty">Lade…</p></div>
     </main>
-    <div class="build-line">Build ${esc(BUILD)}</div>
+    ${buildLine()}
   `;
   wireHeader(container, "planner");
 

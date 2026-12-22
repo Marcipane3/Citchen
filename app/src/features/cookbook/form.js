@@ -1,7 +1,7 @@
 // form.js — Neues Rezept / Bearbeiten (Bottom-Sheet). v1-Parität P7.1–P7.5,
 // Validierung gegen Schema v3 vor dem Speichern.
 
-import { CATEGORIES, EFFORT_VALUES, DIFFICULTY_VALUES, changedFields, repairedFields } from "../../data/schema.js";
+import { CATEGORIES, DIFFICULTY_VALUES, changedFields, repairedFields } from "../../data/schema.js";
 import { addRecipe, updateRecipe, isTranslated, state, getRecipesDe, getItemIndex } from "../../store.js";
 import { itemsForSave } from "../../data/items.js";
 import { similarShown } from "./filter.js";

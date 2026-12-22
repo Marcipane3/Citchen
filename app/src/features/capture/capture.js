@@ -7,19 +7,17 @@
 import * as gate from "../../ai/gate.js";
 import { AiError } from "../../ai/client.js";
 import { aiErrorHtml } from "../../ai/errorText.js";
-import { parseCapture, draftFromInput, parseBulk, CaptureDisabledError, CaptureParseError } from "./parse.js";
+import { parseCapture, draftFromInput, parseBulk, CaptureParseError } from "./parse.js";
 import { photoCardHtml, wirePhotos } from "./photos.js";
 import { createReview } from "./review.js";
-import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { getProfile, getStaples } from "../../data/settings.js";
 import { openForm } from "../cookbook/form.js";
-import { BUILD } from "../../version.js";
 import { t } from "../../i18n.js";
 
 /** Fehler → übersetzte Meldung (HTML). Codes aus parse.js, AiError-Arten aus client.js. */
 function errorHtml(e) {
   if (e instanceof AiError) return aiErrorHtml(e);
-  if (e instanceof CaptureDisabledError) return "🟡 " + t("capture.err.disabled");
   if (e instanceof CaptureParseError) {
     const msg = t("capture.err." + e.code);
     return "⚠️ " + esc(e.code === "invalid" && e.detail ? `${msg} (${e.detail})` : msg);
@@ -74,7 +72,7 @@ ${photoCardHtml()}
         <button class="btn-sec" id="cap-manual" style="width:100%">${t("capture.manualBtn")}</button>
       </div>
     </main>
-    <div class="build-line">Build ${esc(BUILD)}</div>`;
+    ${buildLine()}`;
 
   wireHeader(container, "capture");
   const urlInput = container.querySelector("#cap-url");

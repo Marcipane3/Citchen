@@ -48,7 +48,7 @@ test("C3: Assistent und Erfassung nutzen denselben Profil-Block (eine Quelle)", 
 
 test("C2: jeder Erfassungs-Fehlercode hat eine Übersetzung in allen Sprachen", () => {
   const src = read("src/features/capture/parse.js");
-  const codes = new Set(["disabled", "invalid", ...[...src.matchAll(/CaptureParseError\("(\w+)"/g)].map((m) => m[1])]);
+  const codes = new Set(["invalid", ...[...src.matchAll(/CaptureParseError\("(\w+)"/g)].map((m) => m[1])]);
   assert(codes.size >= 5, "Fehlercodes nicht gefunden");
   for (const { code } of LANGS) for (const c of codes) {
     assert(typeof get(DICT[code], "capture.err." + c) === "string", `${code}: capture.err.${c} fehlt`);

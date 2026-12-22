@@ -1,7 +1,7 @@
 // detail.js — Rezept-Detailansicht (Bottom-Sheet). v1-Parität P5.1–P5.13
 // plus v2: strukturierte Tipps prominent (Priorität laut Spec).
 
-import { state, getItemIndex, getRecipe, getRecipeDe, updateRecipe, deleteRecipe } from "../../store.js";
+import { getItemIndex, getRecipe, getRecipeDe, updateRecipe, deleteRecipe } from "../../store.js";
 import * as drive from "../../data/drive.js";
 import { parseTipps, hasStructuredTipps, formatTime } from "../../data/derive.js";
 import { esc, metaBadges, loadHeroInto, compressImage } from "../../ui/helpers.js";
@@ -11,7 +11,7 @@ import { recipeToMarkdown, shareRecipeText } from "./export.js";
 import { openForm } from "./form.js";
 import { navigate } from "../../router.js";
 import { isPremium } from "../../ai/gate.js";
-import { t, tn, tCat, tLastCooked, getLang } from "../../i18n.js";
+import { t, tCat, tLastCooked, getLang } from "../../i18n.js";
 import { estimateNutrition, formatMacros } from "../../data/nutrition.js";
 
 function tippsHTML(r) {

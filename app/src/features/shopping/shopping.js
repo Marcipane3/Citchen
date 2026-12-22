@@ -6,20 +6,19 @@ import * as db from "../../data/db.js";
 import * as drive from "../../data/drive.js";
 import * as listSync from "../../data/listSync.js";
 import * as friendInbox from "../../data/friendInbox.js";
-import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { isTourRunning } from "../../ui/tour.js";
 import { openSheet } from "../../ui/sheet.js";
 import { touch, newItemId, ensureItemMeta, adoptLegacy } from "./listMerge.js";
-import { CATALOG, SECTION_ORDER, sectionIcon, sectionLabel, catName, catTiles } from "../../data/catalog.js";
+import { CATALOG, sectionRank, sectionIcon, sectionLabel, catName, catTiles } from "../../data/catalog.js";
 import {
   itemLabel, formatListAsText, mergeItems, dropStaleIng, aggregateIngredients, addOne, findSame, badgeOf,
-  originOf, snapshotItems, changedIds, undoChange, addSummary,
+  originOf, snapshotItems, changedIds, undoChange, addSummary, hasAmount,
 } from "./logic.js";
 import { getRecipe, getItemIndex } from "../../store.js";
 import { getStaples } from "../../data/settings.js";
 import { getInStock } from "../../data/lager.js";
 import { friendName } from "./friendMerge.js";
-import { BUILD } from "../../version.js";
 import { t, tn, getLang } from "../../i18n.js";
 
 const LIST_ID = "current";
@@ -203,7 +202,7 @@ export function renderShopping(container) {
       <div id="shop-list"></div>
       <div id="shop-catalog"></div>
     </main>
-    <div class="build-line">Build ${esc(BUILD)}</div>
+    ${buildLine()}
     <div id="shop-snack" class="snack" role="status" aria-live="polite" hidden></div>
   `;
   wireHeader(container, "shopping");
@@ -453,12 +452,11 @@ function paintList(container) {
   // (nur Tombstones), die Indizes bleiben also zwischen Render und Klick stabil (CR-03).
   // Erledigte rutschen innerhalb der Anzeige nach unten.
   const rowHTML = (it, i) => {
-    const hasAmount = it.amount !== null && it.amount !== undefined;
     return `<div class="sl-item ${it.done ? "done" : ""}">
       <span class="sl-ic">${esc(it.icon || "🛒")}</span>
       <span class="sl-name" data-i="${i}">${esc(itemLabel(it, getLang()))}${originLine(it)}</span>
       <div class="sl-ctrl">
-        ${hasAmount ? "" : `<button class="sl-dec" data-i="${i}" aria-label="${t("shopping.less")}">−</button><span class="sl-qty">${esc(String(it.qty))}</span><button class="sl-inc" data-i="${i}" aria-label="${t("shopping.more")}">+</button>`}
+        ${hasAmount(it) ? "" : `<button class="sl-dec" data-i="${i}" aria-label="${t("shopping.less")}">−</button><span class="sl-qty">${esc(String(it.qty))}</span><button class="sl-inc" data-i="${i}" aria-label="${t("shopping.more")}">+</button>`}
         <button class="sl-rm" data-i="${i}" aria-label="${t("common.remove")}">✕</button>
       </div>
     </div>`;
@@ -475,10 +473,7 @@ function paintList(container) {
     indexed.sort((a, b) => (a.it.done - b.it.done) || String(a.it.name ?? "").localeCompare(String(b.it.name ?? "")));
     html += indexed.map(({ it, i }) => rowHTML(it, i)).join("");
   } else {
-    const cats = [...new Set(visible.map((x) => x.cat))].sort((a, b) => {
-      const ia = SECTION_ORDER.indexOf(a), ib = SECTION_ORDER.indexOf(b);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    });
+    const cats = [...new Set(visible.map((x) => x.cat))].sort((a, b) => sectionRank(a) - sectionRank(b));
     for (const cat of cats) {
       html += `<div class="sl-cat">${sectionIcon(cat)} ${esc(sectionLabel(cat, getLang()))}</div>`;
       html += indexed.filter(({ it }) => it.cat === cat)
