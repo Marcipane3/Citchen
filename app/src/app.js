@@ -7,7 +7,7 @@ import * as sync from "./data/sync.js";
 import * as db from "./data/db.js";
 import * as drive from "./data/drive.js";
 import * as friendInbox from "./data/friendInbox.js";
-import { state, onState, setRecipes, setSignedIn, applySynced, applyLanguageOverlay, setItemIndex } from "./store.js";
+import { onState, setRecipes, setSignedIn, applySynced, applyLanguageOverlay, setItemIndex } from "./store.js";
 import { aisleLookup, buildIndex } from "./data/ingredientMatch.js";
 import { setMasterLookup } from "./data/catalog.js";
 import { renderCookbook } from "./features/cookbook/cookbook.js";
