@@ -5,7 +5,7 @@ import { validateMaster, foldName, AISLES } from "../src/data/ingredients.js";
 import { UNITS, unitFromText } from "../src/data/units.js";
 import { CATALOG } from "../src/data/catalog.js";
 import { parseIngredient } from "../src/data/derive.js";
-import { buildIndex, matchLine } from "../src/data/ingredientMatch.js";
+import { buildIndex, matchLine, gramsOf } from "../src/data/ingredientMatch.js";
 import { splitLine } from "../src/features/shopping/logic.js";
 
 const read = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
@@ -259,6 +259,19 @@ test("#259: vierte Charge — jede der 78 fehlenden Zutaten trifft auf Deutsch u
   }
   assertDeepEqual(off, []);
   assertEqual(OTTOLENGHI.length, 78);
+});
+
+test("#259: Gewicht und Gang bei Namen, die leicht verwechselt werden", () => {
+  const de = buildIndex(master), en = buildIndex(master, "en");
+  const kcal = (line, index = de) => { const x = matchLine(line, index)[0]; return Math.round(gramsOf(x, index) * index.byId.get(x.ing).per100.kcal / 100); };
+  assert(kcal("500 g Steinpilze") < 200, "frische Steinpilze, nicht getrocknete");
+  assert(kcal("2 Stangen Sellerie") < 40, "Staudensellerie, nicht Knolle");
+  assert(kcal("1 Entenbrust") < 700 && kcal("1 Ente") > 2000, "Brust und ganze Ente");
+  assertEqual(gramsOf(matchLine("4 schwarze Knoblauchzehen", de)[0], de), 16);
+  assertEqual(matchLine("1 tsp chilli flakes", en)[0].ing, "chili-flakes");
+  const aisle = (id) => byId.get(id).aisle;
+  for (const id of ["brown-sugar", "caster-sugar", "powdered-sugar", "vanilla-sugar"]) assertEqual(aisle(id), aisle("sugar"), id);
+  for (const r of master.ingredients.filter((x) => /-flour$/.test(x.id))) assertEqual(r.aisle, aisle("flour"), r.id);
 });
 
 test("#259: längere Namen treffen das genauere Produkt, nicht das kürzere", () => {

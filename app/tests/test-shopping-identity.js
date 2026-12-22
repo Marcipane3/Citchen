@@ -521,10 +521,42 @@ test("#243: typed „Paprika“ is the vegetable, not the English row for paprik
 });
 
 test("#259: a similar product (near) has nutrition but never shares a row on the list", () => {
-  assertDeepEqual(names("200 g Fontina 🛒", "100 g Taleggio 🛒"), ["Fontina", "Taleggio"]);
-  assertDeepEqual(names("500 g Lammschulter 🛒", "500 g Lammkeule 🛒"), ["Lammschulter", "Lammkeule"]);
   assertDeepEqual(names("2 EL Rum 🛒", "2 EL Brandy 🛒"), ["Rum", "Brandy"]);
   assertEqual(names("2 Schalotten 🛒", "1 Schalotte 🛒").length, 1);
   for (const [line, near] of [["2 EL Rum", true], ["2 EL Brandy", false], ["3 Lammschultern", true], ["2 Dinge", false]]) assertEqual(isNear(line, MASTER_IDX), near, line);
   assertEqual(matchLine("2 EL Rum", MASTER_IDX)[0].ing, "brandy");
+});
+
+// Aus dem Review zu #259: Paare, die nicht in EINE Zeile gehören (sonst fehlt eines beim Einkauf).
+const APART = `500 g weißer Spargel|500 g grüner Spargel
+500 g frische Steinpilze|20 g getrocknete Steinpilze
+100 ml Kondensmilch|1 Dose gezuckerte Kondensmilch
+1 rote Chili|2 grüne Chilis
+2 Peperoni|1 rote Chilischote
+1 TL getrockneter Thymian|4 Thymianzweige
+1 TL Rosmarin|2 Rosmarinzweige
+200 g frische Cranberries|50 g getrocknete Cranberrys
+100 g Hartweizengrieß|50 g Weichweizengrieß
+1 Truthahn|300 g Putenbrust
+1 Hokkaido-Kürbis|1 Muskatkürbis
+500 g frische Sardinen|1 Dose Ölsardinen
+100 g gebratene Schalotten|50 g Röstzwiebeln
+1 Ente|2 Entenbrust
+200 g Sellerie|2 Stangen Sellerie
+20 g frische Kurkuma|1 TL Kurkumapulver
+500 g Sauerkirschen|500 g frische Sauerkirschen
+500 g Hähnchen|1 ganzes Hähnchen
+100 g Fontina|100 g Taleggio
+500 g Lammschulter|500 g Lammkeule`.split("\n").map((l) => l.split("|"));
+
+test("#259: different products never share a row", () => {
+  const off = APART.filter(([a, b]) => names(a + " 🛒", b + " 🛒").length !== 2);
+  assertDeepEqual(off, []);
+  assertEqual(names("2 Schalotten 🛒", "1 Bananenschalotte 🛒").length, 1);
+  assertEqual(names("1 Bund frische Minze 🛒", "1 Bund Minze 🛒").length, 1);
+});
+
+test("#259: an id this ingredient list does not know yet is from a newer device: row unchanged, no new stamp", () => {
+  const rows = onList([{ name: "Neuheit", ing: "future-id", qty: 1, done: true }]);
+  assertEqual(dropStaleIng(rows, MASTER_IDX, at(5))[0], rows[0]);
 });
