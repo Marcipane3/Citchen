@@ -1,9 +1,10 @@
 // Tests: shopping/logic.js + catalog.js — Vorrats-Abzug (🛒-Konvention + Fallback),
 // Aggregation mit Mengensummen, Katalog-Zuordnung, Merge-Verhalten.
-import { test, assert, assertEqual } from "./runner.js";
+import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import { needsBuying, aggregateIngredients, mergeItems, itemKey, itemLabel, formatListAsText, DEFAULT_STAPLES, inStockMatch, stripNote, sameKey } from "../src/features/shopping/logic.js";
 import { ingMatchCat, itemIcon, ingredientIcons, enForms, CATALOG, SECTION_ORDER } from "../src/data/catalog.js";
 import { DEFAULT_PANTRY, getInStockNames } from "../src/features/lager/logic.js";
+import { buildIndex } from "../src/data/ingredientMatch.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -292,4 +293,91 @@ test("units are shown in the language of the app, stored as they are", () => {
   assertEqual(itemLabel({ name: "flour", amount: 400, unit: "g" }, "en"), "400g flour");
   assertEqual(itemLabel({ name: "chives", amount: 2, unit: "Handvoll" }, "en"), "2 Handvoll chives", "unbekannt bleibt");
   assertEqual(row.unit, "EL");
+});
+
+/* ---------- #261: Vorrat zählt als ganzes Wort oder als dieselbe Zutat, nicht als Buchstabenfolge ---------- */
+
+const MASTER_INDEX = buildIndex(JSON.parse(readFileSync(new URL("../data/ingredients.json", import.meta.url), "utf8")));
+const STOCK_261 = [...APP_STAPLES, "Zwiebel", "Eier", "Ei", "Milch", "Sahne", "Käse", "Essig", "Tomaten"];
+
+test("#261: a staple does not swallow a longer name", () => {
+  const lines = ["1 Bund Frühlingszwiebeln", "2 EL Rotweinessig", "100 ml Rotwein", "1 EL Reisessig", "2 EL Sesamöl", "2 Salzzitronen", "100 g Zuckerschoten", "50 g brauner Zucker", "200 g saure Sahne", "2 EL Currypaste", "200 g Ziegenkäse", "250 g Halloumi, in Scheiben", "50 g getrocknete Tomaten", "350 ml Buttermilch"];
+  const off = lines.filter((l) => !needsBuying(l, { ...PLAIN, staples: STOCK_261, index: MASTER_INDEX }));
+  assertDeepEqual(off, []);
+  // ohne geladenen Stamm: ganze Wörter gelten trotzdem
+  for (const l of ["1 Bund Frühlingszwiebeln", "100 ml Rotwein", "250 g Halloumi, in Scheiben"]) assert(needsBuying(l, { ...PLAIN, staples: STOCK_261 }), l);
+  for (const l of ["4 spring onions", "2 tbsp red wine vinegar", "50g brown sugar", "200g goat cheese"]) assert(needsBuying(l, { ...PLAIN, staples: STOCK_261, index: MASTER_INDEX }), l);
+});
+
+test("#261: the staple itself is still covered, also inside a longer word", () => {
+  const lines = ["500 g Weizenmehl", "1 rote Zwiebel", "2 Zwiebeln, gewürfelt", "2 Eigelb", "1 Prise Meersalz", "1 Päckchen Trockenhefe", "2 EL Öl zum Braten", "500 ml warmes Wasser", "150 ml Rotwein oder Wasser", "100 g Butter (oder Öl)", "3 reife Tomaten", "2 onions", "500g flour", "2 egg yolks"];
+  const off = lines.filter((l) => needsBuying(l, { ...PLAIN, staples: STOCK_261, index: MASTER_INDEX }));
+  assertDeepEqual(off, []);
+});
+
+test("#261: a marked line is bought although a different product is in stock; the same product is not", () => {
+  const list = (line, inStock) => aggregateIngredients([{ id: "x", ingredients: [line] }], { inStock, index: MASTER_INDEX }).items.length;
+  assertEqual(list("50 g brauner Zucker 🛒", ["Zucker"]), 1);
+  assertEqual(list("200 g saure Sahne 🛒", ["Sahne"]), 1);
+  assertEqual(list("1 rote Zwiebel 🛒", ["Zwiebeln"]), 0);
+  assertEqual(list("50 g Zucker 🛒", ["Zucker"]), 0);
+});
+
+test("#261: several ingredients in one line are all needed at home, an unknown addition does not count", () => {
+  const inStock = ["Zwiebeln", "Butter", "Milch", "Sahne", "Mehl", "Zucker", "Salz", "Pfeffer", "Eier"];
+  const buys = (l) => needsBuying(l, { ...PLAIN, staples: [...inStock, "Wasser", "Öl"], index: MASTER_INDEX });
+  for (const l of ["Petersilie, Salz, Pfeffer", "1 Zitrone, Wasser, Salz", "Zwiebeln und Frühlingszwiebeln", "Mehl, Butter, Puderzucker", "500 g Mehl + 50 g Puderzucker"]) {
+    assert(buys(l), l);
+    assert(needsBuying(l + " 🛒", { recipeUsesMarkers: true, inStock, index: MASTER_INDEX }), l + " 🛒");
+  }
+  for (const l of ["Salz und Pfeffer nach Geschmack", "Zwiebel, gewürfelt", "3 Eier, Größe M", "Butter, Zimmertemperatur", "Teig: 500 g Mehl, 250 ml Milch", "100 g Butter, geschmolzen (oder Öl)"]) assert(!buys(l), l);
+});
+
+test("#261: the same ingredient under another name is at home (Dosentomaten, Rapsöl, Salzwasser)", () => {
+  const o = { recipeUsesMarkers: true, inStock: ["Dosentomaten", "Tomaten", "Paprikapulver", "Paprika", "Öl", "Wasser", "Eier"], index: MASTER_INDEX };
+  for (const l of ["400 g gehackte Tomaten (Dose) 🛒", "1 TL Paprika edelsüß 🛒", "2 EL Rapsöl 🛒", "500 ml Salzwasser 🛒", "100 ml Nudelwasser 🛒", "2 Rispentomaten 🛒", "2 Eigelb 🛒"]) assert(!needsBuying(l, o), l);
+  for (const l of ["30 g Eiweiß-Pulver 🛒", "2 Cherry-Tomaten 🛒"]) assert(needsBuying(l, o), l);
+});
+
+test("#261: „oder“: one of both is enough, a replacement in brackets does not cancel a marked line", () => {
+  const o = { recipeUsesMarkers: true, inStock: ["Zucker", "Mehl"], index: MASTER_INDEX };
+  assert(!needsBuying("50 g weißer oder brauner Zucker 🛒", o));
+  assert(!needsBuying("50 g brauner oder weißer Zucker 🛒", o));
+  assert(needsBuying("1 TL Speisestärke 🛒 (oder Mehl)", o));
+});
+
+/** Kaufen? Zeile mit und ohne 🛒 gegen Lager (Standard-Vorrat + `fridge`) und Basics, wie in der App. */
+function buys261(line, fridge, marked) {
+  const inStock = [...getInStockNames(DEFAULT_PANTRY, []), ...fridge];
+  return needsBuying(marked ? line + " 🛒" : line, { recipeUsesMarkers: marked, inStock, staples: [...inStock, "Öl", "Olivenöl", "Wasser", "Salz", "Pfeffer"], index: MASTER_INDEX });
+}
+const wrong261 = (cases, want, marks = [true, false]) => cases.flatMap(([line, ...fridge]) => marks.filter((m) => buys261(line, fridge, m) !== want).map((m) => (m ? "🛒 " : "") + line));
+
+test("#261: words in brackets describe the product, they do not cover it", () => {
+  assertDeepEqual(wrong261([["1 Bund Suppengrün (Karotten, Lauch)", "Karotten"], ["Gemüse nach Wahl (Paprika, Zucchini)", "Paprika"], ["Burger-Patties (Rind/Tofu)", "Tofu"],
+    ["Gnocchi (ohne Ei)", "Eier"], ["Gewürzmischung (Salz, Pfeffer, Kräuter)"], ["Müsli (ohne Zucker)"]], true), []);
+});
+
+test("#261: broad master entries do not make Penne and Spaghetti the same", () => {
+  assertDeepEqual(wrong261([["500 g Penne"], ["200 g Gouda", "Käse"], ["geriebener Käse", "Gouda"]], true), []);
+  assertDeepEqual(wrong261([["300 g Basmatireis"], ["2 Bratwurst", "Wurst"]], true, [true]), []);
+});
+
+test("#261: & and commas without a space separate, „oder“ belongs to its own part", () => {
+  assertDeepEqual(wrong261([["Zwiebeln & Frühlingszwiebeln", "Zwiebeln"], ["Mehl,Butter,Puderzucker", "Butter"], ["Petersilie oder Schnittlauch, Salz"],
+    ["Hähnchen, Salz, Pfeffer oder Chili"], ["1 tsp cumin, fresh coriander"]], true), []);
+  assertDeepEqual(wrong261([["Erbsen & Karotten"], ["Milch, z.B. Hafermilch", "Milch"], ["Zwiebel, ersatzweise Schalotte", "Zwiebeln"]], false), []);
+});
+
+test("#261: hyphens and extra words: Bio-Eier are eggs, a peeled clove is garlic", () => {
+  assertDeepEqual(wrong261([["2 Frühlings-Zwiebeln", "Zwiebeln"], ["100 g Cherry-Tomaten", "Tomaten"]], true), []);
+  assertDeepEqual(wrong261([["2 Bio-Eier", "Eier"], ["3 frische Bio-Eier", "Bio-Eier"], ["H-Milch", "Milch"], ["100 g Cherry-Tomaten, halbiert", "Cherry-Tomaten"]], false), []);
+  assertDeepEqual(wrong261([["500 g Weizenmehl Type 405"], ["1 rote Paprikaschote", "Paprika"], ["2 geschälte Knoblauchzehen", "Knoblauch"], ["kochendes Salzwasser"], ["100 g Butter, geschmolzen (oder Öl)"]], false, [false]), []);
+});
+
+test("#261: notes about use are no second ingredient, a suggested substitute does not cancel a marked line", () => {
+  assertDeepEqual(wrong261([["1 Zitrone, Saft und Abrieb", "Zitronen"], ["1 Bio-Zitrone, nur der Saft", "Zitronen"], ["1 Orange, Saft und Schale", "Orangen"],
+    ["Zwiebeln, für den Salat", "Zwiebeln"], ["Butter, zum Brot", "Butter"]], false), []);
+  assertDeepEqual(wrong261([["Seitan, statt Tofu", "Tofu"], ["Agar-Agar, alternativ Pudding", "Pudding"], ["Dip, am besten mit Joghurt", "Joghurt"]], true, [true]), []);
+  assertDeepEqual(wrong261([["Mehl, Zitronensaft"], ["Hähnchen, Salz, frischer Zitronensaft"]], true), []);
 });
