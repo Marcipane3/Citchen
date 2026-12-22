@@ -108,9 +108,7 @@ export function renderAiSettings(container) {
     <main class="app-main">
       <div class="card set-card" id="ai-conn">
         <h3>${t("aiSet.connHeading")}</h3>
-        <div id="ai-conn-body"></div>
-        <p class="set-note" id="key-status" role="status"></p>
-        <p class="set-note">🔒 ${t("aiSet.privacy")}</p>
+        ${connectionHtml()}
       </div>
 
       <div id="ai-active">
@@ -229,8 +227,15 @@ ${fold("instr-card", t("settings.instrHeading"), instructionsBody())}
   };
 }
 
-/* ---------- Verbindung ---------- */
-function wireConnection(container) {
+/* ---------- Verbindung (auch als Schritt der Tour, #201) ---------- */
+export function connectionHtml() {
+  return `<div id="ai-conn-body"></div>
+        <p class="set-note" id="key-status" role="status"></p>
+        <p class="set-note">🔒 ${t("aiSet.privacy")}</p>`;
+}
+
+/** onChange läuft, wenn ein Schlüssel verbunden oder entfernt wurde; onBusy(true/false) um den Schlüssel-Test herum. */
+export function wireConnection(container, { onChange, onBusy } = {}) {
   const body = container.querySelector("#ai-conn-body");
   const status = container.querySelector("#key-status");
   const active = container.querySelector("#ai-active");
@@ -239,7 +244,7 @@ function wireConnection(container) {
   function paint({ editing = false } = {}) {
     attempt++;
     const connected = gate.isPremium();
-    active.hidden = !connected;
+    if (active) active.hidden = !connected; // in der Tour gibt es nur das Formular
     if (connected && !editing) {
       body.innerHTML = `
         <p class="set-status" id="key-stored">✓ ${esc(t("aiSet.stored", { k: maskKey(gate.getKey()) }))}</p>
@@ -254,6 +259,7 @@ function wireConnection(container) {
         if (!confirm(t("aiSet.removeConfirm"))) return;
         gate.clearKey();
         paint();
+        if (onChange) onChange();
         status.textContent = t("aiSet.removed");
       };
       return;
@@ -293,9 +299,11 @@ function wireConnection(container) {
     if (!/^[\x21-\x7e]+$/.test(key)) { status.textContent = t("aiSet.badChars"); return; }
     btn.disabled = true;
     status.textContent = t("aiSet.testing");
+    if (onBusy) onBusy(true);
     const mine = attempt;
     let msg = t("aiSet.saved"), err = null;
     try { await testKey(key, gate.getModel()); } catch (e) { err = e; }
+    if (onBusy) onBusy(false);
     if (mine !== attempt || !btn.isConnected) return; // inzwischen abgebrochen oder Ansicht verlassen
     if (err) {
       if (err.kind === "auth" || err.status === 403 || gate.isPremium()) {
@@ -307,6 +315,7 @@ function wireConnection(container) {
     }
     gate.setKey(key);
     paint();
+    if (onChange) onChange();
     status.textContent = msg;
   }
 

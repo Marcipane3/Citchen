@@ -6,6 +6,7 @@ import { navigate } from "../../router.js";
 import { BUILD } from "../../version.js";
 import { APP_VERSION, CHANGELOG } from "../../version.js";
 import { t } from "../../i18n.js";
+import { showTour } from "../onboarding/tour-steps.js";
 
 const FEATURES = ["cookbook", "capture", "cooking", "planner", "shopping", "lager", "ai"];
 
@@ -18,6 +19,7 @@ export function renderGuide(container) {
       source: "settings",
     })}
     <main class="app-main">
+      <button class="btn-primary" id="guide-tour" style="width:100%;margin-bottom:14px">🧭 ${t("tour.show")}</button>
       ${FEATURES.map((f) => `
         <div class="guide-feat">
           <div class="gf-t">${t("guide.feats." + f + "T")}</div>
@@ -34,5 +36,6 @@ export function renderGuide(container) {
     <div class="build-line">Build ${esc(BUILD)}</div>`;
 
   container.querySelector("#backBtn").onclick = () => navigate("settings");
+  container.querySelector("#guide-tour").onclick = showTour;
   wireHeader(container, "settings");
 }

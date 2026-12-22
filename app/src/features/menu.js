@@ -7,6 +7,7 @@ import * as drive from "../data/drive.js";
 import { openSheet } from "../ui/sheet.js";
 import { navigate } from "../router.js";
 import { t } from "../i18n.js";
+import { showTour } from "./onboarding/tour-steps.js";
 
 export const ITEMS = [
   { go: "capture", icon: "📸", k: "nav.capture" },
@@ -25,6 +26,7 @@ export function openMenu(current) {
         ${it.icon} ${t(it.k)}
       </button>`).join("")}
     ${driveItem}
+    <button class="menu-item" data-go="__tour">🧭 ${t("tour.show")}</button>
   `;
   const { el, close } = openSheet(html);
   el.querySelectorAll(".menu-item:not([disabled])").forEach((b) => {
@@ -32,6 +34,7 @@ export function openMenu(current) {
       const go = b.dataset.go;
       close();
       if (go === "__login") drive.login().catch((e) => alert(e.message));
+      else if (go === "__tour") showTour();
       else navigate(go);
     };
   });

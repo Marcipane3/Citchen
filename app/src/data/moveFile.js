@@ -214,6 +214,7 @@ export const EXCLUDED = Object.freeze({
   recipesMinted: "sync",
   recipesBackup: "sync",
   listNews: "transient",
+  kochv2_tour: "transient", // Tour auf diesem Gerät schon gezeigt?
   captureDrafts: "transient", // gelesene, noch nicht gespeicherte Foto-Entwürfe
   "progress:": "transient", // Kochfortschritt je Rezept (Präfix)
 });

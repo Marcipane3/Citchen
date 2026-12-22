@@ -94,7 +94,7 @@ test("model choice survives a reload; a stored Sonnet 5.5 choice becomes Sonnet 
 test("menu is short; import, export, Markdown and Features & versions live in Settings; Cook-Match is gone", async ({ page }) => {
   await openApp(page);
   await page.locator("#menuBtn").click();
-  await expect(page.locator(".sheet .menu-item")).toHaveCount(3); // Erfassen, Einstellungen, Drive
+  await expect(page.locator(".sheet .menu-item")).toHaveCount(4); // Erfassen, Einstellungen, Drive, Tour
   await page.keyboard.press("Escape");
   await menu(page, "settings");
   for (const id of ["#data-import", "#data-export", "#data-md"]) await expect(page.locator("#data-card " + id)).toBeVisible();

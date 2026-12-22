@@ -7,6 +7,7 @@ import * as drive from "../../data/drive.js";
 import * as listSync from "../../data/listSync.js";
 import * as friendInbox from "../../data/friendInbox.js";
 import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
+import { isTourRunning } from "../../ui/tour.js";
 import { openSheet } from "../../ui/sheet.js";
 import { touch, newItemId, ensureItemMeta, adoptLegacy } from "./listMerge.js";
 import { CATALOG, SECTION_ORDER, sectionIcon, sectionLabel, catName, catTiles } from "../../data/catalog.js";
@@ -229,6 +230,7 @@ export function renderShopping(container) {
   // I3: Freunde-Vorschläge kommen über listSync.onChange in die Liste; hier nur der Status.
   const offFriendStatus = friendInbox.onStatus(() => paintSync(container));
   // T9 (UX-15): Neues von Freunden/anderem Gerät bleibt sichtbar, bis du die Liste wieder verlässt.
+  const inTour = isTourRunning(); // in der Tour nur abgedunkelt zu sehen, zählt nicht als Besuch
   const offNews = listSync.onNews((news) => paintNews(container, news));
 
   load().then(() => {
@@ -241,7 +243,7 @@ export function renderShopping(container) {
   return () => {
     offChange(); offStatus(); offAuth(); offFriendStatus(); offNews();
     if (snackTimer) { clearTimeout(snackTimer); snackTimer = null; }
-    listSync.clearNews().catch(() => {}); // gesehen
+    if (!inTour) listSync.clearNews().catch(() => {}); // gesehen
   };
 }
 
