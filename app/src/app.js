@@ -22,6 +22,7 @@ import { renderGuide } from "./features/guide/guide.js";
 import { initTheme } from "./data/settings.js";
 import { getLang, hasLang, onLangChange, migrateDefaultLang, hasLegacyLocalData } from "./i18n.js";
 import { showLanguageModal } from "./features/onboarding/language.js";
+import { markFirstRun, maybeShowTour } from "./features/onboarding/tour-steps.js";
 import { closeAllSheets } from "./ui/sheet.js";
 import { mountTabBar, setActiveTab } from "./ui/tabbar.js";
 import { esc } from "./ui/helpers.js";
@@ -59,14 +60,15 @@ async function boot() {
   document.documentElement.setAttribute("lang", getLang());
 
   // Sprachwechsel → Basis-Rezept-Overlay neu laden, dann Ansicht neu rendern
-  onLangChange(async () => {
+  let langLoaded = Promise.resolve();
+  onLangChange(() => {
     document.documentElement.setAttribute("lang", getLang());
-    await applyLanguageOverlay(getLang());
-    router.reload();
+    langLoaded = applyLanguageOverlay(getLang()).then(() => router.reload());
   });
 
   // Erststart ohne Sprache → Auswahl-Overlay
-  if (!hasLang()) showLanguageModal({ onPick: () => router.reload() });
+  const languageReady = hasLang() ? Promise.resolve()
+    : new Promise((done) => showLanguageModal({ onPick: () => { markFirstRun(); router.reload(); done(); } }));
 
   // 1. Lokal laden (instant, offline) — Basis bleibt kanonisch deutsch
   const { recipes, meta } = await sync.loadLocal();
@@ -93,6 +95,8 @@ async function boot() {
   router.register("ai-settings", () => mount("ai-settings", renderAiSettings));
   router.setNotFound(() => router.navigate("cookbook"));
   router.start();
+  // Erst wenn die Rezepte in der gewählten Sprache da sind: das Neuzeichnen danach schließt offene Rezepte.
+  languageReady.then(() => langLoaded).then(maybeShowTour);
 
   // I3: Freunde-Vorschläge abholen (läuft auch ohne Google-Anmeldung) + Schaufenster pflegen.
   friendInbox.init();

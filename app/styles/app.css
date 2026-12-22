@@ -202,7 +202,7 @@ label.check input { width: auto; }
 
 /* ---------- Einkaufsliste ---------- */
 .shop-add { display: flex; gap: 8px; margin-top: 10px; }
-.shop-add input { flex: 1; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 15px; background: var(--card); color: var(--ink); outline: none; }
+.shop-add input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 15px; background: var(--card); color: var(--ink); outline: none; }
 .shop-add input:focus { outline: 2px solid var(--accent); }
 .add-custom { flex-shrink: 0; background: var(--accent-fill); color: var(--on-accent); border: none; border-radius: 12px; padding: 0 14px; font-weight: 700; font-size: 14px; }
 .sl-top { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 2px; }
@@ -482,3 +482,21 @@ body.no-tabbar .tabbar { display: none; }
 .as-tag { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; align-self: center; }
 .as-tag.merged { color: var(--muted-strong); }
 .sheet .as-undo { margin-top: 8px; }
+
+/* ---------- Tour (#199) — über allem, auch über Sheets (50) und Kochmodus (60) ---------- */
+.tour, .tour-end { position: fixed; inset: 0; z-index: 80; touch-action: none; }
+.tour.plain { background: rgba(0, 0, 0, .62); }
+.tour-spot { position: fixed; border-radius: 14px; outline: 3px solid var(--accent-2); box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .62); transition: left .18s, top .18s, width .18s, height .18s; }
+.tour-bubble { background: var(--card); color: var(--ink); position: fixed; left: 50%; transform: translateX(-50%); width: calc(100% - 28px); max-width: 420px; max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border-radius: 18px; padding: 10px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+.tour-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.tour-pos { font-size: 13px; font-weight: 700; color: var(--muted-strong); }
+.tour-skip { min-height: 44px; padding: 0 4px; background: none; border: none; color: var(--ink); font-size: 14px; font-weight: 700; text-decoration: underline; }
+.tour-bubble h2 { font-size: 20px; margin-bottom: 6px; }
+#tour-text { font-size: 15px; line-height: 1.5; }
+.tour-panel:not(:empty) { margin-top: 12px; }
+/* bleibt sichtbar, auch wenn die Blase auf kleinen Handys scrollt */
+.tour-btns { display: flex; gap: 10px; position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); margin: 8px -18px calc(-16px - env(safe-area-inset-bottom)); padding: 8px 18px calc(16px + env(safe-area-inset-bottom)); background: var(--card); }
+.tour-btns button { flex: 1; min-height: 48px; }
+.tour-next { background: var(--accent-fill); color: var(--on-accent); border: none; border-radius: var(--radius-m); padding: 13px 18px; font-weight: 700; font-size: 15px; }
+.tour-btns [hidden], .tour-top [hidden], .tour-spot[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }

@@ -60,7 +60,7 @@ test("Kontrast-Rechner: Schwarz auf Weiß = 21:1, Weiß auf altem Akzent < 4,5:1
   assert(contrast(hex("#fff", {}), hex("#c8632e", {})) < 4.5, "der alte Wert war der Befund (UX-18)");
 });
 
-for (const selector of [".sl-undo-btn", ".tab-badge"]) {
+for (const selector of [".sl-undo-btn", ".tab-badge", ".tour-bubble", ".tour-next"]) {
   for (const [name, tokens] of Object.entries(themes)) {
     test(`#39: ${selector} erreicht ≥ 4,5:1 im Theme ${name}`, () => {
       const { bg, fg } = ruleColors(selector);

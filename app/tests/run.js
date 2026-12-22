@@ -22,6 +22,7 @@ import "./test-list-merge.js";
 import "./test-list-sync.js";
 import "./test-canonical.js";
 import "./test-tabbar.js";
+import "./test-tour.js";
 import "./test-intake.js";
 import "./test-friends.js";
 import "./test-sync-core.js";

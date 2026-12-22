@@ -15,11 +15,18 @@ import { createTimers } from "./timers.js";
 import { reconcileChips } from "./chips.js";
 
 /* ---------- Wake Lock ---------- */
-let wakeLock = null;
+let wakeLock = null, wantWake = false;
 async function reqWake() {
-  try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (e) { /* egal */ }
+  wantWake = true;
+  try {
+    if (!("wakeLock" in navigator)) return;
+    const lock = await navigator.wakeLock.request("screen");
+    if (wantWake && !(wakeLock && !wakeLock.released)) wakeLock = lock;
+    else await lock.release(); // Kochmodus inzwischen verlassen
+  } catch (e) { /* egal */ }
 }
 function relWake() {
+  wantWake = false;
   try { wakeLock && wakeLock.release(); } catch (e) { /* egal */ }
   wakeLock = null;
 }
