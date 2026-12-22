@@ -5,6 +5,7 @@ import { validateMaster, foldName, AISLES } from "../src/data/ingredients.js";
 import { UNITS, unitFromText } from "../src/data/units.js";
 import { CATALOG } from "../src/data/catalog.js";
 import { parseIngredient } from "../src/data/derive.js";
+import { buildIndex, matchLine } from "../src/data/ingredientMatch.js";
 import { splitLine } from "../src/features/shopping/logic.js";
 
 const read = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
@@ -162,10 +163,111 @@ test("ingredients.json: zweite Charge — mindestens 110 Einträge, dünne Gäng
   assertDeepEqual(BATCH1.filter((id) => !byId.has(id)), []);
 });
 
-test("ingredients.json: dritte Charge — ~150 Einträge, alle 113 bisherigen Ids erhalten, Quelle benannt", () => {
-  assert(master.ingredients.length >= 148 && master.ingredients.length <= 152, `${master.ingredients.length} Einträge`);
+test("ingredients.json: dritte Charge — mindestens 148 Einträge, alle 113 bisherigen Ids erhalten, Quelle benannt", () => {
+  assert(master.ingredients.length >= 148, `${master.ingredients.length} Einträge`);
   for (const id of ["sweet-potato", "white-beans-canned", "salad-leaves", "spinach", "flaxseed", "bread-flour", "sour-cream", "cod"]) assert(byId.has(id), `${id} fehlt`);
   for (const r of master.ingredients) assert(master.sources[r.source.split(":")[0]], `${r.id}: Quelle „${r.source}“ nicht in sources`);
+});
+
+// #259: die 78 Zutaten, die im Test mit Ottolenghi-Rezepten fehlten — deutsch | englisch | id.
+const OTTOLENGHI = `Sumach|sumac|sumac
+Za'atar|za'atar|zaatar
+Granatapfelsirup|pomegranate molasses|pomegranate-molasses
+Granatapfelkerne|pomegranate seeds|pomegranate-seeds
+Aleppo-Chili|Aleppo chilli flakes|aleppo-chili
+Urfa-Chili|Urfa chilli flakes|urfa-chili
+Harissa|harissa|harissa
+Rosenharissa|rose harissa|rose-harissa
+Berberitzen|dried barberries|barberries
+Labneh|labneh|labneh
+Orangenblütenwasser|orange blossom water|orange-blossom-water
+Rosenwasser|rose water|rose-water
+Kardamomkapseln|cardamom pods|cardamom-pods
+Kreuzkümmelsamen|cumin seeds|cumin
+Koriandersamen|coriander seeds|coriander-seeds
+Fenchelsamen|fennel seeds|fennel-seeds
+Kümmel|caraway seeds|caraway
+Safranfäden|saffron threads|saffron
+Freekeh|freekeh|freekeh
+Perlgraupen|pearl barley|pearl-barley
+Buchweizen|buckwheat|buckwheat
+Quinoa|quinoa|quinoa
+Pistazien|pistachios|pistachios
+Mandelblättchen|flaked almonds|flaked-almonds
+Estragon|tarragon|tarragon
+Schwarzkümmel|nigella seeds|nigella-seeds
+Sternanis|star anise|star-anise
+Zimtstange|cinnamon stick|cinnamon-stick
+Miso|white miso paste|miso
+Mirin|mirin|mirin
+Reisessig|rice vinegar|rice-vinegar
+Sherryessig|sherry vinegar|sherry-vinegar
+Apfelessig|cider vinegar|cider-vinegar
+Ghee|ghee|ghee
+Filoteig|filo pastry|filo-pastry
+Mangold|Swiss chard|chard
+Fenchel|fennel|fennel
+Rote Bete|beetroot|beetroot
+Butternut-Kürbis|butternut squash|butternut-squash
+Sellerieknolle|celeriac|celeriac
+Topinambur|Jerusalem artichokes|jerusalem-artichoke
+Schalotten|banana shallots|shallot
+Frühlingszwiebeln|spring onions|spring-onion
+Rucola|rocket|rocket
+Brunnenkresse|watercress|watercress
+Radicchio|radicchio|radicchio
+Chicorée|chicory|chicory
+Okraschoten|okra|okra
+Dicke Bohnen|broad beans|broad-beans
+Edamame|edamame|edamame
+Kapern|capers|capers
+Oliven|pitted green olives|olives
+Sardellen|anchovy fillets|anchovies
+Datteln|Medjool dates|dates
+Datteldicksaft|date syrup|date-syrup
+Feigen|figs|fig
+Aprikosen|apricots|apricot
+Tamarindenpaste|tamarind paste|tamarind-paste
+Kokosflocken|coconut flakes|coconut-desiccated
+Kaffirlimettenblätter|makrut lime leaves|lime-leaves
+Zitronengras|lemongrass stalks|lemongrass
+Lammhack|minced lamb|lamb-mince
+Pecorino|pecorino|pecorino
+Manouri|manouri|manouri
+Gruyère|Gruyère|gruyere
+Polenta|polenta|polenta
+Kichererbsenmehl|chickpea flour|chickpea-flour
+Ancho-Chili|dried ancho chilli|ancho-chili
+Chipotle|chipotle chilli flakes|chipotle
+Gochujang|gochujang|gochujang
+Bockshornklee|fenugreek seeds|fenugreek-seeds
+Piment|ground allspice|allspice
+Baharat|baharat|baharat
+Ras el Hanout|ras el hanout|ras-el-hanout
+Curryblätter|fresh curry leaves|curry-leaves
+schwarze Senfkörner|black mustard seeds|mustard-seeds
+Panko|panko breadcrumbs|panko
+Meersalzflocken|flaked sea salt|salt`.split("\n").map((l) => l.split("|"));
+
+test("#259: vierte Charge — jede der 78 fehlenden Zutaten trifft auf Deutsch und auf Englisch", () => {
+  const de = buildIndex(master), en = buildIndex(master, "en"), off = [];
+  for (const [nameDe, nameEn, id] of OTTOLENGHI) {
+    for (const [line, index] of [[`2 EL ${nameDe}, fein gehackt 🛒`, de], [`2 tbsp ${nameEn}, finely chopped 🛒`, en]]) {
+      const got = matchLine(line, index).map((x) => x.ing || "–").join("+");
+      if (got !== id) off.push(`${line} → ${got}, erwartet ${id}`);
+    }
+  }
+  assertDeepEqual(off, []);
+  assertEqual(OTTOLENGHI.length, 78);
+});
+
+test("#259: längere Namen treffen das genauere Produkt, nicht das kürzere", () => {
+  const en = buildIndex(master, "en"), de = buildIndex(master);
+  const id = (line, index) => matchLine(line, index)[0].ing;
+  assertDeepEqual(["4 spring onions", "2 tbsp red wine vinegar", "150g Greek yoghurt", "1 red onion", "100ml red wine", "2 preserved lemons"].map((l) => id(l, en)),
+    ["spring-onion", "red-wine-vinegar", "greek-yogurt", "onion", "red-wine", "preserved-lemon"]);
+  assertDeepEqual(["4 Frühlingszwiebeln", "2 EL Rotweinessig", "1 rote Zwiebel", "100 ml Rotwein", "2 Salzzitronen", "2 Eier"].map((l) => id(l, de)),
+    ["spring-onion", "red-wine-vinegar", "onion", "red-wine", "preserved-lemon", "egg"]);
 });
 
 test("ingredients.json: jeder Eintrag hat die Felder aus ADR §3", () => {
@@ -177,6 +279,7 @@ test("ingredients.json: jeder Eintrag hat die Felder aus ADR §3", () => {
     if (r.density !== undefined) assert(typeof r.density === "number" && r.density > 0, `${r.id}: density`);
     if (r.plural) for (const l of Object.keys(r.plural)) assert(LANGS.includes(l), `${r.id}: plural.${l}`);
     if (r.aliases) for (const l of Object.keys(r.aliases)) assert(LANGS.includes(l) && Array.isArray(r.aliases[l]), `${r.id}: aliases.${l}`);
+    if (r.near) for (const l of Object.keys(r.near)) assert(LANGS.includes(l) && Array.isArray(r.near[l]), `${r.id}: near.${l}`);
   }
 });
 
@@ -266,6 +369,16 @@ const KCAL_EXCEPTIONS = {
   "white-wine": "Alkohol (7 kcal/g) steht nicht in den Makros",
   "red-wine": "Alkohol (7 kcal/g) steht nicht in den Makros",
   "coriander-ground": "Kohlenhydrate sind zu etwa drei Vierteln Ballaststoffe",
+  "coriander-seeds": "Kohlenhydrate sind zu etwa drei Vierteln Ballaststoffe",
+  "cinnamon-stick": "Kohlenhydrate sind zu über der Hälfte Ballaststoffe",
+  "allspice": "Kohlenhydrate sind zu etwa einem Drittel Ballaststoffe, ätherische Öle zählen als Fett",
+  "cloves-whole": "Kohlenhydrate sind zu etwa der Hälfte Ballaststoffe",
+  "mirin": "Alkohol (7 kcal/g) steht nicht in den Makros",
+  "rice-wine": "Alkohol (7 kcal/g) steht nicht in den Makros",
+  "sherry": "Alkohol (7 kcal/g) steht nicht in den Makros",
+  "brandy": "Alkohol (7 kcal/g) steht nicht in den Makros",
+  "aniseed-spirit": "Alkohol (7 kcal/g) steht nicht in den Makros",
+  "vanilla-extract": "Alkohol (7 kcal/g) steht nicht in den Makros",
 };
 
 test("ingredients.json: kcal ist plausibel zu den Makros (25 % oder 20 kcal), Ausnahmen dokumentiert", () => {

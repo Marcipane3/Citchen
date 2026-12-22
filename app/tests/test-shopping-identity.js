@@ -10,7 +10,7 @@ import {
 import { syncStep, foldSameItems } from "../src/features/shopping/listMerge.js";
 import { applyFriendItems } from "../src/features/shopping/friendMerge.js";
 import { parseIngredient } from "../src/data/derive.js";
-import { buildIndex } from "../src/data/ingredientMatch.js";
+import { buildIndex, matchLine, isNear } from "../src/data/ingredientMatch.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -495,7 +495,7 @@ test("#244: rows saved by an older version lose their wrong id, so Tomaten gets 
   for (const deleted of [false, true]) {
     let list = onList([{ name: "passierte Tomaten", nameDe: "passierte Tomaten", ing: "tomato", amount: 400, unit: "g", qty: 1, deleted }]);
     list = add(add(list, "100 g passierte Tomaten 🛒", at(1)), "4 Tomaten 🛒", at(2));
-    assertDeepEqual(liveRows(list).map((x) => [x.nameDe, x.ing]), [["passierte Tomaten", undefined], ["Tomaten", "tomato"]]);
+    assertDeepEqual(liveRows(list).map((x) => [x.nameDe, x.ing]), [["passierte Tomaten", "passata"], ["Tomaten", "tomato"]]); // #259: eigener Eintrag im Stamm
     assertEqual(liveRows(foldSameItems(list, at(3))).length, 2);
   }
 });
@@ -518,4 +518,13 @@ test("#243: typed „Paprika“ is the vegetable, not the English row for paprik
   const items = onList([{ name: "paprika", nameDe: "Paprikapulver", amount: 1, unit: "TL", qty: 1 }]);
   addOne(items, { name: "Paprika" }, { id: "x" });
   assertEqual(items.length, 2);
+});
+
+test("#259: a similar product (near) has nutrition but never shares a row on the list", () => {
+  assertDeepEqual(names("200 g Fontina 🛒", "100 g Taleggio 🛒"), ["Fontina", "Taleggio"]);
+  assertDeepEqual(names("500 g Lammschulter 🛒", "500 g Lammkeule 🛒"), ["Lammschulter", "Lammkeule"]);
+  assertDeepEqual(names("2 EL Rum 🛒", "2 EL Brandy 🛒"), ["Rum", "Brandy"]);
+  assertEqual(names("2 Schalotten 🛒", "1 Schalotte 🛒").length, 1);
+  for (const [line, near] of [["2 EL Rum", true], ["2 EL Brandy", false], ["3 Lammschultern", true], ["2 Dinge", false]]) assertEqual(isNear(line, MASTER_IDX), near, line);
+  assertEqual(matchLine("2 EL Rum", MASTER_IDX)[0].ing, "brandy");
 });

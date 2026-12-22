@@ -8,7 +8,7 @@
 //  - der Worker löscht nur Caches mit seinem eigenen Präfix (nie "alles außer CACHE"): reserviert
 //    sind "kochbuch-" (v1, archiviert) und "citchen-v3".
 import { test, assert, assertEqual } from "./runner.js";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -43,6 +43,19 @@ test("app sw.js activate only deletes its own prefix", async () => {
   const cur = sw.match(/const CACHE = "([^"]+)"/)[1];
   const deleted = await activate(sw, [cur, "koch-v2.18-1", "kochbuch-v9", "citchen-v3.1"]);
   assert(deleted.length === 1 && deleted[0] === "koch-v2.18-1", `gelöscht: ${JSON.stringify(deleted)}`);
+});
+
+test("#239: app shortcuts stay inside the scope and open registered pages", () => {
+  const m = JSON.parse(read(join(app, "manifest.webmanifest")));
+  const src = read(join(app, "src/app.js")), scope = new URL(m.scope, "https://x.test/app/").href;
+  assert(m.shortcuts.length === 3, "drei Schnellzugriffe");
+  for (const s of m.shortcuts) {
+    const url = new URL(s.url, "https://x.test/app/");
+    assert(url.href.startsWith(scope) && url.pathname === "/app/", `${s.name}: ${s.url} außerhalb von ${scope}`);
+    assert(src.includes(`router.register("${url.hash.replace("#/", "")}"`), `${s.name}: Route ${url.hash} gibt es nicht`);
+    assert(s.name && s.short_name && s.short_name.length <= 12, `${s.name}: short_name „${s.short_name}“`);
+    assert(s.icons.length && s.icons.every((i) => existsSync(join(app, i.src))), `${s.name}: Symbol fehlt`);
+  }
 });
 
 test("only the app registers a service worker, scoped to /app/", () => {

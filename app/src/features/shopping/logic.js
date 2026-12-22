@@ -7,7 +7,7 @@
 // Katalog-Kacheln, Freitext, Freunde und den Partner-Abgleich.
 
 import { parseIngredient, scaleIngredient } from "../../data/derive.js";
-import { matchLine } from "../../data/ingredientMatch.js";
+import { matchLine, isNear } from "../../data/ingredientMatch.js";
 import { unitFromText, unitLabel } from "../../data/units.js";
 import { CATALOG, ingMatchCat, SECTION_ORDER, sectionIcon, sectionLabel, enForms, enNames, clearPaprika } from "../../data/catalog.js";
 import { pantryLabel } from "../lager/logic.js";
@@ -256,7 +256,7 @@ export function ingOf(name, index) {
   const base = baseName(name).replace(/\s(?:zum|zur|für|als)\s.*$/i, ""); // „Brot zum Servieren“ ist Brot
   if (/[+/]|\soder\s/i.test(baseName(name))) return undefined;
   const hits = matchLine(base, index);
-  if (hits.length !== 1 || !hits[0].ing) return undefined;
+  if (hits.length !== 1 || !hits[0].ing || isNear(base, index)) return undefined;
   const extra = (hits[0].prep || "").split(/[\s,]+/).filter(Boolean);
   return extra.every((w) => HARMLESS.test(w)) ? hits[0].ing : undefined;
 }
