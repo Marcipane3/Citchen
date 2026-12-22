@@ -158,6 +158,16 @@ test("T6: Ingwer im Kühlschrank (Lager) → Rezept mit „Ingwer 🛒“ setzt 
   await expect(ingwerRows(page)).toHaveCount(0);
 });
 
+test("#259: the ingredient list gives an item its icon where the catalogue would guess wrong", async ({ page }) => {
+  const loaded = page.waitForResponse(/data\/ingredients\.json/);
+  await openApp(page);
+  await loaded;
+  await tab(page, "lager");
+  await page.locator("#fridge-name").fill("Pomegranate molasses");
+  await page.locator("#fridge-add").click();
+  await expect(page.locator("#fridge-list")).toContainText("🫗");
+});
+
 /* ---------- v2.16b (T9): Rückgängig, Kachel bleibt unter dem Finger, Ergebnis-Blatt ---------- */
 
 test("T9 / UX-13: ✕ und „Erledigte entfernen“ → Snackbar mit Rückgängig; ✕ steht weit weg vom +", async ({ page }) => {

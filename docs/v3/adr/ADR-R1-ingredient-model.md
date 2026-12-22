@@ -86,6 +86,7 @@ into **one** migration.
 |-------|------|
 | `id` | English slug, `a–z 0–9 -`. Never renamed, never reused. This is what recipes store. |
 | `names`, `plural` | Display names in DE/EN/ES/DA. `aliases` only feed the matcher. |
+| `near` | Optional, per language like `aliases`: a similar but different product („Rum“ on brandy, „Fontina“ on Taleggio). Good enough for nutrition and aisle, but the shopping list never puts the two in one row. |
 | `aisle`, `icon` | Take over the job of `catalog.js` (D2): one table for shopping aisles, tiles, Lager chips and recipe icons. `catalog.js` is generated from the master or reads it. |
 | `base` | `g` or `ml`: the unit all maths is done in. |
 | `shop` | The unit the shopping list shows (`piece` for onions, `g` for flour, `can` for canned tomatoes). Without it the list would say "240 g Zwiebeln". |

@@ -318,26 +318,31 @@ const EN_INDEX = CATALOG.flatMap((sec) => sec.items.flatMap((it) => enNames(it)
   .filter((f) => f.length >= 3).map((f) => ({ f: ` ${f} `, rank: forms(it.name)[0].length, cat: sec.name, icon: it.icon || sec.icon }))));
 const EN_LONGEST_FIRST = [...EN_INDEX].sort((a, b) => b.f.length - a.f.length);
 
+let masterLookup = null;
+/** Zutaten-Stamm anschließen (aisleLookup), sobald er geladen ist. Ohne ihn zählt nur der Katalog. */
+export function setMasterLookup(fn) { masterLookup = fn || null; }
+
 /**
  * Ordnet eine Freitext-Zutat einem Katalog-Gang zu. Substring-Match gegen
  * Katalog-Artikel (ohne Klammerzusatz); der LÄNGSTE Treffer gewinnt —
  * "Kokosmilch" schlägt "Milch" (v1 nahm den ersten Treffer und lag da daneben).
  * Deutsche UND englische Namen werden erkannt ("2 Zwiebeln" = "2 onions"). Englisch zählt ein Name nicht,
  * der in einem längeren steckt ("cream" in "ice cream", "potato" in "sweet potatoes").
+ * Kennt der Zutaten-Stamm einen längeren Namen ("Chilipaste" statt "Chili"), gelten sein Gang und sein Symbol.
  */
 export function ingMatchCat(text) {
   const low = clearPaprika(text).toLowerCase();
-  let best = null, bestLen = 0;
+  let best = null, bestLen = 0, matched = "";
   for (const x of INDEX) {
-    if (x.f.length > bestLen && low.includes(x.f)) { best = { cat: x.cat, icon: x.icon }; bestLen = x.f.length; }
+    if (x.f.length > bestLen && low.includes(x.f)) { best = { cat: x.cat, icon: x.icon }; bestLen = x.f.length; matched = x.f; }
   }
   let hay = wordsOf(low);
   const found = new Set();
   for (const x of EN_LONGEST_FIRST) if (hay.includes(x.f)) { found.add(x); hay = hay.replaceAll(x.f, " | "); }
   for (const x of EN_INDEX) {
-    if (found.has(x) && x.rank > bestLen) { best = { cat: x.cat, icon: x.icon }; bestLen = x.rank; }
+    if (found.has(x) && x.rank > bestLen) { best = { cat: x.cat, icon: x.icon }; bestLen = x.rank; matched = x.f.trim(); }
   }
-  return best;
+  return masterLookup?.(low, matched) || best;
 }
 
 /** Anzeigename eines Katalog-Artikels: Englisch in der englischen App, sonst der deutsche Name. */

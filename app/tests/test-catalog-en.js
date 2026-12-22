@@ -1,6 +1,8 @@
 // Tests: #194 — Einkaufsgänge, Katalog und Vorrat auf Englisch (D8). Rein, kein DOM.
-import { test, assert, assertEqual } from "./runner.js";
-import { CATALOG, SECTION_ORDER, ingMatchCat, itemIcon, catName, sectionLabel, catTiles } from "../src/data/catalog.js";
+import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
+import { CATALOG, SECTION_ORDER, ingMatchCat, itemIcon, catName, sectionLabel, catTiles, setMasterLookup } from "../src/data/catalog.js";
+import { aisleLookup, buildIndex } from "../src/data/ingredientMatch.js";
+import { readFileSync } from "node:fs";
 import { sameKey, findSame, addOne, needsBuying, formatListAsText } from "../src/features/shopping/logic.js";
 import { DEFAULT_PANTRY, PANTRY_CATEGORIES, pantryLabel, pantryCatLabel, getInStockNames } from "../src/features/lager/logic.js";
 
@@ -62,4 +64,19 @@ test("share text uses English aisle headers on request", () => {
   const items = [{ name: "Milk", cat: "Milch & Eier", qty: 1, done: false }];
   assert(formatListAsText(items, "en").includes("Dairy & eggs"));
   assert(formatListAsText(items).includes("Milch & Eier"));
+});
+
+test("#259: aisle and icon come from the ingredient list where the catalogue has nothing or something shorter", () => {
+  const of = (x) => { const m = ingMatchCat(x); return m && `${m.icon} ${m.cat}`; };
+  assertEqual(of("Granatapfelsirup"), "🍎 Obst"); // nur Katalog: „Apfel“ steckt im Wort
+  const before = ["Tomaten", "125g Butter (kalt), 2 EL kaltes Wasser", "2 onions"].map(of);
+  const master = JSON.parse(readFileSync(new URL("../data/ingredients.json", import.meta.url), "utf8"));
+  setMasterLookup(aisleLookup(buildIndex(master), buildIndex(master, "en")));
+  try {
+    assertDeepEqual(["Granatapfelsirup", "pomegranate molasses", "Chilipaste", "Sumach"].map(of),
+      ["🫗 Konserven & Vorrat", "🫗 Konserven & Vorrat", "🌶️ Konserven & Vorrat", "🌶️ Gewürze & Öl"]);
+    assertDeepEqual(["Tomaten", "125g Butter (kalt), 2 EL kaltes Wasser", "2 onions"].map(of), before);
+    assertEqual(of("Zauberstab"), null);
+  } finally { setMasterLookup(null); }
+  assertEqual(of("Granatapfelsirup"), "🍎 Obst"); // nur Katalog: „Apfel“ steckt im Wort
 });

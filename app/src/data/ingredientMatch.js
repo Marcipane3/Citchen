@@ -3,6 +3,7 @@
 // Rezepte werden hier NICHT verändert und nichts wird gespeichert (das ist R3.2).
 import { parseIngredient, plainThousands } from "./derive.js";
 import { UNITS, unitFromText } from "./units.js";
+import { AISLES } from "./ingredients.js";
 import { splitLine } from "../features/shopping/logic.js";
 import { searchNorm } from "../features/cookbook/filter.js";
 
@@ -27,11 +28,13 @@ const listOf = (master) => (Array.isArray(master) ? master : Array.isArray(maste
  * Nachschlage-Index über Namen, Plurale und Aliase einer Sprache (gespeicherte Daten sind deutsch).
  * Groß-/Kleinschreibung, Akzente und ß sind egal (searchNorm).
  * @param master die Stamm-Datei ({ ingredients }) oder die nackte Liste
+ * `near` (Stamm-Feld) = ähnlich genug für Nährwerte und Gang, aber ein anderes Produkt („Rum“ bei Brandy): trifft
+ * wie ein Alias, steht aber zusätzlich in `index.near`, damit die Einkaufsliste die beiden nicht zusammenlegt.
  * `forms` hält je Zutat alle Schreibweisen (ungekürzt) für die Suche (searchIngredients).
- * @returns {{ byName: Map<string,string>, byId: Map<string,object>, maxWords: number, forms: object[] }}
+ * @returns {{ byName: Map<string,string>, byId: Map<string,object>, maxWords: number, forms: object[], near: Set<string> }}
  */
 export function buildIndex(master, lang = "de") {
-  const byName = new Map(), byId = new Map(), forms = [];
+  const byName = new Map(), byId = new Map(), forms = [], near = new Set();
   let maxWords = 1;
   for (const rec of listOf(master)) {
     if (!rec || typeof rec.id !== "string" || !rec.id) continue;
@@ -47,9 +50,26 @@ export function buildIndex(master, lang = "de") {
       byName.set(key, rec.id);
       maxWords = Math.max(maxWords, key.split(" ").length);
     }
+    for (const form of Array.isArray(rec.near?.[lang]) ? rec.near[lang] : []) {
+      const key = String(form).split(/\s+/).map(foldWord).filter(Boolean).join(" ");
+      if (!key || byName.has(key)) continue;
+      byName.set(key, rec.id);
+      near.add(key);
+      maxWords = Math.max(maxWords, key.split(" ").length);
+    }
     if (keys.length) forms.push({ rec, name: typeof rec.names?.[lang] === "string" ? fold(rec.names[lang]) : keys[0], keys });
   }
-  return { byName, byId, maxWords, forms };
+  return { byName, byId, maxWords, forms, near };
+}
+
+/** Steht im Text nur ein ähnliches Produkt der Zutat (`near`)? „200 ml Fischfond“ → true, „Rinderbrühe“ → false. */
+export function isNear(text, index) {
+  if (!index?.near?.size) return false;
+  const words = String(text ?? "").split(/\s+/).map(foldWord).filter(Boolean);
+  const hit = findName(words, index);
+  if (!hit) return false;
+  const key = words.slice(hit.from, hit.to).join(" ");
+  return index.near.has(key) || (!index.byName.has(key) && PLURAL_ENDINGS.some((e) => key.endsWith(e) && index.near.has(key.slice(0, -e.length))));
 }
 
 /**
@@ -83,6 +103,31 @@ function findName(words, index, anchored = false) {
     }
   }
   return null;
+}
+
+/**
+ * Gang und Symbol aus dem Stamm für einen freien Text (Deutsch oder Englisch), für catalog.js.
+ * Der längste Name im Text gewinnt. `within` = was der Katalog schon gefunden hat: dann zählt nur ein längerer
+ * Name, in dem es steckt („Chilipaste“ statt „Chili“), nie eine andere Zutat derselben Zeile.
+ * @returns {(text: string, within?: string) => {cat: string, icon: string} | null}
+ */
+export function aisleLookup(...indexes) {
+  return (text, within = "") => {
+    const words = String(text ?? "").split(/\s+/).map(foldWord);
+    const inner = String(within).split(/\s+/).map(foldWord).join(" ");
+    let best = null, bestLen = inner.length;
+    for (const index of indexes) {
+      for (let from = 0; from < words.length; from++) {
+        for (let n = 1; n <= index.maxWords && from + n <= words.length; n++) {
+          const hit = findName(words.slice(from, from + n), index, true);
+          const name = hit ? words.slice(from, from + hit.to).join(" ") : "";
+          const rec = name.length > bestLen && name.includes(inner) ? index.byId.get(hit.ing) : null;
+          if (rec && AISLES[rec.aisle]) { best = { cat: AISLES[rec.aisle], icon: rec.icon }; bestLen = name.length; }
+        }
+      }
+    }
+    return best;
+  };
 }
 
 /** Teilt an `sep` außerhalb von Klammern. sep: "," oder eine Menge ganzer Wörter ("und", "&"). */

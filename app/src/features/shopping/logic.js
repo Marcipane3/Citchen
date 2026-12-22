@@ -7,7 +7,7 @@
 // Katalog-Kacheln, Freitext, Freunde und den Partner-Abgleich.
 
 import { parseIngredient, scaleIngredient } from "../../data/derive.js";
-import { matchLine } from "../../data/ingredientMatch.js";
+import { matchLine, isNear } from "../../data/ingredientMatch.js";
 import { unitFromText, unitLabel } from "../../data/units.js";
 import { CATALOG, ingMatchCat, SECTION_ORDER, sectionIcon, sectionLabel, enForms, enNames, clearPaprika } from "../../data/catalog.js";
 import { pantryLabel } from "../lager/logic.js";
@@ -256,8 +256,10 @@ export function ingOf(name, index) {
   const base = baseName(name).replace(/\s(?:zum|zur|für|als)\s.*$/i, ""); // „Brot zum Servieren“ ist Brot
   if (/[+/]|\soder\s/i.test(baseName(name))) return undefined;
   const hits = matchLine(base, index);
-  if (hits.length !== 1 || !hits[0].ing) return undefined;
+  if (hits.length !== 1 || !hits[0].ing || isNear(base, index)) return undefined;
   const extra = (hits[0].prep || "").split(/[\s,]+/).filter(Boolean);
+  // „frische Kurkuma“ ist nicht das Pulver: Vorrat und Gewürze sind getrocknet oder eingelegt.
+  if (extra.some((w) => /^frisch(?:e[rnsm]?)?$/i.test(w)) && /^(?:pantry|spices)$/.test(index.byId.get(hits[0].ing)?.aisle)) return undefined;
   return extra.every((w) => HARMLESS.test(w)) ? hits[0].ing : undefined;
 }
 
@@ -265,11 +267,13 @@ export function ingOf(name, index) {
  * #244: Zeilen aus älteren Versionen tragen noch eine Id, die ihr Name nicht hergibt („passierte Tomaten“ → tomato),
  * und zögen „Tomaten“ weiter an sich. Vor dem Einmischen fällt sie weg. Gelöschte Zeilen behalten ihre Marke:
  * eine neue könnte eine noch nicht abgeglichene Wiederbelebung des Partners überstimmen. Ohne Index: unverändert.
+ * Eine Id, die dieser Stamm nicht kennt, kommt von einem neueren Gerät und bleibt; sonst überstimmte die neue Marke
+ * dessen Änderungen (z. B. das Abhaken).
  */
 export function dropStaleIng(items, index, now = new Date().toISOString()) {
   if (!index?.byName?.size) return items;
   return items.map((x) => {
-    if (!x.ing || ingOf(x.nameDe || x.name, index) === x.ing) return x;
+    if (!x.ing || !index.byId.has(x.ing) || ingOf(x.nameDe || x.name, index) === x.ing) return x;
     const { ing, ...rest } = x;
     return rest.deleted ? rest : { ...rest, updated: now };
   });
