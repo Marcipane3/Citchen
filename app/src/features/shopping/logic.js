@@ -154,16 +154,19 @@ function stockInfo(raw, index) {
   return info;
 }
 
-const SPLIT = /(?:,\s+(?!(?:z\.\s?B|alternativ|ersatzweise|am besten|statt|idealerweise)\b)|,(?=\p{L})|\s+und\s+|\s*[+&]\s*)(?![^(]*\))/iu;
+const INSTEAD = "(?:z\\.\\s?B|alternativ|ersatzweise|am besten|statt|idealerweise)\\b";
+const SPLIT = new RegExp(`(?:,\\s+(?!${INSTEAD})|,(?=\\p{L})|\\s+und\\s+|\\s*[+&]\\s*)(?![^(]*\\))`, "iu");
+const SUBSTITUTE = new RegExp(`\\(oder\\s[^)]*\\)?|,\\s+${INSTEAD}.*`, "gi");
 /**
  * #261: Die Zutaten einer Zeile, die alle da sein müssen: „Mehl, Butter und Puderzucker“ sind drei. Was der Stamm
- * hinter Komma oder „und“ nicht kennt, ist ein Zusatz („Zwiebel, gewürfelt“, „Eier, Größe M“).
+ * hinter Komma oder „und“ nicht kennt, ist ein Zusatz („Zwiebel, gewürfelt“, „Eier, Größe M“),
+ * ebenso „Zitrone, Saft und Abrieb“ und „Zwiebeln, für den Salat“.
  */
 function ingredientParts(item, index) {
   if (!index) return [item];
   const parts = [];
   for (const x of item.split(SPLIT)) {
-    const known = () => isNear(x, index) || matchLine(noBrackets(x), index).some((h) => h.ing) || CANON.has(words(x).split(" ").pop());
+    const known = () => !/^\s*(?:für|zum|zur|nur|davon)\s|\bsaft\s*$/i.test(x) && (isNear(x, index) || matchLine(noBrackets(x), index).some((h) => h.ing) || CANON.has(words(x).split(" ").pop()));
     if (!parts.length || known()) parts.push(x);
     else parts[parts.length - 1] += ` ${x.match(/\(oder\s.*$/i)?.[0] || ""}`; // „Butter, geschmolzen (oder Öl)“
   }
@@ -208,10 +211,10 @@ function coveredBy(itemName, stock, index, loose) {
  * Steht dieser Artikel im Lager (Vorrat an / Kühlschrank)? Verglichen wird auf GANZE Wörter —
  * „Ei“ trifft nicht „Reis“, „Ingwer“ nicht „Ingwerpulver“, „Milch“ nicht „Kokosmilch“. Mit Stamm (`index`)
  * zählt auch dieselbe Zutat unter anderem Namen („Weizenmehl“), und „Zucker“ trifft nicht „brauner Zucker“ (#261).
- * Ein Ersatz in Klammern zählt nicht: „Speisestärke 🛒 (oder Mehl)“ wird gekauft, auch wenn Mehl da ist.
+ * Ein Ersatz zählt nicht: „Speisestärke 🛒 (oder Mehl)“, „Seitan, statt Tofu“ wird gekauft, auch wenn Mehl oder Tofu da ist.
  */
 export function inStockMatch(itemName, stock = [], index = null) {
-  return coveredBy(String(itemName ?? "").replace(/\(oder\s[^)]*\)?/gi, " "), stock, index);
+  return coveredBy(String(itemName ?? "").replace(SUBSTITUTE, " "), stock, index);
 }
 
 /**

@@ -374,3 +374,10 @@ test("#261: hyphens and extra words: Bio-Eier are eggs, a peeled clove is garlic
   assertDeepEqual(wrong261([["2 Bio-Eier", "Eier"], ["3 frische Bio-Eier", "Bio-Eier"], ["H-Milch", "Milch"], ["100 g Cherry-Tomaten, halbiert", "Cherry-Tomaten"]], false), []);
   assertDeepEqual(wrong261([["500 g Weizenmehl Type 405"], ["1 rote Paprikaschote", "Paprika"], ["2 geschälte Knoblauchzehen", "Knoblauch"], ["kochendes Salzwasser"], ["100 g Butter, geschmolzen (oder Öl)"]], false, [false]), []);
 });
+
+test("#261: notes about use are no second ingredient, a suggested substitute does not cancel a marked line", () => {
+  assertDeepEqual(wrong261([["1 Zitrone, Saft und Abrieb", "Zitronen"], ["1 Bio-Zitrone, nur der Saft", "Zitronen"], ["1 Orange, Saft und Schale", "Orangen"],
+    ["Zwiebeln, für den Salat", "Zwiebeln"], ["Butter, zum Brot", "Butter"]], false), []);
+  assertDeepEqual(wrong261([["Seitan, statt Tofu", "Tofu"], ["Agar-Agar, alternativ Pudding", "Pudding"], ["Dip, am besten mit Joghurt", "Joghurt"]], true, [true]), []);
+  assertDeepEqual(wrong261([["Mehl, Zitronensaft"], ["Hähnchen, Salz, frischer Zitronensaft"]], true), []);
+});
