@@ -24,6 +24,7 @@ export const RECIPE_STATUS = Object.freeze({
   saving: "Saving…",
   savedLocal: "Saved on this device",
   savedPending: "Saved on this device — sync pending",
+  noBackup: "Could not save the safety copy in Drive — nothing was changed there",
   rejected: "Drive file is damaged — kept the data on this device",
   auth: "Sign-in expired",
   offline: "Offline — data on this device",
@@ -52,7 +53,8 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
     readLocal: () => store.readAll(),
     errorStatus: (e) => (e && e.status === 401 ? S.auth
       : e && (e.rejected || e.name === "SyntaxError") ? S.rejected
-        : S.offline),
+        : e && e.backupFailed ? S.noBackup
+          : S.offline),
 
     // Echter Erstlauf dieses Kontos: lokale Daten (meist der Snapshot) hochladen.
     create: ({ local, now }) => ({
@@ -109,7 +111,12 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
       }
       return {
         write: write ? toFileString({ updated: now, recipes: merged }) : null,
-        beforeWrite: drive !== collection.recipes ? (fileId) => backupGerman(remote, fileId) : undefined,
+        beforeWrite: drive !== collection.recipes ? async (fileId) => {
+          try { await backupGerman(remote, fileId); } catch (e) {
+            if (e && e.status) e.backupFailed = true; // Drive hat abgelehnt (voll, gesperrt); ohne Status war es das Netz
+            throw e;
+          }
+        } : undefined,
         apply: async () => {
           await store.setBase(merged);               // so steht es jetzt auf Drive
           const cur = await currentMeta();

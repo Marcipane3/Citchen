@@ -74,7 +74,7 @@ export async function update(store, key, fn) {
     const req = s.get(key);
     req.onsuccess = () => {
       try { next = fn(req.result); } catch (e) { t.abort(); reject(e); return; }
-      s.put(next);
+      if (next !== undefined) s.put(next);
     };
     t.oncomplete = () => resolve(next);
     t.onerror = () => reject(t.error);

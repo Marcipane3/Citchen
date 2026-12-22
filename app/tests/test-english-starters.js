@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildStarterMap, toEnglish, toEnglishAll, alignBase } from "../src/data/englishStarters.js";
 import { mergeRecipes } from "../src/data/recipeMerge.js";
-import { recipeSync } from "../src/data/syncRules.js";
+import { recipeSync, RECIPE_STATUS } from "../src/data/syncRules.js";
 import { createSyncEngine } from "../src/data/syncCore.js";
 import { validateRecipe, withDefaults } from "../src/data/schema.js";
 import { withItems } from "../src/data/items.js";
@@ -142,6 +142,28 @@ test("#197: the German starter edited on both devices → merged field by field,
   assertEqual(out.merged[0].name, "Omas Curry");
   assertEqual(out.merged[0].tips, "Mein Tipp.");
   assertDeepEqual(out.merged[0].steps, de("r01").steps);
+});
+
+test("#197 (DG-A): text edited here, time or servings changed there → both edits survive, in both directions", () => {
+  const id = "r1749400093000";
+  for (const [f, own] of [["time", "45 Min (doppelte Menge)"], ["servings", "2 Bleche"]]) {
+    const text = { ...de(id), steps: [...de(id).steps, "Mein Schritt"] }, other = { ...de(id), [f]: own };
+    for (const [l, r] of [[text, other], [other, text]]) {
+      const got = merge([de(id)], [l], [r]).merged[0];
+      assertEqual(got[f], own, f);
+      assertDeepEqual(got.steps, text.steps, f);
+    }
+  }
+});
+
+test("#197 (DG-H): Drive refuses the safety copy → its own status, not „offline“", async () => {
+  const rule = (err) => recipeSync({ store: { getBase: async () => [de("r01")] }, starters: async () => map, backupGerman: async () => { throw err; } });
+  for (const [err, code] of [[Object.assign(new Error("full"), { status: 507 }), "noBackup"], [Object.assign(new Error("auth"), { status: 401 }), "auth"], [new Error("net"), "offline"]]) {
+    const r = rule(err);
+    const plan = await r.merge({ local: [de("r01")], remote: { version: 3, recipes: [de("r01")] }, meta: { source: "drive" }, now: "2026-12-22T10:00:00Z", currentMeta: async () => ({}) });
+    const e = await plan.beforeWrite("f1").then(() => null, (x) => x);
+    assertEqual(r.errorStatus(e), RECIPE_STATUS[code], code);
+  }
 });
 
 /* ---------- im Abgleich ---------- */

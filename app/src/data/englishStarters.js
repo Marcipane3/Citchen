@@ -83,6 +83,8 @@ const speaksEnglish = (r, s) => !!r && TEXT_FIELDS.some((f) => same(r[f], s.en[f
  * Eine deutsche Basis wird englisch, sobald eine der beiden Seiten vom englischen Text ausgeht; sonst sähe jedes
  * unberührte Rezept wie „bearbeitet“ aus (und ein gelöschtes käme zurück). Haben BEIDE Seiten den deutschen
  * Starter bearbeitet, bleibt die Basis deutsch: dann wird wie immer Feld für Feld zusammengeführt.
+ * Zeit und Portionen folgen dem Text nicht immer: hat eine Seite noch den alten Wert und die andere einen eigenen,
+ * bleibt er in der Basis, damit nur der eigene als Änderung zählt.
  */
 export function alignBase(base, local, remote, map) {
   if (!Array.isArray(base) || !map?.size) return base;
@@ -91,7 +93,12 @@ export function alignBase(base, local, remote, map) {
     const s = b ? map.get(b.id) : null;
     if (!s) return b;
     const l = L.get(b.id), r = R.get(b.id);
-    return (r && allSame(r, s.en)) || speaksEnglish(l, s) ? toEnglish(b, map) : b;
+    if (!(r && allSame(r, s.en)) && !speaksEnglish(l, s)) return b;
+    const e = toEnglish(b, map);
+    if (e === b || !l || !r) return e;
+    const own = (x, f) => !same(x[f], b[f]) && !same(x[f], e[f]);
+    const keep = EXTRA_FIELDS.filter((f) => (same(l[f], b[f]) && own(r, f)) || (same(r[f], b[f]) && own(l, f)));
+    return keep.length ? { ...e, ...Object.fromEntries(keep.map((f) => [f, b[f]])) } : e;
   });
   return out.some((b, i) => b !== base[i]) ? out : base;
 }

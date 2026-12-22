@@ -57,6 +57,8 @@
   Ist eins der vier Felder geändert, auch durch Claude, bleibt das ganze Rezept deutsch. Kein Formatwechsel,
   `version` bleibt `3`. Vor dem ersten Schreiben legt die App die Datei, wie sie war, als
   **`rezepte.de-backup.json`** daneben; die App liest sie nie, sie darf gelöscht werden.
+  Gemischte Sprache kann nur entstehen, wenn zwei Geräte denselben Starter während der Umstellung verschieden
+  bearbeiten: dann führt der Abgleich wie immer Feld für Feld zusammen, und beide Bearbeitungen bleiben.
 
 ## Rezept-Objekt
 

@@ -49,8 +49,10 @@ export function loadStarters() {
 
 /** Die Drive-Datei, wie sie vor der Umstellung war, einmal neben das Original legen. Wirft → nichts wird geschrieben. */
 async function backupGermanFile(remote, fileId) {
-  if (await db.kvGet(GERMAN_FILE_KEY, null) === fileId) return;
-  if (!(await drive.findOwnFileByName(GERMAN_BACKUP_FILE))) await drive.createFile(JSON.stringify(remote), GERMAN_BACKUP_FILE);
+  const saved = await db.kvGet(GERMAN_FILE_KEY, null);
+  if (saved === fileId) return;
+  // Ein anderes Gerät hat sie vielleicht schon gesichert. Kennt DIESES Gerät aber eine andere Datei, gehört die Sicherung zu der.
+  if (saved || !(await drive.findOwnFileByName(GERMAN_BACKUP_FILE))) await drive.createFile(JSON.stringify(remote), GERMAN_BACKUP_FILE);
   await db.kvSet(GERMAN_FILE_KEY, fileId);
 }
 
@@ -119,10 +121,13 @@ async function updateStarters(recipes) {
     const backup = { at: new Date().toISOString(), recipes };
     await db.kvUpdate(GERMAN_BACKUP_KEY, (old) => old || backup, null);
     await db.kvSet(BACKUP_KEY, backup);
+    const out = [];
     for (const [i, r] of next.entries()) {
-      if (r !== recipes[i]) await db.update("recipes", r.id, (cur) => (cur ? toEnglish(cur, map) : r));
+      // Fehlt es inzwischen, hat ein zweiter Tab es gelöscht: nicht wieder anlegen.
+      const now = r === recipes[i] ? r : await db.update("recipes", r.id, (cur) => cur && toEnglish(cur, map));
+      if (now) out.push(now);
     }
-    return next;
+    return out;
   } catch (e) {
     console.warn("Starter-Rezepte nicht umgestellt:", e);
     return recipes;

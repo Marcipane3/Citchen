@@ -99,3 +99,14 @@ test("#197: an older backup file with German starters adds only what is really n
   expect(res).toEqual([OWN.name]);
   expect(await idb(page, "recipes")).toHaveLength(EN.length + 1);
 });
+
+test("#197: a starter deleted in another tab during the update is not brought back", async ({ page }) => {
+  await openApp(page);
+  const before = (await idb(page, "recipes")).length;
+  const res = await page.evaluate(async () => {
+    const db = await import("/app/src/data/db.js");
+    return (await db.update("recipes", "gone", (cur) => cur && { ...cur })) === undefined;
+  });
+  expect(res).toBe(true);
+  expect(await idb(page, "recipes")).toHaveLength(before);
+});
