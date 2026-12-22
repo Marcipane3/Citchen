@@ -116,3 +116,16 @@ test("#246: composeLine reads 1.000 g / ml as thousand, keeps decimals elsewhere
 test("#246: a typed 0 is kept, not dropped", () => {
   assertEqual(composeLine({ amount: "0", unit: "g", name: "Mehl" }), "0 g Mehl");
 });
+
+test("#237: English lines keep their wording in the editor", () => {
+  for (const line of ["2 tbsp sugar", "1 pinch of salt", "Dough: 1 packet yeast 🛒", "1 cup flour"]) {
+    const parts = splitLineParts(line);
+    assertEqual(parts.free, undefined, line);
+    assertEqual(composeLine(parts), line);
+  }
+});
+
+test("#237: a German plural unit stays free text as before", () => {
+  assertDeepEqual(splitLineParts("2 Scheiben Brot"), { free: "2 Scheiben Brot" });
+  assertDeepEqual(splitLineParts("1/2 cup flour"), { free: "1/2 cup flour" });
+});

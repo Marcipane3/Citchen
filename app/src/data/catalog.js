@@ -253,9 +253,25 @@ const EN_ITEMS = {
   "Frischhaltefolie": "Plastic wrap",
   "Backpapier": "Baking paper",
 };
+/* Weitere englische Suchwörter (britisch, Kurzformen), nur zum Finden, nie als Anzeige. */
+const EN_ALIASES = {
+  "Paprika": ["Peppers"],
+  "Zucchini": ["Courgette"],
+  "Aubergine": ["Aubergine"],
+  "Koriander": ["Coriander"],
+  "Garnelen": ["Prawns"],
+  "Haferflocken": ["Oats"],
+  "Nudeln (Fusilli)": ["Noodles"],
+  "Brühe": ["Stock"],
+};
+/* Nur für Symbol, Gang und Vorrat, nicht für „derselbe Artikel“: rote und grüne Paprika bleiben zwei Zeilen. */
+const EN_FIND = {
+  "Paprika": ["Red pepper", "Green pepper", "Yellow pepper", "Orange pepper"],
+  "Chiliflocken": ["Red pepper flakes"],
+};
 for (const sec of CATALOG) {
   sec.en = EN_SECTIONS[sec.name];
-  for (const it of sec.items) it.en = EN_ITEMS[it.name];
+  for (const it of sec.items) { it.en = EN_ITEMS[it.name]; it.enAlso = EN_ALIASES[it.name] || []; it.enFind = EN_FIND[it.name] || []; }
 }
 
 /** Anzeige-Reihenfolge der Gänge in der Liste (v1: Katalog-Reihenfolge + Sonderfächer). */
@@ -273,31 +289,53 @@ const INDEX = CATALOG.flatMap((sec) => sec.items.flatMap((it) => (
 
 const wordsOf = (s) => ` ${String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 
-/** Englische Suchformen: ohne Klammerzusatz, dazu Einzahl für Plural auf -s ("onions" → "onion"). */
+/** Englische Suchformen: ohne Klammerzusatz, dazu Einzahl bzw. Mehrzahl ("onions" ↔ "onion", "tomatoes" ↔ "tomato"). */
 export function enForms(en) {
   const base = wordsOf(String(en ?? "").replace(/\(.*?\)/g, " ")).trim();
   if (base.length < 3) return [];
-  return base.length >= 5 && base.endsWith("s") && !base.endsWith("ss") ? [base, base.slice(0, -1)] : [base];
+  if (/^peppers?$/.test(base)) return [base]; // "pepper" ist das Gewürz, "peppers" sind Paprika
+  if (base.length >= 4 && /[^su]s$/.test(base)) { // nicht "couscous", "hummus"
+    if (/(?:o|sh|ch|x)es$/.test(base)) return [base, base.slice(0, -2)];
+    return /ies$/.test(base) ? [base, base.slice(0, -1), base.slice(0, -3) + "y"] : [base, base.slice(0, -1)];
+  }
+  if (/(?:s|sh|ch|x)$/.test(base)) return [base];
+  if (/o$/.test(base)) return [base, base + "s", base + "es"];
+  return [base, /[^aeiou]y$/.test(base) ? base.slice(0, -1) + "ies" : base + "s"];
 }
+/** Alle englischen Suchformen eines Katalog-Artikels. */
+export function enNames(it) { return [it.en, ...it.enAlso, ...it.enFind].flatMap(enForms); }
+
+/** Englisch "1 tsp paprika" ist das Pulver, deutsch „2 Paprika“ das Gemüse: eindeutig machen, bevor verglichen wird. */
+export function clearPaprika(text) {
+  return String(text ?? "").replace(/\b((?:tsps?|teaspoons?|tbsps?|tablespoons?|pinch(?:es)?)\.?(?:\s+of)?(?:\s+(?:smoked|sweet|hot))*|smoked|ground)\s+paprika\b(?!\s+powder)/gi, "$1 paprika powder")
+    .replace(/\b((?:salt|pepper|cumin|oil|flakes|powder)\s*(?:,|and|&)\s*)paprika\b(?!\s+powder)/gi, "$1paprika powder")
+    .replace(/\bpaprika(?=\s+for\s+(?:dusting|sprinkling))/gi, "paprika powder");
+}
+
 // Englisch wird auf GANZE Wörter verglichen ("tea" trifft nicht "steak").
-const EN_INDEX = CATALOG.flatMap((sec) => sec.items.flatMap((it) => enForms(it.en)
-  .filter((f) => f.length >= 3).map((f) => ({ f: ` ${f} `, len: f.length, cat: sec.name, icon: it.icon || sec.icon }))));
+// `rank` = Länge des deutschen Namens: stehen mehrere Zutaten in einer Zeile, gewinnt dieselbe wie auf Deutsch.
+const EN_INDEX = CATALOG.flatMap((sec) => sec.items.flatMap((it) => enNames(it)
+  .filter((f) => f.length >= 3).map((f) => ({ f: ` ${f} `, rank: forms(it.name)[0].length, cat: sec.name, icon: it.icon || sec.icon }))));
+const EN_LONGEST_FIRST = [...EN_INDEX].sort((a, b) => b.f.length - a.f.length);
 
 /**
  * Ordnet eine Freitext-Zutat einem Katalog-Gang zu. Substring-Match gegen
  * Katalog-Artikel (ohne Klammerzusatz); der LÄNGSTE Treffer gewinnt —
  * "Kokosmilch" schlägt "Milch" (v1 nahm den ersten Treffer und lag da daneben).
- * Deutsche UND englische Namen werden erkannt ("2 Zwiebeln" = "2 onions").
+ * Deutsche UND englische Namen werden erkannt ("2 Zwiebeln" = "2 onions"). Englisch zählt ein Name nicht,
+ * der in einem längeren steckt ("cream" in "ice cream", "potato" in "sweet potatoes").
  */
 export function ingMatchCat(text) {
-  const low = (text || "").toLowerCase();
+  const low = clearPaprika(text).toLowerCase();
   let best = null, bestLen = 0;
   for (const x of INDEX) {
     if (x.f.length > bestLen && low.includes(x.f)) { best = { cat: x.cat, icon: x.icon }; bestLen = x.f.length; }
   }
-  const hay = wordsOf(text);
+  let hay = wordsOf(low);
+  const found = new Set();
+  for (const x of EN_LONGEST_FIRST) if (hay.includes(x.f)) { found.add(x); hay = hay.replaceAll(x.f, " | "); }
   for (const x of EN_INDEX) {
-    if (x.len > bestLen && hay.includes(x.f)) { best = { cat: x.cat, icon: x.icon }; bestLen = x.len; }
+    if (found.has(x) && x.rank > bestLen) { best = { cat: x.cat, icon: x.icon }; bestLen = x.rank; }
   }
   return best;
 }

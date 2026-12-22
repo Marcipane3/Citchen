@@ -128,6 +128,10 @@ const UNITS = [
   "cm", "Daumen", // v2.15.3 (TW-13): „2 cm Ingwer“ → Artikel „Ingwer“, nicht „cm Ingwer“
 ];
 const UNIT_RE = new RegExp(`^(${UNITS.join("|")})\\b\\.?`, "i");
+// #237: englische Einheiten. Nur wenn danach noch ein Name kommt: „3 cloves“ sind Nelken, „3 cloves garlic“ Zehen.
+const UNIT_EN_RE = /^(tsps?|teaspoons?|tbsps?|tablespoons?|cups?|pinch(?:es)?|packets?|cans?|cloves?|slices?|bunch(?:es)?|pieces?|jars?|tubs?|cubes?|lit(?:er|re)s?)\b\.?(\s+of)?(?=\s+(?:\([^)]*\)\s*)?\p{L})/iu;
+/** Hat die Zeile ihre Einheit auf Englisch? */
+export const isEnglishUnit = (unit) => UNIT_EN_RE.test(`${unit} x`);
 
 const FRACTIONS = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125 };
 
@@ -140,10 +144,15 @@ export function plainThousands(amount, unit) {
     ? amount.trim().replace(/[.,]/, "") : amount;
 }
 
+const AMOUNT = "(?:\\d+\\s+)?\\d+\\/[1-9]\\d*|(?:\\d+\\s*)?[½¼¾⅓⅔⅛]|\\d+(?:[.,]\\d+)?";
+const AMOUNT_RE = new RegExp(`^(${AMOUNT})\\s*(?:(?:[–-]|to(?=\\s+\\d))\\s*(${AMOUNT}))?\\s*`);
+
 function parseAmountToken(s) {
   // "1,5" | "1.5" | "400" | "½" | "1 ½"
   s = s.trim();
-  let m = s.match(/^(\d+)\s*([½¼¾⅓⅔⅛])$/);
+  let m = s.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/); // „1/2“, „1 1/2“
+  if (m) return Number(m[3]) ? Number(m[1] || 0) + Number(m[2]) / Number(m[3]) : null;
+  m = s.match(/^(\d+)\s*([½¼¾⅓⅔⅛])$/);
   if (m) return parseInt(m[1], 10) + FRACTIONS[m[2]];
   if (FRACTIONS[s] !== undefined) return FRACTIONS[s];
   m = s.match(/^(\d+(?:[.,]\d+)?)$/);
@@ -157,6 +166,7 @@ function parseAmountToken(s) {
  * - group:  "Teig" | "Belag" | "Streusel" | … (Prefix "Xyz: …"), sonst null
  * - amount: Zahl oder null (z.B. "Salz, Pfeffer, Öl" -> null)
  * - amountHigh: bei Bereichen "2–3 EL" die Obergrenze, sonst null
+ * - of:     nur bei „1 pinch of salt“: das „of“ steht nicht in item, bleibt aber für die Anzeige erhalten
  * - toBuy:  true, wenn 🛒-Marker (SCHEMA.md-Konvention: nicht im Vorrat)
  */
 export function parseIngredient(raw) {
@@ -171,15 +181,17 @@ export function parseIngredient(raw) {
   if (g) { out.group = g[1]; s = g[2]; }
 
   // Menge (inkl. Bereich "12–15", Bruch "½", Komma "1,5")
-  const a = s.match(/^((?:\d+\s*)?[½¼¾⅓⅔⅛]|\d+(?:[.,]\d+)?)\s*(?:[–\-]\s*(\d+(?:[.,]\d+)?))?\s*/);
+  s = s.replace(/^(\d+)-(?=\d+\/[1-9])/, "$1 "); // amerikanisch „1-1/2 cups“ = anderthalb, kein Bereich
+  const a = s.match(AMOUNT_RE);
   if (a && a[0].trim()) {
     out.amount = parseAmountToken(a[1]);
-    if (a[2]) out.amountHigh = parseFloat(a[2].replace(",", "."));
+    if (a[2]) out.amountHigh = parseAmountToken(a[2]);
     s = s.slice(a[0].length);
     // Einheit direkt nach der Zahl ("400g", "2 EL")
-    const u = s.match(UNIT_RE);
+    const u = s.match(UNIT_EN_RE) || s.match(UNIT_RE);
     if (u) {
-      out.unit = /^(l|liter)$/i.test(u[1]) ? "l" : u[1].replace(/\.$/, ""); // R3.1: „Liter“/„L“ → l
+      out.unit = /^(l|lit(er|re)s?)$/i.test(u[1]) ? "l" : u[1].replace(/\.$/, ""); // R3.1: „Liter“/„L“ → l
+      if (/\sof$/i.test(u[0])) out.of = true;
       s = s.slice(u[0].length).trim();
       out.amount = parseAmountToken(plainThousands(a[1], out.unit));
       if (a[2]) out.amountHigh = parseAmountToken(plainThousands(a[2], out.unit));
@@ -215,7 +227,7 @@ export function scaleIngredient(raw, factor) {
   const metric = p.unit !== null && METRIC_UNITS.test(p.unit);
   const lead = fmtAmount(p.amount * factor, { metric }) +
     (p.amountHigh !== null ? "–" + fmtAmount(p.amountHigh * factor, { metric }) : "");
-  const unitPart = p.unit ? (METRIC_UNITS.test(p.unit) ? p.unit : " " + p.unit) : "";
+  const unitPart = p.unit ? (METRIC_UNITS.test(p.unit) ? p.unit : " " + p.unit) + (p.of ? " of" : "") : "";
   const groupPart = p.group ? p.group + ": " : "";
   const buyPart = p.toBuy ? " 🛒" : "";
   // 🛒 stand evtl. mitten im String — wir hängen ihn normiert ans Ende (Konvention laut SCHEMA.md)

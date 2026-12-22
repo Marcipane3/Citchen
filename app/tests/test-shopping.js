@@ -1,14 +1,17 @@
 // Tests: shopping/logic.js + catalog.js — Vorrats-Abzug (🛒-Konvention + Fallback),
 // Aggregation mit Mengensummen, Katalog-Zuordnung, Merge-Verhalten.
 import { test, assert, assertEqual } from "./runner.js";
-import { needsBuying, aggregateIngredients, mergeItems, itemKey, itemLabel, formatListAsText, DEFAULT_STAPLES } from "../src/features/shopping/logic.js";
-import { ingMatchCat, CATALOG, SECTION_ORDER } from "../src/data/catalog.js";
+import { needsBuying, aggregateIngredients, mergeItems, itemKey, itemLabel, formatListAsText, DEFAULT_STAPLES, inStockMatch, stripNote, sameKey } from "../src/features/shopping/logic.js";
+import { ingMatchCat, itemIcon, ingredientIcons, enForms, CATALOG, SECTION_ORDER } from "../src/data/catalog.js";
+import { DEFAULT_PANTRY, getInStockNames } from "../src/features/lager/logic.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const R = JSON.parse(readFileSync(join(__dirname, "..", "data", "rezepte.snapshot.json"), "utf8")).recipes;
+const EN = JSON.parse(readFileSync(join(__dirname, "..", "data", "rezepte.snapshot.en.json"), "utf8")).recipes;
+const enOf = (r) => ({ ...r, ...(Array.isArray(EN) ? EN.find((x) => x.id === r.id) : EN[r.id]) });
 
 /* ---------- Vorrats-Abzug ---------- */
 
@@ -170,4 +173,123 @@ test("DEFAULT_STAPLES: deckt die Projektwissen-Gewürze ab", () => {
   for (const g of ["Salz", "Pfeffer", "Paprikapulver", "Kreuzkümmel", "Curry", "Chiliflocken", "Rosmarin", "Muskat", "Zimt"]) {
     assert(DEFAULT_STAPLES.includes(g), g);
   }
+});
+
+/* ---------- #237: englische Zeilen ---------- */
+
+const PLAIN = { recipeUsesMarkers: false };
+// So sieht der Vorrat in der App aus: deutsche Namen aus dem Lager plus die Basics (settings.getStaples).
+const APP_STAPLES = [...getInStockNames(DEFAULT_PANTRY, []), "Öl", "Olivenöl", "Wasser", "Salz", "Pfeffer"];
+
+test("english staples are skipped", () => {
+  for (const line of ["Salt, pepper, oil", "2 cups flour", "1 tbsp sugar", "eggs", "2 eggs, beaten", "3 onions, sliced into rings", "salt and pepper", "1/2 cup butter, melted", "butter", "250ml milk, lukewarm", "1 pinch of salt", "400g chickpeas (canned, drained)", "1 onion, diced", "chili flakes to taste", "1 tsp paprika"]) {
+    assert(!needsBuying(line, PLAIN), line);
+  }
+  for (const line of ["Salt, pepper, oil", "2 cups flour", "1 tbsp sugar", "400g canned tomatoes", "1 tsp paprika", "2 tbsp olive oil", "1 tsp curry powder"]) {
+    assert(!needsBuying(line, { ...PLAIN, staples: APP_STAPLES }), "Lager der App: " + line);
+  }
+  assert(!needsBuying("Salz, Pfeffer, Öl", PLAIN) && !needsBuying("500g Mehl", PLAIN), "Deutsch geht weiter");
+  assert(needsBuying("2 cups flour", { ...PLAIN, staples: ["Zucker"] }), "Vorrat aus → kaufen, auch auf Englisch");
+});
+
+test("english products that only sound like a staple are bought", () => {
+  for (const line of ["2 bell peppers", "1 red pepper", "2 peppers", "1 pepper, sliced", "200g ice cream", "1 tbsp curry paste", "2 tbsp tomato paste", "2 eggplants", "1 tbsp rice vinegar", "400ml coconut milk", "3 sweet potatoes", "1 poblano pepper", "half a pepper", "a pepper", "1 roasted pepper", "100g brown sugar", "1 tbsp sesame oil", "100g almond flour", "1 cup rice and 200g chicken", "oil, garlic, chili", "salt, red onion", "salt, minced beef", "butter, smoked salmon", "salt, whole milk rice", "flour, plus 2 lemons", "rice with beans", "butternut squash", "oil, linseed"]) {
+    const staples = APP_STAPLES.filter((s) => s !== "Kokosmilch").concat("Milch", "Sahne", "Eier", "Tomaten");
+    assert(needsBuying(line, { ...PLAIN, staples }), line);
+  }
+});
+
+test("inStockMatch (Lager): English fridge item, English and German names", () => {
+  assert(inStockMatch("1 onion, diced", ["onion"]));
+  assert(inStockMatch("2 onions", ["onion"]));
+  assert(inStockMatch("1 onion, diced", ["Zwiebeln"]), "gespeichert ist der deutsche Name");
+  assert(inStockMatch("2 ripe tomatoes", ["Tomaten"]));
+  assert(inStockMatch("1 lemon (juice)", ["Zitronen"]));
+  assert(inStockMatch("butter or oil", ["Butter"]), "eins von beiden reicht");
+  assert(inStockMatch("rice and beans", ["Reis", "Bohnen (Dose)"]), "beides da");
+  assert(inStockMatch("2 onions, cut into rings", ["Zwiebeln"]));
+  const stock = getInStockNames(DEFAULT_PANTRY, [{ name: "Butter" }, { name: "Milch" }, { name: "Tomaten" }, { name: "Ingwer" }, { name: "Hähnchen" }]);
+  for (const line of ["2 tbsp curry paste 🛒", "olive oil 🛒", "2 tbsp peanut butter and jelly mix 🛒", "coconut water 🛒", "2 bell peppers 🛒", "2 Paprika 🛒", "2 tbsp tomato paste 🛒", "powdered sugar 🛒", "rice and beans 🛒", "pasta and beans 🛒", "oil & vinegar 🛒", "salt and vinegar chips 🛒", "rice, beans 🛒", "oil for frying, garlic 🛒", "flour for dusting and 2 lemons 🛒", "salt to taste, parsley 🛒", "200ml almond or oat milk 🛒", "almond/oat milk 🛒", "chicken or vegetable stock 🛒", "salt, basil, parsley 🛒", "1 tsp ground ginger 🛒", "ground chicken 🛒", "Curry: 200g Tofu 🛒"]) {
+    assert(needsBuying(line, { recipeUsesMarkers: true, inStock: stock.filter((s) => s !== "Erdnussbutter") }), line);
+  }
+});
+
+test("aggregateIngredients: english r01 equals german r01", () => {
+  const r = R.find((x) => x.id === "r01");
+  const shape = (x) => aggregateIngredients([x]).items.map((i) => [i.amount, i.unit, i.cat, i.icon]);
+  assertEqual(JSON.stringify(shape(enOf(r))), JSON.stringify(shape(r)));
+  assertEqual(aggregateIngredients([enOf(r)]).items.map((i) => i.name).join(), "sweet potatoes,garlic cloves");
+});
+
+test("english lines: every starter recipe gives a clean list, amounts as in German", () => {
+  const amounts = (x) => aggregateIngredients([x], { staples: [] }).items.map((i) => i.amount);
+  let same = 0;
+  for (const r of R) {
+    const items = aggregateIngredients([enOf(r)], { staples: [] }).items;
+    for (const i of items) {
+      for (const n of [i.name, i.nameDe]) {
+        assertEqual((n.match(/\(/g) || []).length, (n.match(/\)/g) || []).length, "offene Klammer: " + n);
+        assert(!/^(tsp|tbsp|cups?|pinch|packets?|cans?|of)\b/i.test(n), "Einheit im Namen: " + n);
+      }
+      assert(SECTION_ORDER.includes(i.cat), i.cat);
+    }
+    if (JSON.stringify(amounts(r)) === JSON.stringify(amounts(enOf(r)))) same++;
+  }
+  assert(same >= 95, `nur ${same} von ${R.length} gleich`);
+});
+
+test("english lines give the same icons", () => {
+  let n = 0, same = 0;
+  for (const r of R) {
+    const de = ingredientIcons(r.ingredients), en = ingredientIcons(enOf(r).ingredients);
+    de.forEach((x, i) => { n++; if (x === en[i]) same++; });
+  }
+  assert(same / n >= 0.95, `${same} von ${n}`);
+  assertEqual(itemIcon("2 sweet potatoes, diced (~2 cm)"), "🍠");
+  assertEqual(itemIcon("2 tsp curry powder, 1 tsp cumin, ½ tsp chili flakes"), "🌶️");
+  assertEqual(itemIcon("salt, pepper, oil"), "🧂");
+  assertEqual(itemIcon("ice cream"), "🍦");
+  assertEqual(itemIcon("1 tsp red pepper flakes"), "🌶️");
+  assertEqual(itemIcon("1 red pepper"), "🫑");
+});
+
+test("English forms: singular and plural, and pepper is not peppers", () => {
+  assertEqual(enForms("Tomatoes").join(), "tomatoes,tomato");
+  assert(enForms("Sweet potato").includes("sweet potatoes") && enForms("Berries").includes("berry"));
+  assertEqual(enForms("Couscous").join(), "couscous");
+  assertEqual(enForms("Hummus").join(), "hummus");
+  assertEqual(sameKey("tomato"), sameKey("Tomaten"));
+  assertEqual(sameKey("peppers"), sameKey("Paprika"));
+  assertEqual(sameKey("pepper"), sameKey("Pfeffer"));
+});
+
+test("names: notes go, brackets stay closed, two products stay two", () => {
+  assertEqual(stripNote("chickpeas (canned, drained)"), "chickpeas (canned)");
+  assertEqual(stripNote("Kichererbsen (Dose, abgetropft)"), "Kichererbsen (Dose)");
+  assertEqual(stripNote("chickpeas (canned, drained), rinsed"), "chickpeas (canned)");
+  assertEqual(stripNote("ginger, grated"), "ginger");
+  assertEqual(stripNote("basil, parsley"), "basil, parsley");
+  assertEqual(stripNote("Salz, Pfeffer"), "Salz, Pfeffer");
+});
+
+test("English and German units add up; paprika powder is not a bell pepper", () => {
+  const list = (...lines) => aggregateIngredients(lines.map((l, i) => ({ id: "x" + i, ingredients: [l] })), { staples: [] }).items;
+  assertEqual(itemLabel(list("2 tbsp soy sauce 🛒", "1 tablespoon soy sauce 🛒")[0]), "3 tbsp soy sauce");
+  assertEqual(list("2 EL Sojasauce 🛒", "1 tbsp soy sauce 🛒").map(itemLabel).join(), "3 EL Sojasauce");
+  assertEqual(list("2 Paprika 🛒", "1 tsp paprika 🛒").length, 2);
+  assertEqual(list("1 red pepper 🛒", "2 green peppers 🛒").length, 2, "Farben bleiben getrennt wie auf Deutsch");
+  assertEqual(list("1 can (400g) chickpeas 🛒", "1 can chickpeas 🛒").length, 1);
+  assertEqual(list("1 egg 🛒", "2 eggs 🛒").length, 1);
+  assertEqual(list("3 cloves (whole) 🛒", "1 can (large) 🛒").length, 2);
+  assertEqual(list("1 lemon, juice 🛒", "2 lemons 🛒").length, 1);
+});
+
+test("units are shown in the language of the app, stored as they are", () => {
+  const row = { name: "soy sauce", nameDe: "Sojasoße", amount: 3, unit: "EL" };
+  assertEqual(itemLabel(row, "en"), "3 tbsp soy sauce");
+  assertEqual(itemLabel(row), "3 EL soy sauce");
+  assertEqual(itemLabel({ name: "ginger", amount: 1, unit: "Stück", more: [{ amount: 2, unit: "Prisen" }] }, "en"), "1 piece + 2 pinches ginger");
+  assertEqual(itemLabel({ name: "flour", amount: 400, unit: "g" }, "en"), "400g flour");
+  assertEqual(itemLabel({ name: "chives", amount: 2, unit: "Handvoll" }, "en"), "2 Handvoll chives", "unbekannt bleibt");
+  assertEqual(row.unit, "EL");
 });

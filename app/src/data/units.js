@@ -37,6 +37,7 @@ const FROM_TEXT = {
   // Englische Plurale (die ids selbst sind schon der Singular)
   cups: "cup", cloves: "clove", cans: "can", pinches: "pinch", slices: "slice", bunches: "bunch",
   packets: "packet", pieces: "piece", jars: "jar", tubs: "tub", cubes: "cube", tsps: "tsp", tbsps: "tbsp",
+  teaspoon: "tsp", teaspoons: "tsp", tablespoon: "tbsp", tablespoons: "tbsp",
 };
 
 /** Einheit aus einer Rezeptzeile ("EL", "Pck.", "Dosen", "g") → Einheiten-id, unbekannt → null. */
@@ -45,4 +46,13 @@ export function unitFromText(text) {
   const key = text.trim().toLowerCase().replace(/\.$/, "");
   if (Object.hasOwn(UNITS, key)) return key;
   return Object.hasOwn(FROM_TEXT, key) ? FROM_TEXT[key] : null;
+}
+
+/** Anzeige einer gespeicherten Einheit: in der englischen App „EL“ → "tbsp", „Stück“ → "pieces"; sonst wie gespeichert. */
+export function unitLabel(text, lang, amount = 1) {
+  const id = lang === "en" ? unitFromText(text) : null;
+  if (!id) return text;
+  const name = UNITS[id].names.en;
+  if (amount <= 1 || !(UNITS[id].kind === "count" || id === "cup" || id === "pinch") || id === "cm") return name;
+  return name + (/ch$/.test(name) ? "es" : "s");
 }

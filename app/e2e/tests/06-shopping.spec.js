@@ -110,7 +110,7 @@ test("T5 / FR-01: Rezept + Kachel-Tipps + zweites Rezept → immer EINE Ingwer-Z
   await detail.locator(".add-ing-shop").dblclick();
   await goToList(page);
   await expect(ingwerRows(page)).toHaveCount(1);
-  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^1 Stück piece of ginger/);
+  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^1 piece ginger/);
   await expect(ingwerRows(page).locator(".sl-origin")).toHaveText("from " + THAI_EN); // T9: Herkunft
 
   // Kachel „Ingwer“ (Gemüse) → zählt in DIESE Zeile; das Badge zeigt ihre Stückzahl (UX-11).
@@ -119,8 +119,8 @@ test("T5 / FR-01: Rezept + Kachel-Tipps + zweites Rezept → immer EINE Ingwer-Z
   await expect(tile.locator(".ci-badge")).toHaveText("1");
   await tile.click();
   await expect(ingwerRows(page)).toHaveCount(1);
-  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^2 Stück piece of ginger/);
-  await expect(page.locator("#shop-snack")).toContainText("+1 → 2 Stück piece of ginger"); // T9: was der Tipp getan hat
+  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^2 pieces ginger/);
+  await expect(page.locator("#shop-snack")).toContainText("+1 → 2 pieces ginger"); // T9: was der Tipp getan hat
   await expect(tile.locator(".ci-badge")).toHaveText("2");
   await tile.click();
   await expect(tile.locator(".ci-badge")).toHaveText("3");
@@ -130,7 +130,7 @@ test("T5 / FR-01: Rezept + Kachel-Tipps + zweites Rezept → immer EINE Ingwer-Z
   await (await openRecipe(page, RAMEN_EN)).locator(".add-ing-shop").click();
   await goToList(page);
   await expect(ingwerRows(page)).toHaveCount(1);
-  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^4 Stück piece of ginger/);
+  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^4 pieces ginger/);
   // T9: „aus 2 Rezepten“ — antippen zeigt die Namen (und hakt NICHT ab).
   const origin = ingwerRows(page).locator(".sl-origin");
   await expect(origin).toHaveText("from 2 recipes");
