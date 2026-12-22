@@ -132,53 +132,83 @@ function idOf(text, index) {
   }
   return cache.get(text);
 }
-/** Stamm-Id eines Vorrats-Namens. „Hefe“ im Vorrat ist die Trockenhefe. */
-const stockId = (name, index) => idOf(/^hefe$/i.test(baseName(name)) ? "Trockenhefe" : baseName(name), index);
+/** Sammel-Einträge im Stamm: „Penne“ und „Spaghetti“ haben dieselbe Id, sind im Laden aber nicht dasselbe. */
+const BROAD = new Set(["pasta", "cheese", "sausage", "salad-leaves", "rice"]);
 
+const noBrackets = (x) => x.replace(/\([^)]*\)?/g, " ");
+/** „Frühlings-Zwiebeln“ ist ein Wort, wenn der Stamm es kennt; „Bio-Eier“ sind Eier. Pulver ist immer ein eigenes Produkt. */
+const joinHyphens = (x, index) => x.replace(/\p{L}+-\p{Lu}\p{L}*/gu, (w) => {
+  const one = w.replace(/-(.)/, (_, c) => c.toLowerCase());
+  return idOf(one, index) || /pulver$/.test(one) ? one : w;
+});
+
+const stockCache = new WeakMap(); // Stamm-Index → Map(Vorrats-Name → was der Vergleich braucht)
+function stockInfo(raw, index) {
+  const cache = index && (stockCache.get(index) || stockCache.set(index, new Map()).get(index));
+  if (cache?.has(raw)) return cache.get(raw);
+  const name = joinHyphens(String(raw ?? ""), index), base = baseName(name);
+  // „Hefe“ im Vorrat ist die Trockenhefe.
+  const info = { id: idOf(/^hefe$/i.test(base) ? "Trockenhefe" : base, index), base: words(base), forms: stockForms(name), several: /[+&]/.test(name) };
+  if (cache?.size > 500) cache.clear(); // eigene Artikel sind frei getippt
+  cache?.set(raw, info);
+  return info;
+}
+
+const SPLIT = /(?:,\s+(?!(?:z\.\s?B|alternativ|ersatzweise|am besten|statt|idealerweise)\b)|,(?=\p{L})|\s+und\s+|\s*[+&]\s*)(?![^(]*\))/iu;
 /**
- * #261: Die Zutaten einer Zeile, die einzeln da sein müssen: „Mehl, Butter und Puderzucker“ sind drei. Was der Stamm
- * hinter Komma oder „und“ nicht kennt, ist ein Zusatz („Zwiebel, gewürfelt“, „Eier, Größe M“). „oder“ trennt nicht.
+ * #261: Die Zutaten einer Zeile, die alle da sein müssen: „Mehl, Butter und Puderzucker“ sind drei. Was der Stamm
+ * hinter Komma oder „und“ nicht kennt, ist ein Zusatz („Zwiebel, gewürfelt“, „Eier, Größe M“).
  */
 function ingredientParts(item, index) {
-  if (!index || /\boder\s/i.test(item)) return [item];
-  const [first, ...rest] = item.split(/(?:,\s+|\s+und\s+|\s*\+\s*)(?![^(]*\))/i);
-  return [first, ...rest.filter((x) => matchLine(x, index).some((h) => h.ing))];
+  if (!index) return [item];
+  const parts = [];
+  for (const x of item.split(SPLIT)) {
+    const known = () => isNear(x, index) || matchLine(noBrackets(x), index).some((h) => h.ing) || CANON.has(words(x).split(" ").pop());
+    if (!parts.length || known()) parts.push(x);
+    else parts[parts.length - 1] += ` ${x.match(/\(oder\s.*$/i)?.[0] || ""}`; // „Butter, geschmolzen (oder Öl)“
+  }
+  return parts;
 }
 
 /** Die Möglichkeiten bei „oder“ und „/“; „weißer oder brauner Zucker“ → „weißer Zucker“, „brauner Zucker“. */
 function choicesOf(part) {
-  const all = part.split(/\s*\(?\boder\s+|\//i).filter((x) => x.trim());
+  const all = part.split(/\s*\(?\boder\s+|\/(?![^(]*\))/i).filter((x) => x.trim());
   const noun = all.length > 1 && all[all.length - 1].match(/\p{Lu}[\p{L}-]*/u)?.[0];
   return noun ? all.map((x) => (/\p{Lu}/u.test(x) ? x : `${x} ${noun}`)) : all;
 }
 
-/** Deckt dieser Vorrats-Name eine einzelne Zutat? Ganzes Wort und laut Stamm nichts anderes, oder dieselbe Stamm-Id. */
-function covers(name, choice, index) {
-  const id = stockId(name, index);
-  if (id && idOf(choice, index) === id) return true;
-  const hay = ` ${words(choice)} `;
-  if (!stockForms(name).some((f) => hay.includes(` ${f} `))) return false;
-  const hits = id ? matchLine(choice, index) : [];
-  return !hits.length || hits.some((h) => !h.ing || h.ing === id); // „brauner Zucker“ ist nicht „Zucker“, Unbekanntes schon
+/**
+ * Deckt dieser Vorrats-Name eine einzelne Zutat? Dieselbe Stamm-Id, oder ganzes Wort und laut Stamm nichts anderes.
+ * `loose` (Zeile ohne 🛒): auch ein Wort, in dem der Name steckt („rote Paprikaschote“), wenn es dieselbe Id hat.
+ */
+function covers({ id, base, forms }, choice, index, loose) {
+  if (id && !BROAD.has(id) && idOf(choice, index) === id) return true;
+  const hay = ` ${words(noBrackets(choice))} `;
+  if (forms.some((f) => hay.includes(` ${f} `))) {
+    const hits = id ? matchLine(choice, index) : [];
+    return !hits.length || hits.some((h) => !h.ing || h.ing === id); // „brauner Zucker“ ist nicht „Zucker“, Unbekanntes schon
+  }
+  return !!loose && !!id && base.length > 1 && hay.split(" ").some((w) => w.includes(base) && idOf(w, index) === id);
 }
 
-/**
- * Ist alles in dieser Zeile unter den Vorrats-Namen? Verglichen wird auf GANZE Wörter —
- * „Ei“ trifft nicht „Reis“, „Ingwer“ nicht „Ingwerpulver“, „Milch“ nicht „Kokosmilch“. Mit Stamm (`index`)
- * zählt auch dieselbe Zutat unter anderem Namen („Weizenmehl“), und „Zucker“ trifft nicht „brauner Zucker“ (#261).
- */
-function coveredBy(itemName, stock, index) {
+/** Ist alles in dieser Zeile unter den Vorrats-Namen? */
+function coveredBy(itemName, stock, index, loose) {
   // Gleich geschriebene Namen (Curry, Butter): „curry paste“ und „peanut butter“ sind ein eigenes Produkt.
-  // „Frühlings-Zwiebeln“ ist ein Wort, „TK-Erbsen“ sind Erbsen.
-  const item = itemOf(clearPaprika(itemName)).replace(EN_COMPOUND, " ").replace(/(?<!\bTK)(?<=\p{L})-(\p{Lu})/gu, (_, c) => c.toLowerCase());
-  if (item.trim() && !/\s(?:and|or)\s/i.test(itemName)
-    && ingredientParts(item, index).every((part) => choicesOf(part).some((c) => stock.some((s) => covers(s, c, index))))) return true;
+  const item = joinHyphens(itemOf(clearPaprika(itemName)).replace(EN_COMPOUND, " "), index);
+  if (item.trim() && !/\s(?:and|or)\s/i.test(itemName)) {
+    const names = stock.map((s) => stockInfo(s, index));
+    const has = (x) => names.some((s) => covers(s, x, index, loose));
+    if (names.some((s) => s.several && covers(s, item, index)) // „Erbsen+Karotten“ ist ein Vorrats-Artikel
+      || ingredientParts(item, index).every((part) => choicesOf(part).some(has))) return true;
+  }
   return matchesEnglish(itemName, stock);
 }
 
 /**
- * Steht dieser Artikel im Lager (Vorrat an / Kühlschrank)? Ein Ersatz in Klammern zählt nicht:
- * „Speisestärke 🛒 (oder Mehl)“ wird gekauft, auch wenn Mehl da ist.
+ * Steht dieser Artikel im Lager (Vorrat an / Kühlschrank)? Verglichen wird auf GANZE Wörter —
+ * „Ei“ trifft nicht „Reis“, „Ingwer“ nicht „Ingwerpulver“, „Milch“ nicht „Kokosmilch“. Mit Stamm (`index`)
+ * zählt auch dieselbe Zutat unter anderem Namen („Weizenmehl“), und „Zucker“ trifft nicht „brauner Zucker“ (#261).
+ * Ein Ersatz in Klammern zählt nicht: „Speisestärke 🛒 (oder Mehl)“ wird gekauft, auch wenn Mehl da ist.
  */
 export function inStockMatch(itemName, stock = [], index = null) {
   return coveredBy(String(itemName ?? "").replace(/\(oder\s[^)]*\)?/gi, " "), stock, index);
@@ -194,7 +224,7 @@ export function needsBuying(rawIngredient, { recipeUsesMarkers, staples = DEFAUL
   if (inStock.length && inStockMatch(rawIngredient, inStock, index)) return false;
   if (/🛒/.test(rawIngredient)) return true;
   if (recipeUsesMarkers) return false;
-  return !coveredBy(rawIngredient, staples, index);
+  return !coveredBy(rawIngredient, staples, index, true);
 }
 
 /** Normalisierter Schlüssel (Artikeltext, Einheit) — nur noch für alte Aufrufer; die Liste nutzt sameKey. */

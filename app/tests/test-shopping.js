@@ -345,3 +345,32 @@ test("#261: „oder“: one of both is enough, a replacement in brackets does no
   assert(!needsBuying("50 g brauner oder weißer Zucker 🛒", o));
   assert(needsBuying("1 TL Speisestärke 🛒 (oder Mehl)", o));
 });
+
+/** Kaufen? Zeile mit und ohne 🛒 gegen Lager (Standard-Vorrat + `fridge`) und Basics, wie in der App. */
+function buys261(line, fridge, marked) {
+  const inStock = [...getInStockNames(DEFAULT_PANTRY, []), ...fridge];
+  return needsBuying(marked ? line + " 🛒" : line, { recipeUsesMarkers: marked, inStock, staples: [...inStock, "Öl", "Olivenöl", "Wasser", "Salz", "Pfeffer"], index: MASTER_INDEX });
+}
+const wrong261 = (cases, want, marks = [true, false]) => cases.flatMap(([line, ...fridge]) => marks.filter((m) => buys261(line, fridge, m) !== want).map((m) => (m ? "🛒 " : "") + line));
+
+test("#261: words in brackets describe the product, they do not cover it", () => {
+  assertDeepEqual(wrong261([["1 Bund Suppengrün (Karotten, Lauch)", "Karotten"], ["Gemüse nach Wahl (Paprika, Zucchini)", "Paprika"], ["Burger-Patties (Rind/Tofu)", "Tofu"],
+    ["Gnocchi (ohne Ei)", "Eier"], ["Gewürzmischung (Salz, Pfeffer, Kräuter)"], ["Müsli (ohne Zucker)"]], true), []);
+});
+
+test("#261: broad master entries do not make Penne and Spaghetti the same", () => {
+  assertDeepEqual(wrong261([["500 g Penne"], ["200 g Gouda", "Käse"], ["geriebener Käse", "Gouda"]], true), []);
+  assertDeepEqual(wrong261([["300 g Basmatireis"], ["2 Bratwurst", "Wurst"]], true, [true]), []);
+});
+
+test("#261: & and commas without a space separate, „oder“ belongs to its own part", () => {
+  assertDeepEqual(wrong261([["Zwiebeln & Frühlingszwiebeln", "Zwiebeln"], ["Mehl,Butter,Puderzucker", "Butter"], ["Petersilie oder Schnittlauch, Salz"],
+    ["Hähnchen, Salz, Pfeffer oder Chili"], ["1 tsp cumin, fresh coriander"]], true), []);
+  assertDeepEqual(wrong261([["Erbsen & Karotten"], ["Milch, z.B. Hafermilch", "Milch"], ["Zwiebel, ersatzweise Schalotte", "Zwiebeln"]], false), []);
+});
+
+test("#261: hyphens and extra words: Bio-Eier are eggs, a peeled clove is garlic", () => {
+  assertDeepEqual(wrong261([["2 Frühlings-Zwiebeln", "Zwiebeln"], ["100 g Cherry-Tomaten", "Tomaten"]], true), []);
+  assertDeepEqual(wrong261([["2 Bio-Eier", "Eier"], ["3 frische Bio-Eier", "Bio-Eier"], ["H-Milch", "Milch"], ["100 g Cherry-Tomaten, halbiert", "Cherry-Tomaten"]], false), []);
+  assertDeepEqual(wrong261([["500 g Weizenmehl Type 405"], ["1 rote Paprikaschote", "Paprika"], ["2 geschälte Knoblauchzehen", "Knoblauch"], ["kochendes Salzwasser"], ["100 g Butter, geschmolzen (oder Öl)"]], false, [false]), []);
+});
