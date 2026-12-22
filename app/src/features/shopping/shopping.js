@@ -11,7 +11,7 @@ import { openSheet } from "../../ui/sheet.js";
 import { touch, newItemId, ensureItemMeta, adoptLegacy } from "./listMerge.js";
 import { CATALOG, SECTION_ORDER, sectionIcon, sectionLabel, catName, catTiles } from "../../data/catalog.js";
 import {
-  itemLabel, formatListAsText, mergeItems, aggregateIngredients, addOne, findSame, badgeOf,
+  itemLabel, formatListAsText, mergeItems, dropStaleIng, aggregateIngredients, addOne, findSame, badgeOf,
   originOf, snapshotItems, changedIds, undoChange, addSummary,
 } from "./logic.js";
 import { getRecipe, getItemIndex } from "../../store.js";
@@ -130,6 +130,7 @@ export function shopAdd(name, cat, icon, nameDe) {
  */
 export async function addItemsToList(newItems) {
   await load();
+  ITEMS = dropStaleIng(ITEMS, getItemIndex());
   const before = snapshotItems(ITEMS);
   ITEMS = ensureItemMeta(mergeItems(ITEMS, newItems));
   const ids = changedIds(before, ITEMS);
@@ -212,7 +213,7 @@ export function renderShopping(container) {
     const v = custom.value.trim();
     if (!v) return;
     act(container, () => {
-      const was = !!findSame(live(), v);
+      const was = !!findSame(live(), v, undefined, { typed: true });
       const row = shopAdd(v, "Sonstiges", "📝");
       return row ? addedText(row, was) : "";
     });

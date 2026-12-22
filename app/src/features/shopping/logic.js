@@ -97,15 +97,17 @@ export function stripNote(name) {
 
 /** Kern des Namens für Vergleiche: ohne Zusatz und ohne Klammern („Ingwer (ca. 3 cm)“ → „Ingwer“). */
 export function baseName(name) {
-  return stripNote(String(name ?? "").replace(/\(.*?\)/g, " "));
+  return stripNote(String(name ?? "").replace(/\(.*?(?:\)|$)/g, " ")); // auch „Kichererbsen (Dose“ (Zusatz in der Klammer schon ab)
 }
 
 /** Katalog-Formen → Katalogname („zwiebel“ → „zwiebeln“, „karotte“ → „karotten“). */
 const CANON = new Map();
+const GERMAN = new Set(); // deutsche Katalognamen, klein (ohne die englischen Formen in CANON)
 for (const sec of CATALOG) {
   for (const it of sec.items) {
     const base = it.name.toLowerCase().replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim();
     CANON.set(base, base);
+    GERMAN.add(base);
     if (base.length >= 6 && base.endsWith("n") && !CANON.has(base.slice(0, -1))) CANON.set(base.slice(0, -1), base);
   }
 }
@@ -129,22 +131,53 @@ export function sameKey(name) {
 /**
  * Die Zeile für diesen Namen: eine OFFENE vor einer gelöschten (Tombstone); sonst null.
  * AR-16: mit `ing` (Zutaten-Stamm-Id) zählt zuerst die gleiche id, dann der Name (Zeilen ohne ing).
+ * #243: `typed` = getippt oder von einem Freund, also ohne deutschen Namen — dann zählt zuletzt auch der
+ * angezeigte Name einer übersetzten Zeile („sweet potatoes“). Kacheln kennen ihren deutschen Namen (#228).
  */
-export function findSame(items, name, ing) {
+export function findSame(items, name, ing, { typed = false } = {}) {
   const k = sameKey(name);
   if (!k && !ing) return null;
   const byIng = (x) => !!ing && x.ing === ing;
   const byName = (x) => !!k && (x.nameDe ? sameKey(x.nameDe) === k : sameKey(x.name) === k); // #228: nameDe ist die Identität; name nur bei Altzeilen
-  const live = (x) => !x.deleted;
-  return items.find((x) => live(x) && byIng(x)) || items.find((x) => live(x) && byName(x))
-    || items.find(byIng) || items.find(byName) || null;
+  // „Paprika“ ist auf Deutsch das Gemüse, auch wenn eine englische Zeile „paprika“ (Paprikapulver) heißt.
+  const byShown = (x) => typed && !!k && !GERMAN.has(baseName(name).toLowerCase()) && !!x.nameDe && sameKey(x.name) === k;
+  const rules = [byIng, byName, byShown];
+  for (const pool of [items.filter((x) => !x.deleted), items]) {
+    for (const rule of rules) { const hit = pool.find(rule); if (hit) return hit; }
+  }
+  return null;
 }
 
-/** AR-16: Stamm-Id einer Zutat, wenn der Matcher genau EINE gefunden hat (Name, Mehrzahl, Alias); sonst undefined. */
+// Zusätze, die nichts am Einkauf ändern (Menge, Größe, Reife, Frische, Schnitt). Alles andere ist ein anderes Produkt.
+const HARMLESS = /^(?:(?:mittel)?gro(?:ß|ss)|klein|mittel|dick|dünn|reif|überreif|frisch|bio|ganz|(?:(?:fein|grob|klein|frisch)?(?:gehackt|gewürfelt|geschnitten|gerieben|gepresst|gehobelt))|entkernt|fein|grob|etwas|wenig|spritzer)(?:e[rnsm]?)?$/i;
+
+/**
+ * AR-16: Stamm-Id einer Zutat, wenn der Matcher genau EINE gefunden hat (Name, Mehrzahl, Alias); sonst undefined.
+ * #244: nur wenn der Name sonst nichts sagt. „passierte Tomaten“, „Puderzucker + Zitronensaft“ und „Zucker oder
+ * Honig“ bekommen keine Id und bleiben eine eigene Zeile — lieber eine Zeile mehr als etwas nicht gekauft.
+ */
 export function ingOf(name, index) {
   if (!index) return undefined;
-  const hits = matchLine(name, index);
-  return hits.length === 1 && hits[0].ing ? hits[0].ing : undefined;
+  const base = baseName(name).replace(/\s(?:zum|zur|für|als)\s.*$/i, ""); // „Brot zum Servieren“ ist Brot
+  if (/[+/]|\soder\s/i.test(baseName(name))) return undefined;
+  const hits = matchLine(base, index);
+  if (hits.length !== 1 || !hits[0].ing) return undefined;
+  const extra = (hits[0].prep || "").split(/[\s,]+/).filter(Boolean);
+  return extra.every((w) => HARMLESS.test(w)) ? hits[0].ing : undefined;
+}
+
+/**
+ * #244: Zeilen aus älteren Versionen tragen noch eine Id, die ihr Name nicht hergibt („passierte Tomaten“ → tomato),
+ * und zögen „Tomaten“ weiter an sich. Vor dem Einmischen fällt sie weg. Gelöschte Zeilen behalten ihre Marke:
+ * eine neue könnte eine noch nicht abgeglichene Wiederbelebung des Partners überstimmen. Ohne Index: unverändert.
+ */
+export function dropStaleIng(items, index, now = new Date().toISOString()) {
+  if (!index?.byName?.size) return items;
+  return items.map((x) => {
+    if (!x.ing || ingOf(x.nameDe || x.name, index) === x.ing) return x;
+    const { ing, ...rest } = x;
+    return rest.deleted ? rest : { ...rest, updated: now };
+  });
 }
 
 /* ---------- Mengen über Einheiten hinweg ---------- */
@@ -206,7 +239,7 @@ export function badgeOf(row) {
  * Artikels (offene vor gelöschter), sonst eine neue. Mutiert `items`, gibt die Zeile zurück.
  */
 export function addOne(items, { name, nameDe, cat, icon }, { now = new Date().toISOString(), id, author = "local" } = {}) {
-  const it = findSame(items, nameDe || name); // #228: Identität = deutscher Katalogname, Anzeige = name
+  const it = findSame(items, nameDe || name, undefined, { typed: !nameDe }); // #228: Identität = deutscher Katalogname, Anzeige = name
   if (it && it.deleted) {
     Object.assign(it, { deleted: false, done: false, qty: 1, amount: null, unit: null });
     delete it.more;
@@ -322,6 +355,7 @@ export function mergeItems(existing, incoming, now = new Date().toISOString()) {
     if (hit && hit.deleted) {
       Object.assign(hit, { ...inc, id: hit.id, author: hit.author, deleted: false, done: false });
       if (!inc.more) delete hit.more;
+      if (!inc.ing) delete hit.ing;
     } else if (hit) {
       mergeQuantity(hit, inc);
       if (Array.isArray(inc.sources)) hit.sources = [...new Set([...(hit.sources || []), ...inc.sources])];

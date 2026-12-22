@@ -124,6 +124,33 @@ test("T1: zurück in die App (aus dem Hintergrund) → Drive-Änderungen sind da
   await expect(card(one, "Während du weg warst")).toBeVisible();
 });
 
+test("#209: Bearbeiten-Formular offen, Drive ändert dasselbe Rezept → beide Änderungen bleiben", async ({ device, drive }) => {
+  const one = (await device()).page;
+  await openApp(one); await signIn(one);
+  const file = drive.find(FILE)[0];
+  const [r1] = base;
+  const onDrive = () => drive.read(file.id).recipes.find((r) => r.id === r1.id);
+
+  await tab(one, "cookbook");
+  const detail = await openRecipe(one, shown(r1));
+  await detail.locator(".edit").click();
+  const form = await sheet(one);
+  await expect(form.locator("#f-tips")).toBeVisible();
+
+  // Während das Formular offen ist, kommt über Drive eine Änderung an anderen Feldern desselben Rezepts.
+  drive.write(file.id, (j) => ({ ...j, updated: new Date().toISOString(), recipes: j.recipes.map((r) => (r.id === r1.id ? { ...r, steps: ["Schritt von Drive"], time: "77 Min" } : r)) }));
+  await one.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect.poll(async () => (await idb(one, "recipes", r1.id)).time).toBe("77 Min");
+
+  await form.locator("#f-tips").fill("Tipp aus dem Formular");
+  await form.locator(".save-btn").click();
+  await expect.poll(() => onDrive().tips).toBe("Tipp aus dem Formular");
+  expect(onDrive()).toMatchObject({ steps: ["Schritt von Drive"], time: "77 Min", ingredients: r1.ingredients });
+});
+
 test("T2 / DG-05: kaputte Drive-Datei → abgelehnt, Kochbuch bleibt, Speichern überschreibt sie nicht", async ({ device, drive }) => {
   const dev = await device();
   const one = dev.page;

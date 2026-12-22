@@ -5,17 +5,40 @@
 
 /* ---------- Zeit ---------- */
 
+// Zahl: „1 1/2“, „1/2“, „1 ½“, „½“, „1,5“, „12“. Danach optional ein Bereich („12–15“): es zählt die Obergrenze.
+const NUM = "(?:\\d+\\s+)?\\d+\\/\\d+|(?:\\d+\\s*)?[½¼¾]|\\d+(?:[.,]\\d+)?";
+const RANGE = `(${NUM})\\s*(?:[–\\-]\\s*(${NUM})\\s*)?`;
+// Einheiten nur als ganzes Wort (BH-21: „2 Hähnchen“ sind keine Stunden, „5 Minzblätter“ keine Minuten).
+// Das kurze „h“ gilt nur klein. Minuten auch spanisch/dänisch, weil Schritte übersetzt angezeigt werden.
+const MIN = "(?:MIN|[Mm]in(?:uten?|utes?|utos?|ut|utters?|s)?)(?!\\p{L})";
+const HOUR = "(?:STD|[Ss]td|[Ss]tunden?|[Hh]ours?|[Hh]rs?|h)(?!\\p{L})";
+const HOUR_MIN_RE = new RegExp(`${RANGE}${HOUR}\\.?\\s*(?:(?:und|and)\\s+)?(\\d+)\\s*${MIN}`, "u");
+const MIN_RE = new RegExp(RANGE + MIN, "u");
+const HOUR_RE = new RegExp(RANGE + HOUR, "u");
+const GLYPH = { "½": 0.5, "¼": 0.25, "¾": 0.75 };
+
+function timeNumber(s) {
+  let m = s.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/);
+  // „1/2“, „3/4“ ist ein Bruch; „10/15 Min“ meint 10 bis 15.
+  if (m) return Number(m[2]) < Number(m[3]) && Number(m[3]) <= 4 ? Number(m[1] || 0) + Number(m[2]) / Number(m[3]) : Number(m[3]);
+  m = s.match(/^(\d*)\s*([½¼¾])$/);
+  return m ? Number(m[1] || 0) + GLYPH[m[2]] : parseFloat(s.replace(",", "."));
+}
+
 /**
- * Minuten aus Freitext lesen (v1-Parität fürs Timer-Parsing):
- * "12–15 Min" -> 15, "5 Min" -> 5, sonst null. Zusätzlich: "2 Std" -> 120.
+ * Minuten aus Freitext lesen: "12–15 Min" -> 15, "2 Std" -> 120, "1 h 30 Min" -> 90, sonst null.
+ * Stehen Stunden und Minuten nicht direkt nebeneinander, zählt wie bisher die erste Minutenangabe.
  */
 export function parseMinutes(text) {
   if (!text) return null;
-  const m = String(text).match(/(\d+)\s*(?:[–\-]\s*(\d+)\s*)?Min/i);
-  if (m) return parseInt(m[2] || m[1], 10);
-  const h = String(text).match(/(\d+)\s*(?:[–\-]\s*(\d+)\s*)?(?:Std|hours?|hrs?|h)(?![a-z])/i);
-  if (h) return parseInt(h[2] || h[1], 10) * 60;
-  return null;
+  const s = String(text);
+  const upper = (m) => timeNumber(m[2] || m[1]);
+  const min = s.match(MIN_RE);
+  let both = min && s.match(HOUR_MIN_RE);
+  if (both && both.index > min.index) both = null; // „10 Min anbraten, dann 1 h 30 Min schmoren“: die erste Angabe zählt
+  const hour = both || min ? null : s.match(HOUR_RE);
+  const n = both ? upper(both) * 60 + Number(both[3]) : min ? upper(min) : hour ? upper(hour) * 60 : 0;
+  return Math.round(n) || null;
 }
 
 /** Anzeige der Zeitangabe: "35 Min" -> "35 min", "24 Std" -> "24 h". Gespeicherter Wert bleibt unverändert. */
@@ -108,6 +131,15 @@ const UNIT_RE = new RegExp(`^(${UNITS.join("|")})\\b\\.?`, "i");
 
 const FRACTIONS = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125 };
 
+// #246: „1.000“ / „1,000“ g oder ml sind tausend, nicht eins. Bei kg, l und Zählmengen bleibt der Punkt ein
+// Dezimalpunkt („1.500 kg“ = anderthalb Kilo); „0.125“ ist nie eine Tausenderzahl.
+const THOUSANDS = /^[1-9]\d{0,2}([.,])\d{3}$/;
+/** Mengen-Text ohne Tausenderpunkt, wenn er bei dieser Einheit einer ist; sonst unverändert. */
+export function plainThousands(amount, unit) {
+  return typeof amount === "string" && /^(g|ml)$/i.test(unit || "") && THOUSANDS.test(amount.trim())
+    ? amount.trim().replace(/[.,]/, "") : amount;
+}
+
 function parseAmountToken(s) {
   // "1,5" | "1.5" | "400" | "½" | "1 ½"
   s = s.trim();
@@ -149,6 +181,8 @@ export function parseIngredient(raw) {
     if (u) {
       out.unit = /^(l|liter)$/i.test(u[1]) ? "l" : u[1].replace(/\.$/, ""); // R3.1: „Liter“/„L“ → l
       s = s.slice(u[0].length).trim();
+      out.amount = parseAmountToken(plainThousands(a[1], out.unit));
+      if (a[2]) out.amountHigh = parseAmountToken(plainThousands(a[2], out.unit));
     }
   }
   out.item = s.trim();

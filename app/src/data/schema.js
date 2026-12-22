@@ -84,6 +84,15 @@ export function contentEdited(before, after) {
   }
   return false;
 }
+/** #209: nur die Felder, die sich zwischen `before` und `after` unterscheiden (Werte aus `after`). */
+export function changedFields(before, after) {
+  return Object.fromEntries(Object.entries(after).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(before[k])));
+}
+/** Felder aus `fields`, deren gespeicherter Wert im Rezept ungültig ist (z. B. `time: 30` aus einer Fremd-Datei). */
+export function repairedFields(recipe, fields) {
+  const ok = { id: "x", name: "x", category: CATEGORIES[0] };
+  return Object.fromEntries(Object.entries(fields).filter(([k]) => !validateRecipe({ ...ok, [k]: recipe[k] }).valid));
+}
 export function withOwnership(before, after) {
   const out = { ...after };
   for (const k of ["origin", "forkedFrom"]) {

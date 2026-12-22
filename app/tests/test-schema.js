@@ -1,6 +1,6 @@
 // Tests: schema.js — Kategorien, Validierung, ID-Vergabe, Defaults.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { CATEGORIES, validateRecipe, validateCollection, makeIdFactory, withDefaults, isUserRecipe, RECIPE_FIELDS, PERSONAL_FIELDS } from "../src/data/schema.js";
+import { changedFields, repairedFields, contentEdited, withOwnership, CATEGORIES, validateRecipe, validateCollection, makeIdFactory, withDefaults, isUserRecipe, RECIPE_FIELDS, PERSONAL_FIELDS } from "../src/data/schema.js";
 import { readFileSync } from "node:fs";
 
 test("CATEGORIES: exakt 16, exakte Strings (SCHEMA.md)", () => {
@@ -172,4 +172,34 @@ test("forkedFrom number invalid", () => {
 
 test("forkedFrom: withDefaults ergänzt das Feld nie", () => {
   assert(!("forkedFrom" in withDefaults(base72())));
+});
+
+/* ---------- #209 / #210 ---------- */
+
+test("#209: changedFields returns only what differs", () => {
+  const before = { name: "A", steps: ["x"], tips: "", mealPrep: false };
+  assertDeepEqual(changedFields(before, { ...before, steps: ["x"] }), {});
+  assertDeepEqual(changedFields(before, { name: "A", steps: ["x", "y"], tips: "", mealPrep: true }), { steps: ["x", "y"], mealPrep: true });
+});
+
+test("#210: contentEdited ignores empty vs missing, whitespace and personal fields", () => {
+  const r = { id: "r1", name: "A", steps: ["x"] };
+  assert(!contentEdited(r, { ...r, season: "", mealPrep: false, name: " A ", steps: ["x", ""] }));
+  assert(!contentEdited(r, { ...r, favorite: true, rating: 5, items: [{ text: "x" }], origin: "user" }));
+  assert(contentEdited(r, { ...r, steps: ["y"] }));
+  assert(contentEdited(r, { id: "r1", name: "A" }), "ein entferntes Feld ist eine Bearbeitung");
+});
+
+test("#210: withOwnership forks an edited base recipe once and never takes origin from the edit", () => {
+  const base = { id: "r1", name: "A" };
+  assertDeepEqual(withOwnership(base, { ...base, name: "B" }), { id: "r1", name: "B", origin: "user", forkedFrom: "r1" });
+  assertDeepEqual(withOwnership(base, { ...base, origin: "user", forkedFrom: "zzz" }), base);
+  const own = { id: "r2", name: "A", origin: "user" };
+  assertDeepEqual(withOwnership(own, { ...own, name: "B" }), { ...own, name: "B" });
+});
+
+test("#209: repairedFields names exactly the fields whose stored value is invalid", () => {
+  const form = { name: "A", category: CATEGORIES[1], time: "30", servings: "4", difficulty: "", steps: ["x"] };
+  assertDeepEqual(repairedFields({ id: "r1", name: "A", category: "Pasta", time: 30, servings: "4", steps: ["neu"] }, form), { category: CATEGORIES[1], time: "30" });
+  assertDeepEqual(repairedFields({ id: "r1", name: "A", category: CATEGORIES[0] }, form), {});
 });
