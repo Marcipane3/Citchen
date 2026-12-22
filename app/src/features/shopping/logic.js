@@ -38,11 +38,48 @@ const itemOf = (text) => parseIngredient(String(text ?? "")).item || String(text
 // „curry paste“, „peanut butter“: gleich geschriebene Namen (Curry, Butter) stecken in einem anderen Produkt.
 const EN_COMPOUND = /\b\p{L}+ (?:paste|powder|sauce|juice|leaves|chutney|noodles|vinegar)\b|\b(?:peanut|almond|cashew|nut|apple) butter\b|\bbutter (?:beans|lettuce)\b|\bbutter(?:nut|milk)\b/gu;
 
-function matchesStaples(itemText, staples) {
-  const low = itemOf(itemText).toLowerCase().replace(EN_COMPOUND, " ");
+const idCache = new WeakMap(); // Stamm-Index → Map(Name → Stamm-Id oder null)
+/** Stamm-Id eines einzelnen Namens; null, wenn er unbekannt oder nur ähnlich (`near`) ist. */
+function idOfName(name, index) {
+  if (!idCache.has(index)) idCache.set(index, new Map());
+  const cache = idCache.get(index);
+  if (!cache.has(name)) {
+    const hits = isNear(name, index) ? [] : matchLine(name, index);
+    if (cache.size > 1000) cache.clear(); // freier Text
+    cache.set(name, hits.length === 1 ? hits[0].ing || null : null);
+  }
+  return cache.get(name);
+}
+
+/** Vorratsname für den Vergleich mit dem Stamm. „Hefe“ im Vorrat ist die Trockenhefe. */
+const stockName = (s) => { const base = baseName(s); return base.toLowerCase() === "hefe" ? "Trockenhefe" : base; };
+
+/**
+ * #261: Ist die Zeile laut Stamm etwas anderes als der Vorrat? „brauner Zucker“ ist nicht „Zucker“. Unbekannt → nein.
+ * Bei „Milch oder Wasser“ zählt nur der Teil, in dem der Vorrat steht: eins von beiden reicht.
+ */
+function otherProduct(text, name, index) {
+  const id = index ? idOfName(stockName(name), index) : null;
+  if (!id) return false;
+  const part = String(text).split(/\soder\s|\(oder\s|\//i).filter((x) => stockForms(name).some((f) => ` ${words(x)} `.includes(` ${f} `)));
+  return (part.length ? part : [text]).every((x) => {
+    const hits = matchLine(x, index);
+    return hits.length > 0 && hits.every((h) => h.ing && h.ing !== id);
+  });
+}
+
+/**
+ * Deckt der Vorrat diese Zeile? #261: Der Name zählt als ganzes Wort („rote Zwiebel“) oder in einem Wort, das laut
+ * Stamm dieselbe Zutat ist („Weizenmehl“) — nicht als Buchstabenfolge („Zwiebel“ in „Frühlingszwiebeln“, „Ei“ in „Rotwein“).
+ */
+function matchesStaples(itemText, staples, index) {
+  const hay = words(itemOf(itemText).toLowerCase().replace(EN_COMPOUND, " "));
   return staples.some((s) => {
-    const base = s.toLowerCase().replace(/\s*\(.*?\)\s*/g, " ").trim();
-    return base.length >= 2 && low.includes(base);
+    const base = words(baseName(s));
+    if (base.length < 2) return false;
+    const whole = stockForms(s).some((f) => ` ${hay} `.includes(` ${f} `));
+    const inside = () => index && hay.split(" ").some((w) => w.includes(base) && idOfName(w, index) && idOfName(w, index) === idOfName(stockName(s), index));
+    return whole ? !otherProduct(itemText, s, index) : inside();
   }) || matchesEnglish(itemText, staples);
 }
 
@@ -123,18 +160,20 @@ const words = (s) => String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "
 function stockForms(name) {
   const base = words(String(name ?? "").replace(/\(.*?\)/g, " "));
   if (base.length < 2) return [];
+  if (base === "ei" || base === "eier") return ["ei", "eier", "eigelb", "eigelbe", "eiweiß", "eiweiße"];
   if (base.length < 4) return [base];
   return [...new Set([base, base.replace(/en$/, ""), base.replace(/n$/, ""), base + "n", base + "en"])].filter((f) => f.length >= 3);
 }
 
 /**
  * Steht dieser Artikel im Lager (Vorrat an / Kühlschrank)? Verglichen wird auf GANZE Wörter —
- * „Ei“ trifft nicht „Reis“, „Ingwer“ nicht „Ingwerpulver“, „Milch“ nicht „Kokosmilch“.
+ * „Ei“ trifft nicht „Reis“, „Ingwer“ nicht „Ingwerpulver“, „Milch“ nicht „Kokosmilch“. Mit Stamm (`index`) auch
+ * nicht „Zucker“ in „brauner Zucker“ (#261).
  */
-export function inStockMatch(itemName, stock = []) {
+export function inStockMatch(itemName, stock = [], index = null) {
   // Gleich geschriebene Namen (Curry, Butter): „curry paste“ und „peanut butter“ sind ein eigenes Produkt.
   const hay = ` ${words(baseName(itemOf(clearPaprika(itemName)))).replace(EN_COMPOUND, " ")} `;
-  if (hay.trim() !== "" && !/\s(?:and|or)\s/i.test(itemName) && stock.some((s) => stockForms(s).some((f) => hay.includes(` ${f} `)))) return true;
+  if (hay.trim() !== "" && !/\s(?:and|or)\s/i.test(itemName) && stock.some((s) => stockForms(s).some((f) => hay.includes(` ${f} `)) && !otherProduct(itemName, s, index))) return true;
   return matchesEnglish(itemName, stock);
 }
 
@@ -144,11 +183,11 @@ export function inStockMatch(itemName, stock = []) {
  * - Rezept nutzt 🛒-Marker (mindestens einer): markiert=kaufen, unmarkiert=Vorrat.
  * - Rezept ohne Marker (alte/manuelle Rezepte): Vorratslisten-Match entscheidet.
  */
-export function needsBuying(rawIngredient, { recipeUsesMarkers, staples = DEFAULT_STAPLES, inStock = [] }) {
-  if (inStock.length && inStockMatch(rawIngredient, inStock)) return false;
+export function needsBuying(rawIngredient, { recipeUsesMarkers, staples = DEFAULT_STAPLES, inStock = [], index = null }) {
+  if (inStock.length && inStockMatch(rawIngredient, inStock, index)) return false;
   if (/🛒/.test(rawIngredient)) return true;
   if (recipeUsesMarkers) return false;
-  return !matchesStaples(rawIngredient, staples);
+  return !matchesStaples(rawIngredient, staples, index);
 }
 
 /** Normalisierter Schlüssel (Artikeltext, Einheit) — nur noch für alte Aufrufer; die Liste nutzt sameKey. */
@@ -404,7 +443,7 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
       const dispPieces = dispList ? splitLine(dispList[j]) : null;
       for (let k = 0; k < pieces.length; k++) {
         const raw = pieces[k];
-        if (!needsBuying(raw, { recipeUsesMarkers: usesMarkers, staples, inStock })) { skipped++; continue; }
+        if (!needsBuying(raw, { recipeUsesMarkers: usesMarkers, staples, inStock, index })) { skipped++; continue; }
         const scaled = factor !== 1 ? scaleIngredient(raw, factor) : raw;
         const p = parseIngredient(scaled);
         const full = nameOf(scaled);

@@ -1,9 +1,10 @@
 // Tests: shopping/logic.js + catalog.js — Vorrats-Abzug (🛒-Konvention + Fallback),
 // Aggregation mit Mengensummen, Katalog-Zuordnung, Merge-Verhalten.
-import { test, assert, assertEqual } from "./runner.js";
+import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import { needsBuying, aggregateIngredients, mergeItems, itemKey, itemLabel, formatListAsText, DEFAULT_STAPLES, inStockMatch, stripNote, sameKey } from "../src/features/shopping/logic.js";
 import { ingMatchCat, itemIcon, ingredientIcons, enForms, CATALOG, SECTION_ORDER } from "../src/data/catalog.js";
 import { DEFAULT_PANTRY, getInStockNames } from "../src/features/lager/logic.js";
+import { buildIndex } from "../src/data/ingredientMatch.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -292,4 +293,32 @@ test("units are shown in the language of the app, stored as they are", () => {
   assertEqual(itemLabel({ name: "flour", amount: 400, unit: "g" }, "en"), "400g flour");
   assertEqual(itemLabel({ name: "chives", amount: 2, unit: "Handvoll" }, "en"), "2 Handvoll chives", "unbekannt bleibt");
   assertEqual(row.unit, "EL");
+});
+
+/* ---------- #261: Vorrat zählt als ganzes Wort oder als dieselbe Zutat, nicht als Buchstabenfolge ---------- */
+
+const MASTER_INDEX = buildIndex(JSON.parse(readFileSync(new URL("../data/ingredients.json", import.meta.url), "utf8")));
+const STOCK_261 = [...APP_STAPLES, "Zwiebel", "Eier", "Ei", "Milch", "Sahne", "Käse", "Essig", "Tomaten"];
+
+test("#261: a staple does not swallow a longer name", () => {
+  const lines = ["1 Bund Frühlingszwiebeln", "2 EL Rotweinessig", "100 ml Rotwein", "1 EL Reisessig", "2 EL Sesamöl", "2 Salzzitronen", "100 g Zuckerschoten", "50 g brauner Zucker", "200 g saure Sahne", "2 EL Currypaste", "200 g Ziegenkäse", "250 g Halloumi, in Scheiben", "50 g getrocknete Tomaten", "350 ml Buttermilch"];
+  const off = lines.filter((l) => !needsBuying(l, { ...PLAIN, staples: STOCK_261, index: MASTER_INDEX }));
+  assertDeepEqual(off, []);
+  // ohne geladenen Stamm: ganze Wörter gelten trotzdem
+  for (const l of ["1 Bund Frühlingszwiebeln", "100 ml Rotwein", "250 g Halloumi, in Scheiben"]) assert(needsBuying(l, { ...PLAIN, staples: STOCK_261 }), l);
+  for (const l of ["4 spring onions", "2 tbsp red wine vinegar", "50g brown sugar", "200g goat cheese"]) assert(needsBuying(l, { ...PLAIN, staples: STOCK_261, index: MASTER_INDEX }), l);
+});
+
+test("#261: the staple itself is still covered, also inside a longer word", () => {
+  const lines = ["500 g Weizenmehl", "1 rote Zwiebel", "2 Zwiebeln, gewürfelt", "2 Eigelb", "1 Prise Meersalz", "1 Päckchen Trockenhefe", "2 EL Öl zum Braten", "500 ml warmes Wasser", "150 ml Rotwein oder Wasser", "100 g Butter (oder Öl)", "3 reife Tomaten", "2 onions", "500g flour", "2 egg yolks"];
+  const off = lines.filter((l) => needsBuying(l, { ...PLAIN, staples: STOCK_261, index: MASTER_INDEX }));
+  assertDeepEqual(off, []);
+});
+
+test("#261: a marked line is bought although a different product is in stock; the same product is not", () => {
+  const list = (line, inStock) => aggregateIngredients([{ id: "x", ingredients: [line] }], { inStock, index: MASTER_INDEX }).items.length;
+  assertEqual(list("50 g brauner Zucker 🛒", ["Zucker"]), 1);
+  assertEqual(list("200 g saure Sahne 🛒", ["Sahne"]), 1);
+  assertEqual(list("1 rote Zwiebel 🛒", ["Zwiebeln"]), 0);
+  assertEqual(list("50 g Zucker 🛒", ["Zucker"]), 0);
 });
