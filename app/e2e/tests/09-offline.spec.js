@@ -19,6 +19,8 @@ test("Offline-Start: App, Daten und alle Ansichten kommen aus dem Cache", async 
   await fillForm(form, { name: "E2E Offline-Eintopf", ingredients: ["1 Zwiebel"], steps: ["Kochen."] });
   await form.locator(".save-btn").click();
   await expect(card(page, "E2E Offline-Eintopf")).toBeVisible();
+  // Die Karte erscheint schon VOR dem Speichern (optimistisch); erst wenn das Formular zugeht, liegt das Rezept in IndexedDB.
+  await expect(page.locator(".save-btn")).toHaveCount(0);
 
   await page.context().setOffline(true); // Gerät UND Server offline (auch der Service Worker erreicht nichts)
   const served = server.stats.served;
