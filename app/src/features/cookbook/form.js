@@ -2,9 +2,9 @@
 // Validierung gegen Schema v3 vor dem Speichern.
 
 import { CATEGORIES, DIFFICULTY_VALUES, changedFields, repairedFields } from "../../data/schema.js";
-import { addRecipe, updateRecipe, state, getRecipesDe, getItemIndex } from "../../store.js";
+import { addRecipe, updateRecipe, state, getItemIndex } from "../../store.js";
 import { itemsForSave } from "../../data/items.js";
-import { similarShown } from "./filter.js";
+import { similarRecipe } from "./filter.js";
 import { esc, makeListEditor } from "../../ui/helpers.js";
 import { makeIngredientEditor } from "../../ui/ingredientRows.js";
 import { openSheet } from "../../ui/sheet.js";
@@ -16,7 +16,7 @@ import { t, tCat, tCuisine, tSeason, tDifficulty, canonicalCuisine, canonicalSea
  * oder "" ohne Treffer. Blockiert nie.
  */
 export function similarNoteHtml(name) {
-  const hit = similarShown(name, state.recipes, getRecipesDe());
+  const hit = similarRecipe(name, state.recipes);
   return hit ? t("form.similar", { name: esc(hit.name) }) : "";
 }
 

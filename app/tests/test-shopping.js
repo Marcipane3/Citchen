@@ -84,7 +84,7 @@ test("aggregateIngredients: unterschiedliche Einheiten → EINE Zeile mit beiden
   const a = { id: "a", name: "A", category: "Pasta & Nudeln", ingredients: ["200g Joghurt 🛒", "2 EL Joghurt 🛒"] };
   const { items } = aggregateIngredients([a]);
   assertEqual(items.length, 1);
-  assertEqual(itemLabel(items[0]), "200g + 2 EL Joghurt");
+  assertEqual(itemLabel(items[0]), "200g + 2 tbsp Joghurt");
 });
 
 test("aggregateIngredients: Rezept ohne Marker nutzt Staples-Fallback", () => {
@@ -276,7 +276,7 @@ test("names: notes go, brackets stay closed, two products stay two", () => {
 test("English and German units add up; paprika powder is not a bell pepper", () => {
   const list = (...lines) => aggregateIngredients(lines.map((l, i) => ({ id: "x" + i, ingredients: [l] })), { staples: [] }).items;
   assertEqual(itemLabel(list("2 tbsp soy sauce 🛒", "1 tablespoon soy sauce 🛒")[0]), "3 tbsp soy sauce");
-  assertEqual(list("2 EL Sojasauce 🛒", "1 tbsp soy sauce 🛒").map(itemLabel).join(), "3 EL Sojasauce");
+  assertEqual(list("2 EL Sojasauce 🛒", "1 tbsp soy sauce 🛒").map(itemLabel).join(), "3 tbsp Sojasauce");
   assertEqual(list("2 Paprika 🛒", "1 tsp paprika 🛒").length, 2);
   assertEqual(list("1 red pepper 🛒", "2 green peppers 🛒").length, 2, "Farben bleiben getrennt wie auf Deutsch");
   assertEqual(list("1 can (400g) chickpeas 🛒", "1 can chickpeas 🛒").length, 1);
@@ -285,13 +285,12 @@ test("English and German units add up; paprika powder is not a bell pepper", () 
   assertEqual(list("1 lemon, juice 🛒", "2 lemons 🛒").length, 1);
 });
 
-test("units are shown in the language of the app, stored as they are", () => {
+test("units are shown in English, stored as they are", () => {
   const row = { name: "soy sauce", nameDe: "Sojasoße", amount: 3, unit: "EL" };
-  assertEqual(itemLabel(row, "en"), "3 tbsp soy sauce");
-  assertEqual(itemLabel(row), "3 EL soy sauce");
-  assertEqual(itemLabel({ name: "ginger", amount: 1, unit: "Stück", more: [{ amount: 2, unit: "Prisen" }] }, "en"), "1 piece + 2 pinches ginger");
-  assertEqual(itemLabel({ name: "flour", amount: 400, unit: "g" }, "en"), "400g flour");
-  assertEqual(itemLabel({ name: "chives", amount: 2, unit: "Handvoll" }, "en"), "2 Handvoll chives", "unbekannt bleibt");
+  assertEqual(itemLabel(row), "3 tbsp soy sauce");
+  assertEqual(itemLabel({ name: "ginger", amount: 1, unit: "Stück", more: [{ amount: 2, unit: "Prisen" }] }), "1 piece + 2 pinches ginger");
+  assertEqual(itemLabel({ name: "flour", amount: 400, unit: "g" }), "400g flour");
+  assertEqual(itemLabel({ name: "chives", amount: 2, unit: "Handvoll" }), "2 Handvoll chives", "unbekannt bleibt");
   assertEqual(row.unit, "EL");
 });
 

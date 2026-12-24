@@ -7,7 +7,7 @@
 
 import { CATEGORIES } from "../../data/schema.js";
 import { getTotalMinutes } from "../../data/derive.js";
-import { t, tCat, DE_MONTHS, MONTH_DICT, canonicalCuisine, canonicalSeason } from "../../i18n.js";
+import { t, tCat, DE_MONTHS, EN_MONTHS, canonicalCuisine, canonicalSeason } from "../../i18n.js";
 
 const SPECIAL_KEYS = {
   "__fav": "chip.fav", "__alltag": "chip.alltag", "__besonders": "chip.besonders",
@@ -104,16 +104,6 @@ export function similarRecipe(name, recipes) {
   return (recipes || []).find((r) => r && nameKey(r.name) === key) || null;
 }
 
-/**
- * Wie similarRecipe, aber gegen die Anzeige-Sicht und die gespeicherten Rezepte;
- * zurück kommt immer das Rezept, wie es angezeigt wird.
- */
-export function similarShown(name, shown, de) {
-  const hit = similarRecipe(name, shown) || similarRecipe(name, de);
-  if (!hit) return null;
-  return (shown || []).find((r) => r.id === hit.id) || hit;
-}
-
 /** Jedes Wort der Suche muss in Name, Zutaten, Tipps oder Küche vorkommen (Reihenfolge egal). */
 function matchesQuery(r, q) {
   const words = searchNorm(q).split(/\s+/).filter(Boolean);
@@ -199,10 +189,10 @@ export function cookedMonthKey(v) {
   return +y[1] * 100 + monthFromWord(v);
 }
 
-/** Monatswörter in DE, EN, ES, DA: nur GANZE Wörter — voller Name oder 3-Buchstaben-Kürzel („Mär.“, „mayo“, „maj“). */
+/** Monatswörter deutsch und englisch: nur GANZE Wörter — voller Name oder 3-Buchstaben-Kürzel („Mär.“, „May“). */
 const plain = (w) => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const MONTH_WORDS = new Map();
-for (const names of [DE_MONTHS, ...Object.values(MONTH_DICT)]) {
+for (const names of [DE_MONTHS, EN_MONTHS]) {
   names.forEach((name, i) => {
     const w = plain(name);
     MONTH_WORDS.set(w, i + 1);

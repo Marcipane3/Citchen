@@ -25,7 +25,7 @@ test("Kanonik: store.js persistiert nur Änderungen am kanonischen Stand, nie di
   assert(!/saveCollection\(/.test(src), "alter Voll-Speicherpfad (saveCollection) wieder da");
   // Die Anzeige-Sicht darf NIE an die Persistenz gehen.
   assert(!/save\w*\([^)]*state\.recipes/.test(src), "state.recipes (Anzeige-Sicht) wird persistiert — Kanonik verletzt!");
-  // Jede Mutation schreibt in recipesDe (kanonisch), nie in state.recipes.
+  // Jede Mutation schreibt in `stored`, nie in state.recipes.
   assert(!/state\.recipes\s*=(?!=)/.test(src.replace(/function recomputeView\(\)[^}]*}/, "")), "state.recipes wird außerhalb von recomputeView geschrieben");
 });
 
@@ -34,7 +34,7 @@ test("Kanonik / T3 (DG-02): „Bearbeiten“ öffnet das gespeicherte Rezept, ni
   const src = readFileSync(join(here, "..", "src", "features", "cookbook", "detail.js"), "utf8");
   const calls = [...src.matchAll(/openForm\(([^)]*)\)/g)].map((m) => m[1].trim());
   assert(calls.length > 0, "kein openForm-Aufruf in detail.js gefunden");
-  for (const c of calls) assert(/getRecipeDe\(/.test(c), `openForm(${c}) — bearbeitet die Anzeige-Sicht statt getRecipeDe(id)`);
+  for (const c of calls) assert(/getStoredRecipe\(/.test(c), `openForm(${c}) — bearbeitet die Anzeige-Sicht statt getStoredRecipe(id)`);
 });
 
 test("AR-13: Export gibt ein deutsches (eigenes) Rezept aus, wie es gespeichert ist (Datei + Markdown)", () => {
@@ -45,11 +45,11 @@ test("AR-13: Export gibt ein deutsches (eigenes) Rezept aus, wie es gespeichert 
   assert(exportMarkdown(DE).includes("Süßkartoffel-Curry"), "Markdown verändert den Text");
 });
 
-test("AR-13: settings.js exportiert getRecipesDe(), nie state.recipes (Verdrahtungs-Wächter)", () => {
+test("AR-13: settings.js exportiert getStoredRecipes(), nie state.recipes (Verdrahtungs-Wächter)", () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const src = readFileSync(join(here, "..", "src", "features", "settings", "settings.js"), "utf8");
-  assert(/copyExport\(getRecipesDe\(\)\)/.test(src), "Markdown-Export nicht kanonisch");
-  assert(/exportFile\(getRecipesDe\(\)\)/.test(src), "Datei-Export nicht kanonisch");
+  assert(/copyExport\(getStoredRecipes\(\)\)/.test(src), "Markdown-Export nicht kanonisch");
+  assert(/exportFile\(getStoredRecipes\(\)\)/.test(src), "Datei-Export nicht kanonisch");
   assert(!/(copyExport|exportFile)\(state\.recipes\)/.test(src), "settings.js exportiert die Anzeige-Sicht");
 });
 
@@ -144,10 +144,10 @@ test("#73: Assistenten-Änderung an einem deutschen Rezept lässt alles Unverän
   });
 });
 
-test("#73: assistant.js baut Änderungen nur aus getRecipeDe, nie aus der Anzeige-Sicht (Verdrahtungs-Wächter)", () => {
+test("#73: assistant.js baut Änderungen nur aus getStoredRecipe, nie aus der Anzeige-Sicht (Verdrahtungs-Wächter)", () => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "features", "assistant", "assistant.js"), "utf8");
-  assert(/coerceUpdate\(json, before\)/.test(src) && /const before = getRecipeDe\(/.test(src), "Update-Basis ist nicht getRecipeDe");
-  assert(/changeUserPrompt\(de, v\)/.test(src) && /const de = attachedId && getRecipeDe\(attachedId\)/.test(src), "angehängtes Rezept nicht deutsch");
+  assert(/coerceUpdate\(json, before\)/.test(src) && /const before = getStoredRecipe\(/.test(src), "Update-Basis ist nicht getStoredRecipe");
+  assert(/changeUserPrompt\(target, v\)/.test(src) && /const target = attachedId && getStoredRecipe\(attachedId\)/.test(src), "angehängt wird nicht das gespeicherte Rezept");
   assert(!/\bgetRecipe\(/.test(src), "assistant.js nutzt die Anzeige-Sicht getRecipe()");
 });
 

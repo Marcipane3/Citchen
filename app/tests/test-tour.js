@@ -1,4 +1,4 @@
-// Tests: Tour (#199/#200) — Schritt-Logik, Platzierung der Sprechblase, Texte in allen Sprachen.
+// Tests: Tour (#199/#200) — Schritt-Logik, Platzierung der Sprechblase, Texte.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import { createTour, neighbor, progress, unionRect, bubbleBottom } from "../src/ui/tourLogic.js";
 import { DICT } from "../src/i18n.js";
@@ -38,13 +38,13 @@ test("#199: the bubble sits at the thumb unless it would cover the target", () =
   assertEqual(bubbleBottom({ top: 40, bottom: 700 }, 200, 844), 14, "passt nirgends, unten verdeckt weniger");
 });
 
-test("#200: every tour step has a title and at most three sentences in every language", () => {
+test("#200: every tour step has a title and at most three sentences", () => {
   const src = readFileSync(new URL("../src/features/onboarding/tour-steps.js", import.meta.url), "utf8");
   const keys = [...src.matchAll(/step\("(\w+)"/g)].map((m) => m[1]);
   assertEqual(keys.length, 10);
-  for (const [lang, dict] of Object.entries(DICT)) for (const k of keys) {
-    const title = dict.tour[k + "T"], text = dict.tour[k + "B"];
-    assert(title && title.length <= 32, `${lang}: ${k}T`);
-    assert(text && text.length <= 260 && text.split(/[.!?](?:\s|$)/).filter(Boolean).length <= 3, `${lang}: ${k}B zu lang`);
+  for (const k of keys) {
+    const title = DICT.tour[k + "T"], text = DICT.tour[k + "B"];
+    assert(title && title.length <= 32, `${k}T`);
+    assert(text && text.length <= 260 && text.split(/[.!?](?:\s|$)/).filter(Boolean).length <= 3, `${k}B zu lang`);
   }
 });

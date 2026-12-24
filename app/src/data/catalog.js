@@ -356,24 +356,21 @@ export function ingMatchCat(text) {
   return masterLookup?.(low, matched) || best;
 }
 
-/** Anzeigename eines Katalog-Artikels: Englisch in der englischen App, sonst der deutsche Name. */
-export function catName(it, lang) {
-  return lang === "en" && it.en ? it.en : it.name;
-}
+/** Anzeigename eines Katalog-Artikels (gespeichert bleibt der deutsche Name). */
+export function catName(it) { return it.en || it.name; }
 
 /** Anzeigename eines Gangs (gespeichert bleibt der deutsche Name): "Gemüse" → "Vegetables". */
-export function sectionLabel(name, lang) {
-  if (lang !== "en") return name;
+export function sectionLabel(name) {
   const sec = CATALOG.find((s) => s.name === name);
   if (sec) return sec.en;
   return EN_SECTIONS[name] || name;
 }
 
-/** Kacheln eines Gangs in Anzeigesprache; gleiche Anzeigenamen ("Apple"/"Apples") nur einmal. */
-export function catTiles(sec, lang) {
+/** Kacheln eines Gangs; gleiche Anzeigenamen ("Apple"/"Apples") nur einmal. */
+export function catTiles(sec) {
   const seen = new Set();
   return sec.items.filter((it) => {
-    const k = catName(it, lang).toLowerCase();
+    const k = catName(it).toLowerCase();
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
@@ -386,14 +383,8 @@ export function itemIcon(text, fallback = "") {
   return m ? m.icon : fallback;
 }
 
-/**
- * Symbole für eine Zutatenliste. Gematcht wird auf der DEUTSCHEN Zeile (der Katalog ist deutsch),
- * angezeigt wird die lokalisierte — beide sind 1:1, solange die Längen gleich sind (wie S3).
- */
-export function ingredientIcons(display = [], german = []) {
-  const src = german.length === display.length ? german : display;
-  return display.map((_, i) => itemIcon(src[i]));
-}
+/** Symbole für eine Zutatenliste, Zeile für Zeile. */
+export function ingredientIcons(ingredients = []) { return ingredients.map((x) => itemIcon(x)); }
 
 export function sectionIcon(name) {
   const sec = CATALOG.find((s) => s.name === name);

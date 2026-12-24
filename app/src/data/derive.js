@@ -9,7 +9,7 @@
 const NUM = "(?:\\d+\\s+)?\\d+\\/\\d+|(?:\\d+\\s*)?[½¼¾]|\\d+(?:[.,]\\d+)?";
 const RANGE = `(${NUM})\\s*(?:[–\\-]\\s*(${NUM})\\s*)?`;
 // Einheiten nur als ganzes Wort (BH-21: „2 Hähnchen“ sind keine Stunden, „5 Minzblätter“ keine Minuten).
-// Das kurze „h“ gilt nur klein. Minuten auch spanisch/dänisch, weil Schritte übersetzt angezeigt werden.
+// Das kurze „h“ gilt nur klein. Minuten auch spanisch/dänisch: eigene Rezepte können in jeder Sprache stehen.
 const MIN = "(?:MIN|[Mm]in(?:uten?|utes?|utos?|ut|utters?|s)?)(?!\\p{L})";
 const HOUR = "(?:STD|[Ss]td|[Ss]tunden?|[Hh]ours?|[Hh]rs?|h)(?!\\p{L})";
 const HOUR_MIN_RE = new RegExp(`${RANGE}${HOUR}\\.?\\s*(?:(?:und|and)\\s+)?(\\d+)\\s*${MIN}`, "u");

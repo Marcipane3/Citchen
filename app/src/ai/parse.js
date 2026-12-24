@@ -248,15 +248,15 @@ export function coerceChange(json, knownIds) {
 
 /**
  * G3.3 (#74): Löschen-Antwort {"type":"delete","id","intro"} → {recipe, intro} oder {recipe:null, reason}.
- * `recipesDe` = gespeicherte Rezepte. Nur ein EXISTIERENDES Rezept mit origin "user" (isUserRecipe)
+ * `recipes` = gespeicherte Rezepte. Nur ein EXISTIERENDES Rezept mit origin "user" (isUserRecipe)
  * darf gelöscht werden; Grundrezepte (kein origin) und jeder andere origin-Wert werden verweigert.
  * Eine eigene Version eines Grundrezepts (origin "user" + forkedFrom, #142) wird ebenfalls verweigert:
  * Löschen würde das Grundrezept aus dem Kochbuch nehmen.
  * Genau EINE id als String — eine Liste ist ungültig. reason: "invalid" | "unknown" | "notUser" | "forkedBase".
  */
-export function coerceDelete(json, recipesDe) {
+export function coerceDelete(json, recipes) {
   if (!json || typeof json !== "object" || typeof json.id !== "string" || !json.id.trim()) return { recipe: null, reason: "invalid" };
-  const recipe = (recipesDe || []).find((r) => r && r.id === json.id.trim());
+  const recipe = (recipes || []).find((r) => r && r.id === json.id.trim());
   if (!recipe) return { recipe: null, reason: "unknown" };
   if (!isUserRecipe(recipe)) return { recipe: null, reason: "notUser" };
   if (typeof recipe.forkedFrom === "string") return { recipe: null, reason: "forkedBase" };

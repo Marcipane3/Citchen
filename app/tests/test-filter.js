@@ -2,7 +2,7 @@
 import { test, assert, assertEqual } from "./runner.js";
 import {
   availableChips, chipLabel, filterRecipes, distinctValues, isSpecialChip, activeFilterCount,
-  sortRecipes, cookedMonthKey, searchNorm, SORTS, similarRecipe, similarShown, nutritionChips,
+  sortRecipes, cookedMonthKey, searchNorm, SORTS, similarRecipe, nutritionChips,
 } from "../src/features/cookbook/filter.js";
 import { exportMarkdown, recipeToMarkdown, CATEGORY_LABELS_EN, shareRecipeText } from "../src/features/cookbook/export.js";
 import { DE_MONTHS } from "../src/i18n.js";
@@ -160,7 +160,7 @@ test("activeFilterCount zählt belegte Facetten-Werte", () => {
 /* ---------- Export ---------- */
 
 test("exportMarkdown: Struktur wie v1 (Kategorien-Reihenfolge, Felder)", () => {
-  const md = exportMarkdown(R);
+  const md = exportMarkdown(R.map((r) => (r.id === "r01" ? { ...r, rating: 3, lastCooked: "Mai 2026" } : r)));
   assert(md.startsWith("# 📖 Recipe collection"));
   assert(md.includes("## Breakfast & Brunch"));
   assert(md.includes("### Süßkartoffel-Curry mit Kichererbsen (★★★)"), "Rating als Sterne im Titel");
@@ -280,12 +280,10 @@ test("cookedMonthKey: Nicht-Monatswörter („Martes“, „Mayonesa“) zählen
   assertEqual(cookedMonthKey("Augustiner 2025"), 202500);
 });
 
-test("cookedMonthKey: alle 12 Monate in DE/EN/ES/DA, voller Name und 3-Buchstaben-Kürzel", () => {
+test("cookedMonthKey: alle 12 Monate in DE/EN, voller Name und 3-Buchstaben-Kürzel", () => {
   const langs = [
     ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],
     ["January","February","March","April","May","June","July","August","September","October","November","December"],
-    ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],
-    ["januar","februar","marts","april","maj","juni","juli","august","september","oktober","november","december"],
   ];
   for (const names of langs) names.forEach((n, i) => {
     const want = 202600 + i + 1;
@@ -308,14 +306,9 @@ test("cookedMonthKey: „Mai 2026“ und Varianten → JJJJMM, leer/unbekannt �
   assertEqual(cookedMonthKey("irgendwann"), 0);
 });
 
-test("cookedMonthKey (QA-02): EN/ES/DA-Monatsnamen → JJJJMM", () => {
+test("cookedMonthKey (QA-02): englische Monatsnamen → JJJJMM", () => {
   assertEqual(cookedMonthKey("May 2026"), 202605);
   assertEqual(cookedMonthKey("March 2026"), 202603);
-  assertEqual(cookedMonthKey("mayo 2026"), 202605);
-  assertEqual(cookedMonthKey("agosto 2025"), 202508);
-  assertEqual(cookedMonthKey("diciembre 2025"), 202512);
-  assertEqual(cookedMonthKey("maj 2026"), 202605);
-  assertEqual(cookedMonthKey("marts 2026"), 202603);
   assertEqual(cookedMonthKey("december 2024"), 202412);
 });
 
@@ -407,18 +400,6 @@ test("#65 similarRecipe: leerer Name passt nie (auch nicht auf leere Namen)", ()
 
 test("#65 similarRecipe: das ERSTE passende Rezept gewinnt", () => {
   assertEqual(similarRecipe("chili", [{ id: "1", name: "Chili" }, { id: "2", name: "CHILI" }])?.id, "1");
-});
-
-test("#65 similarShown: passt gegen Anzeige-Namen UND deutsche Originale, zeigt den Anzeige-Namen", () => {
-  const de = [{ id: "a", name: "Linsensuppe" }, { id: "b", name: "Pasta e Ceci" }];
-  const shown = [{ id: "a", name: "Lentil soup" }, { id: "b", name: "Pasta e Ceci" }];
-  assertEqual(similarShown("lentil soup", shown, de)?.name, "Lentil soup");      // übersetzter Name
-  assertEqual(similarShown("Linsensuppe", shown, de)?.name, "Lentil soup");      // deutsches Original → Anzeige
-  assertEqual(similarShown("Pasta e Ceci", shown, de)?.name, "Pasta e Ceci");
-  assertEqual(similarShown("Gazpacho", shown, de), null);
-  assertEqual(similarShown("Linsensuppe", shown, []), null);
-  // Deutsches Original ohne Anzeige-Gegenstück (sollte nie passieren) → das Original selbst
-  assertEqual(similarShown("Linsensuppe", [], de)?.name, "Linsensuppe");
 });
 
 test("#65 similarNoteHtml: vorhandener Name wird escaped, Text mit geschwungenen Anführungen", async () => {

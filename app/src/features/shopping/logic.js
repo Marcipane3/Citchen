@@ -67,7 +67,7 @@ function englishForms(name) {
   if (enCache.has(name)) return enCache.get(name);
   const key = baseName(name).toLowerCase();
   const canon = CANON.get(key) || key;
-  const forms = [pantryLabel(name, "en"), ...(EN_MORE[key] || [])].flatMap(enForms);
+  const forms = [pantryLabel(name), ...(EN_MORE[key] || [])].flatMap(enForms);
   for (const sec of CATALOG) for (const it of sec.items) if (CANON.get(baseName(it.name).toLowerCase()) === canon) forms.push(...enNames(it));
   // „paprika“ allein ist auf Deutsch das Gemüse: das Pulver zählt nur ausgeschrieben (clearPaprika macht „1 tsp paprika“ dazu).
   const out = new Set(key === "paprikapulver" ? forms.filter((f) => f !== "paprika") : forms);
@@ -459,17 +459,15 @@ export function splitLine(raw) {
 
 /**
  * Aggregiert die Kauf-Zutaten mehrerer Rezepte zu Einkaufsartikeln.
- * recipes sind die gespeicherten Rezepte (Starter deutsch, eigene auch englisch): Vorrat, Katalog-Gang
+ * recipes sind die gespeicherten Rezepte (Starter englisch, eigene auch deutsch): Vorrat, Katalog-Gang
  * und Icon kennen beide Sprachen (#237). factorById: optionaler Skalierungsfaktor pro Rezept (Portions-Anpassung).
- * displayById (S3): optional { id: lokalisiertes Rezept } — dann zeigt `name` die Zutat in der
- * UI-Sprache (gleiche Position, Overlay garantiert 1:1), `nameDe` behält den deutschen Schlüssel.
  * Derselbe Artikel (sameKey, T5) → EINE Zeile; Mengen werden summiert, andere Einheiten als Zusatz.
  * index (AR-16, optional): Zutaten-Stamm-Index — gleiche Stamm-Id → EINE Zeile (mit `ing`); ohne Index
  * oder ohne Matcher-Treffer gilt nur der Name (sameKey). Die Zeile behält den Namen der ersten Zutat.
  * inStock (T6): Lager-Namen — was dort vorhanden ist, wird übersprungen, auch mit 🛒.
  * Rückgabe: [{ name, nameDe, amount, unit, more?, cat, icon, qty, done, sources }]
  */
-export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inStock = [], factorById = {}, displayById = {}, index = null } = {}) {
+export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inStock = [], factorById = {}, index = null } = {}) {
   const map = new Map();
   const vague = new Set(); // Zeilen, die bisher nur aus „ohne Menge“ bestehen („Feta 🛒“)
   let skipped = 0;
@@ -478,22 +476,14 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
     const list = r.ingredients || [];
     const usesMarkers = list.some((i) => /🛒/.test(i));
     const factor = factorById[r.id] || 1;
-    const disp = displayById[r.id];
-    const dispList = disp && Array.isArray(disp.ingredients) && disp.ingredients.length === list.length ? disp.ingredients : null;
 
-    for (let j = 0; j < list.length; j++) {
-      const pieces = splitLine(list[j]);
-      const dispPieces = dispList ? splitLine(dispList[j]) : null;
-      for (let k = 0; k < pieces.length; k++) {
-        const raw = pieces[k];
+    for (const line of list) {
+      for (const raw of splitLine(line)) {
         if (!needsBuying(raw, { recipeUsesMarkers: usesMarkers, staples, inStock, index })) { skipped++; continue; }
         const scaled = factor !== 1 ? scaleIngredient(raw, factor) : raw;
         const p = parseIngredient(scaled);
         const full = nameOf(scaled);
         const name = stripNote(full) || full;
-        // Anzeige in der UI-Sprache; ein Zusatz wird dort nur abgeschnitten, wenn er es im Deutschen wurde.
-        const dispRaw = dispPieces && dispPieces.length === pieces.length ? nameOf(dispPieces[k]) : "";
-        const shown = dispRaw ? (name !== full ? cutNote(dispRaw, () => true) : dispRaw) : name;
         const ing = ingOf(name, index);
         const key = ing ? "ing:" + ing : sameKey(name);
         const existing = map.get(key);
@@ -507,7 +497,7 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
           const m = ingMatchCat(name);
           if (p.amount === null) vague.add(key);
           map.set(key, {
-            name: shown,
+            name,
             nameDe: name,
             ...(ing ? { ing } : {}),
             amount: p.amount,
@@ -559,7 +549,7 @@ export function mergeItems(existing, incoming, now = new Date().toISOString()) {
  * Formatiert die Einkaufsliste als Klartext für Teilen / Zwischenablage.
  * Nach Gang gruppiert (sectionRank), offene Artikel vor erledigten, ✓-Prefix für done.
  */
-export function formatListAsText(items, lang = "de") {
+export function formatListAsText(items) {
   if (!items.length) return "";
   const cats = [...new Set(items.map((x) => x.cat))].sort((a, b) => sectionRank(a) - sectionRank(b));
   const lines = [];
@@ -567,9 +557,9 @@ export function formatListAsText(items, lang = "de") {
     const group = items.filter((x) => x.cat === cat);
     const open = group.filter((x) => !x.done);
     const done = group.filter((x) => x.done);
-    lines.push(`\n${sectionIcon(cat)} ${sectionLabel(cat, lang)}`);
+    lines.push(`\n${sectionIcon(cat)} ${sectionLabel(cat)}`);
     for (const it of [...open, ...done]) {
-      const label = itemLabel(it, lang);
+      const label = itemLabel(it);
       const suffix = !hasAmount(it) && it.qty > 1 ? ` ×${it.qty}` : "";
       lines.push(`${it.done ? "✓" : "•"} ${label}${suffix}`);
     }
@@ -578,16 +568,16 @@ export function formatListAsText(items, lang = "de") {
 }
 
 /** Eine Menge als Text: "800g", "2 EL", "1,5". */
-function fmtPart({ amount, unit }, lang) {
+function fmtPart({ amount, unit }) {
   const numStr = String(Math.round(amount * 100) / 100);
-  const unitPart = unit ? (/^(kg|g|ml|l)$/i.test(unit) ? unit : " " + unitLabel(unit, lang, amount)) : "";
+  const unitPart = unit ? (/^(kg|g|ml|l)$/i.test(unit) ? unit : " " + unitLabel(unit, amount)) : "";
   return numStr + unitPart;
 }
 
 /** Anzeige-Label eines Artikels: "800g Kichererbsen (Dose)" / "200g + 2 EL Joghurt" / "Zitronen ×2". */
-export function itemLabel(it, lang = "de") {
+export function itemLabel(it) {
   if (hasAmount(it)) {
-    return `${partsOf(it).map((p) => fmtPart(p, lang)).join(" + ")} ${it.name}`.trim();
+    return `${partsOf(it).map((p) => fmtPart(p)).join(" + ")} ${it.name}`.trim();
   }
   return it.name;
 }
@@ -652,7 +642,7 @@ export function undoChange(items, before, ids, now = new Date().toISOString()) {
  * und ob sie neu ist oder auf eine schon vorhandene aufaddiert wurde.
  * → [{ label, merged }]
  */
-export function addSummary(before = [], after = [], incoming = [], lang = "de") {
+export function addSummary(before = [], after = [], incoming = []) {
   const wasLive = before.filter((x) => !x.deleted);
   const nowLive = after.filter((x) => !x.deleted);
   const seen = new Set();
@@ -662,7 +652,7 @@ export function addSummary(before = [], after = [], incoming = [], lang = "de") 
     const row = findSame(nowLive, name, inc.ing);
     if (!row || seen.has(row)) continue;
     seen.add(row);
-    out.push({ label: itemLabel(row, lang), merged: !!findSame(wasLive, name, inc.ing) });
+    out.push({ label: itemLabel(row), merged: !!findSame(wasLive, name, inc.ing) });
   }
   return out;
 }

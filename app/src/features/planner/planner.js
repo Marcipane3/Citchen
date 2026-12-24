@@ -2,7 +2,7 @@
 // Tag sperren / neu würfeln / manuell wählen, Reste-Tage, "Einkaufsliste erstellen".
 // Persistenz: 'plans' (id "current") + kv 'plannerRecent' (Rotation über Wochen).
 
-import { state, getRecipe, getRecipeDe } from "../../store.js";
+import { state, getRecipe, getStoredRecipe } from "../../store.js";
 import * as db from "../../data/db.js";
 import { getTotalMinutes } from "../../data/derive.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
@@ -12,7 +12,7 @@ import { openDetail } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
 import { generatePlan, planRecipeIds, mondayOf, MEAL_CATEGORIES } from "./logic.js";
 import { addRecipesToList, showAddedSheet } from "../shopping/shopping.js";
-import { t, tCat, tCuisine, tDay } from "../../i18n.js";
+import { shortDate, t, tCat, tCuisine, tDay } from "../../i18n.js";
 
 const PLAN_ID = "current";
 const RECENT_KEY = "plannerRecent";
@@ -86,7 +86,7 @@ async function rerollDay(day) {
 function dayDate(weekOf, idx) {
   const d = new Date(weekOf);
   d.setDate(d.getDate() + idx);
-  return d.toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
+  return shortDate(d);
 }
 
 function dayCardHTML(entry, idx) {
@@ -165,7 +165,7 @@ export function renderPlanner(container) {
     btn.disabled = true;
     let res;
     try {
-      const recipes = planRecipeIds(PLAN).map((id) => getRecipeDe(id)).filter(Boolean);
+      const recipes = planRecipeIds(PLAN).map((id) => getStoredRecipe(id)).filter(Boolean);
       res = await addRecipesToList(recipes, { plan: true }); // Lager + Basics abgezogen (T6); Herkunft „Wochenplan“ (T9)
     } finally {
       btn.disabled = false;

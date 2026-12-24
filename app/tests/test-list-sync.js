@@ -3,7 +3,7 @@
 // einer In-Memory-„Drive-Datei“. Rein: nur listMerge.js + logic.js, kein DOM/IndexedDB/Netz.
 import { test, assert, assertEqual } from "./runner.js";
 import { syncStep, ensureItemMeta, pruneTombstones, sameItems, newItemId, touch } from "../src/features/shopping/listMerge.js";
-import { mergeItems, aggregateIngredients } from "../src/features/shopping/logic.js";
+import { mergeItems } from "../src/features/shopping/logic.js";
 
 const T = (min) => new Date(Date.UTC(2026, 9, 1, 10, min)).toISOString();
 const item = (id, name, min, extra = {}) => ({ id, name, qty: 1, done: false, updated: T(min), author: "a", deleted: false, ...extra });
@@ -103,19 +103,3 @@ test("mergeItems belebt gelöschten Artikel wieder (gleiche id) und setzt update
   assertEqual(out[0].updated, T(9));
 });
 
-test("S3: aggregateIngredients zeigt Namen in UI-Sprache, matcht Gang/Icon deutsch", () => {
-  const de = { id: "r1", ingredients: ["🛒 2 Zitronen", "🛒 200g Feta"] };
-  const en = { id: "r1", ingredients: ["🛒 2 lemons", "🛒 200g feta cheese"] };
-  const { items } = aggregateIngredients([de], { displayById: { r1: en } });
-  const lemon = items.find((x) => x.nameDe === "Zitronen");
-  assert(lemon, "deutscher Schlüssel bleibt erhalten");
-  assertEqual(lemon.name, "lemons");
-  assert(lemon.cat !== "Aus Rezepten", "Gang kommt aus dem deutschen Katalog-Match");
-});
-
-test("S3: ohne Übersetzung bzw. bei abweichender Länge bleibt der deutsche Name", () => {
-  const de = { id: "r1", ingredients: ["🛒 2 Zitronen"] };
-  const bad = { id: "r1", ingredients: ["🛒 2 lemons", "extra"] };
-  assertEqual(aggregateIngredients([de]).items[0].name, "Zitronen");
-  assertEqual(aggregateIngredients([de], { displayById: { r1: bad } }).items[0].name, "Zitronen");
-});

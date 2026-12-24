@@ -1,4 +1,4 @@
-// Tests: J2 Tab-Leiste — Tabs zeigen auf echte Routen, Labels in allen Sprachen, ☰-Menü ohne
+// Tests: J2 Tab-Leiste — Tabs zeigen auf echte Routen, Labels vorhanden, ☰-Menü ohne
 // Doppelungen, Badge-Zählung. Rein: tabs.js/listMerge.js + Quelltext-Lesen (kein DOM).
 import { test, assert, assertEqual } from "./runner.js";
 import { readFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { TABS, tabForRoute, hidesTabBar, badgeText } from "../src/ui/tabs.js";
 import { countOpen } from "../src/features/shopping/listMerge.js";
-import { DICT, LANGS } from "../src/i18n.js";
+import { DICT } from "../src/i18n.js";
 
 const v2 = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(v2, p), "utf8");
@@ -21,16 +21,14 @@ test("J2: jeder Tab zeigt auf eine in app.js registrierte Route", () => {
   for (const tab of TABS) assert(app.includes(`router.register("${tab.go}"`), "Route fehlt: " + tab.go);
 });
 
-test("J2: Tab-Labels + Aria-Texte in allen Sprachen vorhanden, ohne gerade Anführungszeichen", () => {
+test("J2: Tab-Labels + Aria-Texte vorhanden, ohne gerade Anführungszeichen", () => {
   const keys = [...TABS.map((x) => x.k), "tab.aria", "tab.badgeAria", "nav.settings"];
-  for (const { code } of LANGS) {
-    for (const k of keys) {
-      const v = get(DICT[code], k);
-      assert(typeof v === "string" && v.length, `${code}: ${k} fehlt`);
-      assert(!v.includes('"'), `${code}: ${k} enthält " (bricht aria-label)`);
-    }
-    for (const tab of TABS) assert(get(DICT[code], tab.k).length <= 11, `${code}: ${tab.k} zu lang für die Leiste`);
+  for (const k of keys) {
+    const v = get(DICT, k);
+    assert(typeof v === "string" && v.length, `${k} fehlt`);
+    assert(!v.includes('"'), `${k} enthält " (bricht aria-label)`);
   }
+  for (const tab of TABS) assert(get(DICT, tab.k).length <= 11, `${tab.k} zu lang für die Leiste`);
 });
 
 test("J2: ☰-Menü führt keinen Hauptbereich doppelt, aber alle Nebenbereiche", () => {

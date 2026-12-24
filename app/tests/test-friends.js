@@ -76,6 +76,12 @@ test("I3: Schaufenster = nur offene Artikel, kompakt, nach Gang sortiert", () =>
   assertEqual(JSON.stringify(snapshotOf(items)), JSON.stringify(snap), "deterministisch → kein unnötiges Veröffentlichen");
 });
 
+test("#198: friends see English units, the stored row keeps its own", () => {
+  const items = [own("1", "soy sauce", { amount: 3, unit: "EL" })];
+  assertEqual(snapshotOf(items)[0].n, "3 tbsp soy sauce");
+  assertEqual(items[0].unit, "EL");
+});
+
 test("I3: isListed erkennt offene Artikel (auch mit Menge) und Vorschläge", () => {
   const snap = [{ n: "500ml Milch" }, { n: "Brot" }];
   assert(isListed("milch", snap));

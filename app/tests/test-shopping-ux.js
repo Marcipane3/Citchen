@@ -84,7 +84,7 @@ test("T9 / UX-14: addSummary — neu vs. aufaddiert, mit der Zeile, wie sie jetz
   const { items } = aggregateIngredients([recipe]);
   const after = mergeItems(before, items, at(1));
   assertDeepEqual(addSummary(before, after, items), [
-    { label: "2 Stück Ingwer", merged: true },
+    { label: "2 pieces Ingwer", merged: true },
     { label: "200g Feta", merged: false },   // nur ein Tombstone da → neu (wiederbelebt)
     { label: "1 Limette", merged: false },
   ]);

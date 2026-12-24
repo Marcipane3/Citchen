@@ -1,30 +1,31 @@
-// units.js — R2.1: die EINE Einheiten-Tabelle (ADR-R1 §4). Neutrale ids, Anzeigenamen je Sprache.
+// units.js — R2.1: die EINE Einheiten-Tabelle (ADR-R1 §4). Neutrale ids, angezeigt wird Englisch; `de` steht für
+// alte Zeilen, in denen eine deutsche Einheit stehen bleibt.
 // Pur, unit-testbar. `factor` rechnet in `base` (g oder ml) um; Zähl-Einheiten haben keinen festen
 // Faktor — ihr Gewicht steht je Zutat in ingredients.json (`units`).
 
-const mass = (factor, name) => ({ kind: "mass", base: "g", factor, names: { de: name, en: name, es: name, da: name } });
-const volume = (factor, de, en, es, da) => ({ kind: "volume", base: "ml", factor, names: { de, en, es, da } });
-const count = (de, en, es, da) => ({ kind: "count", base: null, factor: null, names: { de, en, es, da } });
+const mass = (factor, name) => ({ kind: "mass", base: "g", factor, names: { de: name, en: name } });
+const volume = (factor, de, en) => ({ kind: "volume", base: "ml", factor, names: { de, en } });
+const count = (de, en) => ({ kind: "count", base: null, factor: null, names: { de, en } });
 
 export const UNITS = {
   g: mass(1, "g"),
   kg: mass(1000, "kg"),
-  ml: volume(1, "ml", "ml", "ml", "ml"),
-  l: volume(1000, "l", "l", "l", "l"),
-  tsp: volume(5, "TL", "tsp", "cdta.", "tsk."),
-  tbsp: volume(15, "EL", "tbsp", "cda.", "spsk."),
-  cup: volume(250, "Tasse", "cup", "taza", "kop"),
-  piece: count("Stück", "piece", "unidad", "stk."),
-  clove: count("Zehe", "clove", "diente", "fed"),
-  slice: count("Scheibe", "slice", "rebanada", "skive"),
-  bunch: count("Bund", "bunch", "manojo", "bundt"),
-  can: count("Dose", "can", "lata", "dåse"),
-  packet: count("Päckchen", "packet", "sobre", "pakke"),
-  jar: count("Glas", "jar", "tarro", "glas"),
-  tub: count("Becher", "tub", "tarrina", "bæger"),
-  cube: count("Würfel", "cube", "cubito", "terning"),
-  cm: count("cm", "cm", "cm", "cm"),
-  pinch: { kind: "vague", base: "g", factor: 0.5, names: { de: "Prise", en: "pinch", es: "pizca", da: "knivspids" } },
+  ml: volume(1, "ml", "ml"),
+  l: volume(1000, "l", "l"),
+  tsp: volume(5, "TL", "tsp"),
+  tbsp: volume(15, "EL", "tbsp"),
+  cup: volume(250, "Tasse", "cup"),
+  piece: count("Stück", "piece"),
+  clove: count("Zehe", "clove"),
+  slice: count("Scheibe", "slice"),
+  bunch: count("Bund", "bunch"),
+  can: count("Dose", "can"),
+  packet: count("Päckchen", "packet"),
+  jar: count("Glas", "jar"),
+  tub: count("Becher", "tub"),
+  cube: count("Würfel", "cube"),
+  cm: count("cm", "cm"),
+  pinch: { kind: "vague", base: "g", factor: 0.5, names: { de: "Prise", en: "pinch" } },
 };
 
 export const UNIT_IDS = Object.keys(UNITS);
@@ -48,9 +49,9 @@ export function unitFromText(text) {
   return Object.hasOwn(FROM_TEXT, key) ? FROM_TEXT[key] : null;
 }
 
-/** Anzeige einer gespeicherten Einheit: in der englischen App „EL“ → "tbsp", „Stück“ → "pieces"; sonst wie gespeichert. */
-export function unitLabel(text, lang, amount = 1) {
-  const id = lang === "en" ? unitFromText(text) : null;
+/** Anzeige einer gespeicherten Einheit: „EL“ → "tbsp", „Stück“ → "pieces"; Unbekanntes wie gespeichert. */
+export function unitLabel(text, amount = 1) {
+  const id = unitFromText(text);
   if (!id) return text;
   const name = UNITS[id].names.en;
   if (amount <= 1 || !(UNITS[id].kind === "count" || id === "cup" || id === "pinch") || id === "cm") return name;

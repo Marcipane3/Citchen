@@ -1,6 +1,6 @@
-// Tests: i18n.js — Key-Parität DE/EN/ES, Interpolation, Plural, Fallback.
+// Tests: i18n.js — jeder benutzte Key hat einen Text, Interpolation, Plural, Namen der festen Werte.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { t, tn, tCat, tCuisine, tSeason, tLastCooked, tDifficulty, tDay, canonicalCuisine, canonicalSeason, getLang, LANGS, DICT, forgetStoredLang } from "../src/i18n.js";
+import { t, tn, tCat, tCuisine, tSeason, tLastCooked, tDifficulty, tDay, canonicalCuisine, canonicalSeason, DICT, forgetStoredLang, shortDate } from "../src/i18n.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -30,8 +30,8 @@ function fakeStorage(init = {}) {
 test("E1.2 (#192): the app is English, whatever language was stored before", () => {
   for (const lang of [null, "de", "es", "da", "xx"]) {
     fakeStorage(lang ? { kochv2_lang: lang } : {});
-    assertEqual(getLang(), "en", String(lang));
-    assertEqual(t("common.save"), DICT.en.common.save);
+    assertEqual(t("common.save"), "Save", String(lang));
+    assertEqual(tCat("Pasta & Nudeln"), "Pasta & noodles", String(lang));
   }
 });
 
@@ -40,18 +40,6 @@ test("E1.2 (#192): the stored language is removed once and tells that the app ra
   assertEqual(forgetStoredLang(), true);
   assertDeepEqual([...m.keys()], ["kochv2_theme"], "nur der Sprach-Schlüssel ist weg");
   assertEqual(forgetStoredLang(), false, "zweiter Start");
-});
-
-test("Volle Key-Parität: jede Sprache hat exakt die DE-Keys (kein Loch, kein Extra)", () => {
-  const deKeys = leafKeys(DICT.de).sort();
-  for (const lang of LANGS.map((l) => l.code)) {
-    if (lang === "de") continue;
-    const langKeys = leafKeys(DICT[lang]).sort();
-    const missing = deKeys.filter((k) => !langKeys.includes(k));
-    const extra = langKeys.filter((k) => !deKeys.includes(k));
-    assertEqual(missing.length, 0, `${lang} fehlen Keys: ${missing.join(", ")}`);
-    assertEqual(extra.length, 0, `${lang} hat Extra-Keys: ${extra.join(", ")}`);
-  }
 });
 
 test("tCat: every category has an English name; unknown values stay", () => {
@@ -115,7 +103,7 @@ test("P8.1: keine hartcodierten deutschen Literale mehr in den UI-Dateien", asyn
 
 test("every literal t(\"…\") key in the app exists", () => {
   const src = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
-  const known = new Set(leafKeys(DICT.en));
+  const known = new Set(leafKeys(DICT));
   const missing = [];
   let seen = 0;
   for (const f of readdirSync(src, { recursive: true }).filter((x) => x.endsWith(".js") && !x.endsWith("i18n.js"))) {
@@ -126,4 +114,18 @@ test("every literal t(\"…\") key in the app exists", () => {
   }
   assert(seen > 300, "Suchmuster findet Schlüssel");
   assertEqual(missing.join("\n"), "");
+});
+
+test("#198: no text is empty, and no German is left in the interface", () => {
+  const walk = (o, at = "") => Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? walk(v, `${at}${k}.`) : [[at + k, v]]));
+  for (const [k, v] of walk(DICT)) {
+    if (k === "shopping.friends.state.off") continue; // ohne Freundes-Link steht dort nichts
+    assert(typeof v === "string" && v.trim(), k + " ist leer");
+    assert(!/[äöüßÄÖÜ„]|\b(?:und|nicht|oder|Rezepte?|Einkaufsliste)\b/.test(v), `${k}: ${v}`);
+  }
+});
+
+test("#198: dates are written with the month as a word", () => {
+  assertEqual(shortDate("2026-12-05T12:00:00"), "5 Dec");
+  assertEqual(shortDate("2026-12-05T12:00:00", true), "5 Dec 2026");
 });

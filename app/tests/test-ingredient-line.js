@@ -44,7 +44,7 @@ test("every composed unit is the English label, plural where it is counted", () 
   for (const id of Object.keys(UNITS)) {
     const line = composeLine({ amount: 2, unit: id, name: "X" });
     const m = line.match(/^2\s?(.+) X$/);
-    assert(m && m[1] === unitLabel(id, "en", 2), `${id} → ${line}`);
+    assert(m && m[1] === unitLabel(id, 2), `${id} → ${line}`);
   }
 });
 

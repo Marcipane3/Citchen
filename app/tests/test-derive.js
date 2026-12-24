@@ -266,7 +266,7 @@ test("#211: halbe Stunden und Dezimalstunden", () => {
   assertEqual(parseMinutes("0 Min"), null);
 });
 
-test("parseMinutes: übersetzte Schritte (Spanisch, Dänisch, Englisch)", () => {
+test("parseMinutes: Schritte in anderen Sprachen (Spanisch, Dänisch, Englisch)", () => {
   assertEqual(parseMinutes("cocer 20 minutos"), 20);
   assertEqual(parseMinutes("kog i 20 minutter"), 20);
   assertEqual(parseMinutes("simmer 5 mins"), 5);

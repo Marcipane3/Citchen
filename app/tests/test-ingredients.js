@@ -12,7 +12,7 @@ const read = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "ut
 const master = read("../data/ingredients.json");
 const snapshot = read("../data/rezepte.snapshot.json");
 const byId = new Map(master.ingredients.map((x) => [x.id, x]));
-const LANGS = ["de", "en", "es", "da"];
+const LANGS = ["de", "en"];
 
 // ---------- Test-Helfer (KEIN Matcher — der kommt mit R3.1) ----------
 
@@ -52,10 +52,10 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 const good = () => ({
   version: 1, sources: {},
   ingredients: [
-    { id: "onion", names: { de: "Zwiebel", en: "onion", es: "cebolla", da: "løg" }, aisle: "vegetables", icon: "🧅",
+    { id: "onion", names: { de: "Zwiebel", en: "onion" }, aisle: "vegetables", icon: "🧅",
       base: "g", shop: "piece", units: { piece: 80 }, per100: { kcal: 40, protein: 1.1, carbs: 9.3, fat: 0.1 },
       source: "estimate", staple: false },
-    { id: "olive-oil", names: { de: "Olivenöl", en: "olive oil", es: "aceite de oliva", da: "olivenolie" },
+    { id: "olive-oil", names: { de: "Olivenöl", en: "olive oil" },
       aliases: { de: ["Öl vom Olivenbaum"] }, aisle: "spices", icon: "🫒", base: "g", shop: "ml",
       units: { tbsp: 14 }, density: 0.92, source: "estimate", staple: true },
   ],
@@ -88,9 +88,9 @@ test("validateMaster: id nicht im Slug-Format", () => {
   rejects("id-format", (m) => { delete m.ingredients[0].id; });
 });
 
-test("validateMaster: einer der vier Namen fehlt oder ist leer", () => {
-  rejects("names", (m) => { delete m.ingredients[0].names.da; });
-  rejects("names", (m) => { m.ingredients[0].names.es = "  "; });
+test("validateMaster: einer der beiden Namen fehlt oder ist leer", () => {
+  rejects("names", (m) => { delete m.ingredients[0].names.de; });
+  rejects("names", (m) => { m.ingredients[0].names.en = "  "; });
   rejects("names", (m) => { delete m.ingredients[0].names; });
 });
 
@@ -113,7 +113,7 @@ test("validateMaster: per100-Wert ist keine Zahl ≥ 0", () => {
 
 test("validateMaster: derselbe Name/Alias bei zwei Zutaten (Groß-/Kleinschreibung und Akzente egal)", () => {
   rejects("name-unique", (m) => { m.ingredients[1].names.de = "ZWIEBEL"; });
-  rejects("name-unique", (m) => { m.ingredients[1].aliases.es = ["Cebollá"]; });
+  rejects("name-unique", (m) => { m.ingredients[1].aliases.en = ["Onión"]; });
   rejects("name-unique", (m) => { m.ingredients[0].plural = { de: "Olivenöl" }; });
 });
 

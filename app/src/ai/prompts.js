@@ -37,7 +37,7 @@ export const OLD_DEFAULT_PROFILE = {
 
 /** Vorrat und Kühlschrank sind mit deutschen Namen gespeichert; im Prompt stehen sie englisch, eigene wie eingegeben. */
 const EXTRA_STAPLES_EN = { "Olivenöl": "Olive oil", "Wasser": "Water" };
-const stapleEn = (name) => EXTRA_STAPLES_EN[name] || pantryLabel(name, "en");
+const stapleEn = (name) => EXTRA_STAPLES_EN[name] || pantryLabel(name);
 
 /** Kompakte Sammlung-Übersicht: eine Zeile pro Rezept (id|Name|Kategorie|…). */
 export function buildCollectionContext(recipes) {
@@ -160,7 +160,7 @@ ${(staples || []).map(stapleEn).join(", ")}
 Spices only: ${p.spices}. Other spices count as to be bought.`,
     fridge: (fridge || []).length
       ? `FRESH IN THE FRIDGE (available now — use up first):
-${fridge.map((f) => (f.menge ? `${fridgeLabel(f.name, "en")} (${f.menge})` : fridgeLabel(f.name, "en"))).join(", ")}`
+${fridge.map((f) => (f.menge ? `${fridgeLabel(f.name)} (${f.menge})` : fridgeLabel(f.name))).join(", ")}`
       : "",
     recipes: `COOKBOOK (id|name|category|minutes|effort|cuisine|…):
 ${buildCollectionContext(recipes)}`,
@@ -197,7 +197,7 @@ export function leftoverUserPrompt(ingredients) {
  *  System-Prompt). Frische Sachen werden hier nochmal betont — bevorzugt
  *  verwerten, bevor sie schlecht werden. */
 export function fromStockUserPrompt({ fridge = [] } = {}) {
-  const fresh = (fridge || []).map((f) => f.name && fridgeLabel(f.name, "en")).filter(Boolean);
+  const fresh = (fridge || []).map((f) => f.name && fridgeLabel(f.name)).filter(Boolean);
   const freshLine = fresh.length
     ? ` Use up the fresh things from the fridge first (${fresh.join(", ")}) before they go bad.`
     : "";

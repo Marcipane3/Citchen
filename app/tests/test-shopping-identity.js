@@ -87,7 +87,7 @@ test("T5 / FR01 mit den echten Basis-Rezepten: alle 7 Ingwer-Rezepte → 1× Ing
   const { items } = aggregateIngredients(ing);
   const rows = items.filter((x) => /ingwer/i.test(x.nameDe)).map((x) => x.nameDe).sort();
   assertDeepEqual(rows, ["Ingwer", "Ingwerpulver"]);
-  assertEqual(itemLabel(items.find((x) => x.nameDe === "Ingwer")), "6 Stück Ingwer");
+  assertEqual(itemLabel(items.find((x) => x.nameDe === "Ingwer")), "6 pieces Ingwer");
 });
 
 test("T5 / FR01.unitVariants: cm, Daumen, ohne Menge, TL, Klammer → alles derselbe Artikel „Ingwer“", () => {
@@ -95,7 +95,7 @@ test("T5 / FR01.unitVariants: cm, Daumen, ohne Menge, TL, Klammer → alles ders
   for (const l of lines) assertEqual(sameKey(parseIngredient(l).item), "ingwer", l);
   const { items } = aggregateIngredients([recipe("a", lines)]);
   assertEqual(items.length, 1, "eine Zeile");
-  assertEqual(itemLabel(items[0]), "2 cm + 1 Daumen + 1 TL + 1 Stück Ingwer");
+  assertEqual(itemLabel(items[0]), "2 cm + 1 Daumen + 1 tsp + 1 piece Ingwer");
 });
 
 test("T5 / BH-09 / FR01.twoIngredientsInOneLine: „Nelken, Ingwerpulver“ → zwei Artikel; „1,5 kg“ bleibt ganz", () => {
@@ -112,7 +112,7 @@ test("T5 (Marcel ✓): Kachel-Tipp auf „Ingwer“ zählt in die Rezept-Zeile �
   const row = addOne(items, { name: "Ingwer", cat: "Gemüse", icon: "🫚" }, { now: at(1), id: nextId() });
   assertEqual(items.length, 1);
   assert(row === items[0], "dieselbe Zeile");
-  assertEqual(itemLabel(row), "3 Stück Ingwer");
+  assertEqual(itemLabel(row), "3 pieces Ingwer");
   assertEqual(row.done, false, "wieder offen");
   assertEqual(row.updated, at(1));
   assertEqual(badgeOf(row), "3", "BH-06/UX-11: das Badge zeigt genau diese Zeile");
@@ -134,7 +134,7 @@ test("T5 / FR01.recipeThenCatalogThenFriend: Rezept, Kachel, Freund → EINE off
   list = applyFriendItems(list, [{ id: "u1", name: "Ingwer", author: "Anna" }], { now: at(2) }).items;
   assertEqual(live(list).length, 1);
   assert(!list.some((x) => x.id.startsWith("fr-")), "kein neuer Freundes-Artikel");
-  assertEqual(itemLabel(list[0]), "3 Stück Ingwer");
+  assertEqual(itemLabel(list[0]), "3 pieces Ingwer");
 });
 
 test("T5 / BH-07 / FR01.mergeItems.tombstoneBeforeLive: Tombstone + offene Zeile → die offene wird erhöht", () => {
@@ -171,7 +171,7 @@ test("T5: andere Einheiten in einer Zeile — addAmount summiert gleiche Art, �
   const row = { name: "Joghurt", amount: 200, unit: "g", qty: 1 };
   addAmount(row, 2, "EL");
   addAmount(row, 100, "g");
-  assertEqual(itemLabel(row), "300g + 2 EL Joghurt");
+  assertEqual(itemLabel(row), "300g + 2 tbsp Joghurt");
   const count = { name: "Zitronen", amount: null, unit: null, qty: 1 };
   addAmount(count, 2, "Stück");
   assertEqual(count.qty, 3, "Zählzeile bleibt Zählzeile (mit +/−)");
@@ -368,12 +368,12 @@ test("AR-16: addSummary reports a row merged via ing", () => {
 });
 
 /* ============================================================
-   #228 / DG-27 — Katalog-Kacheln in der englischen App speichern nameDe
+   #228 / DG-27 — Katalog-Kacheln speichern nameDe; Zeilen aus der früheren deutschen App haben keinen
    ============================================================ */
 import { CATALOG, catName } from "../src/data/catalog.js";
 
 const tile = (items, it, lang, sec = CATALOG[0]) => addOne(items, {
-  name: catName(it, lang), nameDe: it.name, cat: sec.name, icon: it.icon,
+  name: lang === "en" ? catName(it) : it.name, nameDe: it.name, cat: sec.name, icon: it.icon,
 }, { id: nextId(), now: at(1) });
 
 test("#228: catalog tile in English stores nameDe", () => {

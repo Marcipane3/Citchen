@@ -12,7 +12,7 @@ import { TEMPLATE_VARIABLES, missingVariables, addBackVariables, appendedFixedPa
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { navigate } from "../../router.js";
 import { BUILD } from "../../version.js";
-import { t, getLang } from "../../i18n.js";
+import { t, LOCALE, shortDate } from "../../i18n.js";
 
 const CONSOLE_URL = "https://platform.claude.com/settings/keys";
 const usd = (x) => (x > 0 && x < 0.1 ? x.toFixed(3) : x.toFixed(2));
@@ -358,7 +358,7 @@ function wireUsage(container) {
  *  aus dem Prompt-Cache gelesen wurde (zeigt, ob Q2 greift). */
 function usageTableHtml(sum) {
   if (!sum.total.calls) return `<p class="set-note">${t("settings.usageEmpty")}</p>`;
-  const n = (x) => Math.round(x).toLocaleString(getLang());
+  const n = (x) => Math.round(x).toLocaleString(LOCALE);
   const pct = (r) => { const all = r.in + r.cr + r.cw; return all ? Math.round((r.cr / all) * 100) + " %" : "–"; };
   const label = (a) => { const k = "settings.usageAct." + a.replace(/\./g, "_"); const v = t(k); return v === k ? a : v; };
   const row = (r, name) => `<tr><td>${esc(name)}</td><td class="n">${r.calls}</td><td class="n">${n(r.avgIn)} / ${n(r.avgOut)}</td><td class="n">${pct(r)}</td><td class="n">${r.cost < 0.1 ? r.cost.toFixed(4) : r.cost.toFixed(2)}</td></tr>`;
@@ -367,5 +367,5 @@ function usageTableHtml(sum) {
     <tbody>${sum.rows.map((r) => row(r, label(r.action))).join("")}</tbody>
     <tfoot>${row(sum.total, t("settings.usageTotal"))}</tfoot>
   </table>
-  <p class="set-note">${t("settings.usageSince", { d: esc(new Date(sum.since).toLocaleDateString(getLang())) })}</p>`;
+  <p class="set-note">${t("settings.usageSince", { d: esc(shortDate(sum.since, true)) })}</p>`;
 }
