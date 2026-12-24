@@ -74,6 +74,7 @@ Android build (a TWA) shows it at once: testers get each web release without a n
 | **v3.0-a3** | **Android build** (slice 3) + **E1 English for the testers** | TWA on the internal track (9 Dec) → **closed test starts Sat 12 Dec** · E1: language choice removed, English starter recipes cleaned, aisles/catalog/staples in English (#191–#194, no data change) | **9–12 Dec** | planned |
 | — | **Scope freeze** | v3.0 content fixed; new ideas → v3.1 / v3.x | **Tue 15 Dec 2026** | — |
 | — | 14-day clock | 12 testers opted in for 14 days in a row → apply for production access (~28 Dec – 4 Jan; Google answers in ≈ 7 days) | 26 Dec → mid Jan | — |
+| *session* | **UI building session** (#269, Marcel 24 Dec) | Marcel + Claude design a better interface with design skills from GitHub (each skill read before it is installed): one agreed direction, clickable drafts of the main screens, build steps as issues. Small steps go into the b-builds, larger ones into v3.1. Before the store screenshots | **4–14 Jan 2027** | planned |
 | **v3.0-a5** | Capture: camera/gallery + share a photo into the app (slice 5) | | **Sat 9 Jan 2027** | planned |
 | **v3.0-a1b** | Backend for v3.0 (slice 1b, reduced) | Feedback table + RPC, privacy policy + Play data-safety name the backend; **accounts schema is an ADR only**. `supabase/` is a protected path → built in an interactive session with Marcel | **Wed 13 Jan** | planned |
 | **v3.0-a2** | **English stored data** (slice 2, re-opened 2026-12-03) | E2: ingredient matching reads English (#195) · new installs, assistant and capture store English (#196) · one-time update of existing files: untouched starter recipes → English, own recipes and notes unchanged, backup in Drive (#197) | **Sat 16 Jan** | planned |
@@ -162,6 +163,7 @@ Sonnet 5.5 (Q1).
   (V2 P6 dropped). The migration keeps a backup file and asks once.
 - Default photos (old slice 7: ~30 own + ~75 AI-generated, ≤ 80 KB each, C-21) + photo grid (F4 a).
 - "Gesund & Langlebig" hub (old slice 9, N2), sources reviewed by Marcel.
+- Larger steps from the UI building session (#269).
 - Accessibility pass (C-15 + the UX items above) · iPhone as a tested target (C-4).
 - Anything not finished by the cutoff (31 Mar 2027).
 
