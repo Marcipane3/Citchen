@@ -7,7 +7,7 @@
 > **Why** each decision was made lives in the preparation package **[docs/v3/](docs/v3/README.md)**;
 > this file is the plan view and wins if the two disagree on *when*.
 >
-> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-16** (replan round 4: launch pulled
+> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-24** (v3.0-a2 prepared: slices 2 and 4 and E1/E3 done early · replan round 4: launch pulled
 > forward to **26 Feb 2027**, closed test from **12 Dec 2026**, format 4 + photos + hub → v3.1, accounts → v3.2,
 > D10/D11 decided — §6)
 
@@ -62,24 +62,23 @@ Marcel, week of 18 Nov** · **P5 move helper (v2.21, 2 Dec)** — the domain swi
 
 ## 3. Version plan (replanned 2026-11-18)
 
-Releases go out **twice a week** (release prep Wednesday + Saturday, Marcel merges and runs a ~1 h
-checklist). From the domain switch on, every release goes to `citchen.de/app`, and the closed-test
+Releases go out **on demand** (since 2026-12-22: Marcel says "release", runs a ~1 h checklist and merges). From the domain switch on, every release goes to `citchen.de/app`, and the closed-test
 Android build (a TWA) shows it at once: testers get each web release without a new Play upload.
 
 | Version | Theme | Contains | Target | Status |
 |---------|-------|----------|--------|--------|
 | *pre-V3* | Long-lead items (Marcel) | ✅ Domain **`citchen.de`** (16 Nov) · ✅ 12 Android testers · Play developer account (personal) — **identity check pending, must finish before 9 Dec** · support e-mail on the domain (C-26) · DNS access for GitHub Pages | Nov 2026 | in progress |
 | *pre-V3* | Spikes + decisions | C-1, C-8, C-20 spikes · ADRs D10, D11, hosting/URL layout · this plan confirmed | **by 2 Dec** | open |
-| **v3.0-a1** | **Domain switch** (slice 1) | `citchen.de` landing + privacy policy (**English only**) + app at `/app` + CSP + OAuth origins + redirects from the old paths | **Sat 5 Dec** | ✅ release PR open 16 Dec (#215; E1 #194 #226 #228 ✅ with it) |
-| **v3.0-a3** | **Android build** (slice 3) + **E1 English for the testers** | TWA on the internal track (9 Dec) → **closed test starts Sat 12 Dec** · E1: language choice removed, English starter recipes cleaned, aisles/catalog/staples in English (#191–#194, no data change) | **9–12 Dec** | planned |
+| **v3.0-a1** | **Domain switch** (slice 1) | `citchen.de` landing + privacy policy (**English only**) + app at `/app` + CSP + OAuth origins + redirects from the old paths | **Sat 5 Dec** | ✅ live 20 Dec (release PR #249; #215; E1 #194 #226 #228 with it) |
+| **v3.0-a3** | **Android build** (slice 3) + **E1 English for the testers** | TWA on the internal track (9 Dec) → **closed test starts Sat 12 Dec** · E1: language choice removed, English starter recipes cleaned, aisles/catalog/staples in English (#191–#194, no data change) | **9–12 Dec** | E1 ✅ (#192, #222 in v3.0-a2, 24 Dec; the rest in v2.22 and v3.0-a1) · **Android build + closed test open, past the 12 Dec target** |
 | — | **Scope freeze** | v3.0 content fixed; new ideas → v3.1 / v3.x | **Tue 15 Dec 2026** | — |
 | — | 14-day clock | 12 testers opted in for 14 days in a row → apply for production access (~28 Dec – 4 Jan; Google answers in ≈ 7 days) | 26 Dec → mid Jan | — |
 | *session* | **UI building session** (#269, Marcel 24 Dec) | Marcel + Claude design a better interface with design skills from GitHub (each skill read before it is installed): one agreed direction, clickable drafts of the main screens, build steps as issues. Small steps go into the b-builds, larger ones into v3.1. Before the store screenshots | **4–14 Jan 2027** | planned |
 | **v3.0-a5** | Capture: camera/gallery + share a photo into the app (slice 5) | | **Sat 9 Jan 2027** | planned |
 | **v3.0-a1b** | Backend for v3.0 (slice 1b, reduced) | Feedback table + RPC, privacy policy + Play data-safety name the backend; **accounts schema is an ADR only**. `supabase/` is a protected path → built in an interactive session with Marcel | **Wed 13 Jan** | planned |
-| **v3.0-a2** | **English stored data** (slice 2, re-opened 2026-12-03) | E2: ingredient matching reads English (#195) · new installs, assistant and capture store English (#196) · one-time update of existing files: untouched starter recipes → English, own recipes and notes unchanged, backup in Drive (#197) | **Sat 16 Jan** | planned |
-| **v3.0-a4** | Onboarding **click-through tour** + home-screen rethink (slice 4) | Tour #203 (#199–#201) | **Wed 20 Jan** | planned |
-| **v3.0-a6** | Clean-up + feedback form (slice 6) | incl. **E3**: German, Spanish, Danish and the translation layer removed (#198) | **Sat 30 Jan** | planned |
+| **v3.0-a2** | **English stored data** (slice 2, re-opened 2026-12-03) | E2: ingredient matching reads English (#195) · new installs, assistant and capture store English (#196) · one-time update of existing files: untouched starter recipes → English, own recipes and notes unchanged, backup in Drive (#197) | **Sat 16 Jan** | ✅ early, v3.0-a2 (24 Dec): #236 #237 #196 #197 |
+| **v3.0-a4** | Onboarding **click-through tour** + home-screen rethink (slice 4) | Tour #203 (#199–#201) | **Wed 20 Jan** | ✅ early, shipped inside v3.0-a2 (24 Dec): tour #199 #200 #201, home screen #251 |
+| **v3.0-a6** | Clean-up + feedback form (slice 6) | incl. **E3**: German, Spanish, Danish and the translation layer removed (#198) | **Sat 30 Jan** | in progress: E3 ✅ (#198) and the first clean-up part ✅ (PR #263) in v3.0-a2 (24 Dec); feedback form open |
 | **v3.0-b1 …** | Closed-test fixes | Tester bugs, store listing (English, screenshots, data-safety form) | Feb 2027 | planned |
 | **v3.0-rc** | Release candidate | Release-captain GO, listing approved | **Sat 20 Feb** | planned |
 | **v3.0** | **Launch** | Production rollout on Play; landing page links the store | **Fri 26 Feb 2027** | planned |
@@ -121,12 +120,12 @@ Source: `docs/v3/02-SCOPE.md` (slice order) and `00-INTENT-AND-USER-STORIES.md` 
 |---|-------|-------|---------|------|--------|------------|
 | 1 | v3.0-a1 | Custom domain **`citchen.de`**: landing page (English only, privacy policy incl. Supabase), app served at **`/app`**, support e-mail, **Content-Security-Policy** (QA AR-05), Google OAuth origins + domain verification (C-8), redirect pages for `/v2/…` and `add.html` links · **v1 archived** (tag `v1-final`, root files removed; `CLAUDE.md` map updated) | US-02, US-28 | M | **Sat 5 Dec** | C-1/C-8/C-20 spikes · **P5 move helper live (2 Dec)** |
 | 3 | v3.0-a3 | TWA build (Bubblewrap), `/.well-known/assetlinks.json`, internal track (9 Dec) → **closed test starts 12 Dec** (14-day clock). Testers use the app **without AI by default**; 2–3 bring their own key; onboarding says AI needs a key | US-01 | L | **9–12 Dec** | Slice 1 · **Play identity check done** · 12 testers |
-| E1 | v3.0-a3 | **English for the testers** (epic #202): e2e suite in English (#191) · language choice removed, everyone on English, friends page English (#192) · English starter recipes cleaned of "Min"/"TL"/"EL" (#193) · shopping aisles, catalog, pantry staples in English (#194). No data change | US-27 | M | **Sat 12 Dec** | — |
+| E1 | v3.0-a3 | ✅ **English for the testers** (epic #202): e2e suite in English (#191) · language choice removed, everyone on English, friends page English (#192) · English starter recipes cleaned of "Min"/"TL"/"EL" (#193) · shopping aisles, catalog, pantry staples in English (#194). No data change | US-27 | M | **Sat 12 Dec** | — |
 | 5 | v3.0-a5 | Capture: camera/gallery chooser + share a photo into the app (Web Share Target, works in the TWA) | US-09, US-13 | M | **Sat 9 Jan** | C-22 |
 | 1b | v3.0-a1b | **Production backend, v3.0 part (D9/D10):** feedback table + token-checked RPC, privacy policy + Play data-safety updated, advisors clean. **Accounts, owners and shared recipes: schema written down in an ADR only** (built in v3.2). Free plan + keep-alive stays until v3.2 | US-24 (form) | S–M | **Wed 13 Jan** | ADR D10 · `supabase/` = interactive session with Marcel |
-| 2 | v3.0-a2 | **English stored data** (re-opened 2026-12-03; was dissolved 2026-11-18, move helper → V2 P5): ingredient matching reads English lines (#195) · new installs, assistant and capture store English; `SCHEMA.md` + `CLAUDE.md` rule 2 updated with Marcel (#196) · one-time update: starter recipes whose text is untouched become English; own recipes, edited recipes and notes stay as written; `rezepte.de-backup.json` kept in Drive (#197). No format change; enums stay until format 4 | US-27 | M–L | **Sat 16 Jan** | E1 · `risk:needs-human` (#196, #197) |
-| 4 | v3.0-a4 | **Classic click-through tour** (epic #203): screen dims, the real button is highlighted, a short bubble explains it, Back / Next / Skip, progress "3 / 8"; starts once on first run, reopen from ☰ menu and Features page; ~8–9 steps (cookbook, recipe, cooking mode, shopping list, Lager, plan, capture, assistant, optional Google sign-in); optional AI key step with key test (US-11); English only; built after the home-screen rethink so it points at the final layout. Engine #199, steps #200, key step #201 · **home-screen rethink**: "what can I cook now" card, cookbook search + chips in thumb reach (QA UX-02) | US-03, US-11 | M–L | **Wed 20 Jan** | ✅ V2 Q4 |
-| 6 | v3.0-a6 | Simplification pass + before/after report · cook match removed · **E3: German, Spanish, Danish and the translation layer removed (#198)** · **feedback form via the backend** (replaces the e-mail button) · generated SW `SHELL` list (QA AR-04) · QA input: SI-07, SI-08, SI-09, SI-03 | US-22, US-24 | M | **Sat 30 Jan** | Slice 1b · C-25 baseline |
+| 2 | v3.0-a2 | ✅ *(v3.0-a2, 24 Dec)* **English stored data** (re-opened 2026-12-03; was dissolved 2026-11-18, move helper → V2 P5): ingredient matching reads English lines (#195) · new installs, assistant and capture store English; `SCHEMA.md` + `CLAUDE.md` rule 2 updated with Marcel (#196) · one-time update: starter recipes whose text is untouched become English; own recipes, edited recipes and notes stay as written; `rezepte.de-backup.json` kept in Drive (#197). No format change; enums stay until format 4 | US-27 | M–L | **Sat 16 Jan** | E1 · `risk:needs-human` (#196, #197) |
+| 4 | v3.0-a4 | ✅ *(v3.0-a2, 24 Dec)* **Classic click-through tour** (epic #203): screen dims, the real button is highlighted, a short bubble explains it, Back / Next / Skip, progress "3 / 8"; starts once on first run, reopen from ☰ menu and Features page; ~8–9 steps (cookbook, recipe, cooking mode, shopping list, Lager, plan, capture, assistant, optional Google sign-in); optional AI key step with key test (US-11); English only; built after the home-screen rethink so it points at the final layout. Engine #199, steps #200, key step #201 · **home-screen rethink**: "what can I cook now" card, cookbook search + chips in thumb reach (QA UX-02) | US-03, US-11 | M–L | **Wed 20 Jan** | ✅ V2 Q4 |
+| 6 | v3.0-a6 | Simplification pass + before/after report · cook match removed ✅ (PR #254) · ✅ (v3.0-a2) **E3: German, Spanish, Danish and the translation layer removed (#198)** · **feedback form via the backend** (replaces the e-mail button) · generated SW `SHELL` list (QA AR-04) · QA input: SI-07, SI-08, SI-09, SI-03 | US-22, US-24 | M | **Sat 30 Jan** | Slice 1b · C-25 baseline |
 | — | v3.0-b1 … | Tester bugs · store listing in English, screenshots, data-safety form · Lighthouse ≥ 80 | — | M | **Feb** | Slice 3 |
 | ~~7~~ | — | ~~Default photos~~ → **v3.1** (Marcel, 18 Nov) | — | — | — | — |
 | ~~8~~ | — | ~~Shared weekly plan~~ → v3.x (A10 = b, 2026-10-04) | — | — | — | — |
@@ -136,7 +135,7 @@ Source: `docs/v3/02-SCOPE.md` (slice order) and `00-INTENT-AND-USER-STORIES.md` 
 
 | Item | Source | Placement |
 |------|--------|-----------|
-| Home-screen rethink with a "what can I cook now" card + search/chips in thumb reach (QA UX-02) | 02-SCOPE W1 | ✅ **v3.0, slice 4** (Marcel: must be in) |
+| Home-screen rethink with a "what can I cook now" card + search/chips in thumb reach (QA UX-02) | 02-SCOPE W1 | ✅ shipped in v3.0-a2 (#251) · **v3.0, slice 4** (Marcel: must be in) |
 | Feedback form with a backend (was v3.x) | US-24 | ✅ **v3.0, slices 1b + 6** (Marcel: must be in) |
 | Google sign-in out of Testing mode (C-8) | 02-SCOPE W4 | v3.0, slice 1 (domain + privacy policy) |
 | Content-Security-Policy (QA AR-05) | QA fleet | v3.0, slice 1 |

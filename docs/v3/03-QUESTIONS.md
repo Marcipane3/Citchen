@@ -167,7 +167,7 @@ No answers needed from Marcel here. Changes since 2026-10-01 are marked.
 - [ ] **C-14.** Security pass: no new third-party scripts; CSP possible on the host?
 - [ ] **C-15.** Accessibility spot check.
 - [ ] **C-16.** QA fleet (architect, bug-hunter, data-guardian, release-captain) at G5.
-- [ ] **C-25.** *(new)* Simplification baseline: lines, modules and duplication per area before
+- [ ] **C-25.** *(first numbers in PR #263 and #267, v3.0-a2)* Simplification baseline: lines, modules and duplication per area before
       the clean-up, so "cleaner" is measurable (US-22). Cook match is removed in the same pass.
 - [ ] **C-29.** *(new)* Feedback button: pre-filled e-mail link; check it opens the mail app from
       the TWA and from an iOS PWA.

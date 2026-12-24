@@ -1,116 +1,88 @@
-# Bug-Hunter — findings (2026-12-16T08:30:00Z)
-_Build 2026-12-05-v2.22 · CACHE koch-v2.22-1 · tests 876/876 · HEAD af56989 · mode DELTA (origin/main..HEAD, branch release-bump/3.0-a1-r2 = origin/next)_
+# Bug-Hunter — findings (2026-12-24T12:45:00Z)
+_Build 2026-12-16-v3.0-a1 · CACHE koch-v2-v3.0-a1-1 · tests 998/998 · HEAD 0a3333b · mode DELTA (origin/main..origin/next, release guard v3.0-a2)_
 
 ## Δ since origin/main
-The previous guard pass covered origin/main..3e99373. New since then (8 commits): 86592dd #226 (fridge tiles store German name, BH-22),
-20c0b3e #184 (cook-mode chips reconcile, BH-20), 702bc73 #175 AR-16 (`ing` master id as the same-row key), bad3f8f #227 (typed fractions/ranges,
-BH-23), af56989 #228 (EN shopping tiles write `nameDe`), plus e2e-only commits (#218–#221). Working tree clean.
-Changed app files, all hunted: `data/ingredientLine.js`, `data/listFile.js`, `features/cooking/{chips,cooking}.js`, `features/lager/{lager,logic}.js`,
-`features/shopping/{listMerge,logic,shopping}.js`, `sw.js` (adds `chips.js` to SHELL).
-Importers checked: `findSame` (`friendMerge.js:44`, `shopping.js:215,536,577`), `addOne` (`shopping.js:122`), `foldSameItems` (sync `itemMerge`),
-`getItemIndex` → `addRecipesToList` (`shopping.js:151`), `germanFridgeName`/`getInStockNames` (`data/lager.js` → `shopping.js:150`).
+Hunted: English-only switch + starter conversion (#266, #267), home screen (#268), tour (#260), AI settings + photo batch (#254), shopping list English lines
+(#257, #264), ingredient master (#262), timer/edit form/row fixes (#256), dead code removal (#263). Probes ran in `/tmp/bh/` (not in the repo).
+Playwright was not run (CI does). Known and not re-reported: filter chips of different kinds joined with OR although AND is selected.
 
-New: P0 0 · P1 0 · P2 2 · P3 0.
+New: P0 0 · P1 0 · P2 2 · P3 1.
 
 ## Field reports
-FR-01 (Ingwer): re-probed against the new identity code (`q6.mjs`). EN "Ginger" tile + recipe line "1 Stück Ingwer 🛒" via `aggregateIngredients`
-(with the master index) → `mergeItems` → **one row** (`nameDe: "Ingwer"`, `ing: "ginger"`, badge 2); `foldSameItems` keeps 1. Fridge "Ingwer" (or a
-tap on the EN "Ginger" tile, now stored German) → the 🛒 line is skipped (0 items). T5/T6 hold in both languages. Still waiting for Marcel's device check.
-BH-25 below is a new duplicate-row path of the FR-01 kind, but only for English **free text / friend suggestions**, not for tiles or recipes.
+FR-01 (Ingwer): re-probed. "1 Stück Ingwer, gerieben 🛒" + "1 piece ginger, grated 🛒" + Ginger tile → one row "3 pieces Ingwer"; `foldSameItems` keeps 1.
+Fold fuzz (3000 random lists): same result in any order, second run changes nothing. Still waiting for Marcel's device check.
 
 ## Status of previous findings
 | ID | Title | Status | Note |
 |---|---|---|---|
-| BH-01 | Offline edit silently dropped by LWW | ✅ fixed | 9019e8c (v2.7), unchanged |
-| BH-02 | Match "Nochmal" shows recipes you already matched | ⏳ still open | `app/src/features/match/match.js:120` shuffles all `state.recipes`; `:91` filters. P3 · E2 · S |
-| BH-03 | Pager / scaler stops running step timers | ✅ fixed | e9b2b9b (#64), unchanged |
-| BH-04 … BH-11 | Shopping identity / merge / horizon | ✅ fixed | 41e5ea0 / 2eab1bb; re-probed with AR-16 (see FR-01) |
-| BH-12 | Whole-cookbook import doubles the base recipes | ✅ fixed | 2b27980, unchanged |
-| BH-13 | Import accepts any `version` | ✅ fixed | 6dd0c52, unchanged |
-| BH-14 | Assistant `schemaFail` shows raw German validator text | ⏳ still open | `app/src/features/assistant/assistant.js:219`, `:262`. P3 · E2 · S |
-| BH-15 | Export: no download fallback | ✅ fixed | 653dcb9, unchanged |
-| BH-16 | Lost Drive ack + later edit → fork | ✅ fixed | #90 / #176, unchanged |
-| BH-17 | Lost ack drops another device's ♥/rating/cooked/photo | ✅ fixed | 4e1913b (#130), unchanged |
-| BH-18 | After the move, own rows labelled "from another device" | ✅ fixed | cc249fd (#174), unchanged |
-| BH-19 | `nutrition-outliers` marks every recipe "no number" | ✅ fixed | c1cf565 (#183), unchanged |
-| BH-20 | Cook-mode timer chips rebuilt every second; tap can be lost | ✅ fixed | 20c0b3e (#184): `features/cooking/chips.js` reconciles by key, `cooking.js:124` keeps `<button>`s; click delegated on the box (`cooking.js:270`) |
-| BH-21 | Step timer reads "2 Hähnchenbrüste" as 2 hours | ⏳ still open | `app/src/data/derive.js:16` unchanged. P2 · E1 · S |
-| BH-22 | EN fridge tile no longer keeps the recipe ingredient off the list | ✅ fixed | 86592dd (#226): `lager.js:163` stores `it.name`; `lager/logic.js:82-87` `germanFridgeName`, `:133` used in `getInStockNames` |
-| BH-23 | Typed "1/2", "½", "2-3" saved wrong or dropped | ✅ fixed | bad3f8f (#227): `ingredientLine.js:17-38`. Probe `q5.mjs`: "1/2"→"½ TL Salz", "2-3"→"2-3 TL Salz", "ca. 2"→"ca. 2 TL Salz" |
-| BH-24 | "Ginger" tap with "Ingwer" in fridge adds a second row | ✅ fixed | 86592dd: `addFridgeItem` dedups via `sameFridgeName` (`lager/logic.js:103-107`) |
+| BH-01, 03 … 13, 15 … 20, 22 … 24 | (see previous reports) | ✅ fixed | fixed in earlier passes; suite green, not individually re-probed |
+| BH-02 | Match "Nochmal" shows already matched recipes | 🗑 obsolete | `features/match/` removed |
+| BH-14 | Assistant `schemaFail` shows German validator text | ✅ fixed | messages are English (`data/schema.js:114-155`, `ai/parse.js`) |
+| BH-21 | Step timer reads "2 Hähnchenbrüste" as 2 hours | ✅ fixed | whole-word units in `data/derive.js`; probe → `null` |
+| BH-25 | English free text makes a second row | ✅ fixed | `typed` option (`logic.js` `findSame`, `shopping.js:216`, `friendMerge.js:44`); probe → 1 row |
+| BH-26 | "passierte Tomaten" and "Tomaten" become one row | ✅ fixed | `ingOf` needs a harmless rest; probe → 2 rows. Same symptom through master aliases: BH-27 |
 
 ## New findings
 
-### BH-25 [P2] English app: free text or a friend suggestion for an item already on the list from a recipe makes a second row · confidence: high · evidence: E1
-- **Where:** `app/src/features/shopping/logic.js:137` (`byName` now compares only `x.nameDe` when a row has one, #228) ← `shopping.js:215-216`
-  (free text: `findSame(live(), v)` / `shopAdd(v, …)` without `nameDe`) and `friendMerge.js:44` (`findSame(out, name)`); not healed by
-  `listMerge.js:107-121` (`foldSameItems` folds an `ing`-less row only into an `ing` group whose member has the same `sameKey(nameDe || name)`).
-- **What breaks:** English app, "Add to list" on a recipe with "2 Süßkartoffeln 🛒" → row "2 sweet potatoes" (`nameDe: "Süßkartoffeln"`). Then type
-  "sweet potatoes" in the free-text field (or a friend in the English app suggests it) → a second row "sweet potatoes" instead of 3 on the first.
-  Before #228 the display name also matched (`sameKey(x.name) === k`). Affects every recipe ingredient whose English name is not a catalog `en`
-  form (probe: 92 distinct names across the base recipes, e.g. sweet potatoes, chickpeas, garlic cloves, ripe bananas, piece of ginger).
-- **Why:** #228 dropped the display-name match on purpose so EN tiles that collapse to one key ("Pasta" vs "Pasta (fusilli)") stay separate.
-  That is right for tile taps (they now carry `nameDe`), but free text and friend items have no German name, so their only bridge to a translated
-  recipe row was that display-name match.
-- **Proof:** `q3.mjs` (scratchpad): old vs new `findSame` over the EN display rows of all base recipes → 92 names lost. Flow:
+### BH-27 [P2] Different products are listed as aliases in the bigger ingredient master, so the shopping list merges them · confidence: high · evidence: E1
+- **Where:** `app/data/ingredients.json:150` (cod: "white fish"), `:211` (dried porcini: "dried mushrooms"), `:238` (papaya: "green papaya"), `:251` (mandarin: "clementine"),
+  `:107` (risotto rice / pudding rice, in English new), `:197` ("squash"); older one of the same kind `:152` (Schmand, crème fraîche → sour cream)
+  → `ingOf` → key `"ing:" + id` in `aggregateIngredients` (`features/shopping/logic.js`).
+- **What breaks:** two recipes on the list, one row under the first name, the second product is not bought. Fridge/pantry too: papaya in the fridge drops "1 green papaya 🛒".
+- **Why:** #262 has a `near` field for exactly this (nutrition yes, same row no), but some names went into `aliases`. For two of them the languages disagree:
+  German "grüne Papaya" and "getrocknete Pilze" are `near`, English "green papaya" and "dried mushrooms" are `aliases`.
+- **Proof:** `p6.mjs`, `p8.mjs`, `p10.mjs`:
   ```
-  after free-text: [ '2 sweet potatoes', 'sweet potatoes' ]  fold: [ '2 sweet potatoes', 'sweet potatoes' ]
+  200 g papaya + 1 green papaya               => 200g + 1 papaya
+  200 g dried mushrooms + 20 g dried porcini  => 220g dried mushrooms
+  200 g cod + 200 g white fish                => 400g cod
+  200 g risotto rice + 250 g pudding rice     => 450g risotto rice
   ```
-- **Fix:** in `findSame`, keep the `nameDe`-only rule when the caller passes a German name (tiles, recipes), but for free text/friend input
-  (no `nameDe` given) also accept `sameKey(x.name) === k`; e.g. a third parameter / option `{ display: true }` from `shopping.js:215` and `friendMerge.js:44`.
-- **Regression test:** `test-shopping-identity.js` "#228: English free text joins the translated recipe row": recipe row `{name:"sweet potatoes",
-  nameDe:"Süßkartoffeln", amount:2}` → `addOne(items, {name:"sweet potatoes"})` → 1 live row; and the existing "Pasta"/"Nudeln (Fusilli)" tile test still gives 2.
+  With the ingredient master from main (same new code) these pairs stay two rows. "Schmand + saure Sahne" merges with both masters.
+- **Fix:** data only: move such names from `aliases` to `near`, in both languages.
+- **Regression test:** `test-shopping-identity.js` "BH-27: near products keep their own row": each pair above → 2 items; plus `test-ingredients.js`: a German `near` name has no English twin in `aliases` (list by hand).
 - **Effort:** S
 
-### BH-26 [P2] AR-16: "passierte Tomaten" and "Tomaten" now become one list row (passata vanishes into tomatoes) · confidence: high · evidence: E1
-- **Where:** `app/src/features/shopping/logic.js:280-281` (`ingOf(name, index)` → key `"ing:" + ing`) → `logic.js:144-148` `ingOf` →
-  `data/ingredientMatch.js:76-85` `findName` (unanchored: the longest known name *anywhere* in the line, so "passierte Tomaten" → `tomato`);
-  same id then joins rows in `mergeItems` (`logic.js:321`, `findSame` by `ing` first) and in `foldSameItems` (`listMerge.js:107`).
-- **What breaks:** add two recipes (or one recipe) with "400 g passierte Tomaten 🛒" and "3 Tomaten 🛒" → one row **"400g + 3 passierte Tomaten"**
-  (or "3 + 400g Tomaten" when added one after another). The shopper buys either no passata or no fresh tomatoes. Same for "getrocknete Tomaten"
-  → `tomato`, "Puderzucker + Zitronensaft" → `powdered-sugar`, and any "<adjective> <master name>" the master file does not list as its own item.
-  `test-shopping-identity.js:68` still asserts `sameKey("passierte Tomaten") !== sameKey("Tomaten")`, but the list no longer uses `sameKey` when the
-  index matches. The base recipes contain no such pair (27 `ing` groups with >1 distinct name, all harmless: "rote Zwiebeln"/"Zwiebeln",
-  "reife Bananen"/"Bananen" …), so it needs own/captured recipes, where "passierte Tomaten" is common in German cooking. P1 if Marcel's Drive cookbook has one.
-- **Why:** `matchLine` was built for nutrition (where "passierte Tomaten ≈ tomato" is a good estimate); AR-16 reuses it as a shopping identity, where a
-  qualifier word changes the product.
-- **Proof:** `q1.mjs` / `q2.mjs` (scratchpad), real `app/data/ingredients.json` index:
-  ```
-  passierte Tomaten -> tomato     getrocknete Tomaten -> tomato     gehackte Tomaten -> tomatoes-canned
-  with index: [ '400g + 3 passierte Tomaten' ]
-  no index  : [ '400g passierte Tomaten', '3 Tomaten' ]
-  sequential: [ '3 + 400g Tomaten' ]
-  ```
-- **Fix:** use the `ing` key only when the matched name covers the whole head of the line (anchored and to the end, ignoring notes after a comma/bracket),
-  otherwise fall back to `sameKey`; or require `sameKey` agreement in addition to the `ing`. Optionally add "passierte Tomaten" to the master file.
-- **Regression test:** `test-shopping-identity.js` "AR-16: a qualifier word keeps its own row": `aggregateIngredients([{ingredients:["400 g passierte Tomaten 🛒"]},
-  {ingredients:["3 Tomaten 🛒"]}], {index})` → 2 items; "rote Zwiebeln" + "Zwiebeln" may stay 1 (document the chosen rule).
-- **Effort:** S–M
+### BH-28 [P2] Starter edited in English on one device and in German on another becomes a half-German, half-English recipe · confidence: high · evidence: E1
+- **Where:** `app/src/data/syncRules.js` `merge` (calls `alignBase`) → `app/src/data/englishStarters.js:89-96` (`speaksEnglish(l)` turns the base English although the other side is an edited German starter) → `recipeMerge.js` field merge.
+- **What breaks:** device A is updated and edits an English starter; device B (not updated yet, or edited while offline) has changed the same starter in German. After sync the recipe mixes languages,
+  against the module's own rule "nie halb übersetzt". The edits themselves survive unless both sides changed the same field (then the usual rule: local wins).
+- **Why:** every untouched German field on B differs from the now English base and counts as an edit.
+- **Proof:** `p7.mjs`, A adds an ingredient, B adds another one:
+  `name "Süßkartoffel-Curry mit Kichererbsen" · ingredients "2 sweet potatoes, diced (~2 cm)" … · steps "Reis aufsetzen." …`
+- **Fix:** in that case compare each side with the starter in its own language and carry only the really edited fields onto one language.
+- **Regression test:** `test-english-starters.js` "#197: English edit here, German edit there": all untouched text fields come from one language, both edits kept.
+- **Effort:** M. Rare: needs an edit of the same starter on both sides around the update.
+
+### BH-29 [P3] English compound names count as in stock because one German-spelled word matches · confidence: high · evidence: E1
+- **Where:** `app/src/features/shopping/logic.js:188-193` (`covers`, whole-word branch; unknown names pass) used by `inStockMatch` / `needsBuying`; `EN_COMPOUND` covers only some endings.
+- **What breaks:** "400 g lentil pasta 🛒" with Pasta in the pantry, "250 g vegan butter 🛒" with Butter, "1 can chili beans 🛒" with Chili, "250 ml avocado oil 🛒" with Avocado → not put on the list.
+- **Proof:** `p8.mjs`: `needsBuying` → `false` for all of them. The first three behave the same on main (`p9.mjs`), but own recipes are now captured in English, so it is met more often. "Linsennudeln" is bought correctly.
+- **Fix:** for a line without a German word, use only `matchesEnglish` (whole name), or require that the remaining words are harmless.
+- **Regression test:** `test-shopping.js` "BH-29": the four lines above → `needsBuying` true; "200 g pasta 🛒" → false.
+- **Effort:** S
 
 ## Checked and refuted
-- **`germanFridgeName` renames a German tile to another item** (first `en` hit wins): refuted (E1, `q4.mjs`). Only "Apples"→"Äpfel" and "Soy sauce"→"Sojasauce"
-  differ from their tile, both deliberate twins; no German name equals another item's English name ("Pasta" stays "Pasta").
-- **`foldSameItems` with `ing` is non-deterministic across devices / ping-pongs:** refuted (E2). Groups sorted (`listMerge.js:113`), smallest key wins,
-  survivor's `ing` is the smallest of the folded ones (`:127-130`); a folded group has one row, so the next sync does nothing.
-- **Old builds choke on the new `ing` field:** refuted (E2). Additive; `sanitizeItem` only drops a non-string/over-long `ing` (`listFile.js:58`).
-- **`ingOf` crashes before the master file loads:** refuted (E2). `getItemIndex()` is `null` until `app.js:79`; `ingOf` returns `undefined`, the key falls back to `sameKey`.
-- **Chip reconcile loses the click handler or order:** refuted (E2). Handler delegated on `.timer-chips` (`cooking.js:270`); `reconcileChips` re-inserts in list order.
-- **Typed amount "0" dropped silently** (`ingredientLine.js:28-38`): true but meaningless input; not filed.
+- **Starter conversion loses data or loops:** refuted (E1, `p3.mjs`). All 105 starters convert, second sync writes nothing, deletions stay deleted, backup runs before the first write, a fresh install against a German Drive file with 3 deletions gives 102.
+- **Local rename lost when the other side is still German:** refuted (E1): "My curry" survives in both directions (only the language mix, BH-28).
+- **Unclosed listeners / stale renders on the new home screen:** refuted (E2). `renderCookbook` returns its cleanup, `paintNow` drops results of a replaced card (`isConnected`).
+- **Paid photo drafts lost on leaving, closing or a failed page:** refuted (E2). Drafts are stored after each group (`capture/photos.js`), saved ones leave the store one by one (`review.js`).
+- **Tour leaves handlers or marks news as seen:** refuted (E2). `end()` removes all listeners; `shopping.js` skips `clearNews` during the tour.
+- **Key test overwrites a working key:** refuted (E2). With a stored key only a successful test replaces it; leaving the view cancels.
+- **Edit form overwrites fields synced meanwhile:** refuted (E2). Only `changedFields` are written.
+- **Old move file with `matches` / `language` is rejected:** refuted (E2). `parseMoveFile` puts unknown names in `dropped` and imports the rest.
 
 ## Verified clean
-- Tile taps in EN and DE give one row for every catalog item (`#228` tests, re-probed); badge uses the same `nameDe || name` rule as `shopAdd`.
-- `chips.js` is in `SHELL` (`app/sw.js:69`). Suite 876/876 green.
+- Literal `t()` / `tn()` keys all exist (only comment examples missing), relative imports resolve, no callers of removed functions.
+- `composeLine(splitLineParts(x)) === x` for every starter line in both languages; time parsing incl. "1 h 30 min", "1½ hours", "2-3 Stunden".
+- Prices exist for every chat and task model. `cookNow` first run 147 ms in node for 105 recipes, then cached.
 
 ## Definition drift
-Agent file still uses `v2/` paths (app is in `app/`), names `decideSync.js` (recipe sync is `syncCore.js` + `syncRules.js` + `recipeMerge.js`), and points
-probes at `rezepte.json` in the repo root (use `app/data/rezepte.snapshot.json`). Branch is a release bump but `BUILD`/`CACHE` still read v2.22 (release-captain's lens).
+Agent file still names `v2/` paths, `decideSync.js` as the recipe rule, `recipesDe`, and `DICT.de` (now one English `DICT`).
 
 ## Cross-lens notes
-- → test-warden: no test for free text / friend item joining a translated recipe row (BH-25); no "qualifier keeps its own row" test with the index (BH-26);
-  BH-21's negative German cases still missing in `test-derive.js`.
-- → data-guardian: AR-16 makes the nutrition matcher a list identity; `ing` is now persisted in `einkaufsliste.json` rows (additive).
+- → release-captain: `CACHE`, `BUILD` and `APP_VERSION` are still the v3.0-a1 values (same `CACHE` as main); release prep must bump them, or installed apps keep the old files.
+- → ux-curator: scaling does not adjust English units: "1 clove garlic" ×2 → "2 clove garlic", "2 cloves" ×½ → "1 cloves" (`derive.js` `scaleIngredient`; `unitLabel` already can).
 
 ## Summary
-P0 0 · P1 0 · P2 2 (BH-25, BH-26) · P3 0 new. Fixed since last pass: BH-20, BH-22, BH-23, BH-24. Still open: BH-21 (P2), BH-02, BH-14 (P3).
-**No new P0/P1.** Most valuable item: BH-26. Since AR-16, "passierte Tomaten" and "Tomaten" from your own recipes end up as one shopping row,
-so one of the two doesn't get bought. Small fix in the list key rule.
+P0 0 · P1 0 · P2 2 (BH-27, BH-28) · P3 1 (BH-29). Nothing blocks the release. Most valuable: BH-27, a small data fix that stops the list from hiding products.
