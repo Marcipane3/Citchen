@@ -4,6 +4,7 @@ import "./test-schema.js";
 import "./test-derive.js";
 import "./test-migrate.js";
 import "./test-filter.js";
+import "./test-cooknow.js";
 import "./test-planner.js";
 import "./test-shopping.js";
 import "./test-catalog-en.js";

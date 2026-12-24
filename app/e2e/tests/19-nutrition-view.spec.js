@@ -1,6 +1,6 @@
 // Flow 19 — Nährwerte anzeigen (L2.2, #126): kcal auf der Karte, kcal + Makros im Detail; ohne Schätzung keine Zahl.
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, card, sheet, idb, waitForCookbook } from "../support/app.js";
+import { openApp, card, sheet, idb, waitForCookbook, openFilters } from "../support/app.js";
 
 const base = snapshot("en").recipes;                         
 const curry = base.find((r) => r.id === "r01");               // „~4“, alle Zutaten im Stamm → exakt
@@ -31,6 +31,7 @@ test("M2: Nährwert-Chip schränkt die Liste ein; nichts wird gespeichert", asyn
   await openApp(page);
   await waitForCookbook(page);
   const all = await page.locator("#cards .rcard").count();
+  await openFilters(page);
   const chip = page.locator('[data-chip="__light"]');
   await expect(chip).toBeVisible();
   await expect(chip).toContainText("500 kcal");

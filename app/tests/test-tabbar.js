@@ -68,10 +68,10 @@ test("J2: Badge-Text leer bei 0, gekappt ab 100", () => {
   assertEqual(badgeText(140), "99+");
 });
 
-test("J2: CSS — Leiste unter Sheets (50), über FAB/KI-Eingabe; FAB + KI-Eingabe sitzen darüber", () => {
+test("J2: CSS — Leiste unter Sheets (50), über Kochbuch-Leiste/KI-Eingabe; beide sitzen darüber", () => {
   const css = read("styles/app.css");
   const z = (sel) => Number((css.match(new RegExp(sel.replace(".", "\\.") + " \\{[^}]*z-index: (\\d+)")) || [])[1]);
-  assert(z(".tabbar") < z(".overlay") && z(".tabbar") > z(".fab"), "z-index-Reihenfolge");
-  assert(/\.fab \{[^}]*bottom: calc\([^)]*var\(--tabbar-h\)/.test(css), "FAB über der Leiste");
+  assert(z(".tabbar") < z(".overlay") && z(".tabbar") > z(".cook-bar"), "z-index-Reihenfolge");
+  assert(/\.cook-bar \{[^}]*bottom: calc\(var\(--tabbar-h\)/.test(css), "Kochbuch-Leiste über der Tab-Leiste");
   assert(/\.ai-inputbar \{[^}]*bottom: calc\(var\(--tabbar-h\)/.test(css), "KI-Eingabe über der Leiste");
 });
