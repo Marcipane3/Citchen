@@ -465,3 +465,35 @@ test("#196 (BH-07): Italian and Italienisch are one cuisine filter that finds bo
   assertEqual(distinctValues(recipes, "cuisine").join(), "Italienisch");
   assertEqual(filterRecipes(recipes, { cuisines: ["Italienisch"] }).length, 2);
 });
+
+/* ---------- Spezial-Chips verschiedener Art unter UND / ODER ---------- */
+
+const MIXED = [
+  mk("quickEveryday", { time: "10 Min", effort: "alltag", favorite: true }),
+  mk("quickSpecial", { time: "10 Min", effort: "besonders", mealPrep: true }),
+  mk("slowEveryday", { time: "50 Min", effort: "alltag", toTry: true }),
+  mk("slowSpecial", { time: "50 Min", effort: "besonders", favorite: true, mealPrep: true, toTry: true }),
+];
+const mixedIds = (chips, mode) => filterRecipes(MIXED, { chips, mode }).map((r) => r.id).join();
+
+test("AND: “≤ 15 min” + “Everyday” shows only recipes matching both", () => {
+  assertEqual(mixedIds(["__t15", "__alltag"], "and"), "quickEveryday");
+  assertEqual(mixedIds(["__alltag", "__t15"], "and"), "quickEveryday", "Reihenfolge egal");
+});
+
+test("AND: favorites, meal prep and to-try each narrow the list", () => {
+  assertEqual(mixedIds(["__fav", "__t15"], "and"), "quickEveryday");
+  assertEqual(mixedIds(["__fav", "__mealprep"], "and"), "slowSpecial");
+  assertEqual(mixedIds(["__mealprep", "__totry", "__besonders"], "and"), "slowSpecial");
+  assertEqual(mixedIds(["__mealprep", "__alltag"], "and"), "");
+});
+
+test("OR: “≤ 15 min” + “Everyday” still shows recipes matching either one", () => {
+  assertEqual(mixedIds(["__t15", "__alltag"], "or"), "quickEveryday,quickSpecial,slowEveryday");
+});
+
+test("AND: two chips of the same kind stay alternatives (times, effort)", () => {
+  assertEqual(mixedIds(["__t15", "__t60"], "and").split(",").length, 4);
+  assertEqual(mixedIds(["__alltag", "__besonders"], "and").split(",").length, 4);
+  assertEqual(mixedIds(["__alltag", "__besonders", "__t15"], "and"), "quickEveryday,quickSpecial");
+});
