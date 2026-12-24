@@ -67,12 +67,12 @@ Android build (a TWA) shows it at once: testers get each web release without a n
 
 | Version | Theme | Contains | Target | Status |
 |---------|-------|----------|--------|--------|
-| *pre-V3* | Long-lead items (Marcel) | ✅ Domain **`citchen.de`** (16 Nov) · ✅ 12 Android testers · Play developer account (personal) — **identity check pending, must finish before 9 Dec** · support e-mail on the domain (C-26) · DNS access for GitHub Pages | Nov 2026 | in progress |
+| *pre-V3* | Long-lead items (Marcel) | ✅ Domain **`citchen.de`** (16 Nov) · ✅ 12 Android testers · Play developer account (personal) — **identity check was due before 9 Dec; status to be confirmed by Marcel** · support e-mail on the domain (C-26) · DNS access for GitHub Pages | Nov 2026 | in progress |
 | *pre-V3* | Spikes + decisions | C-1, C-8, C-20 spikes · ADRs D10, D11, hosting/URL layout · this plan confirmed | **by 2 Dec** | open |
 | **v3.0-a1** | **Domain switch** (slice 1) | `citchen.de` landing + privacy policy (**English only**) + app at `/app` + CSP + OAuth origins + redirects from the old paths | **Sat 5 Dec** | ✅ live 20 Dec (release PR #249; #215; E1 #194 #226 #228 with it) |
 | **v3.0-a3** | **Android build** (slice 3) + **E1 English for the testers** | TWA on the internal track (9 Dec) → **closed test starts Sat 12 Dec** · E1: language choice removed, English starter recipes cleaned, aisles/catalog/staples in English (#191–#194, no data change) | **9–12 Dec** | E1 ✅ (#192, #222 in v3.0-a2, 24 Dec; the rest in v2.22 and v3.0-a1) · **Android build + closed test open, past the 12 Dec target** |
 | — | **Scope freeze** | v3.0 content fixed; new ideas → v3.1 / v3.x | **Tue 15 Dec 2026** | — |
-| — | 14-day clock | 12 testers opted in for 14 days in a row → apply for production access (~28 Dec – 4 Jan; Google answers in ≈ 7 days) | 26 Dec → mid Jan | — |
+| — | 14-day clock | 12 testers opted in for 14 days in a row → apply for production access (Google answers in ≈ 7 days) | was 26 Dec → mid Jan; starts with the closed test | open |
 | *session* | **UI building session** (#269, Marcel 24 Dec) | Marcel + Claude design a better interface with design skills from GitHub (each skill read before it is installed): one agreed direction, clickable drafts of the main screens, build steps as issues. Small steps go into the b-builds, larger ones into v3.1. Before the store screenshots | **4–14 Jan 2027** | planned |
 | **v3.0-a5** | Capture: camera/gallery + share a photo into the app (slice 5) | | **Sat 9 Jan 2027** | planned |
 | **v3.0-a1b** | Backend for v3.0 (slice 1b, reduced) | Feedback table + RPC, privacy policy + Play data-safety name the backend; **accounts schema is an ADR only**. `supabase/` is a protected path → built in an interactive session with Marcel | **Wed 13 Jan** | planned |
