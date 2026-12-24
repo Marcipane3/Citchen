@@ -25,6 +25,12 @@ export async function waitForCookbook(page) {
   await expect(page.locator("#cards .rcard").first()).toBeVisible();
 }
 
+/** Filter-Fläche über der Leiste unten öffnen (Sortierung und Chips, #251). */
+export async function openFilters(page) {
+  await page.locator("#filterBtn").click();
+  await expect(page.locator("#filterControls")).toBeVisible();
+}
+
 /** Tab der unteren Leiste antippen: cookbook | lager | shopping | planner | assistant. */
 export async function tab(page, go) {
   await page.locator(`nav.tabbar .tab[data-go="${go}"]`).click();

@@ -2,6 +2,7 @@
 // v1-Parität: P3.1–P3.6 (siehe V1_FEATURE_INVENTORY.md).
 // F2: Chips sind mehrfach wählbar (ODER innerhalb einer Facette), Facetten werden
 // per UND/ODER-Schalter verknüpft; Küche/Saison im ausklappbaren „Mehr Filter“-Panel.
+// #251: Suche, Filter und + liegen unten in Daumenreichweite; oben steht „Was kann ich jetzt kochen?“.
 
 import { state, getItemIndex } from "../../store.js";
 import { estimateNutrition, formatKcal } from "../../data/nutrition.js";
@@ -13,6 +14,9 @@ import { esc, starsMini, metaBadges, hydrateHeroes, appHeader, wireHeader, build
 import { availableChips, chipLabel, filterRecipes, distinctValues, activeFilterCount, sortRecipes, SORTS } from "./filter.js";
 import { openDetail } from "./detail.js";
 import { openForm } from "./form.js";
+import { cookNow, keyboardInset } from "./cooknow.js";
+import { getPantry, getFridge } from "../../data/lager.js";
+import { navigate } from "../../router.js";
 import { t, tn, tCat, tCuisine, tSeason, tLastCooked } from "../../i18n.js";
 
 // Filterzustand überlebt Re-Renders (Modul-Scope)
@@ -22,6 +26,8 @@ let activeCuisines = [];
 let activeSeasons = [];
 let filterMode = "and";   // "and" | "or" — wie die Facetten verknüpft werden
 let moreOpen = false;
+let panelOpen = false;    // Filter-Fläche über der Leiste; zu, sobald man die Ansicht verlässt
+let nowHTML = "";         // letzte Karte: steht beim Neuzeichnen sofort da, nichts springt
 
 // F4: Sortierung pro Gerät merken (Marcel 2026-10-27: „letzte Wahl merken“, beim ersten Mal neueste zuerst).
 const SORT_KEY = "kochv2_sort";
@@ -62,6 +68,45 @@ function cardHTML(r) {
       <div class="rmeta">${r.time ? `⏱ ${esc(formatTime(r.time))}` : ""} ${r.lastCooked ? `· ${esc(tLastCooked(r.lastCooked))}` : ""} ${starsMini(r.rating)} ${kcalSpan(r)}</div>
       ${metaBadges(r, true) ? `<div class="card-badges">${metaBadges(r, true)}</div>` : ""}
     </div>`;
+}
+
+const nowHead = () => `
+  <div class="now-head">
+    <h2>${t("cookbook.now.title")}</h2>
+    <button class="now-stock" id="nowStock">${t("nav.lager")} →</button>
+  </div>`;
+
+function nowBody({ untouched, rows }) {
+  if (untouched) return "";
+  if (!rows.length) return `<p class="now-none">${t("cookbook.now.none")}</p>`;
+  return rows.map((r) => `
+    <button class="now-row" data-now="${esc(r.id)}">
+      <span class="now-name">${esc(r.name)}</span>
+      <span class="now-sub${r.missing.length ? "" : " all"}">${r.missing.length ? esc(t("cookbook.now.missing", { items: r.missing.join(", ") })) : t("cookbook.now.all")}</span>
+    </button>`).join("");
+}
+
+/** Beim Suchen und Filtern weg, damit die Treffer oben stehen. */
+function showNow(container) {
+  const el = container.querySelector("#cookNow");
+  if (el) el.hidden = !!query.trim() || activeFilterCount(filterOpts()) > 0;
+}
+
+function wireNow(container) {
+  container.querySelector("#nowStock").onclick = () => navigate("lager");
+  container.querySelectorAll("[data-now]").forEach((b) => { b.onclick = () => openDetail(b.dataset.now); });
+}
+
+async function paintNow(container) {
+  const el = container.querySelector("#cookNow");
+  const index = getItemIndex();
+  // Der Zutaten-Stamm kommt kurz nach dem Start und zeichnet neu; fehlt er ganz, geht es ohne ihn.
+  const [pantry, fridge] = await Promise.all([getPantry(), getFridge(), index || new Promise((ok) => setTimeout(ok, 2000))]);
+  if (!el.isConnected) return;
+  nowHTML = nowBody(cookNow(state.recipes, { pantry, fridge, index }));
+  el.classList.remove("wait");
+  el.innerHTML = nowHead() + nowHTML;
+  wireNow(container);
 }
 
 function paintCards(container) {
@@ -139,7 +184,14 @@ function controlsHTML() {
       <button class="link-btn" id="clearFilters">✕ ${t("cookbook.clearFilters")}</button>
     </div>` : "";
 
-  return `<div class="chips" id="chips">${chipRow}${moreBtn}</div>${morePanel}${summary}`;
+  const sort = `
+    <label class="sort-row">${t("cookbook.sortLabel")}
+      <select id="sortSel" class="sort-sel">
+        ${SORTS.map((k) => `<option value="${k}" ${k === sortKey ? "selected" : ""}>${esc(t("cookbook.sort." + k))}</option>`).join("")}
+      </select>
+    </label>`;
+
+  return `${sort}${summary}<div class="fg-chips" id="chips">${chipRow}${moreBtn}</div>${morePanel}`;
 }
 
 /** Filterleiste neu zeichnen + Handler binden + Karten neu malen. */
@@ -148,11 +200,25 @@ function refreshControls(container) {
   if (!host) return;
   host.innerHTML = controlsHTML();
   wireControls(container);
+  paintPanel(container);
+  showNow(container);
   paintCards(container);
+}
+
+/** Filter-Fläche auf/zu; der Knopf zeigt, wie viele Filter gerade wirken. */
+function paintPanel(container) {
+  const n = activeFilterCount(filterOpts());
+  const btn = container.querySelector("#filterBtn");
+  container.querySelector("#filterControls").hidden = !panelOpen;
+  btn.setAttribute("aria-expanded", String(panelOpen));
+  btn.classList.toggle("active", panelOpen || n > 0);
+  btn.textContent = t("cookbook.filter") + (n ? ` · ${n}` : "");
 }
 
 function wireControls(container) {
   const host = container.querySelector("#filterControls");
+  const sortSel = host.querySelector("#sortSel");
+  sortSel.onchange = () => { saveSort(sortSel.value); paintCards(container); };
 
   host.querySelectorAll("[data-chip]").forEach((b) => {
     b.onclick = () => {
@@ -180,39 +246,72 @@ function wireControls(container) {
   };
 }
 
+/** Solange getippt wird, sitzt die Leiste direkt über der Tastatur und die Treffer stehen oben. */
+function followKeyboard(container) {
+  const vv = window.visualViewport;
+  if (!vv) return () => {};
+  const place = () => {
+    const bar = container.querySelector("#cookBar");
+    if (!bar) return;
+    const typing = document.activeElement === bar.querySelector("#search");
+    bar.style.setProperty("--kb", (typing ? keyboardInset(window.innerHeight, vv) : 0) + "px");
+  };
+  const events = [[vv, "resize"], [vv, "scroll"], [container, "focusin"], [container, "focusout"]];
+  events.forEach(([el, ev]) => el.addEventListener(ev, place));
+  return () => events.forEach(([el, ev]) => el.removeEventListener(ev, place));
+}
+
 export function renderCookbook(container) {
+  draw(container);
+  const stop = followKeyboard(container);
+  return () => { panelOpen = false; stop(); };
+}
+
+/** Neuer Stand aus Sync oder Speicher: gleiche Ansicht, wer gerade sucht, tippt weiter. */
+export function refreshCookbook(container) {
+  const old = container.querySelector("#search");
+  const sel = old && old === document.activeElement ? [old.selectionStart, old.selectionEnd] : null;
+  draw(container);
+  if (!sel) return;
+  const search = container.querySelector("#search");
+  search.focus({ preventScroll: true });
+  search.setSelectionRange(...sel);
+}
+
+function draw(container) {
   container.innerHTML = `
-    ${appHeader({
-      icon: "🍳",
-      title: t("cookbook.title"),
-      sub: tn("cookbook.count", state.recipes.length),
-      source: "cookbook",
-      extra: `
-      <div class="search-wrap">
-        <span>🔍</span>
-        <input id="search" placeholder="${t("cookbook.searchPlaceholder")}" value="${esc(query)}" />
-        <select id="sortSel" class="sort-sel" aria-label="${esc(t("cookbook.sortLabel"))}" title="${esc(t("cookbook.sortLabel"))}">
-          ${SORTS.map((k) => `<option value="${k}" ${k === sortKey ? "selected" : ""}>${esc(t("cookbook.sort." + k))}</option>`).join("")}
-        </select>
-      </div>
-      <div id="filterControls">${controlsHTML()}</div>`,
-    })}
-    <main class="app-main">
+    ${appHeader({ icon: "🍳", title: t("cookbook.title"), sub: tn("cookbook.count", state.recipes.length), source: "cookbook" })}
+    <main class="app-main cook-main">
+      <section class="card now-card${nowHTML || getItemIndex() ? "" : " wait"}" id="cookNow">${nowHead()}${nowHTML}</section>
       <div id="cards"></div>
     </main>
     <div class="sync-line">${esc(sync.getStatus())}</div>
     ${buildLine()}
-    <button class="fab" id="addBtn" title="${t("cookbook.newRecipe")}">+</button>
+    <div class="cook-bar-space"></div>
+    <div class="cook-bar" id="cookBar">
+      <div class="filter-panel" id="filterControls">${controlsHTML()}</div>
+      <div class="cook-bar-row">
+        <div class="search-wrap">
+          <span aria-hidden="true">🔍</span>
+          <input id="search" type="search" enterkeyhint="search" autocomplete="off" aria-label="${esc(t("cookbook.searchPlaceholder"))}" placeholder="${esc(t("cookbook.searchPlaceholder"))}" value="${esc(query)}" />
+        </div>
+        <button class="chip" id="filterBtn" aria-controls="filterControls"></button>
+        <button class="bar-add" id="addBtn" title="${t("cookbook.newRecipe")}" aria-label="${t("cookbook.newRecipe")}">+</button>
+      </div>
+    </div>
   `;
 
   const search = container.querySelector("#search");
-  search.oninput = () => { query = search.value; refreshControls(container); };
-  const sortSel = container.querySelector("#sortSel");
-  sortSel.onchange = () => { saveSort(sortSel.value); paintCards(container); };
-  wireHeader(container, "cookbook");
-  container.querySelector("#addBtn").title = t("cookbook.newRecipe");
+  search.oninput = () => { query = search.value; refreshControls(container); window.scrollTo(0, 0); };
+  search.onkeydown = (e) => { if (e.key === "Enter") search.blur(); }; // Tastatur zu, Treffer frei
+  container.querySelector("#filterBtn").onclick = () => { panelOpen = !panelOpen; paintPanel(container); };
   container.querySelector("#addBtn").onclick = () => openForm();
+  wireHeader(container, "cookbook");
 
   wireControls(container);
+  paintPanel(container);
+  wireNow(container);
+  showNow(container);
   paintCards(container);
+  paintNow(container);
 }

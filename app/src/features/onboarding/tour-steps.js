@@ -21,7 +21,7 @@ export function tourSteps(recipes) {
   const r = recipes.find((x) => x.ingredients?.length && x.steps?.length);
   const step = (k, rest) => ({ title: t(`tour.${k}T`), text: t(`tour.${k}B`), ...rest });
   return [
-    step("cookbook", { route: "cookbook", target: ".app-header .search-wrap, #chips" }),
+    step("cookbook", { route: "cookbook", target: "#cookBar" }),
     ...(r ? [
       step("recipe", { route: "cookbook", open: () => openDetail(r.id), target: ".sheet .add-ing-shop" }),
       step("cooking", { route: "cook/" + encodeURIComponent(r.id), target: ".cook-top .modeswitch" }),

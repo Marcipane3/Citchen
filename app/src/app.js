@@ -9,7 +9,7 @@ import * as friendInbox from "./data/friendInbox.js";
 import { onState, setRecipes, setSignedIn, applySynced, setItemIndex } from "./store.js";
 import { aisleLookup, buildIndex, bilingualIndex } from "./data/ingredientMatch.js";
 import { setMasterLookup } from "./data/catalog.js";
-import { renderCookbook } from "./features/cookbook/cookbook.js";
+import { renderCookbook, refreshCookbook } from "./features/cookbook/cookbook.js";
 import { renderCook } from "./features/cooking/cooking.js";
 import { renderShopping } from "./features/shopping/shopping.js";
 import { renderPlanner } from "./features/planner/planner.js";
@@ -86,7 +86,7 @@ async function boot() {
 
   // 3. Zustand → Listen-Views aktualisieren (Kochmodus NICHT — Timer überleben)
   onState(() => {
-    if (currentRouteName === "cookbook") renderCookbook(app());
+    if (currentRouteName === "cookbook") refreshCookbook(app());
   });
   sync.onStatus(() => {
     const el = document.querySelector(".sync-line");

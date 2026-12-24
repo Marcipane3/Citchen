@@ -61,6 +61,7 @@ const SHELL = [
   "./src/features/menu.js",
   "./src/features/cookbook/cookbook.js",
   "./src/features/cookbook/filter.js",
+  "./src/features/cookbook/cooknow.js",
   "./src/features/cookbook/detail.js",
   "./src/features/cookbook/form.js",
   "./src/features/cookbook/export.js",
