@@ -10,7 +10,7 @@ import {
 import { syncStep, foldSameItems } from "../src/features/shopping/listMerge.js";
 import { applyFriendItems } from "../src/features/shopping/friendMerge.js";
 import { parseIngredient } from "../src/data/derive.js";
-import { buildIndex, bilingualIndex, matchLine, isNear } from "../src/data/ingredientMatch.js";
+import { buildIndex, bilingualIndex, searchIngredients, matchLine, isNear } from "../src/data/ingredientMatch.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -585,6 +585,8 @@ test("#272: cod and white fish keep their own rows, and so do the other similar 
   const rows = (a, b) => aggregateIngredients([recipe("a", [a + " 🛒"]), recipe("b", [b + " 🛒"])], { index }).items.length;
   assertDeepEqual(APART_272.filter(([a, b]) => rows(a, b) !== 2), []);
   assertEqual(rows("200 g cod", "200 g Kabeljau"), 1, "derselbe Fisch bleibt eine Zeile");
-  assertEqual(rows("200 g sour cream", "100 g soured cream"), 1);
+  for (const [a, b] of [["200 g sour cream", "100 g soured cream"], ["200 g crème fraîche", "100 g creme fraiche"], ["300 g risotto rice", "200 g Risottoreis"], ["300 g risotto rice", "200 g arborio rice"],
+    ["200 g white fish", "200 g Fischfilet"], ["1 green papaya", "1 grüne Papaya"]]) assertEqual(rows(a, b), 1, a + " = " + b);
+  for (const [q, id] of [["white fish", "white-fish"], ["creme fr", "creme-fraiche"], ["risotto", "risotto-rice"]]) assertEqual(searchIngredients(master, q, "en")[0]?.id, id, "Vorschlag für " + q);
   for (const [, b] of APART_272) assert(matchLine(b, index)[0].ing, b + " hat weiter Nährwerte");
 });

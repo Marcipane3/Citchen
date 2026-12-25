@@ -417,13 +417,20 @@ const wrong274 = (want, lines) => lines.flatMap((l) => [[l + " 🛒", true], [l,
 
 test("#274: lentil pasta is bought although pasta is at home (also vegan butter, chili beans, avocado oil)", () => {
   assertDeepEqual(wrong274(true, ["200g lentil pasta", "Lentil pasta", "200g Lentil Pasta", "chickpea pasta", "50g vegan butter", "2 tbsp Vegan Butter", "1 can chili beans", "Chili beans",
-    "2 tbsp avocado oil", "Avocado oil", "Avocado Oil, for frying", "200g smoked tofu", "butter chicken", "vegan feta"]), []);
+    "2 tbsp avocado oil", "Avocado oil", "Avocado Oil, for frying", "200g smoked tofu", "butter chicken", "vegan feta", "plant-based butter", "Plant-Based Butter", "Gluten-Free Pasta", "Chickpea Pasta", "filled pasta"]), []);
 });
 
 test("#274: size, cut, state and notes do not make it another product, German lines stay as they were", () => {
   assertDeepEqual(wrong274(false, ["200g pasta", "300g dried pasta", "pasta, cooked al dente", "fusilli pasta", "Pasta of your choice", "2 tbsp butter, softened", "salted butter", "a knob of butter",
     "3 tbsp melted butter", "butter for greasing", "cold butter, cubed", "1 ripe avocado, sliced", "mashed avocado", "feta cheese", "crumbled feta", "mozzarella balls", "firm tofu, cubed", "1 chili pepper",
     "fresh mango chunks", "150g fine bulgur", "weiche Butter", "Weiche Butter", "Butter zum Braten", "Pasta nach Wahl", "50 g vegetarischer Feta", "1 Avocado, reif"]), []);
+});
+
+test("#274: packs, measures and wording in front of the name stay at home, in both languages", () => {
+  assertDeepEqual(wrong274(false, ["1 Kugel Mozzarella", "2 Kugeln Mozzarella, gerissen", "1 Packung Feta", "1/2 Packung Feta", "1 Pkg. Feta", "ca. 50 g Butter", "2 gestr. EL Butter", "2 gehäufte EL Butter",
+    "1 Esslöffel Butter", "ein Stück Butter", "1 Klecks Butter", "ein bisschen Butter", "sehr weiche Butter", "50 g leicht gesalzene Butter", "1 Handvoll Pasta", "1 Msp. Chili", "200 g TK Mango",
+    "100g butter plus extra for greasing", "1 pack butter", "1 package firm tofu", "1 x 125g ball mozzarella, torn", "2 oz. butter", "1 lb butter", "1 dollop butter", "half a stick of butter", "half an avocado",
+    "14 oz extra-firm tofu", "low-fat feta", "good-quality butter", "room temperature butter", "Hass avocado", "Greek feta", "400g pasta shells"]), []);
 });
 
 test("#272: a papaya at home does not cover a green papaya", () => {
