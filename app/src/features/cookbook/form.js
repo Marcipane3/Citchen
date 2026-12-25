@@ -28,9 +28,10 @@ export function similarNoteHtml(name) {
  * z.B. aus der Erfassung) — gespeichert wird als NEUES Rezept via addRecipe.
  * onSubmit(fields): statt zu speichern nur die Felder zurückgeben (C2: Bearbeiten in der
  * Sammel-Erfassung — gespeichert wird dort erst mit „Ausgewählte speichern“, kein Duplikat).
+ * onSaving(läuft): Speichern hat begonnen / ist gescheitert (der Entwurf ist solange für die Liste gesperrt).
  * onStored(): das neue Rezept liegt lokal, Drive steht noch aus (Foto-Entwurf aus der Warteliste nehmen, #275).
  */
-export function openForm(existing, { draft = false, onSubmit = null, onStored } = {}) {
+export function openForm(existing, { draft = false, onSubmit = null, onSaving = () => {}, onStored } = {}) {
   const prefill = existing || null;       // füllt die Felder
   const ed = draft ? null : prefill;      // nur echte Rezepte werden aktualisiert
 
@@ -149,6 +150,7 @@ export function openForm(existing, { draft = false, onSubmit = null, onStored } 
     if (onSubmit) { close(); onSubmit(fields); return; }
     const index = getItemIndex();
 
+    onSaving(true);
     try {
       if (ed) {
         const changed = changedFields(opened, fields);
@@ -166,6 +168,7 @@ export function openForm(existing, { draft = false, onSubmit = null, onStored } 
         if (draft) openDetail(saved.id); // Review-Flow: das Ergebnis direkt zeigen
       }
     } catch (err) {
+      onSaving(false);
       submitting = false;
       saveBtn.disabled = false;
       saveBtn.textContent = t("common.save");

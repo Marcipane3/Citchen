@@ -11,6 +11,8 @@ import { t } from "../../i18n.js";
 
 // Gespeichert wird ein Rezept nach dem anderen. Wer dabei die Ansicht verlässt und zurückkommt, bekommt eine neue
 // Prüfliste: „speichert gerade“ und die sichtbare Liste gelten deshalb je Präfix, nicht je Ansicht.
+/** Entwürfe, die gerade ein Formular speichert (es kann hinter einem langsamen Abgleich warten): die Liste lässt sie aus. */
+export const held = new WeakSet();
 const saving = new Set();
 const shown = new Map(); // prefix → paint der zuletzt angelegten Liste
 
@@ -34,9 +36,9 @@ export function createReview(mount, { prefix, say, keepRest = false, onChange = 
     const similar = similarNoteHtml(r.name);
     const unmatched = unmatchedNoteHtml(unmatchedLines(r, getItemIndex()), t);
     return `<label class="bulk-row" data-row="${i}">
-      <input type="checkbox" class="bulk-cb" data-i="${i}" ${off.has(r) ? "" : "checked"} ${busy()} />
+      <input type="checkbox" class="bulk-cb" data-i="${i}" ${off.has(r) ? "" : "checked"} ${busy() || (held.has(r) ? "disabled" : "")} />
       <span class="bulk-meta"><span class="bulk-name">${esc(r.name)}</span>${similar ? `<span class="bulk-similar">${similar}</span>` : ""}<span class="bulk-sub">${sub}</span>${unmatched ? `<span class="bulk-unmatched">${unmatched}</span>` : ""}</span>
-      <button type="button" class="btn-sec bulk-edit" data-i="${i}" ${busy()}>${t("capture.bulkEdit")}</button>
+      <button type="button" class="btn-sec bulk-edit" data-i="${i}" ${busy() || (held.has(r) ? "disabled" : "")}>${t("capture.bulkEdit")}</button>
     </label>`;
   }
 
@@ -93,7 +95,7 @@ export function createReview(mount, { prefix, say, keepRest = false, onChange = 
   async function save() {
     if (saving.has(prefix)) return;
     const list = recipes;
-    const picked = list.filter((r) => !off.has(r));
+    const picked = list.filter((r) => !off.has(r) && !held.has(r));
     if (!picked.length) { say(t("capture.bulkNonePicked")); return; }
     saving.add(prefix);
     paint();
@@ -102,7 +104,11 @@ export function createReview(mount, { prefix, say, keepRest = false, onChange = 
       for (const r of picked) {
         // Aus der Liste, sobald das Rezept lokal liegt, nicht erst nach dem Drive-Abgleich (#275): schließt die
         // App dazwischen, kommt beim nächsten Öffnen nur zurück, was noch nicht im Kochbuch ist.
-        const onStored = () => { list.splice(list.indexOf(r), 1); return onChange(list); };
+        const onStored = () => {
+          const at = list.indexOf(r);
+          if (at >= 0) list.splice(at, 1);
+          return onChange(list);
+        };
         try { await addRecipe(r, { onStored }); } catch (_) { failed++; continue; }
         saved++;
       }

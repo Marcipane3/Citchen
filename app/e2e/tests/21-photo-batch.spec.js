@@ -110,6 +110,42 @@ test("#275: the same for the list of drafts: each one leaves as soon as it is st
   drive.latency = 0;
 });
 
+test("saving a draft in the form and again in the list during a slow sync: one recipe, the other draft stays", async ({ page, ai, drive }) => {
+  await openApp(page);
+  await signIn(page);
+  await manyDrafts(page, ai, 1); // „Stapel 1“ liegt schon als Entwurf da …
+  await page.locator(".overlay .icon-btn.close").click().catch(() => {});
+  await pick(page, 1);
+  ai.reply(answer(recipe("Stapel Doppelt")));
+  await page.locator("#cap-photo-analyze").click();
+  const form = await sheet(page);
+  drive.latency = 1500;
+  await page.evaluate(async () => { (await import("/app/src/data/sync.js")).syncWithDrive(); }); // … und ein Abgleich läuft
+  await form.locator(".save-btn").click();
+  await form.locator(".icon-btn.close").click();
+  await page.locator("#photo-list .bulk-row", { hasText: "Stapel 1" }).locator(".bulk-cb").uncheck();
+  await page.locator("#photo-save").click();
+  await expect.poll(() => drafts(page), { timeout: 15_000 }).toEqual(["Stapel 1"]);
+  drive.latency = 0;
+  await drive.idle();
+  expect(await names(page)).toEqual(["Stapel Doppelt"]);
+  await expect(page.locator("#photo-list .bulk-row")).toHaveCount(1);
+});
+
+test("a stored recipe is marked as unsynced before its draft goes", async ({ page }) => {
+  await openApp(page);
+  const seen = await page.evaluate(async () => {
+    const { addRecipe } = await import("/app/src/store.js");
+    const db = await import("/app/src/data/db.js");
+    let at = null;
+    await addRecipe({ name: "Stapel X", category: "Pasta & Nudeln", ingredients: ["1 Zwiebel"], steps: ["Kochen."] }, {
+      onStored: async () => { at = { dirty: (await db.kvGet("collection")).dirty, stored: (await db.getAll("recipes")).some((r) => r.name === "Stapel X") }; },
+    });
+    return at;
+  });
+  expect(seen).toEqual({ dirty: true, stored: true });
+});
+
 test("a stack of cookbook pages: joined pages are one request, source noted, saved recipes found by book title", async ({ page, ai }) => {
   await openApp(page);
   await saveKey(page, KEY);

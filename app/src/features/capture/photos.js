@@ -7,7 +7,7 @@ import { getStaples } from "../../data/settings.js";
 import { parsePhotos } from "./parse.js";
 import { groupPhotos, remainingPhotos, estimateCost, stopsQueue, MAX_PHOTOS } from "./photoQueue.js";
 import { takeHandedOver, takeShared } from "./photoInbox.js";
-import { createReview } from "./review.js";
+import { createReview, held } from "./review.js";
 import { openForm } from "../cookbook/form.js";
 import { compressImage, pickPhotos, esc } from "../../ui/helpers.js";
 import { t } from "../../i18n.js";
@@ -17,6 +17,7 @@ const DRAFTS_KEY = "captureDrafts";
 // Modulweit, damit ein Aufruf, der nach dem Verlassen der Ansicht fertig wird, seinen Entwurf noch ablegt.
 let drafts = null;
 let activeReview = null;
+let kept = []; // noch nicht gelesene Fotos beim Verlassen der Ansicht (z. B. um den KI-Schlüssel einzutragen)
 
 async function loadDrafts() {
   if (!drafts) {
@@ -59,7 +60,7 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
   const runBtn = card.querySelector("#cap-photo-analyze");
   const stopBtn = card.querySelector("#cap-photo-stop");
   const clearBtn = card.querySelector("#cap-photo-clear");
-  let photos = [];      // { file, thumb (Object-URL), joined }
+  let photos = kept;    // { file, thumb (Object-URL), joined, failed? }
   let stopped = false;
   let gone = false;
 
@@ -103,7 +104,9 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
   /** Neue Fotos hinten anhängen: die Kamera liefert immer nur eines, ein Rezept hat oft mehrere Seiten.
    *  Vorschaubilder klein rechnen: 80 Fotos in voller Größe sprengen den Speicher eines Handys. */
   async function pick(files) {
-    const room = MAX_PHOTOS - photos.length;
+    // Was die KI nicht lesen konnte, ersetzt die neue Auswahl: sonst bezahlt man es beim nächsten Versuch mit.
+    const keep = () => photos.filter((p) => !p.failed);
+    const room = MAX_PHOTOS - keep().length;
     const list = files.slice(0, room);
     const next = [];
     let unreadable = 0;
@@ -116,7 +119,7 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     }
     ui.lock(false);
     if (gone) { next.forEach((p) => URL.revokeObjectURL(p.thumb)); return; }
-    setPhotos([...photos, ...next]);
+    setPhotos([...keep(), ...next]);
     ui.say(slot, unreadable ? "⚠️ " + esc(t("capture.err.badPhoto"))
       : files.length > room ? esc(t("capture.photos.max", { n: MAX_PHOTOS })) : "");
   }
@@ -138,6 +141,8 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     await pick(files);
     if (!gone) card.scrollIntoView({ block: "start" });
   }
+  kept = [];
+  paint();
   receive();
 
   stopBtn.onclick = () => {
@@ -176,7 +181,7 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
         } catch (e) {
           lastError = e;
           if (stopsQueue(e)) break; // Rest bleibt gewählt
-          failed.push(group);
+          failed.push(group.map((p) => ({ ...p, failed: true })));
           done++;
         }
       }
@@ -195,6 +200,7 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     // Ein Foto, ein Rezept: direkt ins Prüf-Formular. Bis zum Speichern bleibt es auch als Entwurf liegen.
     if (single) openForm(single, {
       draft: true,
+      onSaving: (on) => { held[on ? "add" : "delete"](single); if (activeReview) activeReview.refresh(); },
       onStored: () => {
         const at = drafts.indexOf(single);
         if (at >= 0) drafts.splice(at, 1);
@@ -208,6 +214,8 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     gone = true;
     stopped = true;
     if (activeReview === review) activeReview = null;
-    photos.forEach((p) => URL.revokeObjectURL(p.thumb));
+    // Kamerafotos liegen oft nicht in der Galerie. Während eines Laufs nicht: der ist noch dran.
+    if (ui.isRunning()) photos.forEach((p) => URL.revokeObjectURL(p.thumb));
+    else kept = photos;
   };
 }

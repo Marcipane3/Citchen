@@ -3,6 +3,7 @@
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
+import { MAX_PHOTOS } from "../src/features/capture/photoQueue.js";
 import { SHARE_CACHE, takeShared, handOver, takeHandedOver } from "../src/features/capture/photoInbox.js";
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
@@ -73,6 +74,12 @@ test("share: only images are kept, and a new share replaces one that was never o
   await post(SHARE_URL, shared(["alt", "image/png"], ["alt2", "image/png"]), caches);
   await post(SHARE_URL, shared(["<script>", "text/html"], ["neu", "image/png"]), caches);
   assertDeepEqual(await texts(await takeShared(caches)), ["neu"]);
+});
+
+test("share: a huge batch is cut in the worker, one above the limit so the app can say so", async () => {
+  const caches = fakeCaches();
+  await post(SHARE_URL, shared(...Array.from({ length: 200 }, () => ["x", "image/png"])), caches);
+  assertEqual((await takeShared(caches)).length, MAX_PHOTOS + 1);
 });
 
 test("share: when the phone is full nothing half-stored is left, and the app still opens", async () => {

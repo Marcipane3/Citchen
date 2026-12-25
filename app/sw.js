@@ -154,11 +154,12 @@ const fetchAndStore = (e, req, keep = (res) => res.ok) =>
 // (nicht „koch-v2…“, sonst löschte ihn die Aktivierung) und die Erfassung öffnen, die sie dort abholt.
 const inApp = (path) => new URL(path, self.location.href).href;
 const SHARE_CACHE = "citchen-shared-photos"; // = features/capture/photoInbox.js
+const SHARE_MAX = 81; // MAX_PHOTOS + 1: die App merkt noch, dass es zu viele waren
 
 async function receiveShare(req) {
   await caches.delete(SHARE_CACHE);
   try {
-    const photos = (await req.formData()).getAll("photos").filter((f) => typeof f !== "string" && f.type.startsWith("image/"));
+    const photos = (await req.formData()).getAll("photos").filter((f) => typeof f !== "string" && f.type.startsWith("image/")).slice(0, SHARE_MAX);
     const cache = await caches.open(SHARE_CACHE);
     for (const [i, f] of photos.entries()) await cache.put(`./shared-photo/${i}`, new Response(f, { headers: { "content-type": f.type } }));
   } catch (err) {

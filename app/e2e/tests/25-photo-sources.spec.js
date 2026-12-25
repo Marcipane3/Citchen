@@ -66,6 +66,43 @@ test("Capture: photos from camera and gallery add up, and can be removed", async
   await expect(page.locator("#cap-photo-analyze")).toBeHidden();
 });
 
+test("a photo waits while the AI key is entered", async ({ page }) => {
+  await openApp(page);
+  await menu(page, "capture");
+  await choose(page, page.locator("#cap-camera"), 1, { camera: true });
+  await page.locator("#cap-photo-analyze").click();
+  await expect(page.locator("#card-photo .cap-slot")).toContainText("needs your API key");
+  await saveKey(page, KEY);
+  await menu(page, "capture");
+  await expect(page.locator("#cap-preview img")).toHaveCount(1);
+  await expect(page.locator("#cap-photo-analyze")).toBeVisible();
+});
+
+test("a photo the AI could not read is replaced by the retake, not paid for again", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page, KEY);
+  await menu(page, "capture");
+  await choose(page, page.locator("#cap-camera"), 1, { camera: true });
+  ai.reply('{"recipes":[]}');
+  await page.locator("#cap-photo-analyze").click();
+  await expect(page.locator("#card-photo .cap-slot")).toContainText("No recipe found");
+  await choose(page, page.locator("#cap-camera"), 1, { camera: true });
+  await expect(page.locator("#cap-photo-analyze")).toHaveText("Analyze"); // ein Foto, nicht zwei
+  ai.reply(answer("Zweiter Versuch"));
+  await page.locator("#cap-photo-analyze").click();
+  await expect((await sheet(page)).locator("#f-name")).toHaveValue("Zweiter Versuch");
+  expect(ai.requests).toHaveLength(2);
+});
+
+test("a shared photo that was never opened is deleted at the next start", async ({ page }) => {
+  await openApp(page);
+  const has = () => page.evaluate(() => caches.has("citchen-shared-photos"));
+  await page.evaluate(async () => { await (await caches.open("citchen-shared-photos")).put("/app/shared-photo/0", new Response("x")); });
+  expect(await has()).toBe(true);
+  await page.reload();
+  await expect.poll(has).toBe(false);
+});
+
 test("share menu without a photo that arrived: the app says so instead of showing nothing", async ({ page }) => {
   await openApp(page, "capture/shared");
   await expect(page.locator("#card-photo .cap-slot")).toContainText("didn’t arrive");

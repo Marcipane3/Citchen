@@ -17,6 +17,7 @@ import { renderAssistant } from "./features/assistant/assistant.js";
 import { renderSettings } from "./features/settings/settings.js";
 import { renderAiSettings } from "./features/settings/aiSettings.js";
 import { renderCapture } from "./features/capture/capture.js";
+import { takeShared } from "./features/capture/photoInbox.js";
 import { renderLager } from "./features/lager/lager.js";
 import { renderGuide } from "./features/guide/guide.js";
 import { initTheme } from "./data/settings.js";
@@ -64,6 +65,9 @@ async function boot() {
       setItemIndex(bilingualIndex(de, en));
     })
     .catch((e) => console.warn("Zutaten-Stamm nicht ladbar:", e));
+
+  // Geteilte Fotos, die nie geöffnet wurden (App vorher geschlossen), nicht liegen lassen.
+  if (location.hash !== "#/capture/shared") takeShared();
 
   // 2. Routen (+ J2: feste Tab-Leiste unten, außerhalb von #app)
   mountTabBar();
