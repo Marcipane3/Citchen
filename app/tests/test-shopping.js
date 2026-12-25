@@ -408,3 +408,25 @@ test("#196 (BH-02): a product with a longer name is not its first word", () => {
   }
   for (const l of ["1 tbsp honey", "2 garlic cloves", "2 onions, diced", "100 g butter, melted", "2 apples", "200 g tomatoes"]) assert(!buys266(l), l + " → im Lager");
 });
+
+/* ---------- #274: ein längerer englischer Name ist ein anderes Produkt ---------- */
+const STOCK274 = ["Pasta", "Butter", "Chili", "Avocado", "Feta", "Mozzarella", "Tofu", "Mango", "Bulgur", "Papaya"];
+/** Zeilen, bei denen „kaufen?“ mit oder ohne 🛒 nicht `want` ist. */
+const wrong274 = (want, lines) => lines.flatMap((l) => [[l + " 🛒", true], [l, false]])
+  .filter(([l, recipeUsesMarkers]) => needsBuying(l, { recipeUsesMarkers, inStock: STOCK274, staples: STOCK274, index: INDEX266 }) !== want).map(([l]) => l);
+
+test("#274: lentil pasta is bought although pasta is at home (also vegan butter, chili beans, avocado oil)", () => {
+  assertDeepEqual(wrong274(true, ["200g lentil pasta", "Lentil pasta", "200g Lentil Pasta", "chickpea pasta", "50g vegan butter", "2 tbsp Vegan Butter", "1 can chili beans", "Chili beans",
+    "2 tbsp avocado oil", "Avocado oil", "Avocado Oil, for frying", "200g smoked tofu", "butter chicken", "vegan feta"]), []);
+});
+
+test("#274: size, cut, state and notes do not make it another product, German lines stay as they were", () => {
+  assertDeepEqual(wrong274(false, ["200g pasta", "300g dried pasta", "pasta, cooked al dente", "fusilli pasta", "Pasta of your choice", "2 tbsp butter, softened", "salted butter", "a knob of butter",
+    "3 tbsp melted butter", "butter for greasing", "cold butter, cubed", "1 ripe avocado, sliced", "mashed avocado", "feta cheese", "crumbled feta", "mozzarella balls", "firm tofu, cubed", "1 chili pepper",
+    "fresh mango chunks", "150g fine bulgur", "weiche Butter", "Weiche Butter", "Butter zum Braten", "Pasta nach Wahl", "50 g vegetarischer Feta", "1 Avocado, reif"]), []);
+});
+
+test("#272: a papaya at home does not cover a green papaya", () => {
+  assertDeepEqual(wrong274(true, ["1 green papaya", "1 grüne Papaya"]), []);
+  assertDeepEqual(wrong274(false, ["1 papaya", "1 reife Papaya"]), []);
+});

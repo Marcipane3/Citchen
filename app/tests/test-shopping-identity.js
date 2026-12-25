@@ -10,7 +10,7 @@ import {
 import { syncStep, foldSameItems } from "../src/features/shopping/listMerge.js";
 import { applyFriendItems } from "../src/features/shopping/friendMerge.js";
 import { parseIngredient } from "../src/data/derive.js";
-import { buildIndex, matchLine, isNear } from "../src/data/ingredientMatch.js";
+import { buildIndex, bilingualIndex, matchLine, isNear } from "../src/data/ingredientMatch.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -559,4 +559,32 @@ test("#259: different products never share a row", () => {
 test("#259: an id this ingredient list does not know yet is from a newer device: row unchanged, no new stamp", () => {
   const rows = onList([{ name: "Neuheit", ing: "future-id", qty: 1, done: true }]);
   assertEqual(dropStaleIng(rows, MASTER_IDX, at(5))[0], rows[0]);
+});
+
+// #272: je Paar zwei Produkte, auf Englisch und auf Deutsch.
+const APART_272 = `200 g cod|200 g white fish
+200 g Kabeljau|200 g Fischfilet
+200 g Kabeljau|200 g Seelachs
+200 g Kabeljau|200 g weißes Fischfilet
+20 g dried porcini|20 g dried mushrooms
+1 papaya|1 green papaya
+1 Papaya|1 grüne Papaya
+300 g risotto rice|250 g pudding rice
+300 g arborio rice|250 g pudding rice
+300 g carnaroli rice|250 g pudding rice
+300 g Risottoreis|250 g Milchreis
+200 g sour cream|200 g crème fraîche
+200 g saure Sahne|200 g Schmand
+200 g saure Sahne|200 g Crème fraîche
+200 g Schmand|200 g Crème fraîche
+50 g dried cranberries|200 g cranberries`.split("\n").map((l) => l.split("|"));
+
+test("#272: cod and white fish keep their own rows, and so do the other similar pairs", () => {
+  const master = JSON.parse(readFileSync(join(__dirname, "..", "data", "ingredients.json"), "utf8"));
+  const index = bilingualIndex(buildIndex(master), buildIndex(master, "en"));
+  const rows = (a, b) => aggregateIngredients([recipe("a", [a + " 🛒"]), recipe("b", [b + " 🛒"])], { index }).items.length;
+  assertDeepEqual(APART_272.filter(([a, b]) => rows(a, b) !== 2), []);
+  assertEqual(rows("200 g cod", "200 g Kabeljau"), 1, "derselbe Fisch bleibt eine Zeile");
+  assertEqual(rows("200 g sour cream", "100 g soured cream"), 1);
+  for (const [, b] of APART_272) assert(matchLine(b, index)[0].ing, b + " hat weiter Nährwerte");
 });
