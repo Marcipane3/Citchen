@@ -62,3 +62,22 @@ test("Zeit-Chips: ≤ 15 Min zeigt nur schnelle Rezepte", async ({ page }) => {
   expect(shown).toBeGreaterThan(0);
   expect(shown).toBeLessThan(base.length);
 });
+
+test("“≤ 15 min” + “Everyday”: AND shows the overlap, OR the union", async ({ page }) => {
+  await openApp(page);
+  await openFilters(page);
+  const cards = page.locator("#cards .rcard");
+  const tap = (sel) => page.locator(sel).click();
+  await tap('[data-chip="__t15"]');
+  const quick = await cards.count();
+  await tap('[data-chip="__t15"]');
+  await tap('[data-chip="__alltag"]');
+  const everyday = await cards.count();
+  await tap('[data-chip="__t15"]');
+  const both = await cards.count();
+  expect(both).toBeGreaterThan(0);
+  expect(both).toBeLessThan(everyday);
+  expect(both).toBeLessThanOrEqual(quick);
+  await tap('[data-mode="or"]');
+  await expect(cards).toHaveCount(quick + everyday - both);
+});
