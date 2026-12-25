@@ -1,84 +1,81 @@
-# Data-Guardian — findings (2026-12-16T00:00Z)
-_Build 2026-12-05-v2.22 · CACHE koch-v2.22-1 · tests 876/876 · HEAD af56989 (`release-bump/3.0-a1-r2` = `origin/next`) · mode DELTA (`git diff -M origin/main..HEAD`; new since the last guard pass 3e99373: #226/#231 fridge German, #175/#235 AR-16 `ing` same-row key, #227/#240 amount parsing, #228/#241 tile `nameDe`, #184/#232 cook chips, e2e EN #233/#234/#238)_
+# Data-Guardian — findings (2026-12-24T12:45Z)
+_Build 2026-12-16-v3.0-a1 (not bumped yet) · CACHE koch-v2-v3.0-a1-1 (not bumped yet) · tests 998/998 · HEAD 0a3333b (= `origin/next`) · mode DELTA (`origin/main..origin/next`, main = 502b2b8)_
 
-How I tested: node probes in the session scratchpad (outside the repo) importing the real `app/src/features/shopping/{logic,listMerge,friendMerge}.js`, `features/lager/logic.js`, `data/{ingredientLine,listFile,catalog,ingredientMatch}.js`, `ui/ingredientRows.js`, run against `app/data/rezepte.snapshot.json` and `app/data/ingredients.json`. No Drive, Supabase or Anthropic call. No repo file written except this report.
-
-## Delta in my lens
-- `data/listFile.js:57-58`: new optional list field `ing` (string ≤ 80). It is additive. The old build on `main` keeps unknown fields (`sanitizeItem` comment "Unbekannte Felder bleiben erhalten"), so mixed versions do not strip it.
-- `SCHEMA.md:322,341-343` documents `ing` and the fold rule. The contract matches the code.
-- `shopping/logic.js:130-148`: `findSame(items, name, ing)` and `ingOf` (exactly one matcher hit). `aggregateIngredients` keys on `ing:` first (`logic.js:280-281`). `listMerge.js:107-131`: the fold groups by `ing`, rows without `ing` join an `ing` group by name, and the survivor inherits the smallest `ing`.
-- #228: tiles pass `name` (shown) plus `nameDe` (German) (`shopping.js:119-123,554,561,577-578`; `logic.js:208-219`). `findSame` now matches by `nameDe` only when it is present (`logic.js:137`).
-- #226: fridge tiles store `it.name` (`lager.js:163`), `germanFridgeName`/`fridgeLabel`/`sameFridgeName` (`lager/logic.js:81-118`), `getInStockNames` maps old English rows (`lager/logic.js:130-135`).
-- #227: `parseAmount` + `verbatimAmount` (`data/ingredientLine.js:10-38,60,70-71`).
+How I tested: node probes in `/tmp/dg/`, on copies of both app versions (`origin/main` = old phone, `origin/next` = new phone). The real `store.js`, `sync.js`, `listSync.js`, `syncCore.js`, `syncRules.js` ran unmodified. Only `db.js` and `drive.js` were replaced by in-memory fakes, so IndexedDB transactions and real Drive replies were not exercised. No Drive, Supabase or Anthropic call. No repo file written except this report.
+Limit: the real `rezepte.json` is not in the repo. Input shapes were the shipped starters (105), the pre-clean-up starter file from `a492e3e` with real rating, note and cook data (105 of 105 convert), and `rezepte.seed.json` (its one recipe, an older `r01` text, does not match and stays as written). How many of Marcel's own starters still match word for word is unknown.
 
 ## Field reports
-FR-01 (duplicates/ghosts): AR-16 folds more rows (150 → 111 rows when all 105 snapshot recipes go on the list together, E1). That reduces FR-01-type duplicates, but it adds two new identity edges: DG-29 (too-eager fold) and DG-30 (same name but different `ing` never folds). #228 removes the Vollkornbrot duplicate. No change to tombstones, LWW or the friends inbox, so DG-23 (P3) is still the only known ghost path.
+FR-01 (duplicates/ghosts): no new ghost path. 80 random runs with one new and one old phone on one shared list: 0 diverged, 0 write loops, 0 rows with the same name twice.
+
+## One-time English update (#266/#267): results
+| Question | Result (E1 unless noted) |
+|---|---|
+| Rating, note, ♥, photos, cook data, unknown future field | Unchanged. Only `name/ingredients/steps/tips/time/servings` differ; order and ids are the same. |
+| Edited starter, own recipe | Byte-identical before and after. |
+| Order of writes | `create rezepte.de-backup.json`, then `write rezepte.json`. Backup content = the file as read. |
+| Backup refused (507) | Drive file byte-identical, own status text. A deletion and a rating made meanwhile stay pending and arrive after recovery. Until then this phone syncs no recipes at all. |
+| Starter files not loadable | Nothing converted, nothing written. The next start recovers. |
+| Second run, second new phone, old phone afterwards | No further writes, nobody turns it back to German. |
+| Two new phones at the same moment | Two backup files, both German; same end result. |
+| Lost Drive reply on the converting write | No duplicate, no loss. |
+| Fresh new install on a German Drive file; fresh old install on an English one | Correct, deletions respected. |
+| Importing an old German export | 0 recipes added. |
+| Random runs (60 × 45 actions, old phones updating midway) | No own recipe lost or doubled, no single edit lost, all devices equal at the end. Only the two effects below (returning deletion, DG-33). |
+
+### The returning deleted starter
+All conditions must hold:
+1. The deletion is made on a phone still running the **old** version.
+2. A new-version phone on the same Google account has already written the English text to Drive.
+3. The old phone has not synced since then: deleted offline, signed out, or the app stayed open in the foreground.
+4. The starter was untouched German text.
+
+Why: the old phone compares Drive (English) with its last agreed state (German), sees "changed on Drive", and edit beats delete (`recipeMerge.js:174-175`, same rule in the old version). The recipe is back on the old phone in that same sync, in English. **At most once per old phone and recipe by this route:** the sync stores the English text as the agreed state, so the second deletion sticks everywhere (E1, also with two old phones). Several starters deleted offline all return (4 of 4).
+It does not return when the deletion is made on a new phone, when the old phone synced first, or when the phone deleted offline and was updated before syncing.
+Separate, normal rule: a rating or edit pending on another phone also beats a deletion. That was so before this release and is not limited to once.
 
 ## Status of previous findings
 | ID | Title | Status | Note |
 |----|-------|--------|------|
-| DG-01…DG-19, DG-22, DG-24 | (see earlier reports) | ✅ fixed | Code paths unchanged. |
-| DG-20 | Import writes unchecked `items` sub-fields | ⏳ still open, P3 | `recipeImport.js` unchanged. |
-| DG-23 | Move import drops `listMeta.syncedFile` | ⏳ still open, P3 | `moveFile.js` unchanged in this delta. |
-| DG-25 | Stale edit form reverts a Drive edit and forks the recipe | ⏳ still open, P2 | `form.js` unchanged in this delta. |
-| DG-26 | English fridge tiles store English names | ✅ fixed (86592dd) | E1: `addFridgeItem([], "Onions")` → `{name:"Zwiebeln"}`. `needsBuying("2 Zwiebeln", inStock)` → `false`. Old English row + "Zwiebeln" → 1 row, migrated to German. No catalog `en` equals another item's German name (0 collisions), so `germanFridgeName` cannot rename a German entry. |
-| DG-27 | English tiles write translated `name` without `nameDe` | ✅ fixed (af56989) | E1: EN "Whole-grain bread" + DE "Vollkornbrot" via `addOne` → 1 row `Whole-grain bread/Vollkornbrot ×2`. Legacy EN-only rows fold too (`sameKey` now also tries the punctuation-normalised form, `logic.js:126`). "Pasta (fusilli)/Nudeln (Fusilli)" + "Pasta" → 2 rows, the same as German. Remaining `sameKey(en)≠sameKey(de)`: Apfel→Äpfel and Sojasoße→Sojasauce. These are harmless sibling German items, and tiles now use `nameDe`. |
-| DG-28 | Amount field drops or truncates input | ✅ fixed (bad3f8f), one P3 residual (DG-32) | E1: `1/2`→`½`/`0,5g`, `2-3`/`2–3`/`ca. 2`/`abc` kept verbatim, `1 ½`→`1,5g`. Residual: `1.000` → `1`. |
+| DG-01…DG-19, DG-22, DG-24, DG-26…DG-28 | (see earlier reports) | ✅ fixed | Not re-probed one by one; nothing in this delta reopens them. |
+| DG-20 | Import writes unchecked `items` sub-fields | ⏳ still open, P3 | `recipeImport.js:43-58` checks text, length and `ing`, not the number fields. |
+| DG-23 | Move import drops `listMeta.syncedFile` | ⏳ still open, P3 | `moveFile.js` never carries `syncedFile`; `syncRules.js:188` needs it. |
+| DG-25 | Stale edit form reverts a Drive edit | ✅ fixed (dff3818) | E2: `form.js` saves only `changedFields(opened, fields)`. |
+| DG-29 | Compound lines folded into one ingredient | ✅ fixed (dff3818), P3 residual | E1: "Puderzucker + Zitronensaft" and "Zucker oder Honig" stay own rows. Residual: starter 100 g + "Sauerteig-Discard" 50 g → 150 g starter; "Zartbitterschokolade" + "Schokostückchen" → 300 g (shared aliases in `ingredients.json`). An old phone still folds the old way until it updates. |
+| DG-30 | Same name, different `ing` never folds | ✅ fixed (dff3818) | E1: 1 row, ×2. |
+| DG-31 | Typed shown name adds a second row | ✅ fixed (dff3818) | E1: typed and friend item → 1 row, ×2. |
+| DG-32 | "1.000" g read as 1 | ✅ fixed (dff3818) | E1: `1000g Mehl`. |
 
 ## New findings
 
-### DG-29 [P2] AR-16 folds compound and alternative lines into one ingredient; "Puderzucker + Zitronensaft" loses the lemon juice · confidence: high · evidence: E1
-- **Asset at risk:** `einkaufsliste.json` content (shared with the partner). Persisted through `foldSameItems` too.
-- **Where:** `app/src/features/shopping/logic.js:144-147` (`ingOf`: one matcher hit is enough, even if the line names two things) → `logic.js:280-281` (key `ing:`) and `listMerge.js:107` (fold by `ing`). The survivor keeps the first row's name.
-- **How it corrupts:** two recipes on the list, one with "50 g Puderzucker" and one with "2 EL Puderzucker + Zitronensaft". Before AR-16 these were 2 rows. Now there is 1 row, "Puderzucker 50 g + 2 EL", and Zitronensaft disappears from the list. The same mechanism also gives:
-  - "aktiver Sauerteig-Starter 100 g" + "Sauerteig-Discard 50 g" → "aktiver Sauerteig-Starter 150 g"
-  - "Zartbitterschokolade" + "Schokostückchen" summed to 300 g
-  - "X oder Y" alternatives (Zucker oder Honig, Apfel oder Banane, Rosmarin oder Paprikapulver, Mandeln oder Schokostückchen) collapse into X
-  The alternatives are arguably acceptable. Silently dropping a second ingredient is not.
-- **Proof (E1):** `aggregateIngredients([r1:"50 g Puderzucker", r2:"2 EL Puderzucker + Zitronensaft"])`: old → `Puderzucker 50g || Puderzucker + Zitronensaft 2EL`. With the index → `Puderzucker#powdered-sugar 50g +[{2,EL}]`. Snapshot-wide: 27 of 97 `ing` ids collect more than one distinct name, and 39 former row labels vanish. Most of these are correct (Ei/Eier, Knoblauchzehe/n, Aubergine/n).
-- **Guard (not applied):** only set `ing` when the base name contains no second ingredient (no `+`, ` und `, ` oder `, `/`), or when the matched span covers the whole base name. Test: `"Puderzucker + Zitronensaft"` gets no `ing` and stays its own row. Effort S.
+### DG-33 [P2] One edit waiting on an old phone gives a half German, half English recipe · confidence: high · evidence: E1
+- **Asset at risk:** `rezepte.json`, readability of an edited starter. No text the user wrote is lost.
+- **Where:** old version `recipeMerge.js` `mergeFields` (field by field against the German base); `SCHEMA.md:60` says it needs edits on two devices.
+- **How it corrupts:** the old phone changes one text field of a starter (for example adds an ingredient) without having synced since a new phone converted Drive. The result has the German field and English for the rest. The new version sees an edited recipe and never repairs it.
+- **Proof:** ingredients edited on the old phone → name "Porridge with Apple & Cinnamon", last ingredient "1 Prise Zucker", steps in English. 14 recipes in 60 random runs, always starting from an old phone. If that phone is updated before it syncs, the recipe stays German as a whole (correct).
+- **Guard (not applied):** cannot be fixed on phones already running the old version. Release note: let every phone sync once before the first one updates, then edit and delete no starter recipes on a phone until it runs the new version. Correct the sentence in `SCHEMA.md:60`. Effort S.
 
-### DG-30 [P3] Same name but different `ing` never folds: a permanent duplicate across app versions · confidence: med · evidence: E1
-- **Asset at risk:** `einkaufsliste.json` (FR-01 class).
-- **Where:** `app/src/features/shopping/listMerge.js:107,113-121`. Rows that carry an `ing` group only by `ing`, and name equality is used only for rows without `ing`.
-- **How it corrupts:** two devices with different `ingredients.json` versions (an SW cache lag, or a master entry added that changes the unique match for a name) each add the same recipe offline. The file then holds `Brot#bread` and `Brot#bread-v2`. The fold leaves 2 live "Brot" rows forever. Before AR-16 the name alone would have folded them. `mergeItems` on one device is fine (it falls back to the live name match, `logic.js:139-140`). Only the cross-device fold is affected. Ids in the master have been stable so far (0 removed since the first batch), so this is latent.
-- **Proof (E1):** `foldSameItems([{id:a,name:Brot,ing:bread},{id:b,name:Brot,ing:bread-v2}])` → 2 live rows.
-- **Guard (not applied):** union groups when either `ing` or `sameKey(nameDe||name)` matches (a union-find over both keys). Test: the case above folds into 1. Effort S.
-
-### DG-31 [P3] English app: typing (or a friend sending) the shown name of a non-catalog recipe row adds a second row · confidence: high · evidence: E1
-- **Asset at risk:** `einkaufsliste.json`.
-- **Where:** `app/src/features/shopping/logic.js:137`. #228 narrowed `byName` to `nameDe` when present. `main` also matched `sameKey(x.name)` (`origin/main:v2/src/features/shopping/logic.js:125`).
-- **How it corrupts:** the list has the recipe row `{name:"smoked paprika", nameDe:"geräuchertes Paprikapulver"}`. The user types "smoked paprika", or a friend sends it via `add.html`. The result is 2 rows that both display "smoked paprika" and never fold (`sameKey` differs). Catalog items are fine because `CANON` bridges them (chickpeas, coconut milk: 1 row).
-- **Proof (E1):** `addOne(items,{name:"smoked paprika"})` → 2 live rows. `applyFriendItems` → 2 live rows. Same probe on `chickpeas`/`coconut milk`/`feta` → 1.
-- **Guard (not applied):** for an untranslated incoming name (no `nameDe`), also match `sameKey(x.name)`. Keep `nameDe`-only matching for tile adds that carry `nameDe`. Effort S.
-
-### DG-32 [P3] Amount "1.000" is still read as 1 (DG-28 residual) · confidence: high · evidence: E1
-- **Asset at risk:** recipe `ingredients[]` in `rezepte.json`.
-- **Where:** `app/src/data/ingredientLine.js:12` (`PLAIN = /^\d+(?:[.,]\d+)?$/`), then `parseFloat("1.000")` at `:22`.
-- **How it corrupts:** a German user types "1.000" with g (thousands separator) and the line is saved as `1g Mehl`, 1000× too small, with no message. Rare, because most people write "1000" or "1 kg".
-- **Proof (E1):** `composeLine({amount:"1.000",unit:"g",name:"Zwiebel"})` → `"1g Zwiebel"`.
-- **Guard (not applied):** treat `^\d{1,3}(\.\d{3})+$` as thousands, or keep it verbatim. Effort S.
+### DG-34 [P3] App closed while a photo draft is being saved → the draft comes back and can be saved twice · confidence: med · evidence: E1 (window) + E2 (path)
+- **Asset at risk:** `rezepte.json` (duplicate recipe, no loss).
+- **Where:** `app/src/features/capture/review.js:103-108`; same order for a single photo in `photos.js` `onSaved`.
+- **How it corrupts:** `addRecipe` stores the recipe locally, then waits for the whole Drive sync (`store.js:132`). Only afterwards is the draft removed from `captureDrafts`. Closing the app in those seconds leaves both. Saving again gives a second recipe with a new id. The comment there promises the opposite.
+- **Proof:** with a hanging Drive, `addRecipe` is unresolved while the recipe is already in the local store. The following steps are traced, not run in a browser. The "similar name" note is shown, which softens it.
+- **Guard (not applied):** give each draft a stable draft id and skip it if a recipe already came from it, or remove the draft once the local write is done and before the Drive sync. Effort S.
 
 ## Checked and refuted
-- **`ing` is stripped or mangled on the Drive round trip** (E1): refuted. `sanitizeItem` keeps `ing:"garlic"` and drops non-strings and values over 80 characters. `mergeList` carries it. The old `main` build keeps unknown fields.
-- **The new fold is not idempotent, or depends on the device** (E1): refuted. Fold(fold(x)) = fold(x) on a mixed `ing`/no-`ing` case. Grouping uses only stored fields, never the local index.
-- **The editor rewrites existing lines after #227** (E1): refuted. 1678/1678 snapshot lines (de+en) give `lineFromRow(rowFromLine(l)) === l`.
-- **`germanFridgeName` renames a German fridge entry to another item** (E1): refuted. No catalog `en` equals another item's German name. Duplicate `en` only for Äpfel/Apfel and Sojasauce/Sojasoße. Those resolve to the first German sibling, which is harmless.
-- **Tile rows now store English as `name`, violating canonical German** (E2): refuted. `nameDe` carries the German key per `SCHEMA.md:319`, the same pattern as recipe rows.
+- **An old phone turns English back to German:** no, it takes the Drive text and writes nothing.
+- **The conversion looks like a local edit and triggers conflicts or resurrects deletions between new phones:** no, `alignBase` moves the agreed state along; 0 returns from new-version deletions in the random runs.
+- **Drive converted without a backup:** the converting write always passes `beforeWrite` (`syncCore.js:115`, `syncRules.js:114`).
+- **`dropStaleIng` strips ids from a newer version (#262):** no, an unknown id leaves the row untouched, including its time stamp. No old ingredient id was removed (150 → 448, no duplicate ids).
+- **German rows already on the list, then the English recipe added:** 184 of 216 rows join. The other 32 are mostly "or"/multi-item lines and become an extra row; nothing is dropped.
 
 ## Invariants verified clean
-- Recipe schema, merge, sync, `db.js`, `syncCore`/`syncRules`, `friendInbox`, Supabase: unchanged since the last full probe. No new persist path for recipes.
-- List contract drift: `SCHEMA.md` describes `ing` and the fold rule as the code implements them.
-- Fridge/pantry store German. T6 deduction works in EN.
+Round trip of unknown and personal fields · every recipe write reads Drive first · both starter files offline in `SHELL` · step counts, 🛒 marks and fixed German values identical in both starter files · mixed old/new shopping list converges · batch drafts survive stop and error, nothing saved without the button (E2) · friend item merges into the shown row.
 
 ## Definition drift
-- The agent file still names `v2/…` paths, `decideSync.js` and a repo-root `rezepte.json`. The tree has `app/…`, `syncCore`/`syncRules`, and `app/data/rezepte.snapshot.json`.
-
-## Cross-lens notes
-- → test-warden: there is no test that a compound line ("A + B") keeps its own row (DG-29), that same name with different `ing` folds (DG-30), that an EN free-text add folds with a translated non-catalog row (DG-31), or for `"1.000"` (DG-32).
+`koch-data-guardian` still describes the canonical-German rule, `recipesDe` and a repo-root `rezepte.json`; the rule is replaced (English app text, own recipes as written, fixed values German), the variable is now `stored`, and the file is not in the repo.
 
 ## Summary
-New: P0 0 · P1 0 · P2 1 (DG-29) · P3 3 (DG-30, DG-31, DG-32). DG-26, DG-27 and DG-28 are verified fixed (DG-28 with the residual filed as DG-32). Most valuable: DG-29, because AR-16 silently drops the second ingredient of compound lines from the shopping list.
+P0: 0 · P1: 0 · P2: 1 (DG-33) · P3: 1 new (DG-34), 2 carried (DG-20, DG-23), 1 residual (DG-29). Most valuable: sync every phone before the first one updates, and edit or delete starters only on updated phones; that avoids both DG-33 and the returning deletion.
 
 ## Verdict
-Trustworthy for release. There is no data-loss path in recipes or sync, and the new list identity has only edge-case mis-folds (DG-29 P2).
+The data layer is trustworthy for v3.0-a2: no new P0/P1, and no user-written data was lost in any probe.
