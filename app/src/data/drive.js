@@ -75,7 +75,7 @@ function loadGis() {
     s.src = "https://accounts.google.com/gsi/client";
     s.async = true;
     s.onload = () => resolve();
-    s.onerror = () => { gisLoaded = null; reject(new Error("GIS nicht ladbar (offline?)")); };
+    s.onerror = () => { gisLoaded = null; reject(new Error("Google sign-in could not be loaded (offline?)")); };
     document.head.appendChild(s);
   });
   return gisLoaded;
@@ -224,14 +224,14 @@ let pickerLoaded = null;
 function loadPickerApi() {
   if (pickerLoaded) return pickerLoaded;
   pickerLoaded = new Promise((resolve, reject) => {
-    const ready = () => gapi.load("picker", { callback: resolve, onerror: () => reject(new Error("Picker nicht ladbar")) });
+    const ready = () => gapi.load("picker", { callback: resolve, onerror: () => reject(new Error("The Google file picker could not be loaded")) });
     if (typeof gapi !== "undefined" && gapi.load) return ready();
     // Bug bis v2.10: api.js wurde nie geladen → gapi undefined → „Partner verbinden“ tat nichts.
     const s = document.createElement("script");
     s.src = "https://apis.google.com/js/api.js";
     s.async = true;
     s.onload = ready;
-    s.onerror = () => reject(new Error("Google-API nicht ladbar (offline?)"));
+    s.onerror = () => reject(new Error("The Google API could not be loaded (offline?)"));
     document.head.appendChild(s);
   }).catch((e) => { pickerLoaded = null; throw e; });
   return pickerLoaded;

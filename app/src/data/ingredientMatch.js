@@ -1,12 +1,13 @@
 // ingredientMatch.js — R3.1: Rezeptzeile (Freitext) → strukturierte Items mit Verweis auf den
 // Zutaten-Stamm (ADR-R1 §4 Umrechnung, §5 Rezeptzeile). Pur, unit-testbar.
 // Rezepte werden hier NICHT verändert und nichts wird gespeichert (das ist R3.2).
-import { parseIngredient } from "./derive.js";
+import { parseIngredient, plainThousands } from "./derive.js";
 import { UNITS, unitFromText } from "./units.js";
+import { AISLES } from "./ingredients.js";
+import { clearPaprika } from "./catalog.js";
 import { splitLine } from "../features/shopping/logic.js";
 import { searchNorm } from "../features/cookbook/filter.js";
 
-const AMOUNT_START = /^[\d½¼¾⅓⅔⅛]/;
 const GROUP_RE = /^(\p{Lu}[\p{L}\d-]{1,20}):\s+(.*)$/su;
 // „(7g)“, „(400 g)“, „(ca. 1,5 kg)“ — die ganze Klammer ist ein Gewicht
 const BRACKET_WEIGHT_RE = /\(\s*(?:ca\.?|etwa|à|je|~)?\s*(\d+(?:[.,]\d+)?)\s*(kg|g)\s*\)/i;
@@ -24,14 +25,16 @@ const round = (n) => Math.round(n * 1000) / 1000;
 const listOf = (master) => (Array.isArray(master) ? master : Array.isArray(master?.ingredients) ? master.ingredients : []);
 
 /**
- * Nachschlage-Index über Namen, Plurale und Aliase einer Sprache (gespeicherte Daten sind deutsch).
+ * Nachschlage-Index über Namen, Plurale und Aliase einer Sprache.
  * Groß-/Kleinschreibung, Akzente und ß sind egal (searchNorm).
  * @param master die Stamm-Datei ({ ingredients }) oder die nackte Liste
+ * `near` (Stamm-Feld) = ähnlich genug für Nährwerte und Gang, aber ein anderes Produkt („Rum“ bei Brandy): trifft
+ * wie ein Alias, steht aber zusätzlich in `index.near`, damit die Einkaufsliste die beiden nicht zusammenlegt.
  * `forms` hält je Zutat alle Schreibweisen (ungekürzt) für die Suche (searchIngredients).
- * @returns {{ byName: Map<string,string>, byId: Map<string,object>, maxWords: number, forms: object[] }}
+ * @returns {{ byName: Map<string,string>, byId: Map<string,object>, maxWords: number, forms: object[], near: Set<string> }}
  */
 export function buildIndex(master, lang = "de") {
-  const byName = new Map(), byId = new Map(), forms = [];
+  const byName = new Map(), byId = new Map(), forms = [], near = new Set();
   let maxWords = 1;
   for (const rec of listOf(master)) {
     if (!rec || typeof rec.id !== "string" || !rec.id) continue;
@@ -47,9 +50,42 @@ export function buildIndex(master, lang = "de") {
       byName.set(key, rec.id);
       maxWords = Math.max(maxWords, key.split(" ").length);
     }
+    for (const form of Array.isArray(rec.near?.[lang]) ? rec.near[lang] : []) {
+      const key = String(form).split(/\s+/).map(foldWord).filter(Boolean).join(" ");
+      if (!key || byName.has(key)) continue;
+      byName.set(key, rec.id);
+      near.add(key);
+      maxWords = Math.max(maxWords, key.split(" ").length);
+    }
     if (keys.length) forms.push({ rec, name: typeof rec.names?.[lang] === "string" ? fold(rec.names[lang]) : keys[0], keys });
   }
-  return { byName, byId, maxWords, forms };
+  return { byName, byId, maxWords, forms, near };
+}
+
+/**
+ * Ein Index für beide Sprachen (E2, #196): gespeicherte Zeilen sind englisch (Starter, neue Rezepte) oder deutsch
+ * (eigene und bearbeitete Rezepte von früher). Ein Name, den es in beiden gibt, zählt deutsch; das einzige Wort
+ * mit zwei Bedeutungen, „paprika“, macht matchLine vorher eindeutig.
+ * @param de, en Ergebnisse von buildIndex
+ */
+export function bilingualIndex(de, en) {
+  return {
+    ...de,
+    byName: new Map([...en.byName, ...de.byName]),
+    maxWords: Math.max(de.maxWords, en.maxWords),
+    near: new Set([...de.near, ...[...en.near].filter((k) => !de.byName.has(k))]),
+    bilingual: true,
+  };
+}
+
+/** Steht im Text nur ein ähnliches Produkt der Zutat (`near`)? „200 ml Fischfond“ → true, „Rinderbrühe“ → false. */
+export function isNear(text, index) {
+  if (!index?.near?.size) return false;
+  const words = String(text ?? "").split(/\s+/).map(foldWord).filter(Boolean);
+  const hit = findName(words, index);
+  if (!hit) return false;
+  const key = words.slice(hit.from, hit.to).join(" ");
+  return index.near.has(key) || (!index.byName.has(key) && PLURAL_ENDINGS.some((e) => key.endsWith(e) && index.near.has(key.slice(0, -e.length))));
 }
 
 /**
@@ -85,6 +121,31 @@ function findName(words, index, anchored = false) {
   return null;
 }
 
+/**
+ * Gang und Symbol aus dem Stamm für einen freien Text (Deutsch oder Englisch), für catalog.js.
+ * Der längste Name im Text gewinnt. `within` = was der Katalog schon gefunden hat: dann zählt nur ein längerer
+ * Name, in dem es steckt („Chilipaste“ statt „Chili“), nie eine andere Zutat derselben Zeile.
+ * @returns {(text: string, within?: string) => {cat: string, icon: string} | null}
+ */
+export function aisleLookup(...indexes) {
+  return (text, within = "") => {
+    const words = String(text ?? "").split(/\s+/).map(foldWord);
+    const inner = String(within).split(/\s+/).map(foldWord).join(" ");
+    let best = null, bestLen = inner.length;
+    for (const index of indexes) {
+      for (let from = 0; from < words.length; from++) {
+        for (let n = 1; n <= index.maxWords && from + n <= words.length; n++) {
+          const hit = findName(words.slice(from, from + n), index, true);
+          const name = hit ? words.slice(from, from + hit.to).join(" ") : "";
+          const rec = name.length > bestLen && name.includes(inner) ? index.byId.get(hit.ing) : null;
+          if (rec && AISLES[rec.aisle]) { best = { cat: AISLES[rec.aisle], icon: rec.icon }; bestLen = name.length; }
+        }
+      }
+    }
+    return best;
+  };
+}
+
 /** Teilt an `sep` außerhalb von Klammern. sep: "," oder eine Menge ganzer Wörter ("und", "&"). */
 function splitTop(s, isSep) {
   const out = [];
@@ -104,7 +165,7 @@ function splitTop(s, isSep) {
 const isComma = (s, i) => (s[i] === "," ? 1 : 0);
 const isConj = (s, i) => {
   if (s[i] !== " ") return 0;
-  if (s.startsWith(" und ", i)) return 5;
+  if (s.startsWith(" und ", i) || s.startsWith(" and ", i)) return 5;
   if (s.startsWith(" & ", i)) return 3;
   return 0;
 };
@@ -131,7 +192,7 @@ function splitParts(body, index) {
       const head = seg.slice(0, (seg + "(").search(/[(,]/));
       const sides = splitTop(head, isConj);
       const whole = findName(headWords(head).map(foldWord), index);
-      const spansConj = whole && headWords(head).slice(whole.from, whole.to).some((w) => w === "&" || fold(w) === "und");
+      const spansConj = whole && headWords(head).slice(whole.from, whole.to).some((w) => w === "&" || /^(?:und|and)$/.test(fold(w)));
       if (sides.length > 1 && !spansConj && sides.every((x) => x.trim() && isIngredient(x, index))) {
         const rest = seg.slice(head.length);
         sides.forEach((x, i) => parts.push(i === sides.length - 1 ? x + rest : x));
@@ -151,7 +212,7 @@ function readPart(part, index) {
   let bracketG = null;
   const bw = rest.match(BRACKET_WEIGHT_RE);
   if (bw && p.amount !== null && UNITS[unit]?.kind !== "mass") {
-    bracketG = parseFloat(bw[1].replace(",", ".")) * UNITS[bw[2].toLowerCase()].factor;
+    bracketG = parseFloat(plainThousands(bw[1], bw[2]).replace(",", ".")) * UNITS[bw[2].toLowerCase()].factor;
     rest = rest.replace(bw[0], " ");
   }
 
@@ -159,9 +220,9 @@ function readPart(part, index) {
   let head = cut < 0 ? rest : rest.slice(0, cut);
   const tail = (cut < 0 ? "" : rest.slice(cut)).replace(/^\s*,\s*/, "").replace(/\s+/g, " ").trim();
 
-  // Alternative: „Buttermilch oder Joghurt“ → erste Option; der Rest bleibt Text.
+  // Alternative (de „oder“, en „or“): „Buttermilch oder Joghurt“ → erste Option; der Rest bleibt Text.
   let alt = "";
-  const or = head.search(/\s+oder\s+/);
+  const or = head.search(/\s+(?:oder|or)\s+/);
   if (or >= 0) { alt = head.slice(or).trim(); head = head.slice(0, or); }
 
   let words = head.split(/\s+/).filter(Boolean);
@@ -175,6 +236,11 @@ function readPart(part, index) {
     else hit = null;
   }
   if (!hit) return null;
+  // "3 garlic cloves" wie „3 Knoblauchzehen“; "cloves" allein sind Nelken.
+  if (hit.ing === "garlic") {
+    const to = [hit.to, hit.to - 1].find((i) => /^cloves?$/i.test(words[i] || ""));
+    if (to !== undefined) hit = { ...hit, unit: "clove", to: to + 1 };
+  }
 
   const out = { ing: hit.ing };
   if (p.amount !== null) {
@@ -203,7 +269,7 @@ export function matchLine(text, index) {
   const free = [{ text: raw, ...line }];
   if (!index?.byName?.size || !clean(raw)) return free;
 
-  let body = raw.trim(), group = null;
+  let body = index.bilingual ? clearPaprika(raw.trim()) : raw.trim(), group = null;
   const g = body.match(GROUP_RE);
   if (g) { group = g[1]; body = g[2]; }
 

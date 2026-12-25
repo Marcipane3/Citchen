@@ -3,8 +3,6 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, openRecipe, shoppingNames, idb, tab, addedSheet, goToList } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const badge = (page) => page.locator('nav.tabbar .tab[data-go="shopping"] .tab-badge');
 const row = (page, name) => page.locator("#shop-list .sl-item").filter({ has: page.locator(".sl-name", { hasText: name }) });
 
@@ -112,7 +110,7 @@ test("T5 / FR-01: Rezept + Kachel-Tipps + zweites Rezept → immer EINE Ingwer-Z
   await detail.locator(".add-ing-shop").dblclick();
   await goToList(page);
   await expect(ingwerRows(page)).toHaveCount(1);
-  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^1 Stück piece of ginger/);
+  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^1 piece ginger/);
   await expect(ingwerRows(page).locator(".sl-origin")).toHaveText("from " + THAI_EN); // T9: Herkunft
 
   // Kachel „Ingwer“ (Gemüse) → zählt in DIESE Zeile; das Badge zeigt ihre Stückzahl (UX-11).
@@ -121,8 +119,8 @@ test("T5 / FR-01: Rezept + Kachel-Tipps + zweites Rezept → immer EINE Ingwer-Z
   await expect(tile.locator(".ci-badge")).toHaveText("1");
   await tile.click();
   await expect(ingwerRows(page)).toHaveCount(1);
-  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^2 Stück piece of ginger/);
-  await expect(page.locator("#shop-snack")).toContainText("+1 → 2 Stück piece of ginger"); // T9: was der Tipp getan hat
+  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^2 pieces ginger/);
+  await expect(page.locator("#shop-snack")).toContainText("+1 → 2 pieces ginger"); // T9: was der Tipp getan hat
   await expect(tile.locator(".ci-badge")).toHaveText("2");
   await tile.click();
   await expect(tile.locator(".ci-badge")).toHaveText("3");
@@ -132,7 +130,7 @@ test("T5 / FR-01: Rezept + Kachel-Tipps + zweites Rezept → immer EINE Ingwer-Z
   await (await openRecipe(page, RAMEN_EN)).locator(".add-ing-shop").click();
   await goToList(page);
   await expect(ingwerRows(page)).toHaveCount(1);
-  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^4 Stück piece of ginger/);
+  await expect(ingwerRows(page).locator(".sl-name")).toHaveText(/^4 pieces ginger/);
   // T9: „aus 2 Rezepten“ — antippen zeigt die Namen (und hakt NICHT ab).
   const origin = ingwerRows(page).locator(".sl-origin");
   await expect(origin).toHaveText("from 2 recipes");
@@ -158,6 +156,16 @@ test("T6: Ingwer im Kühlschrank (Lager) → Rezept mit „Ingwer 🛒“ setzt 
   await goToList(page);
   await expect.poll(() => shoppingNames(page)).toEqual(expect.arrayContaining([expect.stringMatching(/lime/)]));
   await expect(ingwerRows(page)).toHaveCount(0);
+});
+
+test("#259: the ingredient list gives an item its icon where the catalogue would guess wrong", async ({ page }) => {
+  const loaded = page.waitForResponse(/data\/ingredients\.json/);
+  await openApp(page);
+  await loaded;
+  await tab(page, "lager");
+  await page.locator("#fridge-name").fill("Pomegranate molasses");
+  await page.locator("#fridge-add").click();
+  await expect(page.locator("#fridge-list")).toContainText("🫗");
 });
 
 /* ---------- v2.16b (T9): Rückgängig, Kachel bleibt unter dem Finger, Ergebnis-Blatt ---------- */

@@ -6,20 +6,20 @@ import * as db from "../../data/db.js";
 import * as drive from "../../data/drive.js";
 import * as listSync from "../../data/listSync.js";
 import * as friendInbox from "../../data/friendInbox.js";
-import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
+import { isTourRunning } from "../../ui/tour.js";
 import { openSheet } from "../../ui/sheet.js";
 import { touch, newItemId, ensureItemMeta, adoptLegacy } from "./listMerge.js";
-import { CATALOG, SECTION_ORDER, sectionIcon, sectionLabel, catName, catTiles } from "../../data/catalog.js";
+import { CATALOG, sectionRank, sectionIcon, sectionLabel, catName, catTiles } from "../../data/catalog.js";
 import {
-  itemLabel, formatListAsText, mergeItems, aggregateIngredients, addOne, findSame, badgeOf,
-  originOf, snapshotItems, changedIds, undoChange, addSummary,
+  itemLabel, formatListAsText, mergeItems, dropStaleIng, aggregateIngredients, addOne, findSame, badgeOf,
+  originOf, snapshotItems, changedIds, undoChange, addSummary, hasAmount,
 } from "./logic.js";
 import { getRecipe, getItemIndex } from "../../store.js";
 import { getStaples } from "../../data/settings.js";
 import { getInStock } from "../../data/lager.js";
 import { friendName } from "./friendMerge.js";
-import { BUILD } from "../../version.js";
-import { t, tn, getLang } from "../../i18n.js";
+import { t, tn, LOCALE } from "../../i18n.js";
 
 const LIST_ID = "current";
 const SORT_KEY = "shopSort"; // E2: "aisle" | "alpha"
@@ -94,7 +94,7 @@ function addedText(row, wasThere) {
 
 async function shareList(container) {
   if (!live().length) return;
-  const text = `${t("shopping.shareTitle")}\n\n${formatListAsText(live(), getLang())}`;
+  const text = `${t("shopping.shareTitle")}\n\n${formatListAsText(live())}`;
   if (navigator.share) {
     try { await navigator.share({ text }); return; }
     catch (e) { if (e.name === "AbortError") return; }
@@ -130,6 +130,7 @@ export function shopAdd(name, cat, icon, nameDe) {
  */
 export async function addItemsToList(newItems) {
   await load();
+  ITEMS = dropStaleIng(ITEMS, getItemIndex());
   const before = snapshotItems(ITEMS);
   ITEMS = ensureItemMeta(mergeItems(ITEMS, newItems));
   const ids = changedIds(before, ITEMS);
@@ -143,12 +144,12 @@ export async function addItemsToList(newItems) {
 
 /**
  * SI-06: Rezepte → Einkaufsliste, EIN Ablauf für Rezeptansicht und Wochenplan.
- * recipes = deutsche (kanonische) Rezepte; displayById = dieselben in der UI-Sprache (S3).
+ * recipes = Rezepte, wie sie gespeichert sind.
  * Lager (T6) und Basics werden abgezogen. → { items, skipped }
  */
-export async function addRecipesToList(recipes, { displayById = {}, plan = false } = {}) {
+export async function addRecipesToList(recipes, { plan = false } = {}) {
   const [staples, inStock] = await Promise.all([getStaples(), getInStock()]);
-  const res = aggregateIngredients(recipes, { staples, inStock, displayById, index: getItemIndex() });
+  const res = aggregateIngredients(recipes, { staples, inStock, index: getItemIndex() });
   if (plan) for (const it of res.items) it.plan = true; // T9: Herkunft „Wochenplan“
   const done = res.items.length ? await addItemsToList(res.items) : { lines: [], undo: async () => {} };
   return { ...res, ...done };
@@ -201,7 +202,7 @@ export function renderShopping(container) {
       <div id="shop-list"></div>
       <div id="shop-catalog"></div>
     </main>
-    <div class="build-line">Build ${esc(BUILD)}</div>
+    ${buildLine()}
     <div id="shop-snack" class="snack" role="status" aria-live="polite" hidden></div>
   `;
   wireHeader(container, "shopping");
@@ -212,7 +213,7 @@ export function renderShopping(container) {
     const v = custom.value.trim();
     if (!v) return;
     act(container, () => {
-      const was = !!findSame(live(), v);
+      const was = !!findSame(live(), v, undefined, { typed: true });
       const row = shopAdd(v, "Sonstiges", "📝");
       return row ? addedText(row, was) : "";
     });
@@ -228,6 +229,7 @@ export function renderShopping(container) {
   // I3: Freunde-Vorschläge kommen über listSync.onChange in die Liste; hier nur der Status.
   const offFriendStatus = friendInbox.onStatus(() => paintSync(container));
   // T9 (UX-15): Neues von Freunden/anderem Gerät bleibt sichtbar, bis du die Liste wieder verlässt.
+  const inTour = isTourRunning(); // in der Tour nur abgedunkelt zu sehen, zählt nicht als Besuch
   const offNews = listSync.onNews((news) => paintNews(container, news));
 
   load().then(() => {
@@ -240,7 +242,7 @@ export function renderShopping(container) {
   return () => {
     offChange(); offStatus(); offAuth(); offFriendStatus(); offNews();
     if (snackTimer) { clearTimeout(snackTimer); snackTimer = null; }
-    listSync.clearNews().catch(() => {}); // gesehen
+    if (!inTour) listSync.clearNews().catch(() => {}); // gesehen
   };
 }
 
@@ -270,8 +272,7 @@ function paintNews(container, news = []) {
 
 function timeLabel(iso) {
   if (!iso) return "";
-  const loc = { de: "de-DE", en: "en-GB", es: "es-ES", da: "da-DK" }[getLang()] || undefined;
-  try { return new Date(iso).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
+  try { return new Date(iso).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
 }
 
 async function paintSync(container) {
@@ -450,12 +451,11 @@ function paintList(container) {
   // (nur Tombstones), die Indizes bleiben also zwischen Render und Klick stabil (CR-03).
   // Erledigte rutschen innerhalb der Anzeige nach unten.
   const rowHTML = (it, i) => {
-    const hasAmount = it.amount !== null && it.amount !== undefined;
     return `<div class="sl-item ${it.done ? "done" : ""}">
       <span class="sl-ic">${esc(it.icon || "🛒")}</span>
       <span class="sl-name" data-i="${i}">${esc(itemLabel(it))}${originLine(it)}</span>
       <div class="sl-ctrl">
-        ${hasAmount ? "" : `<button class="sl-dec" data-i="${i}" aria-label="${t("shopping.less")}">−</button><span class="sl-qty">${esc(String(it.qty))}</span><button class="sl-inc" data-i="${i}" aria-label="${t("shopping.more")}">+</button>`}
+        ${hasAmount(it) ? "" : `<button class="sl-dec" data-i="${i}" aria-label="${t("shopping.less")}">−</button><span class="sl-qty">${esc(String(it.qty))}</span><button class="sl-inc" data-i="${i}" aria-label="${t("shopping.more")}">+</button>`}
         <button class="sl-rm" data-i="${i}" aria-label="${t("common.remove")}">✕</button>
       </div>
     </div>`;
@@ -472,12 +472,9 @@ function paintList(container) {
     indexed.sort((a, b) => (a.it.done - b.it.done) || String(a.it.name ?? "").localeCompare(String(b.it.name ?? "")));
     html += indexed.map(({ it, i }) => rowHTML(it, i)).join("");
   } else {
-    const cats = [...new Set(visible.map((x) => x.cat))].sort((a, b) => {
-      const ia = SECTION_ORDER.indexOf(a), ib = SECTION_ORDER.indexOf(b);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    });
+    const cats = [...new Set(visible.map((x) => x.cat))].sort((a, b) => sectionRank(a) - sectionRank(b));
     for (const cat of cats) {
-      html += `<div class="sl-cat">${sectionIcon(cat)} ${esc(sectionLabel(cat, getLang()))}</div>`;
+      html += `<div class="sl-cat">${sectionIcon(cat)} ${esc(sectionLabel(cat))}</div>`;
       html += indexed.filter(({ it }) => it.cat === cat)
         .sort((a, b) => a.it.done - b.it.done)
         .map(({ it, i }) => rowHTML(it, i)).join("");
@@ -546,19 +543,18 @@ function paintCatalog(container) {
   const q = search.trim().toLowerCase();
   if (q) {
     const matches = [];
-    const lang = getLang();
-    CATALOG.forEach((sec) => catTiles(sec, lang).forEach((it) => {
-      if (catName(it, lang).toLowerCase().includes(q) || it.name.toLowerCase().includes(q)) matches.push({ it, sec });
+    CATALOG.forEach((sec) => catTiles(sec).forEach((it) => {
+      if (catName(it).toLowerCase().includes(q) || it.name.toLowerCase().includes(q)) matches.push({ it, sec });
     }));
     el.innerHTML = `<h3>${t("shopping.results")}</h3>` + (matches.length
-      ? `<div class="cat-grid">${matches.map((m) => catItemHTML(catName(m.it, lang), m.sec.name, m.it.icon || m.sec.icon, m.it.name)).join("")}</div>`
+      ? `<div class="cat-grid">${matches.map((m) => catItemHTML(catName(m.it), m.sec.name, m.it.icon || m.sec.icon, m.it.name)).join("")}</div>`
       : `<p class="empty" style="margin-top:18px">${t("shopping.nothingFound")}</p>`);
   } else {
     el.innerHTML = `<h3>${t("shopping.addHeading")}</h3>` + CATALOG.map((sec) => {
       const open = openSection === sec.name;
       return `<div class="cat-sec">
-        <button class="cat-head" data-sec="${esc(sec.name)}">${sec.icon} ${esc(sectionLabel(sec.name, getLang()))} <span class="chev">${open ? "▾" : "▸"}</span></button>
-        ${open ? `<div class="cat-grid">${catTiles(sec, getLang()).map((it) => catItemHTML(catName(it, getLang()), sec.name, it.icon || sec.icon, it.name)).join("")}</div>` : ""}
+        <button class="cat-head" data-sec="${esc(sec.name)}">${sec.icon} ${esc(sectionLabel(sec.name))} <span class="chev">${open ? "▾" : "▸"}</span></button>
+        ${open ? `<div class="cat-grid">${catTiles(sec).map((it) => catItemHTML(catName(it), sec.name, it.icon || sec.icon, it.name)).join("")}</div>` : ""}
       </div>`;
     }).join("");
   }

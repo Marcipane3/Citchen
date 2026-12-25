@@ -1,21 +1,22 @@
 // form.js — Neues Rezept / Bearbeiten (Bottom-Sheet). v1-Parität P7.1–P7.5,
 // Validierung gegen Schema v3 vor dem Speichern.
 
-import { CATEGORIES, EFFORT_VALUES, DIFFICULTY_VALUES } from "../../data/schema.js";
-import { addRecipe, updateRecipe, isTranslated, state, getRecipesDe } from "../../store.js";
-import { similarShown } from "./filter.js";
+import { CATEGORIES, DIFFICULTY_VALUES, changedFields, repairedFields } from "../../data/schema.js";
+import { addRecipe, updateRecipe, state, getItemIndex } from "../../store.js";
+import { itemsForSave } from "../../data/items.js";
+import { similarRecipe } from "./filter.js";
 import { esc, makeListEditor } from "../../ui/helpers.js";
 import { makeIngredientEditor } from "../../ui/ingredientRows.js";
 import { openSheet } from "../../ui/sheet.js";
 import { openDetail } from "./detail.js";
-import { t, tCat } from "../../i18n.js";
+import { t, tCat, tCuisine, tSeason, tDifficulty, canonicalCuisine, canonicalSeason } from "../../i18n.js";
 
 /**
  * #65 (QW-4): Hinweis „Schon in deinem Kochbuch: …“ für einen Entwurfs-Namen (HTML, Name escaped),
- * oder "" ohne Treffer. Vergleicht mit Anzeige-Namen und deutschen Originalen; blockiert nie.
+ * oder "" ohne Treffer. Blockiert nie.
  */
 export function similarNoteHtml(name) {
-  const hit = similarShown(name, state.recipes, getRecipesDe());
+  const hit = similarRecipe(name, state.recipes);
   return hit ? t("form.similar", { name: esc(hit.name) }) : "";
 }
 
@@ -25,19 +26,19 @@ export function similarNoteHtml(name) {
  * z.B. aus der Erfassung) — gespeichert wird als NEUES Rezept via addRecipe.
  * onSubmit(fields): statt zu speichern nur die Felder zurückgeben (C2: Bearbeiten in der
  * Sammel-Erfassung — gespeichert wird dort erst mit „Ausgewählte speichern“, kein Duplikat).
+ * onSaved(rezept): nach dem Speichern eines neuen Rezepts (Foto-Entwurf aus der Warteliste nehmen).
  */
-export function openForm(existing, { draft = false, onSubmit = null } = {}) {
+export function openForm(existing, { draft = false, onSubmit = null, onSaved = null } = {}) {
   const prefill = existing || null;       // füllt die Felder
   const ed = draft ? null : prefill;      // nur echte Rezepte werden aktualisiert
 
   const html = `
     <div class="sheet-head"><span class="cat-label">${draft ? t("form.reviewDraft") : ed ? t("form.editRecipe") : t("form.newRecipe")}</span><button class="icon-btn close" aria-label="${t("common.close")}">✕</button></div>
-    ${ed && isTranslated(ed.id) ? `<p class="set-note form-original">${t("form.editsOriginal")}</p>` : ""}
     <label>${t("form.name")}</label><input class="f" id="f-name" placeholder="${t("form.namePlaceholder")}" />
     <label>${t("form.category")}</label>
     <select class="f" id="f-cat">${CATEGORIES.map((c) => `<option value="${esc(c)}" ${prefill && prefill.category === c ? "selected" : ""}>${esc(tCat(c))}</option>`).join("")}</select>
     <div style="display:flex;gap:10px">
-      <div style="flex:1"><label>${t("form.time")}</label><input class="f" id="f-time" placeholder="25 Min" /></div>
+      <div style="flex:1"><label>${t("form.time")}</label><input class="f" id="f-time" placeholder="25 min" /></div>
       <div style="flex:1"><label>${t("form.servings")}</label><input class="f" id="f-serv" value="~4" /></div>
     </div>
     <div style="display:flex;gap:10px">
@@ -45,7 +46,7 @@ export function openForm(existing, { draft = false, onSubmit = null } = {}) {
         <select class="f" id="f-effort"><option value="">${t("form.effortNone")}</option><option value="alltag">${t("form.effortAlltag")}</option><option value="besonders">${t("form.effortBesonders")}</option></select>
       </div>
       <div style="flex:1"><label>${t("form.difficulty")}</label>
-        <select class="f" id="f-diff"><option value="">${t("form.effortNone")}</option>${DIFFICULTY_VALUES.filter(Boolean).map((d) => `<option>${d}</option>`).join("")}</select>
+        <select class="f" id="f-diff"><option value="">${t("form.effortNone")}</option>${DIFFICULTY_VALUES.filter(Boolean).map((d) => `<option value="${esc(d)}">${esc(tDifficulty(d))}</option>`).join("")}</select>
       </div>
     </div>
     <div style="display:flex;gap:10px">
@@ -72,8 +73,8 @@ export function openForm(existing, { draft = false, onSubmit = null } = {}) {
     el.querySelector("#f-tips").value = prefill.tips || "";
     el.querySelector("#f-effort").value = prefill.effort || "";
     el.querySelector("#f-diff").value = prefill.difficulty || "";
-    el.querySelector("#f-cuisine").value = prefill.cuisine || "";
-    el.querySelector("#f-season").value = prefill.season || "";
+    el.querySelector("#f-cuisine").value = tCuisine(prefill.cuisine || "");
+    el.querySelector("#f-season").value = tSeason(prefill.season || "");
     el.querySelector("#f-mealprep").checked = !!prefill.mealPrep;
     el.querySelector("#f-totry").checked = !!prefill.toTry;
   }
@@ -87,6 +88,33 @@ export function openForm(existing, { draft = false, onSubmit = null } = {}) {
   const getIng = makeIngredientEditor(el.querySelector("#f-ing"), prefill ? prefill.ingredients : []);
   const getSteps = makeListEditor(el.querySelector("#f-steps"), prefill ? prefill.steps : [], t("form.stepPlaceholder"), true);
 
+  /** Alle Felder, wie sie gerade im Formular stehen, und die gewählten Zutaten. */
+  const readForm = () => {
+    const pairs = getIng();
+    const picks = {}; // Zeilentext → gewählte Stamm-ID (#164)
+    for (const p of pairs) if (p.ing) picks[p.line] = p.ing;
+    const fields = {
+      name: el.querySelector("#f-name").value.trim(),
+      category: el.querySelector("#f-cat").value,
+      time: el.querySelector("#f-time").value.trim(),
+      servings: el.querySelector("#f-serv").value.trim(),
+      image: el.querySelector("#f-image").value.trim(),
+      ingredients: pairs.map((p) => p.line),
+      steps: getSteps(),
+      tips: el.querySelector("#f-tips").value.trim(),
+      effort: el.querySelector("#f-effort").value,
+      difficulty: el.querySelector("#f-diff").value,
+      cuisine: canonicalCuisine(el.querySelector("#f-cuisine").value),
+      season: canonicalSeason(el.querySelector("#f-season").value),
+      mealPrep: el.querySelector("#f-mealprep").checked,
+      toTry: el.querySelector("#f-totry").checked,
+    };
+    return { fields, picks };
+  };
+  // #209: Stand beim Öffnen. Gespeichert wird nur, was hier geändert wurde: was ein Abgleich inzwischen
+  // an anderen Feldern mitgebracht hat, bleibt, und ohne Änderung entsteht keine eigene Version.
+  const opened = readForm().fields;
+
   let submitting = false;
   const saveBtn = el.querySelector(".save-btn");
   saveBtn.onclick = async () => {
@@ -97,32 +125,25 @@ export function openForm(existing, { draft = false, onSubmit = null } = {}) {
     saveBtn.disabled = true;
     saveBtn.textContent = t("common.saving");
 
-    const fields = {
-      name,
-      category: el.querySelector("#f-cat").value,
-      time: el.querySelector("#f-time").value.trim(),
-      servings: el.querySelector("#f-serv").value.trim(),
-      image: el.querySelector("#f-image").value.trim(),
-      ingredients: getIng(),
-      steps: getSteps(),
-      tips: el.querySelector("#f-tips").value.trim(),
-      effort: el.querySelector("#f-effort").value,
-      difficulty: el.querySelector("#f-diff").value,
-      cuisine: el.querySelector("#f-cuisine").value.trim(),
-      season: el.querySelector("#f-season").value.trim(),
-      mealPrep: el.querySelector("#f-mealprep").checked,
-      toTry: el.querySelector("#f-totry").checked,
-    };
+    const { fields, picks } = readForm();
 
     if (onSubmit) { close(); onSubmit(fields); return; }
+    const index = getItemIndex();
 
     try {
       if (ed) {
-        await updateRecipe(ed.id, (x) => Object.assign(x, fields));
+        const changed = changedFields(opened, fields);
+        await updateRecipe(ed.id, (x) => {
+          Object.assign(x, repairedFields(x, fields), changed); // Ungültiges ersetzt das Formular immer, sonst scheitert jedes Speichern
+          const items = itemsForSave(x, index, picks);
+          if (items) x.items = items;
+        });
         close();
         openDetail(ed.id); // v1-Verhalten: zurück zur Rezeptansicht
       } else {
-        const saved = await addRecipe(fields);
+        const items = itemsForSave(fields, index, picks);
+        const saved = await addRecipe(items ? { ...fields, items } : fields);
+        if (onSaved) await onSaved(saved);
         close();
         if (draft) openDetail(saved.id); // Review-Flow: das Ergebnis direkt zeigen
       }

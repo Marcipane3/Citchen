@@ -5,9 +5,9 @@
 > **Not here:** domain, Play Store, onboarding tour, default photos, clean-up, anything after
 > v3.0 → see **[ROADMAP-V3.md](ROADMAP-V3.md)**. What to do next → **[ROADMAP.md](ROADMAP.md)**.
 >
-> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-16** (replan with Marcel: two
+> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-24** (replan with Marcel: two
 > releases a week, scope freeze **15 Dec**, P6 → v3.1, M1–M3 in, E3/QW-6/QW-7 → v3.x; dates in §2) ·
-> Live: **v2.18** (`/v2`, release PR #98 merged 18 Nov) · v2.19 merged 21 Nov · v2.20 merged 28 Nov · v2.21 merged 3 Dec · v2.22 merged 5 Dec; v3.0-a1 release PR open (16 Dec) carries #163 ✅ #184 ✅ #175 ✅ #133 ✅ #227 ✅.
+> Live: **v3.0-a1** (merged 20 Dec; carried #163 #184 #175 #133 #227) · v3.0-a2 prepared 24 Dec (carries #164 #208–#211 #217 #243–#247 #259 #261).
 
 ---
 
@@ -46,7 +46,7 @@ M1–M3 move to v3.1 (R2, R3, R6, L2 are protected).
 | **v2.21** | ★ Move to the new address | P5 move helper · (P8 ✅ in v2.18 · P6 → v3.1, Marcel 18 Nov) | **Wed 2 Dec** — must be live **before** the switch on 5 Dec | ✅ P5 move helper shipped in v2.20 (#108); #174 deviceId + nutritionGoal in the move file ✅ v2.21 (2 Dec) | — |
 | *(V3)* | *Domain switch = v3.0-a1* | *`ROADMAP-V3.md` slice 1; export window for existing users 2–5 Dec* | *Sat 5 Dec* | — | P5 |
 | **v2.19a** | Calories | L2 `estimateNutrition` + "≈ 520 kcal" · L3 outlier tool (R1-Q7 split) | **Wed 9 Dec** | ✅ L2.1 (#124), L2.2 (#126), L3 (#125) shipped early in v2.21 (2 Dec); BH-19 tool fix ✅ v2.22 (#183, 5 Dec) | R3 |
-| **v2.19b** | Structured editor + ownership | R6 `origin`/`forkedFrom` + "reset to original" · R4 editor with ingredient picker | **Sat 12 Dec** | in progress: R4.2 line model (#162) ✅ v2.21 · R6.1 `origin`/`forkedFrom` fork rule ✅ v2.22 (#142, 5 Dec) | R3 |
+| **v2.19b** | Structured editor + ownership | R6 `origin`/`forkedFrom` + "reset to original" · R4 editor with ingredient picker | **Sat 12 Dec** | R4 ✅: R4.2 line model (#162) v2.21, R4.3 form rows (#163) v3.0-a1, R4.4 stored `ing` (#164) v3.0-a2 · R6.1 `origin`/`forkedFrom` fork rule ✅ v2.22 (#142, 5 Dec) | R3 |
 | — | **Scope freeze** | no new v2 features after this | **Tue 15 Dec 2026** | — | — |
 | **v2.19c** | Capture maps to the master | R5 + capture check on 10 real samples | **Wed 16 Dec** | in progress: R5.1 (#169) + R5.2 (#170) ✅ v2.21 | R3 |
 | **v2.22** | Nutrition goal | M1 ✅ (#138, v2.20) · M3 ✅ (#156, v2.21) · M2 ✅ v2.22 (#165, 5 Dec) | **Sat 19 Dec** | ✅ shipped early in v2.22 (5 Dec) | L2 |
@@ -286,6 +286,8 @@ Full detail lives in the git history, the in-app changelog (`v2/src/version.js`)
 | v2.21 (2026-12-02) | L2.1 `estimateNutrition` (#124) · L2.2 kcal on card and detail (#126) · L3 outlier tool (#125) · M3 goal-aware assistant (#156) · AR-15 move file carries nutritionGoal + deviceId (#174) · UX-01/UX-02 cook-mode timer buttons 44 px and timer chip (#177 #178) · R4.2 ingredient line model (#162) · R5.1/R5.2 unmatched lines (#169 #170) · DG-24 twin merge lastCooked (#150) · TW-31 goal limits + hint (#151) |
 | v2.20 (2026-11-28) | G3.3 assistant deletes only user-created recipes, guard in code (#74) · P5 move helper (#108) · M1 nutrition goal in the cook profile (#138) · R2.3 ingredient master 113 → 150 (#106) · R4.1 `searchIngredients` type-ahead core (#139) · BH-16/DG-22 lost Drive ack no longer forks a recipe or drops another device's ♥/rating/photos (#90 #130) · DG-20/DG-21 import `items[]` cleaned, doubled items fixed (#111 #112) · TW-23/26/27 month parsing, `coerceUpdate` tips, pinned behaviour (#93 #113 #114) · TW-20 twin merge decision (#91) · BH-14 import sheet in UI language (#84) · C-5 same-origin isolation (#135) · ADRs: hosting/URL layout (#141), accounts and sharing D10/D11 (#140) |
 | v2.22 (2026-12-05) | R6.1 editing a base recipe makes your version (#142) · M2 nutrition filter chips (#165) · BH-19 outlier tool fix (#183) · AR-18 lost-ack recovery by id provenance (#176) · E1.3 clean English starter recipes (#193) |
+| v3.0-a1 (2026-12-20, live) | V2-line items inside the domain switch: R4.3 recipe-form rows (#163) · #175 `ing` row key · #184 stable timer chips · #227 fractions · #133 tests |
+| v3.0-a2 (2026-12-24, prepared) | V2-line items: R4.4 picked ingredient stored as `items[].ing` (#164) · BH-21/TW-34 step timer (#208 #211) · DG-25 stale edit form (#209) · TW-33 (#210) · TW-30 (#217) · shopping rows BH-25/BH-26/DG-30/DG-32/TW-38 (#243–#247) · staples as whole words (#261) · ingredient master 150 → 448 (#259) · app shortcuts (#239) · filter chips of different kinds combine with AND (PR #271) |
 
 **Architecture decisions worth remembering** (details in the linked files):
 - Sharing models (Epic I): couples = shared Drive file + Google Picker, no backend; friends without

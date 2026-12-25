@@ -2,8 +2,6 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, waitForCookbook, openRecipe } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const r = snapshot("en").recipes.find((x) => x.name && x.ingredients?.length && x.steps?.length);
 // Das Markdown trägt den gespeicherten (deutschen) Rezeptnamen; die Überschriften sind englisch.
 const stored = snapshot().recipes.find((x) => x.id === r.id);

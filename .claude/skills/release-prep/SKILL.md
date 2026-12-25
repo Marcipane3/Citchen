@@ -1,14 +1,14 @@
 ---
 name: release-prep
-description: Citchen pipeline release preparation. Twice-weekly (Wed + Sat) guard pass on next, version bump, roadmap update rule, release-captain GO/NO-GO, then opens the next→main release PR with a device-test checklist. Never merges to main.
+description: Citchen pipeline release preparation. On demand, when Marcel says "release": guard pass on next, version bump, roadmap update rule, release-captain GO/NO-GO, then opens the next→main release PR with a device-test checklist. Never merges to main.
 disable-model-invocation: true
 ---
 
-# /release-prep — release candidate (twice a week)
+# /release-prep — release candidate (on demand)
 
-Runs **Wednesday and Saturday** (since 2026-11-19, Marcel: 4–6 h/week). Each run is a full release
-prep sized to **one ~1 h device check**. There is no separate retry mode any more: after a NO-GO the
-next run (3–4 days later) simply tries again.
+Runs **when Marcel says "release"** in a live session (since 2026-12-22; the Wed + Sat task is paused).
+Each run is a full release prep sized to **one ~1 h device check**. After a NO-GO, tell Marcel the
+blockers, fix them in the session if he agrees, and run it again.
 
 You prepare what Marcel will put live. Read `CLAUDE.md`, `qa/AGENT-CONVENTIONS.md` and `ROADMAP.md`
 (the "update rule" and the recommendation flow). GitHub REST only: `R=repos/Marcipane3/Citchen`.
@@ -39,7 +39,7 @@ issues that is still open to `status:merged` (replace its old status label).
 Then collect the issues merged since the last release: issues labelled `status:merged`, cross-checked
 with `git log origin/main..origin/next` (`[#N]` or `#N` in commit titles). **Version** = their milestone (lowest if
 mixed). Only fixes → patch `v2.N.1`. More than about **1 h** of device checks → include only the oldest
-issues, leave the rest for the next run (Wednesday or Saturday), and say so (rule 5 "fits the slot").
+issues, leave the rest for the next release, and say so (rule 5 "fits the slot").
 Version names follow `ROADMAP-V3.md` §3: `v2.N` until the scope freeze, `v3.0-aN` / `v3.0-bN` for V3
 slices and closed-test fixes (`BUILD` = `YYYY-MM-DD-v<version>`, `CACHE` = `koch-v<version>-1`).
 
@@ -97,8 +97,8 @@ only (NO-GO, #a, #b)`; the next run keys on it (step 0). P2/P3 findings → issu
    - Manual steps, if any (for example "apply migration X in Supabase before merging")
    - **How to merge:** "Create a merge commit" (not squash). **Rollback:** "Revert" on this PR;
      Pages redeploys the previous version in about 1 min.
-   - **Merge before the next run:** while this PR is open nothing is merged into `next` (release
-     freeze), and the next run (Wednesday or Saturday) stops at step 0. Merge, or close it, within ~3 days.
+   - **Merge soon:** while this PR is open nothing is merged into `next` (release freeze), so all other
+     work waits. Merge it, or close it, before the next build session.
 
 ## Final message
 `Release PR #N v<version> ready: k issues, ~X min device test` or `NO-GO: <reasons, issue links>` or

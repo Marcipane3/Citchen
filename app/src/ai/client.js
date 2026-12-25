@@ -18,7 +18,7 @@ export { VISION_MODEL };
 export const WEB_FETCH_TOOL = { type: "web_fetch_20260209", name: "web_fetch", max_uses: 3 };
 
 export class AiError extends Error {
-  constructor(msg, kind) { super(msg); this.kind = kind; } // "nokey"|"offline"|"auth"|"ratelimit"|"overloaded"|"refusal"|"api"
+  constructor(msg, kind, status = 0) { super(msg); this.kind = kind; this.status = status; } // "nokey"|"offline"|"auth"|"ratelimit"|"overloaded"|"refusal"|"credit"|"api"; UI-Text: errorText.js
 }
 
 function headers(key, beta = "") {
@@ -38,7 +38,7 @@ function headers(key, beta = "") {
  * models.CHAT_MODELS (effort, Token-Boden, Fallback nur wo das Modell ihn kennt).
  * cacheSystem (Q2): der System-Prompt wird als Block mit cache_control gesendet → Folge-Anfragen
  * mit demselben Prompt lesen ihn aus dem Cache (~10 % des Preises). Unter der Mindestlänge des
- * Modells (5.5-Modelle: 512 Tokens) cached die API still nicht — kein Fehler.
+ * Modells cached die API still nicht — kein Fehler.
  */
 export function buildRequest({ system, messages, maxTokens = 4096, model = null, tools = null, task = null, cacheSystem = false }) {
   const taskCfg = task ? TASKS[task] : null;
@@ -61,10 +61,12 @@ export function buildRequest({ system, messages, maxTokens = 4096, model = null,
 async function throwForStatus(r) {
   let detail = "";
   try { detail = (await r.json())?.error?.message || ""; } catch (e) { /* egal */ }
-  if (r.status === 401) throw new AiError("API-Schlüssel ungültig oder widerrufen. Prüfe ihn in den Einstellungen.", "auth");
-  if (r.status === 429) throw new AiError("Rate-Limit erreicht — kurz warten und nochmal versuchen.", "ratelimit");
-  if (r.status === 529) throw new AiError("Anthropic-API gerade überlastet — gleich nochmal versuchen.", "overloaded");
-  throw new AiError(`API-Fehler ${r.status}${detail ? ": " + detail : ""}`, "api");
+  if (r.status === 401) throw new AiError("API key is invalid or was revoked. Check it in the settings.", "auth");
+  if (r.status === 429) throw new AiError("Rate limit reached — wait a moment and try again.", "ratelimit");
+  if (r.status === 529) throw new AiError("The Anthropic API is overloaded — try again in a moment.", "overloaded");
+  // Guthaben leer: die API meldet das als 400/402 mit „credit balance“ im Text.
+  if (r.status === 402 || /credit balance/i.test(detail)) throw new AiError("No credit left on the Anthropic account.", "credit");
+  throw new AiError(`HTTP ${r.status}${detail ? ": " + detail : ""}`, "api", r.status);
 }
 
 /**
@@ -76,9 +78,9 @@ async function throwForStatus(r) {
  */
 export async function complete({ system, messages, maxTokens = 4096, model = null, tools = null, task = null, cacheSystem = false, action = "other" }) {
   const key = getKey();
-  if (!key) throw new AiError("Kein API-Schlüssel hinterlegt (Einstellungen → KI).", "nokey");
+  if (!key) throw new AiError("No API key saved (Settings → AI).", "nokey");
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    throw new AiError("Offline — KI braucht eine Internetverbindung.", "offline");
+    throw new AiError("Offline — AI needs an internet connection.", "offline");
   }
 
   const convo = messages.slice();
@@ -90,7 +92,7 @@ export async function complete({ system, messages, maxTokens = 4096, model = nul
     try {
       r = await fetch(API_URL, { method: "POST", headers: headers(key, beta), body: JSON.stringify(body) });
     } catch (e) {
-      throw new AiError("Keine Verbindung zur Anthropic-API (offline oder blockiert).", "offline");
+      throw new AiError("No connection to the Anthropic API (offline or blocked).", "offline");
     }
     if (!r.ok) await throwForStatus(r);
     data = await r.json();
@@ -108,9 +110,9 @@ export async function complete({ system, messages, maxTokens = 4096, model = nul
   recordUsage({ action, model: data.model || body.model, usage: used });
 
   if (data.stop_reason === "refusal") {
-    throw new AiError("Die KI hat diese Anfrage abgelehnt. Formuliere sie anders oder versuch es mit einer anderen Quelle.", "refusal");
+    throw new AiError("The AI declined this request. Word it differently or try another source.", "refusal");
   }
-  // Antwort nach Block-Typ lesen: Sonnet 5.5 kann leere thinking-Blöcke voranstellen.
+  // Antwort nach Block-Typ lesen: Sonnet kann leere thinking-Blöcke voranstellen.
   const text = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
   return { text, usage: used, stopReason: data.stop_reason };
 }

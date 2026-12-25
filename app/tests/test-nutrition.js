@@ -5,7 +5,7 @@ import { estimateNutrition, parseServings } from "../src/data/nutrition.js";
 import { buildIndex, matchLine } from "../src/data/ingredientMatch.js";
 
 const read = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
-const ing = (id, de, extra = {}) => ({ id, names: { de, en: id, es: id, da: id }, base: "g", shop: "g", ...extra });
+const ing = (id, de, extra = {}) => ({ id, names: { de, en: id }, base: "g", shop: "g", ...extra });
 const MASTER = { version: 1, ingredients: [
   ing("rice", "Reis", { per100: { kcal: 350, protein: 7, carbs: 78, fat: 1 } }),
   ing("egg", "Ei", { plural: { de: "Eier" }, units: { piece: 50 }, per100: { kcal: 140, protein: 12, carbs: 1, fat: 10 } }),
@@ -66,14 +66,16 @@ test("nutrition: parseServings reads only clear serving counts", () => {
   assertDeepEqual(parseServings("4 Personen"), S(4));
   assertDeepEqual(parseServings("~4 (Basis)"), S(4));
   assertDeepEqual(parseServings(4), S(4));
+  for (const v of ["4 servings", "about 4", "serves 4", "4 people", "~4 (base)"]) assertDeepEqual(parseServings(v), S(4), v);
 });
 test("nutrition: parseServings reads pieces as per piece", () => {
   assertDeepEqual(parseServings("12 Stücke"), P(12));
   assertDeepEqual(parseServings("12 Stück"), P(12));
   assertDeepEqual(parseServings("~16 Stücke"), P(16));
+  assertDeepEqual(parseServings("12 pieces"), P(12));
 });
 test("nutrition: parseServings → null for anything else", () => {
-  for (const v of ["1 Zucchini, 2 Paprika", "1 Laib", "1 Blech", "2 Pizzen", "2 Pizzen / 1 Blech", "1 Glas Starter", "einige", "0", "", undefined, null, 0, 2.5]) {
+  for (const v of ["1 Zucchini, 2 Paprika", "1 Laib", "1 Blech", "2 Pizzen", "2 Pizzen / 1 Blech", "1 Glas Starter", "einige", "1 loaf", "1 tray", "2 pizzas", "1 jar of starter", "0", "", undefined, null, 0, 2.5]) {
     assertEqual(parseServings(v), null, `servings ${JSON.stringify(v)}`);
   }
 });

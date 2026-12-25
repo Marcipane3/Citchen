@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <!-- Content-Security-Policy (v3.0-a1, ADR C-20 §5): GitHub Pages sends no headers, so it lives here.
        Every host the code talks to must be listed; app/tests/test-csp.js checks it. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DQmok0Zto5nxFLAbQxWe9iz6IElztHMzcoIcBMBZS6o='; connect-src 'self' https://wbvhgeqdixrcfeszsiob.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0lwQTMwHzayjrkpXLznFniuKtbm70o/SAFWQx63ibQs='; connect-src 'self' https://wbvhgeqdixrcfeszsiob.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="theme-color" content="#c8632e" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="no-referrer" />
   <link rel="icon" href="icon-192.png" />
-  <title>Einkaufsliste</title>
+  <title>Shopping list</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Karla:wght@400;600;700&display=swap" />
@@ -58,44 +58,17 @@
     import { rpc } from "./src/data/supabase.js";
     import { isListed, inviteFromHash } from "./src/features/shopping/friendMerge.js";
 
-    const DICT = {
-      de: { title: "Einkaufsliste", titleOf: "Einkaufsliste von {owner}", intro: "Füg hinzu, was noch fehlt — es landet direkt auf der Liste. Kein Konto nötig.",
-        itemPh: "z. B. Hafermilch", add: "Hinzufügen", yourName: "Dein Name (optional)", namePh: "damit man weiß, von wem’s kommt",
-        onList: "Steht schon drauf", empty: "Die Liste ist gerade leer.", pending: "Gerade vorgeschlagen",
-        pendingNote: "Kommt auf die Liste, sobald die App das nächste Mal geöffnet wird.", by: "von {name}",
-        added: "✓ „{name}“ hinzugefügt", already: "„{name}“ steht schon drauf — nochmal tippen, um es trotzdem hinzuzufügen.",
-        badLink: "Dieser Link ist ungültig oder wurde zurückgesetzt. Frag nach einem neuen.", offline: "Keine Verbindung — versuch es gleich nochmal.",
-        busy: "Gerade zu viele Vorschläge — versuch es später nochmal.", failed: "Das hat nicht geklappt — versuch es nochmal.",
-        updated: "Stand: {time}", refresh: "🔄 Aktualisieren" },
-      en: { title: "Shopping list", titleOf: "{owner}’s shopping list", intro: "Add what’s missing — it goes straight onto the list. No account needed.",
-        itemPh: "e.g. oat milk", add: "Add", yourName: "Your name (optional)", namePh: "so they know who it’s from",
-        onList: "Already on the list", empty: "The list is empty right now.", pending: "Just suggested",
-        pendingNote: "Lands on the list the next time the app is opened.", by: "from {name}",
-        added: "✓ Added “{name}”", already: "“{name}” is already on the list — tap again to add it anyway.",
-        badLink: "This link is invalid or has been reset. Ask for a new one.", offline: "No connection — try again in a moment.",
-        busy: "Too many suggestions right now — try again later.", failed: "That didn’t work — please try again.",
-        updated: "As of {time}", refresh: "🔄 Refresh" },
-      es: { title: "Lista de la compra", titleOf: "Lista de la compra de {owner}", intro: "Añade lo que falta — va directo a la lista. Sin cuenta.",
-        itemPh: "p. ej. leche de avena", add: "Añadir", yourName: "Tu nombre (opcional)", namePh: "para saber de quién viene",
-        onList: "Ya en la lista", empty: "La lista está vacía ahora mismo.", pending: "Recién sugerido",
-        pendingNote: "Entra en la lista la próxima vez que se abra la app.", by: "de {name}",
-        added: "✓ «{name}» añadido", already: "«{name}» ya está en la lista — toca otra vez para añadirlo igualmente.",
-        badLink: "Este enlace no es válido o se ha restablecido. Pide uno nuevo.", offline: "Sin conexión — inténtalo de nuevo en un momento.",
-        busy: "Demasiadas sugerencias ahora — inténtalo más tarde.", failed: "No ha funcionado — inténtalo de nuevo.",
-        updated: "Actualizado: {time}", refresh: "🔄 Actualizar" },
-      da: { title: "Indkøbsliste", titleOf: "{owner}s indkøbsliste", intro: "Tilføj det, der mangler — det lander direkte på listen. Ingen konto nødvendig.",
-        itemPh: "f.eks. havremælk", add: "Tilføj", yourName: "Dit navn (valgfrit)", namePh: "så man ved, hvem det er fra",
-        onList: "Står allerede på listen", empty: "Listen er tom lige nu.", pending: "Lige foreslået",
-        pendingNote: "Kommer på listen, næste gang appen åbnes.", by: "fra {name}",
-        added: "✓ „{name}“ tilføjet", already: "„{name}“ står allerede på listen — tryk igen for at tilføje den alligevel.",
-        badLink: "Linket er ugyldigt eller er blevet nulstillet. Bed om et nyt.", offline: "Ingen forbindelse — prøv igen om lidt.",
-        busy: "For mange forslag lige nu — prøv igen senere.", failed: "Det lykkedes ikke — prøv igen.",
-        updated: "Opdateret: {time}", refresh: "🔄 Opdater" },
+    const TEXT = {
+      title: "Shopping list", titleOf: "{owner}’s shopping list", intro: "Add what’s missing — it goes straight onto the list. No account needed.",
+      itemPh: "e.g. oat milk", add: "Add", yourName: "Your name (optional)", namePh: "so they know who it’s from",
+      onList: "Already on the list", empty: "The list is empty right now.", pending: "Just suggested",
+      pendingNote: "Lands on the list the next time the app is opened.", by: "from {name}",
+      added: "✓ Added “{name}”", already: "“{name}” is already on the list — tap again to add it anyway.",
+      badLink: "This link is invalid or has been reset. Ask for a new one.", offline: "No connection — try again in a moment.",
+      busy: "Too many suggestions right now — try again later.", failed: "That didn’t work — please try again.",
+      updated: "As of {time}", refresh: "🔄 Refresh",
     };
-    const LOCALES = { de: "de-DE", en: "en-GB", es: "es-ES", da: "da-DK" };
-    const lang = (navigator.languages || [navigator.language || "en"]).map((l) => String(l).slice(0, 2).toLowerCase()).find((l) => DICT[l]) || "en";
-    const t = (k, p = {}) => Object.entries(p).reduce((s, [a, b]) => s.replaceAll(`{${a}}`, b), DICT[lang][k]);
-    document.documentElement.lang = lang;
+    const t = (k, p = {}) => Object.entries(p).reduce((s, [a, b]) => s.replaceAll(`{${a}}`, b), TEXT[k]);
 
     const NAME_KEY = "kochFriendName";
     const store = {
@@ -203,7 +176,7 @@
 
       const foot = el("div", "foot");
       let when = "";
-      if (view.updated) { try { when = t("updated", { time: new Date(view.updated).toLocaleString(LOCALES[lang], { weekday: "short", hour: "2-digit", minute: "2-digit" }) }); } catch (e) { /* egal */ } }
+      if (view.updated) { try { when = t("updated", { time: new Date(view.updated).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }) }); } catch (e) { /* egal */ } }
       foot.append(el("span", "muted", when));
       const refresh = el("button", "ghost", t("refresh")); refresh.type = "button"; refresh.onclick = load;
       foot.append(refresh);

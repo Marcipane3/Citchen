@@ -45,14 +45,13 @@ function oldOrigin() {
       plannerLeftovers: true,
       listMeta: { fileId: "partnerFile_1234567890", ownFileId: "ownFile_1234567890", linked: true, dirty: true, lastSync: "2026-11-20T10:00:00Z" },
       friendInbox: { ownerToken: TOKEN, invite: "b".repeat(32), ownerName: "Marcel", seen: ["s1", "s2"], published: "hash" },
-      matches: ["r05"],
       theme: "dark",
       shopSort: "alpha",
       // gehört Drive bzw. ist Sync-Zustand — darf nicht mit
       collection: { dirty: false, fileId: "x" }, recipesBase: [{ id: "r01" }], listNews: [{ name: "Milch" }],
     },
     ls: {
-      kochv2_lang: "es",
+      kochv2_lang: "es", // gewählte Sprache bis v3.0-a1 — reist nicht mehr mit (#192)
       kochv2_model: "claude-sonnet-5-5",
       kochv2_sort: "az",
       kochv2_cookPortions: JSON.stringify({ r01: 2 }),
@@ -91,7 +90,7 @@ test("#108 moveFile: Round-Trip — exportieren, leere neue Adresse importieren,
   assertDeepEqual(n.K.get("lagerPantry"), o.K.get("lagerPantry"));
   assertDeepEqual(n.K.get("lagerFridge"), o.K.get("lagerFridge"));
   assertEqual(n.K.get("friendInbox").ownerToken, TOKEN);
-  assertEqual(n.L.get("kochv2_lang"), "es");
+  assertEqual(n.L.get("kochv2_lang"), undefined, "die Sprachwahl gibt es nicht mehr");
   assertDeepEqual(JSON.parse(n.L.get("kochv2_cookPortions")), { r01: 2 });
   assertEqual(n.S.get("plans").get("current").days[0].recipeId, "r01");
   assertEqual(n.S.get("lists").get("current").items[0].name, "Milch");
@@ -157,34 +156,34 @@ test("#108 moveFile: Import prüft jeden Wert — Unbekanntes und Kaputtes fäll
     instructions: "x".repeat(50001),
   } });
   const { data, dropped } = parseMoveFile(text);
-  assertDeepEqual(data, { pantry: [{ name: "Reis", cat: "Trockenwaren", on: true }], language: "da" });
-  assertDeepEqual(dropped.sort(), ["apiKey", "fridge", "friendsLink", "instructions", "recipes", "theme"]);
+  assertDeepEqual(data, { pantry: [{ name: "Reis", cat: "Trockenwaren", on: true }] }, "language aus einer alten Datei wird übergangen");
+  assertDeepEqual(dropped.sort(), ["apiKey", "fridge", "friendsLink", "instructions", "language", "recipes", "theme"]);
 });
 
 test("#108 moveFile: Import füllt nur leere Speicher; andere Daten nur nach Zustimmung", async () => {
   const { file } = await exportOld();
   const n = fakeOrigin({
     kv: { cookProfile: { level: "Anfänger" }, theme: "dark" },   // Profil anders, Theme gleich
-    ls: { kochv2_lang: "de" },                                    // Sprache beim Erststart gewählt
+    ls: { kochv2_sort: "newest" },                                  // hier anders eingestellt
   });
   const plan = planMoveImport(file.data, await collectValues(n.io));
   assertDeepEqual(plan.conflicts, ["profile", "prefs"]);
-  assertDeepEqual(Object.keys(plan.replace).sort(), ["language", "profile"]);
+  assertDeepEqual(Object.keys(plan.replace).sort(), ["cookbookSort", "profile"]);
   assert(plan.unchanged.includes("theme"));
   assert("pantry" in plan.fill && "friendsLink" in plan.fill, "leere Speicher werden gefüllt");
-  assert("cookbookSort" in plan.fill, "fehlender Einzelwert der Gruppe wird gefüllt");
+  assert("model" in plan.fill, "fehlender Einzelwert der Gruppe wird gefüllt");
 
   // Ablehnen: vorhandene Daten bleiben, leere werden trotzdem gefüllt
   await writeValues(writesFor(plan, false), n.io);
   assertDeepEqual(n.K.get("cookProfile"), { level: "Anfänger" });
-  assertEqual(n.L.get("kochv2_lang"), "de");
+  assertEqual(n.L.get("kochv2_sort"), "newest");
   assertDeepEqual(n.K.get("lagerPantry"), file.data.pantry);
 
   // Zustimmen: ersetzt
-  const n2 = fakeOrigin({ kv: { cookProfile: { level: "Anfänger" } }, ls: { kochv2_lang: "de" } });
+  const n2 = fakeOrigin({ kv: { cookProfile: { level: "Anfänger" } }, ls: { kochv2_sort: "newest" } });
   await writeValues(writesFor(planMoveImport(file.data, await collectValues(n2.io)), true), n2.io);
   assertEqual(n2.K.get("cookProfile").level, "Profi");
-  assertEqual(n2.L.get("kochv2_lang"), "es");
+  assertEqual(n2.L.get("kochv2_sort"), "az");
 });
 
 test("#108 moveFile: zweiter Import derselben Datei ändert nichts und fragt nichts", async () => {
@@ -237,14 +236,12 @@ test("#108 moveFile: Dateiname citchen-umzug-JJJJ-MM-TT.json", () => {
   assertEqual(moveFileName(new Date("2026-12-03T23:00:00Z")), "citchen-umzug-2026-12-03.json");
 });
 
-test("#108 moveFile: jeder Ablehnungs-Code und jeder Rückfrage-Bereich hat Text in DE/EN/ES/DA", async () => {
+test("#108 moveFile: jeder Ablehnungs-Code und jeder Rückfrage-Bereich hat Text", async () => {
   const { DICT } = await import("../src/i18n.js");
   const sections = [...new Set(ENTRIES.filter((e) => !e.merge).map((e) => e.section))];
-  for (const lang of ["de", "en", "es", "da"]) {
-    const m = DICT[lang].settings.move;
-    for (const code of ["notText", "tooBig", "notJson", "notMove", "newer"]) assert(typeof m.err[code] === "string" && m.err[code], `${lang}: err.${code} fehlt`);
-    for (const s of sections) assert(typeof m.section[s] === "string" && m.section[s], `${lang}: section.${s} fehlt`);
-  }
+  const m = DICT.settings.move;
+  for (const code of ["notText", "tooBig", "notJson", "notMove", "newer"]) assert(typeof m.err[code] === "string" && m.err[code], `err.${code} fehlt`);
+  for (const s of sections) assert(typeof m.section[s] === "string" && m.section[s], `section.${s} fehlt`);
 });
 
 /* ---------- #174: Ernährungsziel + deviceId, und ein Inventar aller Speicherschlüssel ---------- */

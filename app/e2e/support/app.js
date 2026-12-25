@@ -3,13 +3,11 @@
 
 import { expect } from "@playwright/test";
 
-/** UI-Text in der Sprache der Seite, aus app/src/i18n.js (dem Modul der App selbst); `{param}` wird ersetzt. */
+/** UI-Text (Englisch), aus app/src/i18n.js (dem Modul der App selbst); `{param}` wird ersetzt. */
 export async function ui(page, key, params = {}) {
   const text = await page.evaluate(async (key) => {
     const { DICT } = await import("/app/src/i18n.js");
-    const lang = document.documentElement.lang;
-    const hit = (l) => key.split(".").reduce((o, k) => (o == null ? o : o[k]), DICT[l]);
-    return hit(lang) ?? hit("de");
+    return key.split(".").reduce((o, k) => (o == null ? o : o[k]), DICT);
   }, key);
   if (typeof text !== "string") throw new Error(`i18n-Schlüssel fehlt: ${key}`);
   return text.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
@@ -27,15 +25,37 @@ export async function waitForCookbook(page) {
   await expect(page.locator("#cards .rcard").first()).toBeVisible();
 }
 
+/** Filter-Fläche über der Leiste unten öffnen (Sortierung und Chips, #251). */
+export async function openFilters(page) {
+  await page.locator("#filterBtn").click();
+  await expect(page.locator("#filterControls")).toBeVisible();
+}
+
 /** Tab der unteren Leiste antippen: cookbook | lager | shopping | planner | assistant. */
 export async function tab(page, go) {
   await page.locator(`nav.tabbar .tab[data-go="${go}"]`).click();
 }
 
-/** Eintrag im ☰-Menü: match | capture | settings | guide | __export | __login. */
+/** Eintrag im ☰-Menü: capture | settings | __login. */
 export async function menu(page, go) {
   await page.locator("#menuBtn").click();
   await page.locator(`.sheet .menu-item[data-go="${go}"]`).click();
+}
+
+/** ☰ → Einstellungen → KI-Einstellungen; alle eingeklappten Bereiche offen. */
+export async function aiSettings(page) {
+  await menu(page, "settings");
+  await page.locator("#open-ai").click();
+  await expect(page.locator("#ai-conn")).toBeVisible();
+  await page.evaluate(() => document.querySelectorAll("main details:not(#instr-fixed)").forEach((d) => { d.open = true; }));
+}
+
+/** Einen KI-Schlüssel verbinden (die Fake-API nimmt jeden an). */
+export async function saveKey(page, key) {
+  await aiSettings(page);
+  await page.locator("#set-key").fill(key);
+  await page.locator("#key-save").click();
+  await expect(page.locator("#key-status")).toHaveText(/saved/i);
 }
 
 /** Karte im Kochbuch per exaktem Namen. */
@@ -88,7 +108,6 @@ async function fillRows(editor, values) {
 export async function signIn(page) {
   await menu(page, "settings");
   await page.locator("#drive-connect").click();
-  // Der Status-Teil nach „·“ kommt aus data/syncRules.js (dort fest deutsch) → nur Vorspann und ✓ prüfen.
   const [head] = (await ui(page, "settings.driveConnected", { s: "\0" })).split("\0");
   await expect(page.locator("#drive-status")).toHaveText(new RegExp("^" + head.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ".* ✓$"));
 }

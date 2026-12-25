@@ -8,7 +8,7 @@ import { buildCapturePrompt, buildBulkPrompt } from "../src/features/capture/par
 import { buildSystemPrompt, profileBlock, DEFAULT_PROFILE } from "../src/ai/prompts.js";
 import { ingMatchCat, itemIcon, ingredientIcons } from "../src/data/catalog.js";
 import { DEFAULT_PANTRY } from "../src/features/lager/logic.js";
-import { DICT, LANGS } from "../src/i18n.js";
+import { DICT } from "../src/i18n.js";
 
 const v2 = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(v2, p), "utf8");
@@ -19,23 +19,23 @@ const PROFILE = { ...DEFAULT_PROFILE, diet: "Vegan, keine Eier", servings: "~2" 
 
 test("C3: Erfassung mit Vorrat → 🛒-Regel nennt den Vorrat; ohne Vorrat keine Regel", () => {
   const withStock = buildCapturePrompt("aus diesem Bild", { staples: ["Salz", "Reis"] });
-  assert(withStock.includes("🛒") && withStock.includes("Salz, Reis"), "🛒-Regel mit Vorrat fehlt");
+  assert(withStock.includes("🛒") && withStock.includes("Salt, Rice"), "🛒-Regel mit Vorrat fehlt");
   const plain = buildCapturePrompt("aus diesem Bild");
-  assert(!plain.includes("bekommen am Ende"), "ohne Vorrat keine 🛒-Regel (rückwärtskompatibel)");
+  assert(!plain.includes("at the end"), "ohne Vorrat keine 🛒-Regel (rückwärtskompatibel)");
 });
 
 test("C3: Abschreiben bleibt quelltreu — kein Koch-Profil im Erfassungs-Prompt", () => {
   const p = buildCapturePrompt("von dieser URL", { staples: ["Salz"] });
-  assert(p.includes("inhaltlich treu"), "Treue-Regel fehlt");
-  assert(!p.includes("KOCH-PROFIL"), "Profil darf eine Vorlage nicht umschreiben");
+  assert(p.includes("true to the source"), "Treue-Regel fehlt");
+  assert(!p.includes("COOKING PROFILE"), "Profil darf eine Vorlage nicht umschreiben");
 });
 
 test("C3: KI-Ideen folgen dem Koch-Profil (Ernährung, Portionen); Auslesen nicht", () => {
   const gen = buildBulkPrompt({ generate: true, wish: "Pasta", count: 3, profile: PROFILE, staples: ["Salz"] });
-  assert(gen.includes("Vegan, keine Eier") && gen.includes("~2 Portionen"), "Profil fehlt beim Erfinden");
+  assert(gen.includes("Vegan, keine Eier") && gen.includes("~2 servings"), "Profil fehlt beim Erfinden");
   assert(gen.includes("🛒"), "🛒-Regel fehlt beim Erfinden");
   const extract = buildBulkPrompt({ generate: false, profile: PROFILE, staples: ["Salz"] });
-  assert(!extract.includes("KOCH-PROFIL"), "beim Auslesen kein Profil");
+  assert(!extract.includes("COOKING PROFILE"), "beim Auslesen kein Profil");
   assert(extract.includes("🛒"), "🛒-Regel auch beim Auslesen");
 });
 
@@ -46,17 +46,15 @@ test("C3: Assistent und Erfassung nutzen denselben Profil-Block (eine Quelle)", 
 
 /* ---------- C2 ---------- */
 
-test("C2: jeder Erfassungs-Fehlercode hat eine Übersetzung in allen Sprachen", () => {
+test("C2: jeder Erfassungs-Fehlercode hat einen Text", () => {
   const src = read("src/features/capture/parse.js");
-  const codes = new Set(["disabled", "invalid", ...[...src.matchAll(/CaptureParseError\("(\w+)"/g)].map((m) => m[1])]);
+  const codes = new Set(["invalid", ...[...src.matchAll(/CaptureParseError\("(\w+)"/g)].map((m) => m[1])]);
   assert(codes.size >= 5, "Fehlercodes nicht gefunden");
-  for (const { code } of LANGS) for (const c of codes) {
-    assert(typeof get(DICT[code], "capture.err." + c) === "string", `${code}: capture.err.${c} fehlt`);
-  }
+  for (const c of codes) assert(typeof get(DICT, "capture.err." + c) === "string", `capture.err.${c} fehlt`);
 });
 
 test("C2: keine fest verdrahteten deutschen Texte mehr in der Sammel-Erfassung", () => {
-  const src = read("src/features/capture/capture.js");
+  const src = read("src/features/capture/capture.js") + read("src/features/capture/review.js") + read("src/features/capture/photos.js");
   assert(!src.includes('" Zutaten'), "„Zutaten“ hart kodiert");
   assert(!src.includes('" Min"'), "„Min“ hart kodiert");
   assert(src.includes("onSubmit"), "Bearbeiten muss onSubmit nutzen (sonst Doppel-Speichern)");
@@ -96,8 +94,7 @@ test("D2: ≥ 95 % der Zutaten der Basis-Rezepte bekommen ein Symbol", () => {
   assert(hit / all.length >= 0.95, `nur ${hit}/${all.length}`);
 });
 
-test("D2: ingredientIcons matcht auf Deutsch, zeigt lokalisiert; bei Längen-Abweichung Anzeige", () => {
-  assertEqual(ingredientIcons(["2 onions", "salt"], ["2 Zwiebeln", "Salz"]).join(), "🧅,🧂");
-  assertEqual(ingredientIcons(["2 Zwiebeln"], ["a", "b"]).join(), "🧅");
+test("D2: ingredientIcons — ein Symbol je Zeile, deutsch und englisch", () => {
+  assertEqual(ingredientIcons(["2 onions", "Salz"]).join(), "🧅,🧂");
   assertEqual(ingredientIcons(["etwas Liebe"]).join(), "");
 });

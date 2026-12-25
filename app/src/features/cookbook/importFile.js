@@ -4,7 +4,7 @@
 import { parseImportFile, summarizeImport } from "../../data/recipeImport.js";
 import { importRecipes } from "../../store.js";
 import { openSheet } from "../../ui/sheet.js";
-import { esc } from "../../ui/helpers.js";
+import { esc, pickJsonFile } from "../../ui/helpers.js";
 import { t } from "../../i18n.js";
 
 /** Strukturiertes Problem aus parseImportFile → ein übersetzter Satz. Feldnamen bleiben technisch. */
@@ -54,18 +54,5 @@ export async function importText(text) {
 
 /** Dateiauswahl öffnen (Klick muss aus der Nutzergeste kommen); Fehler beim Lesen → Meldung, nichts geändert. */
 export function pickAndImport() {
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = ".json,application/json";
-  input.style.display = "none";
-  document.body.appendChild(input);
-  input.addEventListener("change", async () => {
-    const file = input.files && input.files[0];
-    input.remove();
-    if (!file) return;
-    try { await importText(await file.text()); }
-    catch (e) { alert(t("importFile.readFail", { msg: e.message })); }
-  });
-  input.addEventListener("cancel", () => input.remove());
-  input.click();
+  pickJsonFile(importText, (e) => alert(t("importFile.readFail", { msg: e.message })));
 }

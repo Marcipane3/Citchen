@@ -7,7 +7,7 @@
 
 import { CATEGORIES } from "../../data/schema.js";
 import { getTotalMinutes } from "../../data/derive.js";
-import { t, tCat, DE_MONTHS, MONTH_DICT } from "../../i18n.js";
+import { t, tCat, DE_MONTHS, EN_MONTHS, canonicalCuisine, canonicalSeason } from "../../i18n.js";
 
 const SPECIAL_KEYS = {
   "__fav": "chip.fav", "__alltag": "chip.alltag", "__besonders": "chip.besonders",
@@ -18,6 +18,11 @@ const SPECIAL_KEYS = {
 
 /** Zeit-Chips → Höchstdauer in Minuten (`__quick` = ≤ 30 bleibt der alte Schlüssel). */
 const TIME_CHIPS = { "__t15": 15, "__quick": 30, "__t60": 60 };
+/** Spezial-Chips gleicher Art sind Alternativen (ODER); jede Art ist eine eigene Facette. */
+const SPECIAL_FACETS = [
+  ["__fav"], ["__alltag", "__besonders"], ["__mealprep"], ["__totry"],
+  Object.keys(TIME_CHIPS), ["__protein", "__light", "__lowcarb"],
+];
 const withinMinutes = (r, max) => { const m = getTotalMinutes(r); return m !== null && m <= max; };
 
 /**
@@ -104,16 +109,6 @@ export function similarRecipe(name, recipes) {
   return (recipes || []).find((r) => r && nameKey(r.name) === key) || null;
 }
 
-/**
- * Wie similarRecipe, aber gegen die Anzeige-Namen UND die deutschen Originale (übersetzte UI);
- * zurück kommt immer das Rezept, wie es angezeigt wird.
- */
-export function similarShown(name, shown, de) {
-  const hit = similarRecipe(name, shown) || similarRecipe(name, de);
-  if (!hit) return null;
-  return (shown || []).find((r) => r.id === hit.id) || hit;
-}
-
 /** Jedes Wort der Suche muss in Name, Zutaten, Tipps oder Küche vorkommen (Reihenfolge egal). */
 function matchesQuery(r, q) {
   const words = searchNorm(q).split(/\s+/).filter(Boolean);
@@ -145,8 +140,8 @@ function normalizeSelection({ chip = "Alle", cuisine = null, season = null,
 }
 
 /**
- * Hauptfilter: query (Name/Zutat) immer als UND-Bedingung, dazu bis zu vier
- * Facetten (Kategorien / Spezial-Chips / Küche / Saison). `mode` bestimmt, wie
+ * Hauptfilter: query (Name/Zutat) immer als UND-Bedingung, dazu die Facetten
+ * Kategorien / je Art von Spezial-Chip (SPECIAL_FACETS) / Küche / Saison. `mode` bestimmt, wie
  * die *belegten* Facetten verknüpft werden: "and" (Default) oder "or".
  * Rückwärtskompatibel zur alten Einzel-Signatur.
  */
@@ -156,9 +151,12 @@ export function filterRecipes(recipes, opts = {}) {
 
   const facets = [];
   if (cats.length) facets.push((r) => cats.includes(r.category));
-  if (specials.length) facets.push((r) => specials.some((s) => matchesChip(r, s, estOf)));
-  if (cuisineSel.length) facets.push((r) => cuisineSel.includes(r.cuisine));
-  if (seasonSel.length) facets.push((r) => seasonSel.includes(r.season));
+  for (const kind of SPECIAL_FACETS) {
+    const sel = specials.filter((s) => kind.includes(s));
+    if (sel.length) facets.push((r) => sel.some((s) => matchesChip(r, s, estOf)));
+  }
+  if (cuisineSel.length) facets.push((r) => cuisineSel.includes(canonicalCuisine(r.cuisine)));
+  if (seasonSel.length) facets.push((r) => seasonSel.includes(canonicalSeason(r.season)));
 
   return recipes.filter((r) => {
     if (!matchesQuery(r, query)) return false;
@@ -175,7 +173,8 @@ export function activeFilterCount(opts = {}) {
 
 /** Vorhandene Küchen/Saisons für Filter-Dropdowns. */
 export function distinctValues(recipes, field) {
-  return [...new Set(recipes.map((r) => r[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+  const canon = field === "season" ? canonicalSeason : canonicalCuisine; // „Italian“ und "Italienisch" sind EIN Filter
+  return [...new Set(recipes.map((r) => canon(r[field])).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
 }
 
 /* ---------- v2.17 (F4): Sortieren ---------- */
@@ -198,10 +197,10 @@ export function cookedMonthKey(v) {
   return +y[1] * 100 + monthFromWord(v);
 }
 
-/** Monatswörter in DE, EN, ES, DA: nur GANZE Wörter — voller Name oder 3-Buchstaben-Kürzel („Mär.“, „mayo“, „maj“). */
+/** Monatswörter deutsch und englisch: nur GANZE Wörter — voller Name oder 3-Buchstaben-Kürzel („Mär.“, „May“). */
 const plain = (w) => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const MONTH_WORDS = new Map();
-for (const names of [DE_MONTHS, ...Object.values(MONTH_DICT)]) {
+for (const names of [DE_MONTHS, EN_MONTHS]) {
   names.forEach((name, i) => {
     const w = plain(name);
     MONTH_WORDS.set(w, i + 1);

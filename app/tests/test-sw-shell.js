@@ -1,7 +1,6 @@
 // Tests: sw.js SHELL-Abdeckung (K4a). Invariante: JEDES ES-Modul unter src/ muss im
 // Service-Worker-Precache (SHELL-Liste) stehen — sonst 404 bei frischer Offline-Installation
-// und die App startet offline nicht. Diese Prüfung fand am 2026-06-14 das fehlende
-// data/baseLang.js. Reiner Node-Test (fs + path), keine Abhängigkeiten, kein DOM.
+// und die App startet offline nicht. Reiner Node-Test (fs + path), keine Abhängigkeiten, kein DOM.
 import { test, assert } from "./runner.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";

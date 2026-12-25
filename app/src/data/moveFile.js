@@ -17,7 +17,6 @@
 
 import { DEFAULT_PROFILE } from "../ai/prompts.js";
 import { CHAT_MODELS, CHAT_MODEL_SUCCESSORS } from "../ai/models.js";
-import { LANGS } from "../i18n.js";
 import { SORTS } from "../features/cookbook/filter.js";
 import { sanitizeItem } from "./listFile.js";
 import { GOAL_KEY, cleanGoal } from "./nutritionGoal.js";
@@ -189,9 +188,7 @@ export const ENTRIES = Object.freeze([
   { name: "shoppingLink", section: "shoppingLink", src: { kv: "listMeta" }, check: shoppingLink },
   { name: "friendsLink", section: "friends", src: { kv: "friendInbox" }, check: friendsLink },
   { name: "deviceId", section: "prefs", src: { kv: "deviceId" }, check: deviceId, fillOnly: true },
-  { name: "matches", section: "matches", src: { kv: "matches" }, check: strList(5000, 100) },
   { name: "theme", section: "prefs", src: { kv: "theme" }, check: oneOf(["system", "light", "dark"]) },
-  { name: "language", section: "prefs", src: { ls: "kochv2_lang" }, check: oneOf(LANGS.map((l) => l.code)) },
   { name: "model", section: "prefs", src: { ls: "kochv2_model" }, check: oneOf(MODEL_IDS) },
   { name: "cookbookSort", section: "prefs", src: { ls: "kochv2_sort" }, check: oneOf(SORTS) },
   { name: "shopSort", section: "prefs", src: { kv: "shopSort" }, check: oneOf(["aisle", "alpha"]) },
@@ -214,7 +211,12 @@ export const EXCLUDED = Object.freeze({
   recipesPendingBase: "sync",
   recipesMinted: "sync",
   recipesBackup: "sync",
+  recipesGermanBackup: "sync",
+  recipesGermanBackupFile: "sync",
   listNews: "transient",
+  kochv2_lang: "transient", // gewählte Sprache bis v3.0-a1, wird beim Start entfernt
+  kochv2_tour: "transient", // Tour auf diesem Gerät schon gezeigt?
+  captureDrafts: "transient", // gelesene, noch nicht gespeicherte Foto-Entwürfe
   "progress:": "transient", // Kochfortschritt je Rezept (Präfix)
 });
 

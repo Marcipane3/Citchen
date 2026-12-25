@@ -1,57 +1,59 @@
 // ingredientRows.js — R4.3: Zutaten-Editor mit Zeilen Menge · Einheit · Name (Type-ahead über den Stamm)
-// und Freitext-Umschalter je Zeile. Gespeichert wird weiter nur Text (kanonisch deutsch) über composeLine.
+// und Freitext-Umschalter je Zeile. Gespeichert wird weiter nur Text über composeLine.
 import { composeLine, splitLineParts } from "../data/ingredientLine.js";
 import { UNITS, UNIT_IDS } from "../data/units.js";
 import { searchIngredients } from "../data/ingredientMatch.js";
 import { getItemIndex } from "../store.js";
-import { getLang, t } from "../i18n.js";
+import { t } from "../i18n.js";
 import { esc } from "./helpers.js";
 
 const MAX_SUGGESTIONS = 6;
 const recsCache = new WeakMap(); // Index → Liste der Datensätze (searchIngredients cached je Objekt)
 
-/** Anzeigename einer Zutat in einer Sprache (Fallback deutsch). */
-export function ingName(rec, lang) {
-  return (rec && rec.names && (rec.names[lang] || rec.names.de)) || "";
+/** Anzeigename einer Zutat: englisch, sonst deutsch. */
+export function ingName(rec) {
+  return (rec && rec.names && (rec.names.en || rec.names.de)) || "";
 }
 
-/** Zeile (deutscher Text) → Zeilen-Zustand. Zeilen, die nicht verlustfrei zerlegbar sind, bleiben Freitext. */
+/** Zeile → Zeilen-Zustand. Zeilen, die nicht verlustfrei zerlegbar sind, bleiben Freitext. */
 export function rowFromLine(line) {
   const p = splitLineParts(line);
   if (typeof p.free === "string") return { free: true, text: p.free };
-  const amount = p.amount === null || p.amount === undefined ? "" : String(p.amount).replace(".", ",");
-  const keep = { amountMax: p.amountMax, group: p.group, optional: p.optional, buy: p.buy };
+  const amount = p.amount === null || p.amount === undefined ? "" : String(p.amount);
+  const keep = { amountMax: p.amountMax, group: p.group, optional: p.optional, buy: p.buy, written: p.written };
   return { free: false, amount, unit: p.unit || "", name: p.name, keep, pick: null };
 }
 
-/**
- * Zeilen-Zustand → deutsche Zeile. Eine aus dem Stamm gewählte Zutat (`pick`, solange der Name
- * unverändert der Anzeigename ist) wird mit ihrem deutschen Stamm-Namen gespeichert (Regel 2).
- */
-export function lineFromRow(row, lang, byId) {
+/** Zeilen-Zustand → Zeile. */
+export function lineFromRow(row) {
   if (row.free) return String(row.text || "").trim();
-  let name = String(row.name || "").trim();
-  const rec = row.pick && byId ? byId.get(row.pick) : null;
-  if (rec && name === ingName(rec, lang)) name = ingName(rec, "de");
-  return composeLine({ ...(row.keep || {}), amount: row.amount, unit: row.unit, name });
+  return composeLine({ ...(row.keep || {}), amount: row.amount, unit: row.unit, name: String(row.name || "").trim() });
+}
+
+/** Zeilen-Zustand → { line, ing }: `ing` nur, solange der Name unverändert der gewählte Anzeigename ist (#164). */
+export function pairFromRow(row, byId) {
+  const line = lineFromRow(row);
+  const rec = !row.free && row.pick && byId ? byId.get(row.pick) : null;
+  return { line, ing: rec && String(row.name || "").trim() === ingName(rec) ? rec.id : null };
 }
 
 /** Bis zu 6 Vorschläge aus dem Stamm (leer, solange er nicht geladen ist). */
-export function suggest(index, query, lang) {
+export function suggest(index, query) {
   if (!index || !index.byId) return [];
   let recs = recsCache.get(index);
   if (!recs) recsCache.set(index, (recs = [...index.byId.values()]));
-  return searchIngredients(recs, query, lang, MAX_SUGGESTIONS);
+  return searchIngredients(recs, query, "en", MAX_SUGGESTIONS);
 }
 
 /**
- * Baut den Editor in `mount`; liefert eine Funktion, die die deutschen Zeilen (ohne leere) zurückgibt.
+ * Baut den Editor in `mount`; liefert eine Funktion, die { line, ing }-Paare (ohne leere Zeilen) zurückgibt:
+ * `line` ist die Zeile, `ing` die gewählte Stamm-ID (#164) oder null (Freitext, keine Auswahl,
+ * Name nach der Auswahl geändert).
  * `index` optional (Tests); sonst der geladene Stamm-Index zum Zeitpunkt der Eingabe.
  */
 export function makeIngredientEditor(mount, initial, { getIndex = getItemIndex } = {}) {
   const wrap = document.createElement("div");
   const rows = []; // { el, state, read() }
-  const lang = () => getLang();
 
   function addRow(line) {
     const st = line ? rowFromLine(line) : { free: false, amount: "", unit: "", name: "", keep: {}, pick: null };
@@ -60,7 +62,7 @@ export function makeIngredientEditor(mount, initial, { getIndex = getItemIndex }
     el.innerHTML = `
       <div class="ing-parts">
         <input class="f ing-amount" inputmode="decimal" placeholder="${esc(t("form.ingAmount"))}" aria-label="${esc(t("form.ingAmount"))}">
-        <select class="f ing-unit" aria-label="${esc(t("form.ingUnit"))}"><option value="">${esc(t("form.ingNoUnit"))}</option>${UNIT_IDS.map((u) => `<option value="${esc(u)}">${esc(UNITS[u].names[lang()] || UNITS[u].names.de)}</option>`).join("")}</select>
+        <select class="f ing-unit" aria-label="${esc(t("form.ingUnit"))}"><option value="">${esc(t("form.ingNoUnit"))}</option>${UNIT_IDS.map((u) => `<option value="${esc(u)}">${esc(UNITS[u].names.en)}</option>`).join("")}</select>
         <span class="ing-namebox"><input class="f ing-name" autocomplete="off" placeholder="${esc(t("form.ingName"))}" aria-label="${esc(t("form.ingName"))}" role="combobox" aria-expanded="false"><ul class="ing-sugg" role="listbox" hidden></ul></span>
       </div>
       <input class="f ing-free" placeholder="${esc(t("form.ingPlaceholder"))}" aria-label="${esc(t("form.ingredients"))}">
@@ -77,9 +79,9 @@ export function makeIngredientEditor(mount, initial, { getIndex = getItemIndex }
       toggle.textContent = st.free ? t("form.ingStructured") : t("form.ingFree");
     };
     const closeList = () => { list.hidden = true; name.setAttribute("aria-expanded", "false"); hits = []; active = -1; };
-    const pick = (rec) => { st.pick = rec.id; name.value = ingName(rec, lang()); st.name = name.value; closeList(); };
+    const pick = (rec) => { st.pick = rec.id; name.value = ingName(rec); st.name = name.value; closeList(); };
     const renderList = () => {
-      list.innerHTML = hits.map((r, i) => `<li role="option" data-i="${i}" class="${i === active ? "on" : ""}">${esc(ingName(r, lang()))}</li>`).join("");
+      list.innerHTML = hits.map((r, i) => `<li role="option" data-i="${i}" class="${i === active ? "on" : ""}">${esc(ingName(r))}</li>`).join("");
       list.hidden = !hits.length;
       name.setAttribute("aria-expanded", String(!!hits.length));
     };
@@ -94,7 +96,7 @@ export function makeIngredientEditor(mount, initial, { getIndex = getItemIndex }
     free.addEventListener("input", () => { st.text = free.value; });
     name.addEventListener("input", () => {
       st.name = name.value; st.pick = null;
-      hits = suggest(getIndex(), name.value.trim(), lang()); active = -1; renderList();
+      hits = suggest(getIndex(), name.value.trim()); active = -1; renderList();
     });
     name.addEventListener("keydown", (e) => {
       if (list.hidden || !hits.length) {
@@ -118,7 +120,7 @@ export function makeIngredientEditor(mount, initial, { getIndex = getItemIndex }
         if (next.free) return;
         Object.assign(st, next); amount.value = st.amount; unit.value = st.unit; name.value = st.name;
       } else {
-        st.text = lineFromRow(st, lang(), (getIndex() || {}).byId); st.free = true; free.value = st.text;
+        st.text = lineFromRow(st); st.free = true; free.value = st.text;
       }
       paint();
     };
@@ -138,5 +140,5 @@ export function makeIngredientEditor(mount, initial, { getIndex = getItemIndex }
   add.onclick = () => addRow("").querySelector(".ing-name").focus();
   mount.appendChild(wrap);
   mount.appendChild(add);
-  return () => rows.map((r) => lineFromRow(r.st, lang(), (getIndex() || {}).byId)).filter(Boolean);
+  return () => rows.map((r) => pairFromRow(r.st, (getIndex() || {}).byId)).filter((p) => p.line);
 }

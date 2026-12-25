@@ -1,64 +1,34 @@
-// check-snapshots.mjs — Validiert die generierten Sprach-Snapshots gegen die
-// deutsche Basis. Aufruf: node app/tools/check-snapshots.mjs [da,es,en]
-// Prüft: gleiche Anzahl+id+Reihenfolge, Schema-Gültigkeit (category-Enum!),
-// Array-Längen + 🛒-Marker erhalten, wie viele Rezepte tatsächlich übersetzt sind.
-import { readFileSync, existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+// check-snapshots.mjs — prüft die mitgelieferten Starter-Rezepte: der englische Snapshot (Startbestand) gegen den
+// deutschen (nur noch Vergleich für die einmalige Umstellung, englishStarters.js). Aufruf: node app/tools/check-snapshots.mjs
+// Gleiche ids in gleicher Reihenfolge, gültiges Schema, gleich viele Zutaten, Schritte und 🛒, gleiche feste Werte,
+// kein deutsches Wort im englischen Text, nichts Persönliches in beiden.
+import { readFileSync } from "node:fs";
 import { validateRecipe } from "../src/data/schema.js";
-import { checkTranslation } from "../src/data/baseLang.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA = join(__dirname, "..", "data");
-const LANGS = (process.argv[2] ? process.argv[2].split(",") : ["da", "es", "en"]).map((s) => s.trim());
+const load = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), "utf8")).recipes;
+const de = load("rezepte.snapshot.json"), en = load("rezepte.snapshot.en.json");
 
-// Deutsche Einheiten/Umlaute, die im englischen Snapshot nichts verloren haben (category bleibt kanonisch deutsch).
-const GERMAN_EN = /\b(Min|Std|TL|EL|Prise|Stk|Bund|Zehe)\b|[äöüßÄÖÜ]/;
-const englishText = (r) => [r.name, r.time, r.tips, ...(r.ingredients || []), ...(r.steps || [])].filter((x) => typeof x === "string").join("\n");
+// Deutsche Einheiten, Umlaute, Tipp-Wörter und Dezimalkommas haben im englischen Text nichts verloren.
+const GERMAN = /\b(Min|Std|Sek|TL|EL|Liter|Prise|Stk|Bund|Zehe|Laib|Blech|Pizzen|Glas|Basis|Belag|Verwendung|Technik|Alltags-Upgrade)\b|[äöüßÄÖÜ]|\d,\d/;
+const personal = (r) => !!(r.feedback || r.rating || r.cookedCount || r.lastCooked || r.favorite || (r.photos || []).length);
+const text = (r) => [r.name, r.time, r.servings, r.tips, ...(r.ingredients || []), ...(r.steps || [])].filter((x) => typeof x === "string").join("\n");
+const carts = (r) => ((r.ingredients || []).join(" ").match(/🛒/g) || []).length;
 
-const base = JSON.parse(readFileSync(join(DATA, "rezepte.snapshot.json"), "utf8"));
-const baseById = new Map(base.recipes.map((r) => [r.id, r]));
-console.log(`Basis: ${base.recipes.length} Rezepte\n`);
+const problems = [];
+if (en.length !== de.length) problems.push(`Anzahl: ${en.length} englisch, ${de.length} deutsch`);
+en.forEach((r, i) => {
+  const say = (msg) => problems.push(`${r.id}: ${msg}`);
+  const base = de[i];
+  const valid = validateRecipe(r);
+  if (!valid.valid) say(valid.errors.join("; "));
+  const german = GERMAN.exec(text(r));
+  if (german) say(`deutsches Wort „${german[0]}“`);
+  if (!base || base.id !== r.id) { say("steht im deutschen Snapshot nicht an derselben Stelle"); return; }
+  if (personal(r) || personal(base)) say("trägt persönliche Angaben");
+  for (const f of ["category", "cuisine", "season", "effort", "difficulty"]) if (r[f] !== base[f]) say(`${f} weicht ab`);
+  for (const f of ["ingredients", "steps"]) if (r[f].length !== base[f].length) say(`${f}: ${r[f].length} statt ${base[f].length}`);
+  if (carts(r) !== carts(base)) say(`🛒: ${carts(r)} statt ${carts(base)}`);
+});
 
-let totalProblems = 0;
-for (const lang of LANGS) {
-  const file = join(DATA, `rezepte.snapshot.${lang}.json`);
-  if (!existsSync(file)) { console.log(`✗ ${lang}: Datei fehlt`); totalProblems++; continue; }
-  const snap = JSON.parse(readFileSync(file, "utf8"));
-  const probs = [];
-  let germanLeft = 0, translated = 0, fellBack = 0, schemaBad = 0, warned = 0;
-
-  if (snap.recipes.length !== base.recipes.length) probs.push(`Anzahl ${snap.recipes.length}≠${base.recipes.length}`);
-
-  for (let i = 0; i < snap.recipes.length; i++) {
-    const r = snap.recipes[i];
-    const b = baseById.get(r.id);
-    if (!b) { probs.push(`unbekannte id ${r.id}`); continue; }
-    if (base.recipes[i] && base.recipes[i].id !== r.id) probs.push(`Reihenfolge bei #${i}: ${r.id}≠${base.recipes[i].id}`);
-
-    const v = validateRecipe(r);
-    if (!v.valid) { schemaBad++; if (schemaBad <= 3) probs.push(`${r.id} Schema: ${v.errors.join("; ")}`); }
-    if (lang === "en") {
-      const bad = GERMAN_EN.exec(englishText(r));
-      if (bad) { germanLeft++; if (germanLeft <= 5) probs.push(`${r.id} deutsches Token im EN-Snapshot: "${bad[0]}"`); }
-    }
-    if (b.category !== r.category) probs.push(`${r.id} category geändert: ${r.category}`);
-
-    const warns = checkTranslation(b, { name: r.name, ingredients: r.ingredients, steps: r.steps, tips: r.tips });
-    if (warns.length) { warned++; if (warned <= 5) probs.push(`${r.id} ⚠ ${warns.join(", ")}`); }
-
-    if (r.name !== b.name) translated++; else fellBack++;
-  }
-
-  const ok = probs.length === 0 && schemaBad === 0 && germanLeft === 0;
-  console.log(`${ok ? "✓" : "✗"} ${lang}: ${translated} übersetzt, ${fellBack} deutsch geblieben, ${schemaBad} Schema-Fehler, ${warned} Marker/Längen-Warnungen`);
-  for (const p of probs.slice(0, 12)) console.log(`    · ${p}`);
-  // Stichprobe r01
-  const s = snap.recipes.find((r) => r.id === "r01");
-  if (s) console.log(`    r01 → "${s.name}" | Zutat[1]: "${s.ingredients[1]}" | tips: "${(s.tips || "").slice(0, 70)}…"`);
-  totalProblems += probs.length + schemaBad;
-  console.log("");
-}
-
-console.log(totalProblems === 0 ? "ALLES SAUBER ✓" : `${totalProblems} Probleme — siehe oben`);
-process.exit(totalProblems === 0 ? 0 : 1);
+console.log(problems.length ? problems.join("\n") + `\n${problems.length} Probleme` : `${en.length} Starter-Rezepte: ALLES SAUBER ✓`);
+process.exit(problems.length ? 1 : 0);

@@ -38,17 +38,17 @@ test("gate: ohne Key kein Premium; mit Key Premium; Entfernen sperrt wieder", ()
 
 test("gate: Modell-Default Haiku 5.5, Wechsel nur auf bekannte IDs (IDs aus models.js)", () => {
   assertEqual(gate.getModel(), "claude-haiku-5-5");
-  gate.setModel("claude-sonnet-5-5");
-  assertEqual(gate.getModel(), "claude-sonnet-5-5");
+  gate.setModel("claude-sonnet-5-6");
+  assertEqual(gate.getModel(), "claude-sonnet-5-6");
   gate.setModel("gpt-9000"); // unbekannt → ignoriert
-  assertEqual(gate.getModel(), "claude-sonnet-5-5");
+  assertEqual(gate.getModel(), "claude-sonnet-5-6");
   gate.setModel("claude-haiku-5-5");
 });
 
-test("#79: Textmodelle sind Haiku 5.5 (Standard) und Sonnet 5.5; die 4.x-IDs sind nicht mehr wählbar", () => {
+test("#79: Textmodelle sind Haiku 5.5 (Standard) und Sonnet 5.6; die 4.x-IDs sind nicht mehr wählbar", () => {
   assertDeepEqual(CHAT_MODELS.map((m) => [m.id, m.label]), [
-    ["claude-haiku-5-5", "Haiku 5.5 — schnell & günstig (Standard)"],
-    ["claude-sonnet-5-5", "Sonnet 5.5 — stärker"],
+    ["claude-haiku-5-5", "Haiku 5.5"],
+    ["claude-sonnet-5-6", "Sonnet 5.6"],
   ]);
   assertEqual(DEFAULT_CHAT_MODEL, "claude-haiku-5-5");
   gate.setModel("claude-sonnet-4-6");
@@ -56,18 +56,22 @@ test("#79: Textmodelle sind Haiku 5.5 (Standard) und Sonnet 5.5; die 4.x-IDs sin
 });
 
 // gate.resolveModel(gespeichert) ist genau das, was getModel() mit dem Wert aus localStorage macht.
+test("gespeicherte Wahl Sonnet 5.5 → Sonnet 5.6 (Modellwechsel behält die Wahl)", () => {
+  assertEqual(gate.resolveModel("claude-sonnet-5-5"), "claude-sonnet-5-6");
+});
+
 test("#79: gespeicherte Wahl Haiku 4.5 → Haiku 5.5", () => {
   assertEqual(gate.resolveModel("claude-haiku-4-5"), "claude-haiku-5-5");
 });
 
-test("#79: gespeicherte Wahl Sonnet 4.6 → Sonnet 5.5", () => {
-  assertEqual(gate.resolveModel("claude-sonnet-4-6"), "claude-sonnet-5-5");
+test("#79: gespeicherte Wahl Sonnet 4.6 → Sonnet 5.6", () => {
+  assertEqual(gate.resolveModel("claude-sonnet-4-6"), "claude-sonnet-5-6");
 });
 
 test("#79: andere unbekannte gespeicherte Wahl → Standard (wie bisher); gültige Wahl bleibt", () => {
   assertEqual(gate.resolveModel("claude-opus-3"), DEFAULT_CHAT_MODEL);
   assertEqual(gate.resolveModel(null), DEFAULT_CHAT_MODEL, "nichts gespeichert");
-  assertEqual(gate.resolveModel("claude-sonnet-5-5"), "claude-sonnet-5-5");
+  assertEqual(gate.resolveModel("claude-sonnet-5-6"), "claude-sonnet-5-6");
 });
 
 test("gate: looksLikeKey", () => {
@@ -134,7 +138,7 @@ test("coerceRecipe: totalTime aus prep+cook abgeleitet, time daraus", () => {
   delete raw.time;
   const { recipe } = coerceRecipe(raw);
   assertEqual(recipe.totalTime, 30);
-  assertEqual(recipe.time, "30 Min");
+  assertEqual(recipe.time, "30 min");
 });
 
 test("coerceRecipe: ungültige Kategorie → Fehler, kein Rezept", () => {
@@ -152,9 +156,9 @@ test("coerceRecipe: nested tipps{} wird zum Konventions-String", () => {
   const raw = { ...FULL, tips: undefined, tipps: { toppings: ["Minze", "Feta"], variationen: ["Couscous statt Bulgur"], alltagsUpgrade: "Mandeln rösten" } };
   const { recipe, errors } = coerceRecipe(raw);
   assertEqual(errors.length, 0, errors.join("; "));
-  assert(recipe.tips.startsWith("Topping: Minze oder Feta."));
+  assert(recipe.tips.startsWith("Topping: Minze or Feta."));
   assert(recipe.tips.includes("Swap: Couscous statt Bulgur."));
-  assert(recipe.tips.includes("Alltags-Upgrade: Mandeln rösten."));
+  assert(recipe.tips.includes("Everyday upgrade: Mandeln rösten."));
 });
 
 test("tippsToString: leere Eingaben", () => {
@@ -194,58 +198,57 @@ test("buildCollectionContext: eine Zeile pro Rezept, ids enthalten", () => {
   assert(ctx.includes("r01|Süßkartoffel-Curry mit Kichererbsen|Vegetarische Hauptgerichte"));
 });
 
-test("buildSystemPrompt: Deutsch, Vorrat, 16 Kategorien, JSON-Regeln", () => {
+test("buildSystemPrompt: Englisch, Vorrat, 16 Kategorien, JSON-Regeln", () => {
   const sys = buildSystemPrompt({ recipes: R.slice(0, 3), staples: ["Mehl", "Reis"] });
-  assert(sys.includes("IMMER auf Deutsch"));
-  assert(sys.includes("Mehl, Reis"));
+  assert(sys.includes("ALWAYS answer in English"));
+  assert(sys.includes("Mehl, Rice"), "Vorrat englisch, eigene Artikel wie eingegeben");
   assert(sys.includes("Grundrezepte & Basissoßen"));
   assert(sys.includes('"type":"suggestions"'));
   assert(sys.includes("🛒"));
 });
 
-test("buildSystemPrompt: Profil-Felder + Sprache werden eingespeist (A3)", () => {
+test("buildSystemPrompt: Profil-Felder werden eingespeist (A3)", () => {
   const sys = buildSystemPrompt({
-    recipes: R.slice(0, 2), staples: ["Reis"], lang: "en",
+    recipes: R.slice(0, 2), staples: ["Reis"],
     profile: { diet: "Vegan, keine Eier", spices: "nur Salz", servings: "~2" },
   });
   assert(sys.includes("Vegan, keine Eier"), "Diät-Feld fehlt");
   assert(sys.includes("nur Salz"), "Gewürz-Feld fehlt");
-  assert(sys.includes("~2 Portionen"), "Portionen-Feld fehlt");
-  assert(sys.includes("IMMER auf Englisch"), "Sprachzeile fehlt");
+  assert(sys.includes("~2 servings"), "Portionen-Feld fehlt");
   assert(!sys.includes("Marcels persönlicher"), "alter hartkodierter Text noch da");
 });
 
 test("buildBulkPrompt: Text-Modus vs. Generieren, recipes-Array, 16 Kategorien (C1)", async () => {
   const { buildBulkPrompt } = await import("../src/features/capture/parse.js");
   const fromText = buildBulkPrompt({ generate: false });
-  assert(fromText.includes("Extrahiere ALLE Rezepte"));
+  assert(fromText.includes("Extract ALL recipes"));
   assert(fromText.includes('"recipes"'));
   assert(fromText.includes("Grundrezepte & Basissoßen"));
   const gen = buildBulkPrompt({ generate: true, wish: "schnelle Pasta", count: 4 });
-  assert(gen.includes("Erfinde 4"));
+  assert(gen.includes("Invent 4"));
   assert(gen.includes("schnelle Pasta"));
 });
 
 test("fromStockUserPrompt: Vorrat-Modus, Frischware wird betont (#1)", () => {
   const empty = fromStockUserPrompt({ fridge: [] });
-  assert(empty.includes("Vorrat") && empty.includes("suggestions-JSON"));
-  assert(!empty.includes("Kühlschrank ("), "ohne Frischware keine Klammer-Liste");
+  assert(empty.includes("pantry") && empty.includes("suggestions JSON"));
+  assert(!empty.includes("first ("), "ohne Frischware keine Klammer-Liste");
   const withFresh = fromStockUserPrompt({ fridge: [{ name: "Zucchini" }, { name: "Feta" }] });
   assert(withFresh.includes("Zucchini") && withFresh.includes("Feta"), "Frischware steht im Prompt");
-  assert(fromStockUserPrompt().includes("Vorrat"), "ohne Argument kein Crash");
+  assert(fromStockUserPrompt().includes("pantry"), "ohne Argument kein Crash");
 });
 
 test("suggestUserPrompt: Wochentag vs. Wochenende", () => {
-  assert(suggestUserPrompt({ isWeekend: false }).includes("Wochentag"));
-  assert(suggestUserPrompt({ isWeekend: true }).includes("Wochenende"));
+  assert(suggestUserPrompt({ isWeekend: false }).includes("weekday"));
+  assert(suggestUserPrompt({ isWeekend: true }).includes("weekend"));
 });
 
 test("planUserPrompt: enthält Plan, Locks und JSON-Format", () => {
   const plan = { days: [{ day: "Mo", recipeId: "r01" }, { day: "Di", recipeId: "rX", leftoverOf: "Mo" }] };
   const p = planUserPrompt({ wish: "leichter", plan, lockedDays: ["Mo"] });
   assert(p.includes("Mo: r01"));
-  assert(p.includes("(Reste von Mo)"));
-  assert(p.includes("Gesperrt (NICHT ändern): Mo"));
+  assert(p.includes("(leftovers from Mo)"));
+  assert(p.includes("Locked (do NOT change): Mo"));
   assert(p.includes('"type":"plan"'));
 });
 
@@ -257,139 +260,119 @@ const TPL_RX = [
 ];
 const TPL_FRIDGE = [{ name: "Zucchini", menge: "2 Stück" }, { name: "Feta" }];
 
-// Eingefrorene Kopie der Ausgabe von buildSystemPrompt VOR #69 (Stand next, 15.11.2026);
-// #73 hat dem Vertrag bewusst die Antworten "update" und "change" hinzugefügt, #74 "delete" (sonst unverändert).
+// Eingefrorene Ausgabe von buildSystemPrompt, Stand E2 (#196): alle Prompts sind seitdem englisch.
 // Nicht aus dem Code ableiten und nicht „mitziehen“: genau diese Bytes müssen ohne Vorlage herauskommen.
 // FROZEN_CONTRACT = der feste Ausgabe-Vertrag (Regeln 2–4), der an jede Vorlage angehängt wird.
 const FROZEN_CONTRACT = `
-2. Antworte mit GENAU EINEM JSON-Objekt (ohne Markdown-Zaun, ohne Text davor/danach):
-   - Vorschläge: {"type":"suggestions","intro":"1 Satz","items":[{"id":"r… oder null","name":"…","reason":"1 Satz"}]} — 3 bis 5 Stück. "id" nur, wenn das Rezept WIRKLICH im Kochbuch steht (exakte id aus der Liste). Neue Ideen: id=null.
-   - Vollrezept: {"type":"recipe","intro":"1 Satz","recipe":{…}} — Schema unten.
-   - Rezept ändern (nur, wenn ein ANGEHÄNGTES REZEPT in der Nachricht steht): {"type":"update","id":"r…","intro":"1 Satz","recipe":{…}} — "id" = die id des angehängten Rezepts; "recipe" = das KOMPLETTE geänderte Rezept im Schema unten, auf Deutsch. Herz, Bewertung, Notizen, Fotos und Koch-Daten gibt es hier nicht; die bleiben.
-   - Änderungswunsch OHNE angehängtes Rezept: nicht raten, sondern {"type":"change","id":"r…","intro":"1 Satz"} — exakte id aus der Kochbuch-Liste. Ist das Rezept nicht eindeutig, frag mit text nach.
-   - Rezept löschen (nur auf ausdrücklichen Wunsch): {"type":"delete","id":"r…","intro":"1 Satz"} — GENAU EINE exakte id aus der Kochbuch-Liste, nie eine Liste. Gelöscht werden können nur Rezepte, die der Nutzer selbst angelegt hat; Grundrezepte der App nicht (die App lehnt das ab).
-   - Sonst: {"type":"text","text":"…"}
-3. Rezept-Schema (flach, Schema v3):
-   {"name":str,"category":str (EXAKT eine von: Frühstück & Brunch / Schnelle Wochentags-Gerichte / Pasta & Nudeln / Reis & Getreide / Suppen & Eintöpfe / Salate & leichte Gerichte / Wochenend-Gerichte / Vegetarische Hauptgerichte / Deutsche Hausmannskost / Middle Eastern & Mediterran / Asiatisch inspiriert / Backen: Brot & Herzhaftes / Backen: Süßes & Kuchen / Muffins & Kleingebäck / Sourdough & Sauerteig / Grundrezepte & Basissoßen),"time":"25 Min","servings":"~4","effort":"alltag"|"besonders","difficulty":"einfach"|"mittel"|"aufwändig","cuisine":str,"prepTime":int,"cookTime":int,"totalTime":int,"mealPrep":bool,"toTry":true,"season":str|"","tags":[str],"ingredients":[str],"steps":[str],"tips":str}
-   - ingredients: eine Zutat pro Eintrag, mit Menge ("400g Kichererbsen (Dose)"). Zutaten, die NICHT im Vorrat sind, bekommen am Ende " 🛒".
-   - steps: kurze, nummerierbare Schritte; Zeitangaben als "X Min" schreiben (die App macht daraus Timer).
-   - tips: ein String nach der Konvention "Topping: … Swap: … Alltags-Upgrade: …".
-4. Vorschläge bevorzugt aus dem Kochbuch (Rotation: zuletzt Gekochtes meiden, wenn bekannt); höchstens 1–2 neue Ideen.`;
+2. Answer with EXACTLY ONE JSON object (no markdown fence, no text before or after):
+   - Suggestions: {"type":"suggestions","intro":"1 sentence","items":[{"id":"r… or null","name":"…","reason":"1 sentence"}]} — 3 to 5 items. "id" only if the recipe REALLY is in the cookbook (exact id from the list). New ideas: id=null.
+   - Full recipe: {"type":"recipe","intro":"1 sentence","recipe":{…}} — schema below.
+   - Change a recipe (only if the message contains an ATTACHED RECIPE): {"type":"update","id":"r…","intro":"1 sentence","recipe":{…}} — "id" = the id of the attached recipe; "recipe" = the COMPLETE changed recipe in the schema below. Keep the language of the attached recipe: if it is in German, write the changes in German too, and copy every line you do not change exactly. Heart, rating, notes, photos and cooking data do not exist here; they stay as they are.
+   - A wish for a change WITHOUT an attached recipe: do not guess, answer {"type":"change","id":"r…","intro":"1 sentence"} — exact id from the cookbook list. If it is not clear which recipe is meant, ask with text.
+   - Delete a recipe (only when explicitly asked): {"type":"delete","id":"r…","intro":"1 sentence"} — EXACTLY ONE exact id from the cookbook list, never a list. Only recipes the user created can be deleted; the app's starter recipes cannot (the app refuses).
+   - Otherwise: {"type":"text","text":"…"}
+3. Recipe schema (flat, schema v3). The German values of "category", "effort" and "difficulty" are fixed internal codes: use them exactly in these fields and never in text the user reads.
+   {"name":str,"category":str (EXACTLY one of: Frühstück & Brunch / Schnelle Wochentags-Gerichte / Pasta & Nudeln / Reis & Getreide / Suppen & Eintöpfe / Salate & leichte Gerichte / Wochenend-Gerichte / Vegetarische Hauptgerichte / Deutsche Hausmannskost / Middle Eastern & Mediterran / Asiatisch inspiriert / Backen: Brot & Herzhaftes / Backen: Süßes & Kuchen / Muffins & Kleingebäck / Sourdough & Sauerteig / Grundrezepte & Basissoßen),"time":"25 min","servings":"~4","effort":"alltag" (everyday)|"besonders" (special),"difficulty":"einfach" (easy)|"mittel" (medium)|"aufwändig" (challenging),"cuisine":str,"prepTime":int,"cookTime":int,"totalTime":int,"mealPrep":bool,"toTry":true,"season":str|"","tags":[str],"ingredients":[str],"steps":[str],"tips":str}
+   - ingredients: one ingredient per entry, with amount ("400g chickpeas (canned)", "2 tbsp olive oil"). Metric units, tsp and tbsp. Ingredients that are NOT in the pantry get " 🛒" at the end.
+   - steps: short steps that can be numbered; write times as "X min" (the app turns them into timers).
+   - tips: one string in the form "Topping: … Swap: … Everyday upgrade: …".
+4. Prefer suggestions from the cookbook (rotation: avoid what was cooked recently, if known); at most 1–2 new ideas.`;
 const FROZEN = [
-  { label: "Kühlschrank leer", args: { recipes: TPL_RX, staples: ["Mehl", "Reis"] }, head: `Du bist der Koch-Assistent in einer persönlichen Kochbuch-App.
+  { label: "Kühlschrank leer", args: { recipes: TPL_RX, staples: ["Mehl", "Reis"] }, head: `You are the cooking assistant in a personal cookbook app.
 
-KOCH-PROFIL:
-- Anfänger bis Mittelstufe, pragmatisch. Hauptsächlich vegetarisch (Eier/Fisch ok, kein Fleisch im Regelkauf).
-- Immer ~4 Portionen (Reste werden über mehrere Tage gegessen).
-- Wochentags: Schnell, 20–30 Min. Wochenende: Aufwendiger, Experimente, Backen.
-- Einkauf: Dänische Supermärkte + Middle-Eastern-Bazaars.
-- Ausstattung: Herd, Backofen, Mikrowelle, Mixer, Reiskocher. Kein Spezialgerät voraussetzen.
+COOKING PROFILE:
+- Beginner to intermediate, pragmatic. Mostly vegetarian (eggs/fish are fine, no meat in the regular shopping).
+- Always ~4 servings (leftovers are eaten over several days).
+- Weekdays: Quick, 20–30 min. Weekend: More elaborate, experiments, baking.
+- Shopping: Danish supermarkets + Middle Eastern bazaars.
+- Equipment: Stove, oven, microwave, blender, rice cooker. Do not assume special equipment.
 
-VORRAT (immer da — alles andere muss gekauft werden):
-Mehl, Reis
-Gewürze nur: Salz, Pfeffer, Paprika, Kreuzkümmel, Curry, Chiliflocken, Rosmarin, Muskat, Zimt. Andere Gewürze gelten als zu kaufen.
+PANTRY (always at home — everything else has to be bought):
+Mehl, Rice
+Spices only: salt, pepper, paprika, cumin, curry, chili flakes, rosemary, nutmeg, cinnamon. Other spices count as to be bought.
 
-KOCHBUCH (id|Name|Kategorie|Minuten|Aufwand|Küche|…):
+COOKBOOK (id|name|category|minutes|effort|cuisine|…):
 r01|Linsen-Dal|Vegetarische Hauptgerichte|alltag|Indisch|★5
-r02|Zimtschnecken|Kuchen & Süßes|neu
+r02|Zimtschnecken|Kuchen & Süßes|new
 
-REGELN:
-1. Antworte IMMER auf Deutsch, kurz und klar. AUSNAHME: Rezept-Inhalte ("recipe": name, ingredients, steps, tips, cuisine, season) IMMER auf Deutsch — die Rezeptdatei ist deutsch; nur "intro", "reason" und "text" in Deutsch.` },
-  { label: "Kühlschrank gefüllt", args: { recipes: TPL_RX, staples: ["Mehl", "Reis"], fridge: TPL_FRIDGE }, head: `Du bist der Koch-Assistent in einer persönlichen Kochbuch-App.
+RULES:
+1. ALWAYS answer in English, short and clear. Write recipe content ("recipe": name, ingredients, steps, tips, cuisine, season) in English too. Some recipes in the cookbook are in German: use their names exactly as they are.` },
+  { label: "Kühlschrank gefüllt", args: { recipes: TPL_RX, staples: ["Mehl", "Reis"], fridge: TPL_FRIDGE }, head: `You are the cooking assistant in a personal cookbook app.
 
-KOCH-PROFIL:
-- Anfänger bis Mittelstufe, pragmatisch. Hauptsächlich vegetarisch (Eier/Fisch ok, kein Fleisch im Regelkauf).
-- Immer ~4 Portionen (Reste werden über mehrere Tage gegessen).
-- Wochentags: Schnell, 20–30 Min. Wochenende: Aufwendiger, Experimente, Backen.
-- Einkauf: Dänische Supermärkte + Middle-Eastern-Bazaars.
-- Ausstattung: Herd, Backofen, Mikrowelle, Mixer, Reiskocher. Kein Spezialgerät voraussetzen.
+COOKING PROFILE:
+- Beginner to intermediate, pragmatic. Mostly vegetarian (eggs/fish are fine, no meat in the regular shopping).
+- Always ~4 servings (leftovers are eaten over several days).
+- Weekdays: Quick, 20–30 min. Weekend: More elaborate, experiments, baking.
+- Shopping: Danish supermarkets + Middle Eastern bazaars.
+- Equipment: Stove, oven, microwave, blender, rice cooker. Do not assume special equipment.
 
-VORRAT (immer da — alles andere muss gekauft werden):
-Mehl, Reis
-Gewürze nur: Salz, Pfeffer, Paprika, Kreuzkümmel, Curry, Chiliflocken, Rosmarin, Muskat, Zimt. Andere Gewürze gelten als zu kaufen.
+PANTRY (always at home — everything else has to be bought):
+Mehl, Rice
+Spices only: salt, pepper, paprika, cumin, curry, chili flakes, rosemary, nutmeg, cinnamon. Other spices count as to be bought.
 
-FRISCH IM KÜHLSCHRANK (jetzt verfügbar — bevorzugt verwerten):
+FRESH IN THE FRIDGE (available now — use up first):
 Zucchini (2 Stück), Feta
 
-KOCHBUCH (id|Name|Kategorie|Minuten|Aufwand|Küche|…):
+COOKBOOK (id|name|category|minutes|effort|cuisine|…):
 r01|Linsen-Dal|Vegetarische Hauptgerichte|alltag|Indisch|★5
-r02|Zimtschnecken|Kuchen & Süßes|neu
+r02|Zimtschnecken|Kuchen & Süßes|new
 
-REGELN:
-1. Antworte IMMER auf Deutsch, kurz und klar. AUSNAHME: Rezept-Inhalte ("recipe": name, ingredients, steps, tips, cuisine, season) IMMER auf Deutsch — die Rezeptdatei ist deutsch; nur "intro", "reason" und "text" in Deutsch.` },
-  { label: "lang en", args: { recipes: TPL_RX, staples: ["Mehl", "Reis"], lang: "en" }, head: `Du bist der Koch-Assistent in einer persönlichen Kochbuch-App.
+RULES:
+1. ALWAYS answer in English, short and clear. Write recipe content ("recipe": name, ingredients, steps, tips, cuisine, season) in English too. Some recipes in the cookbook are in German: use their names exactly as they are.` },
+  { label: "Profil ohne shopping/notes", args: { recipes: TPL_RX, staples: ["Reis"], profile: { shopping: "", notes: "" } }, head: `You are the cooking assistant in a personal cookbook app.
 
-KOCH-PROFIL:
-- Anfänger bis Mittelstufe, pragmatisch. Hauptsächlich vegetarisch (Eier/Fisch ok, kein Fleisch im Regelkauf).
-- Immer ~4 Portionen (Reste werden über mehrere Tage gegessen).
-- Wochentags: Schnell, 20–30 Min. Wochenende: Aufwendiger, Experimente, Backen.
-- Einkauf: Dänische Supermärkte + Middle-Eastern-Bazaars.
-- Ausstattung: Herd, Backofen, Mikrowelle, Mixer, Reiskocher. Kein Spezialgerät voraussetzen.
+COOKING PROFILE:
+- Beginner to intermediate, pragmatic. Mostly vegetarian (eggs/fish are fine, no meat in the regular shopping).
+- Always ~4 servings (leftovers are eaten over several days).
+- Weekdays: Quick, 20–30 min. Weekend: More elaborate, experiments, baking.
+- Equipment: Stove, oven, microwave, blender, rice cooker. Do not assume special equipment.
 
-VORRAT (immer da — alles andere muss gekauft werden):
-Mehl, Reis
-Gewürze nur: Salz, Pfeffer, Paprika, Kreuzkümmel, Curry, Chiliflocken, Rosmarin, Muskat, Zimt. Andere Gewürze gelten als zu kaufen.
+PANTRY (always at home — everything else has to be bought):
+Rice
+Spices only: salt, pepper, paprika, cumin, curry, chili flakes, rosemary, nutmeg, cinnamon. Other spices count as to be bought.
 
-KOCHBUCH (id|Name|Kategorie|Minuten|Aufwand|Küche|…):
+COOKBOOK (id|name|category|minutes|effort|cuisine|…):
 r01|Linsen-Dal|Vegetarische Hauptgerichte|alltag|Indisch|★5
-r02|Zimtschnecken|Kuchen & Süßes|neu
+r02|Zimtschnecken|Kuchen & Süßes|new
 
-REGELN:
-1. Antworte IMMER auf Englisch, kurz und klar. AUSNAHME: Rezept-Inhalte ("recipe": name, ingredients, steps, tips, cuisine, season) IMMER auf Deutsch — die Rezeptdatei ist deutsch; nur "intro", "reason" und "text" in Englisch.` },
-  { label: "Profil ohne shopping/notes", args: { recipes: TPL_RX, staples: ["Reis"], profile: { shopping: "", notes: "" } }, head: `Du bist der Koch-Assistent in einer persönlichen Kochbuch-App.
+RULES:
+1. ALWAYS answer in English, short and clear. Write recipe content ("recipe": name, ingredients, steps, tips, cuisine, season) in English too. Some recipes in the cookbook are in German: use their names exactly as they are.` },
+  { label: "Profil mit notes", args: { recipes: TPL_RX, staples: ["Reis"], profile: { notes: "Keine Pilze" } }, head: `You are the cooking assistant in a personal cookbook app.
 
-KOCH-PROFIL:
-- Anfänger bis Mittelstufe, pragmatisch. Hauptsächlich vegetarisch (Eier/Fisch ok, kein Fleisch im Regelkauf).
-- Immer ~4 Portionen (Reste werden über mehrere Tage gegessen).
-- Wochentags: Schnell, 20–30 Min. Wochenende: Aufwendiger, Experimente, Backen.
-- Ausstattung: Herd, Backofen, Mikrowelle, Mixer, Reiskocher. Kein Spezialgerät voraussetzen.
-
-VORRAT (immer da — alles andere muss gekauft werden):
-Reis
-Gewürze nur: Salz, Pfeffer, Paprika, Kreuzkümmel, Curry, Chiliflocken, Rosmarin, Muskat, Zimt. Andere Gewürze gelten als zu kaufen.
-
-KOCHBUCH (id|Name|Kategorie|Minuten|Aufwand|Küche|…):
-r01|Linsen-Dal|Vegetarische Hauptgerichte|alltag|Indisch|★5
-r02|Zimtschnecken|Kuchen & Süßes|neu
-
-REGELN:
-1. Antworte IMMER auf Deutsch, kurz und klar. AUSNAHME: Rezept-Inhalte ("recipe": name, ingredients, steps, tips, cuisine, season) IMMER auf Deutsch — die Rezeptdatei ist deutsch; nur "intro", "reason" und "text" in Deutsch.` },
-  { label: "Profil mit notes, lang da", args: { recipes: TPL_RX, staples: ["Reis"], profile: { notes: "Keine Pilze" }, lang: "da" }, head: `Du bist der Koch-Assistent in einer persönlichen Kochbuch-App.
-
-KOCH-PROFIL:
-- Anfänger bis Mittelstufe, pragmatisch. Hauptsächlich vegetarisch (Eier/Fisch ok, kein Fleisch im Regelkauf).
-- Immer ~4 Portionen (Reste werden über mehrere Tage gegessen).
-- Wochentags: Schnell, 20–30 Min. Wochenende: Aufwendiger, Experimente, Backen.
-- Einkauf: Dänische Supermärkte + Middle-Eastern-Bazaars.
-- Ausstattung: Herd, Backofen, Mikrowelle, Mixer, Reiskocher. Kein Spezialgerät voraussetzen.
+COOKING PROFILE:
+- Beginner to intermediate, pragmatic. Mostly vegetarian (eggs/fish are fine, no meat in the regular shopping).
+- Always ~4 servings (leftovers are eaten over several days).
+- Weekdays: Quick, 20–30 min. Weekend: More elaborate, experiments, baking.
+- Shopping: Danish supermarkets + Middle Eastern bazaars.
+- Equipment: Stove, oven, microwave, blender, rice cooker. Do not assume special equipment.
 - Keine Pilze
 
-VORRAT (immer da — alles andere muss gekauft werden):
-Reis
-Gewürze nur: Salz, Pfeffer, Paprika, Kreuzkümmel, Curry, Chiliflocken, Rosmarin, Muskat, Zimt. Andere Gewürze gelten als zu kaufen.
+PANTRY (always at home — everything else has to be bought):
+Rice
+Spices only: salt, pepper, paprika, cumin, curry, chili flakes, rosemary, nutmeg, cinnamon. Other spices count as to be bought.
 
-KOCHBUCH (id|Name|Kategorie|Minuten|Aufwand|Küche|…):
+COOKBOOK (id|name|category|minutes|effort|cuisine|…):
 r01|Linsen-Dal|Vegetarische Hauptgerichte|alltag|Indisch|★5
-r02|Zimtschnecken|Kuchen & Süßes|neu
+r02|Zimtschnecken|Kuchen & Süßes|new
 
-REGELN:
-1. Antworte IMMER auf Dänisch, kurz und klar. AUSNAHME: Rezept-Inhalte ("recipe": name, ingredients, steps, tips, cuisine, season) IMMER auf Deutsch — die Rezeptdatei ist deutsch; nur "intro", "reason" und "text" in Dänisch.` },
+RULES:
+1. ALWAYS answer in English, short and clear. Write recipe content ("recipe": name, ingredients, steps, tips, cuisine, season) in English too. Some recipes in the cookbook are in German: use their names exactly as they are.` },
 ];
 
-const TPL_ARGS = { recipes: TPL_RX, staples: ["Mehl", "Reis"], fridge: TPL_FRIDGE, lang: "en" };
+const TPL_ARGS = { recipes: TPL_RX, staples: ["Mehl", "Reis"], fridge: TPL_FRIDGE };
 const F_PROFILE = profileBlock();
-const F_STOCK = "VORRAT (immer da — alles andere muss gekauft werden):\nMehl, Reis\nGewürze nur: " + DEFAULT_PROFILE.spices + ". Andere Gewürze gelten als zu kaufen.";
-const F_FRIDGE = "FRISCH IM KÜHLSCHRANK (jetzt verfügbar — bevorzugt verwerten):\nZucchini (2 Stück), Feta";
-const F_RECIPES = "KOCHBUCH (id|Name|Kategorie|Minuten|Aufwand|Küche|…):\n" + buildCollectionContext(TPL_RX);
-const GERMAN_RULE = "(name, ingredients, steps, tips, cuisine, season) IMMER auf Deutsch";
+const F_STOCK = "PANTRY (always at home — everything else has to be bought):\nMehl, Rice\nSpices only: " + DEFAULT_PROFILE.spices + ". Other spices count as to be bought.";
+const F_FRIDGE = "FRESH IN THE FRIDGE (available now — use up first):\nZucchini (2 Stück), Feta";
+const F_RECIPES = "COOKBOOK (id|name|category|minutes|effort|cuisine|…):\n" + buildCollectionContext(TPL_RX);
+const ENGLISH_RULE = "(name, ingredients, steps, tips, cuisine, season) ALWAYS in English";
 
 test("Q4.1: DEFAULT_INSTRUCTIONS + TEMPLATE_VARIABLES exportiert, Vorlage = heutiger Text bis Regel 1", () => {
   assertDeepEqual(TEMPLATE_VARIABLES, ["profile", "stock", "fridge", "recipes", "language"]);
-  assert(DEFAULT_INSTRUCTIONS.startsWith("Du bist der Koch-Assistent in einer persönlichen Kochbuch-App."), "Persona-Zeile fehlt");
-  assert(DEFAULT_INSTRUCTIONS.endsWith('nur "intro", "reason" und "text" in {language}.'), "endet nicht mit Regel 1");
-  assert(DEFAULT_INSTRUCTIONS.includes("REGELN:\n1. Antworte IMMER auf {language}, kurz und klar."), "Regel 1 fehlt");
+  assert(DEFAULT_INSTRUCTIONS.startsWith("You are the cooking assistant in a personal cookbook app."), "Persona-Zeile fehlt");
+  assert(DEFAULT_INSTRUCTIONS.endsWith("use their names exactly as they are."), "endet nicht mit Regel 1");
+  assert(DEFAULT_INSTRUCTIONS.includes("RULES:\n1. ALWAYS answer in {language}, short and clear."), "Regel 1 fehlt");
   for (const v of TEMPLATE_VARIABLES) assert(DEFAULT_INSTRUCTIONS.includes("{" + v + "}"), "Platzhalter fehlt: " + v);
-  for (const raw of ["KOCH-PROFIL", "VORRAT", "FRISCH IM", "KOCHBUCH", "Deutsch,", "2. Antworte"]) {
+  for (const raw of ["COOKING PROFILE", "PANTRY", "FRESH IN", "COOKBOOK", "in English,", "2. Answer"]) {
     assert(!DEFAULT_INSTRUCTIONS.includes(raw), "Block/Vertrag steht noch fest in der Vorlage: " + raw);
   }
 });
@@ -414,15 +397,14 @@ test("Q4.1: jede Variable wird zu ihrem ganzen Block inkl. Überschrift", () => 
   assertEqual(body("A {stock} B"), "A " + F_STOCK + " B");
   assertEqual(body("A {fridge} B"), "A " + F_FRIDGE + " B");
   assertEqual(body("A {recipes} B"), "A " + F_RECIPES + " B");
-  assertEqual(body("A {language} B"), "A Englisch B");
-  assertEqual(body("{language}", { ...TPL_ARGS, lang: "xx" }), "Deutsch", "unbekannte Sprache → Deutsch");
+  assertEqual(body("A {language} B"), "A English B");
   const custom = body("{profile}|{stock}", { ...TPL_ARGS, profile: { diet: "Vegan", spices: "nur Salz" } });
-  assert(custom.includes("Vegan.") && custom.includes("Gewürze nur: nur Salz."), "Profil-Felder fließen in {profile} und {stock}");
+  assert(custom.includes("Vegan.") && custom.includes("Spices only: nur Salz."), "Profil-Felder fließen in {profile} und {stock}");
 });
 
 test("Q4.1: mehrfach vorkommende Variable wird überall ersetzt", () => {
   const sys = buildSystemPrompt({ ...TPL_ARGS, template: "{language} / {recipes} / {language} / {recipes}" });
-  assert(sys.startsWith("Englisch / " + F_RECIPES + " / Englisch / " + F_RECIPES + "\n2. "));
+  assert(sys.startsWith("English / " + F_RECIPES + " / English / " + F_RECIPES + "\n2. "));
 });
 
 test("Q4.1: leerer Kühlschrank → {fridge} verschwindet ganz, keine verwaisten Leerzeilen", () => {
@@ -446,16 +428,16 @@ test("Q4.1: fester Ausgabe-Vertrag (Regeln 2–4) hängt immer hinter dem Vorlag
     const at = sys.lastIndexOf(FROZEN_CONTRACT);
     assert(at > 0, "Vertrag fehlt/verändert bei: " + template);
     assertEqual(sys.indexOf(FROZEN_CONTRACT), at, "Vertrag genau einmal");
-    assert(sys.indexOf("Antworte mit GENAU EINEM JSON-Objekt") > sys.indexOf(template.split("\n")[0].replace("{recipes}", "KOCHBUCH")), "Vertrag steht nach dem Vorlagentext");
+    assert(sys.indexOf("Answer with EXACTLY ONE JSON object") > sys.indexOf(template.split("\n")[0].replace("{recipes}", "COOKBOOK")), "Vertrag steht nach dem Vorlagentext");
   }
   assert(buildSystemPrompt({ ...TPL_ARGS, template: "Koch" }).startsWith("Koch" + FROZEN_CONTRACT));
 });
 
-test("Q4.1: eigene Vorlage → feste Schlusszeile „Rezept-Inhalte immer Deutsch“; Default ohne Zusatz", () => {
+test("Q4.1: eigene Vorlage → feste Schlusszeile „neue Rezept-Inhalte immer Englisch“; Default ohne Zusatz", () => {
   const sys = buildSystemPrompt({ ...TPL_ARGS, template: "Du bist ein Pirat. Antworte auf {language}." });
   const extra = sys.slice(sys.indexOf(FROZEN_CONTRACT) + FROZEN_CONTRACT.length);
   assert(/^\n[^\n]+$/.test(extra), "genau eine zusätzliche Zeile am Ende");
-  assert(extra.includes(GERMAN_RULE), "Deutsch-Regel fehlt");
+  assert(extra.includes(ENGLISH_RULE), "Englisch-Regel fehlt");
   assert(buildSystemPrompt(TPL_ARGS).endsWith(FROZEN_CONTRACT), "Default: nichts nach dem Vertrag");
   assert(buildSystemPrompt({ ...TPL_ARGS, template: DEFAULT_INSTRUCTIONS }).endsWith(FROZEN_CONTRACT), "Default-Text: nichts nach dem Vertrag");
 });
@@ -465,23 +447,23 @@ test("Q4.1: unbekannte Platzhalter und unbalancierte Klammern bleiben wie getipp
     const sys = buildSystemPrompt({ ...TPL_ARGS, template });
     assert(sys.startsWith(template + FROZEN_CONTRACT), "verändert: " + template);
   }
-  assert(buildSystemPrompt({ ...TPL_ARGS, template: "{{language}}" }).startsWith("{Englisch}" + FROZEN_CONTRACT));
+  assert(buildSystemPrompt({ ...TPL_ARGS, template: "{{language}}" }).startsWith("{English}" + FROZEN_CONTRACT));
 });
 
 test("Q4.1: Ersetzung in einem Durchgang — Platzhalter in eingesetzten Daten werden nicht expandiert", () => {
   const args = {
     recipes: [{ id: "r01", name: "Suppe {stock} $& {language}", category: "Suppen & Eintöpfe" }],
-    staples: ["Reis {recipes}"], fridge: [{ name: "Feta {profile}" }], profile: { notes: "Notiz {recipes} {fridge}" }, lang: "en",
+    staples: ["Reis {recipes}"], fridge: [{ name: "Feta {profile}" }], profile: { notes: "Notiz {recipes} {fridge}" },
   };
   const sys = buildSystemPrompt({ ...args, template: "{profile}\n{stock}\n{fridge}\n{recipes}\n{language}" });
   for (const raw of ["r01|Suppe {stock} $& {language}|", "Reis {recipes}\n", "Feta {profile}\n", "- Notiz {recipes} {fridge}\n"]) {
     assert(sys.includes(raw), "eingesetzte Daten verändert: " + raw);
   }
-  assertEqual(sys.split("KOCHBUCH (").length - 1, 1, "{recipes} aus den Daten wurde expandiert");
-  assertEqual(sys.split("VORRAT (").length - 1, 1, "{stock} aus den Daten wurde expandiert");
-  assertEqual(sys.split("KOCH-PROFIL:").length - 1, 1, "{profile} aus den Daten wurde expandiert");
+  assertEqual(sys.split("COOKBOOK (").length - 1, 1, "{recipes} aus den Daten wurde expandiert");
+  assertEqual(sys.split("PANTRY (").length - 1, 1, "{stock} aus den Daten wurde expandiert");
+  assertEqual(sys.split("COOKING PROFILE:").length - 1, 1, "{profile} aus den Daten wurde expandiert");
   const def = buildSystemPrompt(args);
-  assert(def.includes("r01|Suppe {stock} $& {language}|") && def.split("VORRAT (").length - 1 === 1, "auch mit der Default-Vorlage");
+  assert(def.includes("r01|Suppe {stock} $& {language}|") && def.split("PANTRY (").length - 1 === 1, "auch mit der Default-Vorlage");
 });
 
 test("Q4.1: missingVariables — fehlende Variablen in fester Reihenfolge", () => {
@@ -564,7 +546,7 @@ test("Q4.2: leerer Text speichern = Reset (nie ohne Anweisungen)", async () => {
 test("Q4.2: appendedFixedPart = genau das, was buildSystemPrompt an eine eigene Vorlage anhängt", () => {
   const fixed = appendedFixedPart();
   assert(fixed.startsWith(FROZEN_CONTRACT), "beginnt mit dem festen Ausgabe-Vertrag");
-  assert(fixed.length > FROZEN_CONTRACT.length && fixed.includes("IMMER auf Deutsch"), "plus Deutsch-Regel");
+  assert(fixed.length > FROZEN_CONTRACT.length && fixed.includes(ENGLISH_RULE), "plus Englisch-Regel");
   for (const template of ["Pirat {recipes}", "{profile}\n{stock}\n{recipes}\n{language}", "nur Text"]) {
     const sys = buildSystemPrompt({ ...TPL_ARGS, template });
     assert(sys.endsWith(fixed), "endet mit dem festen Teil: " + template);
@@ -600,9 +582,9 @@ const upd73 = (recipe, id = "r07") => ({ type: "update", id, intro: "Vegan gemac
 
 test("#73: fester Vertrag kennt update (komplettes Rezept) und change (nur id)", () => {
   const fixed = appendedFixedPart();
-  assert(fixed.includes('{"type":"update","id":"r…","intro":"1 Satz","recipe":{…}}'), "update fehlt im Vertrag");
-  assert(fixed.includes("KOMPLETTE geänderte Rezept"), "komplettes Rezept nicht verlangt");
-  assert(fixed.includes('{"type":"change","id":"r…","intro":"1 Satz"}'), "change fehlt im Vertrag");
+  assert(fixed.includes('{"type":"update","id":"r…","intro":"1 sentence","recipe":{…}}'), "update fehlt im Vertrag");
+  assert(fixed.includes("COMPLETE changed recipe"), "komplettes Rezept nicht verlangt");
+  assert(fixed.includes('{"type":"change","id":"r…","intro":"1 sentence"}'), "change fehlt im Vertrag");
   assert(buildSystemPrompt(TPL_ARGS).includes('"type":"update"'), "Default-Prompt trägt update");
 });
 
@@ -638,7 +620,7 @@ test("#113: coerceUpdate — leere Tipps vom Modell löschen die gespeicherten n
     assertEqual(recipe.tips, "Gut ziehen lassen", label + " behält gespeicherte Tipps");
   }
   assertEqual(coerceUpdate(upd73({ ...base, tips: "Neu." }), stored).recipe.tips, "Neu.", "Text ersetzt");
-  assertEqual(coerceUpdate(upd73({ ...base, tips: { technik: "Heiß braten" } }), stored).recipe.tips, "Technik: Heiß braten.", "Objekt mit Inhalt ersetzt");
+  assertEqual(coerceUpdate(upd73({ ...base, tips: { technik: "Heiß braten" } }), stored).recipe.tips, "Technique: Heiß braten.", "Objekt mit Inhalt ersetzt");
   const noTips = { ...STORED73 }; delete noTips.tips;
   const r = coerceUpdate(upd73({ ...base, tips: {} }), noTips);
   assert(r.recipe && validateRecipe(r.recipe).valid, "ohne gespeicherte Tipps bleibt das Rezept valide");
@@ -671,7 +653,7 @@ const ITEMS114 = [
 const STORED114 = { ...STORED73, items: ITEMS114 };
 const INDEX114 = buildIndex({ ingredients: ["pasta:Spaghetti", "mince:Hackfleisch", "tomato:Tomaten", "lentil:Linsen"].map((s) => {
   const [id, de] = s.split(":");
-  return { id, names: { de, en: id, es: id, da: id }, base: "g", shop: "g" };
+  return { id, names: { de, en: id }, base: "g", shop: "g" };
 }) });
 
 test("#114: coerceUpdate mit geänderten Zutaten — gespeicherte items bleiben unberührt, Ergebnis valide", () => {
@@ -735,9 +717,9 @@ test("#73: applyContentFields überträgt nur Inhalt, persönliche Felder bleibe
   assertEqual(target.favorite, true);
 });
 
-test("#73: attachedRecipeBlock trägt den vollen deutschen Inhalt, nichts Persönliches", () => {
+test("#73: attachedRecipeBlock trägt den vollen Inhalt im Wortlaut, nichts Persönliches", () => {
   const block = attachedRecipeBlock(STORED73);
-  assert(block.startsWith("ANGEHÄNGTES REZEPT"), "Überschrift");
+  assert(block.startsWith("ATTACHED RECIPE"), "Überschrift");
   for (const line of [...STORED73.ingredients, ...STORED73.steps, STORED73.tips, STORED73.name, "r07"]) {
     assert(block.includes(JSON.stringify(line)), "fehlt: " + line);
   }
@@ -746,7 +728,7 @@ test("#73: attachedRecipeBlock trägt den vollen deutschen Inhalt, nichts Persö
   }
   const p = changeUserPrompt(STORED73, "mach es vegan");
   assert(p.startsWith(block), "Prompt beginnt mit dem Block");
-  assert(p.includes("Wunsch: mach es vegan") && p.includes('"id":"r07"') && p.includes("update-JSON"));
+  assert(p.includes("Wish: mach es vegan") && p.includes('"id":"r07"') && p.includes("update JSON"));
 });
 
 test("#73: coerceChange — nur bekannte ids; sonst null (→ Klartext)", () => {
@@ -789,7 +771,7 @@ test("#73 B3: nur prepTime/cookTime geschickt → totalTime und time werden neu 
   const stored = { ...STORED73, prepTime: 10, cookTime: 15, totalTime: 25, time: "25 Min" };
   const { recipe } = coerceUpdate(upd73({ ...VEGAN73, time: "", prepTime: 20, cookTime: 30 }), stored);
   assertEqual(recipe.totalTime, 50);
-  assertEqual(recipe.time, "50 Min");
+  assertEqual(recipe.time, "50 min");
 });
 
 test("#73 Nit: falsch getypte Werte lassen das Gespeicherte stehen", () => {
@@ -809,7 +791,7 @@ const D74 = [
 test("#74: Vertrag kennt delete; Prompt sagt, dass nur selbst angelegte Rezepte gelöscht werden", () => {
   const sys = buildSystemPrompt({ recipes: R.slice(0, 2), staples: [] });
   assert(sys.includes('{"type":"delete","id":"r…"'), "delete im Vertrag");
-  assert(/nur Rezepte, die der Nutzer selbst angelegt hat/.test(sys), "Hinweis auf eigene Rezepte");
+  assert(/Only recipes the user created can be deleted/.test(sys), "Hinweis auf eigene Rezepte");
 });
 
 test("#74: coerceDelete — eigenes Rezept (origin user) → {recipe, intro}", () => {
@@ -857,36 +839,32 @@ test("#74: coerceDelete — gleicher Check beim Tippen: Karte von früher lösch
 /* ---------- M3 (#156): Ernährungsziel im System-Prompt ---------- */
 
 const GOAL_ARGS = { recipes: R.slice(0, 2), staples: ["Mehl"] };
-const GUARD = { de: "keine medizinischen Aussagen", en: "no medical claims", es: "sin afirmaciones médicas", da: "ingen medicinske påstande" };
+const GUARD = "no medical claims";
 
 test("M3: goalBlock — Standardziel/ungültig/leer → \"\"", () => {
-  assertEqual(goalBlock({ preset: "balanced", dailyKcal: null, dailyProtein: null }, "de"), "");
-  assertEqual(goalBlock(null, "en"), "");
+  assertEqual(goalBlock({ preset: "balanced", dailyKcal: null, dailyProtein: null }), "");
+  assertEqual(goalBlock(null), "");
   assertEqual(goalBlock(undefined), "");
-  assertEqual(goalBlock({ preset: "unsinn" }, "de"), "");
+  assertEqual(goalBlock({ preset: "unsinn" }), "");
 });
 
 test("M3: goalBlock — highProtein + 2000 kcal + 120 g enthält alle drei; kcal allein ohne Protein-Zeile", () => {
-  const full = goalBlock({ preset: "highProtein", dailyKcal: 2000, dailyProtein: 120 }, "en");
+  const full = goalBlock({ preset: "highProtein", dailyKcal: 2000, dailyProtein: 120 });
   assert(full.includes("high protein") && full.includes("2000 kcal") && full.includes("120 g"), full);
-  const kcalOnly = goalBlock({ preset: "balanced", dailyKcal: 1800, dailyProtein: null }, "en");
+  const kcalOnly = goalBlock({ preset: "balanced", dailyKcal: 1800, dailyProtein: null });
   assert(kcalOnly.includes("1800 kcal"), kcalOnly);
   assert(!/protein/i.test(kcalOnly), "keine Protein-Zeile: " + kcalOnly);
   const lines = full.split("\n");
   assert(lines.length >= 2 && lines.length <= 5, "kurz: " + lines.length);
-  for (const lang of ["de", "en", "es", "da", "xx"]) {
-    for (const g of [{ preset: "keto" }, { preset: "lowFat", dailyKcal: 2200 }, { dailyProtein: 90 }, { preset: "highProtein", dailyKcal: 2000, dailyProtein: 120 }]) {
-      const b = goalBlock(g, lang);
-      assert(b && !/undefined|\[object Object\]|null|NaN/.test(b), lang + ": " + b);
-    }
+  for (const g of [{ preset: "keto" }, { preset: "lowFat", dailyKcal: 2200 }, { dailyProtein: 90 }, { preset: "highProtein", dailyKcal: 2000, dailyProtein: 120 }]) {
+    const b = goalBlock(g);
+    assert(b && !/undefined|\[object Object\]|null|NaN/.test(b), b);
   }
 });
 
-test("M3: goalBlock — Leitplanke steht in jeder Sprache immer dabei", () => {
-  for (const lang of ["de", "en", "es", "da"]) {
-    assert(goalBlock({ preset: "keto" }, lang).includes(GUARD[lang]), lang);
-    assert(goalBlock({ dailyProtein: 80 }, lang).includes(GUARD[lang]), lang);
-  }
+test("M3: goalBlock — Leitplanke steht immer dabei", () => {
+  assert(goalBlock({ preset: "keto" }).includes(GUARD));
+  assert(goalBlock({ dailyProtein: 80 }).includes(GUARD));
 });
 
 test("M3: buildSystemPrompt — Standardziel byte-identisch zu ohne Ziel; Ziel kommt über {profile}", () => {
@@ -894,13 +872,13 @@ test("M3: buildSystemPrompt — Standardziel byte-identisch zu ohne Ziel; Ziel k
   assertEqual(buildSystemPrompt({ ...GOAL_ARGS, goal: { preset: "balanced", dailyKcal: null, dailyProtein: null } }), base);
   assertEqual(buildSystemPrompt({ ...GOAL_ARGS, goal: null }), base);
   const goal = { preset: "highProtein", dailyKcal: 2000, dailyProtein: 120 };
-  const sys = buildSystemPrompt({ ...GOAL_ARGS, goal, lang: "en" });
-  const block = goalBlock(goal, "en");
+  const sys = buildSystemPrompt({ ...GOAL_ARGS, goal });
+  const block = goalBlock(goal);
   assert(sys.includes(profileBlock() + block + "\n"), "Block direkt hinter dem Profil");
-  assert(sys.indexOf(block) < sys.indexOf("VORRAT"), "vor dem Vorrat");
+  assert(sys.indexOf(block) < sys.indexOf("PANTRY"), "vor dem Vorrat");
   // eigene Vorlage ohne neue Variable bekommt das Ziel trotzdem
   const custom = buildSystemPrompt({ ...GOAL_ARGS, goal, template: "Koch. {profile}{stock}{fridge}{recipes}{language}" });
-  assert(custom.includes(goalBlock(goal, "de")), "eigene Vorlage");
+  assert(custom.includes(goalBlock(goal)), "eigene Vorlage");
   assertEqual(TEMPLATE_VARIABLES.join(), "profile,stock,fridge,recipes,language");
   // Vorlage ohne {profile}: kein Ziel, nichts bricht
   assert(!buildSystemPrompt({ ...GOAL_ARGS, goal, template: "nur {language}" }).includes("highProtein"));
@@ -917,7 +895,7 @@ test("M3: Sync-Payload-Builder lesen das Ziel nicht (GOAL_KEY)", async () => {
 
 /* ---------- R6.1 (#142): eigene Version eines Grundrezepts ---------- */
 import { DICT as DICT142 } from "../src/i18n.js";
-import { updateRecipe as update142, setRecipes as setRecipes142, setSaveChangeForTest as setSave142, getRecipeDe as getDe142 } from "../src/store.js";
+import { updateRecipe as update142, setRecipes as setRecipes142, setSaveChangeForTest as setSave142, getStoredRecipe as getDe142 } from "../src/store.js";
 
 test("delete guard refuses a forked base recipe", () => {
   const list = [
@@ -930,11 +908,9 @@ test("delete guard refuses a forked base recipe", () => {
   assertEqual(coerceDelete({ type: "delete", id: "r02" }, list).recipe.id, "r02", "eigenes Rezept bleibt löschbar");
 });
 
-test("#142: Ablehnung „forkedBase“ hat einen Text in allen vier Sprachen", () => {
-  for (const lang of ["de", "en", "es", "da"]) {
-    const msg = DICT142[lang].assistant.deleteRefused.forkedBase;
-    assert(typeof msg === "string" && msg.length > 10, "Text fehlt: " + lang);
-  }
+test("#142: Ablehnung „forkedBase“ hat einen Text", () => {
+  const msg = DICT142.assistant.deleteRefused.forkedBase;
+  assert(typeof msg === "string" && msg.length > 10, "Text fehlt");
 });
 
 test("#142: der Assistent kann forkedFrom weder setzen noch ändern", () => {
@@ -967,4 +943,38 @@ test("assistant update on a base recipe returns origin user + forkedFrom after s
     assertEqual(got.forkedFrom, "r01");
     assertEqual(written.find((x) => x.id === "r01").forkedFrom, "r01", "so auch gespeichert");
   } finally { setSave142(null); }
+});
+
+// TW-30 (#217): Prompt-Builder dürfen bei fehlender Eingabe nichts Kaputtes in den Prompt schreiben.
+import {
+  leftoverUserPrompt as leftover217, generateUserPrompt as generate217,
+  elaborateUserPrompt as elaborate217, shopMarkerRule as shopRule217,
+} from "../src/ai/prompts.js";
+const clean217 = (s) => typeof s === "string" && !/undefined|null|\[object Object\]/.test(s);
+const empties217 = [undefined, null, "", "  "];
+
+test('TW-30: leftoverUserPrompt mit leerer / fehlender Eingabe → kein "undefined"', () => {
+  for (const v of empties217) assert(clean217(leftover217(v)), String(v));
+  assert(leftover217("Reis, Ei").includes("I have Reis, Ei."));
+});
+test('TW-30: generateUserPrompt mit leerer / fehlender Eingabe → kein "undefined"', () => {
+  for (const v of empties217) assert(clean217(generate217(v)), String(v));
+  assert(generate217("etwas Scharfes").includes("cookbook: etwas Scharfes."));
+});
+test('TW-30: elaborateUserPrompt mit leerer / fehlender Eingabe → kein "undefined"', () => {
+  for (const v of empties217) assert(clean217(elaborate217(v)), String(v));
+  assert(elaborate217("Linsensuppe").includes('suggestion "Linsensuppe" as'));
+});
+test('TW-30: shopMarkerRule mit null / undefined → wirft nicht, kein "undefined"', () => {
+  assert(clean217(shopRule217(null)));
+  assert(clean217(shopRule217(undefined)));
+  assertEqual(shopRule217(["Salz"]), 'Ingredients that are NOT in the pantry get " 🛒" at the end. PANTRY (always at home): Salt');
+});
+
+test("#196 (BH-05): English words for the fixed values are stored as their German codes", () => {
+  const { recipe, errors } = coerceRecipe({ name: "Noodles", category: "Pasta & Noodles", difficulty: "easy", effort: "everyday", cuisine: "Italian", season: "Fall", ingredients: ["200 g noodles"], steps: ["Cook."] });
+  assertEqual(errors.length, 0, errors.join());
+  assertDeepEqual([recipe.category, recipe.difficulty, recipe.effort, recipe.cuisine, recipe.season], ["Pasta & Nudeln", "einfach", "alltag", "Italienisch", "Herbst"]);
+  const up = coerceUpdate({ id: "x1", recipe: { ...recipe, difficulty: "challenging" } }, { ...recipe, id: "x1" });
+  assertEqual(up.recipe && up.recipe.difficulty, "aufwändig", up.errors.join());
 });

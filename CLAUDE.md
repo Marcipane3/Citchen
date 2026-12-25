@@ -22,7 +22,8 @@ Plans: `ROADMAP.md` (what's next, index) → `ROADMAP-V2.md` (v2.x line) · `ROA
   `supabase/migrations/`).
 - AI: Anthropic API from the browser with the user's own key (BYOK). Model IDs live **only** in
   `app/src/ai/models.js` (a test enforces this).
-- i18n: DE/EN/ES/DA in `app/src/i18n.js`. Stored data is canonical German; translations are display only.
+- Interface text: English only, in `app/src/i18n.js`. Starter recipes are English; fixed values are stored in German
+  and shown in English.
 
 ## Map
 `app/src/app.js` (boot) · `router.js` · `store.js` · `data/` (persistence, sync, schema, merge) ·
@@ -35,7 +36,7 @@ Ignore unless asked: `00_`–`05_*.md`, `Projektwissen1.md`, `files.zip`, `.plan
 ## Commands
 ```bash
 node app/tests/run.js                         # unit, offline, ~seconds — must stay green
-node app/tools/check-snapshots.mjs            # language snapshots valid
+node app/tools/check-snapshots.mjs            # starter recipes valid
 npm --prefix app/e2e ci && npm --prefix app/e2e test   # Playwright e2e (Chromium preinstalled in cloud)
 bash supabase/tests/run.sh                   # migrations on a throwaway Postgres (needs Postgres ≥ 15)
 python -m http.server 8011                   # run locally: http://localhost:8011/app/ (landing at /)
@@ -43,11 +44,12 @@ python -m http.server 8011                   # run locally: http://localhost:801
 
 ## Rules that are never broken
 1. `rezepte.json` stays flat-v3 per `SCHEMA.md`; **additive fields only**. A format change is `risk:needs-human`.
-2. Canonical German in stored data; `category` stays the German enum (`test-canonical.js`).
+2. Text the app supplies is English; own recipes stay as written; fixed values such as `category` stay German
+   (`test-canonical.js`, `test-english-starters.js`).
 3. Shopping list: every edit calls `touch()`; deletes are tombstones.
 4. Everything rendered from files or users goes through `esc()`. No `innerHTML` with raw data.
 5. Every new `app/src/**/*.js` module is added to `SHELL` in `app/sw.js` (`test-sw-shell.js`).
-6. New UI text in all four languages, with curly inner quotes.
+6. New UI text in English, with curly inner quotes.
 7. No secrets in the repo. The Supabase publishable key is public by design; nothing else is.
 8. Never call production Drive, Supabase or Anthropic from tests or scripts.
 9. A test that fails is a bug to fix, never a test to skip or delete.
@@ -59,20 +61,27 @@ python -m http.server 8011                   # run locally: http://localhost:801
 - **Not** in feature PRs: `BUILD`/`APP_VERSION`/`CHANGELOG` (`app/src/version.js`), `CACHE` (`app/sw.js`),
   any `ROADMAP*.md`. Release-prep does those once per release.
 
-## How work flows (details: `docs/process/AGENT-PIPELINE.md`)
-- Work queue = GitHub Issues with `status:*` labels; versions = milestones. Roadmaps are the plan, not the queue.
-- Branches: `build/<issue>-<slug>` → PR into **`next`** (integration). `next` → **`main`** only through a
-  release PR that Marcel merges — **twice a week** (release prep Wed + Sat, ~1 h device check each).
+## How work flows (details: `docs/process/AGENT-PIPELINE.md` §14)
+- **Live sessions with Marcel (since 2026-12-22).** Marcel brings a goal; Claude builds it in one session as
+  one PR into **`next`** (integration). The scheduled agents are paused; don't rely on a night run.
+- **Independent review before merge:** a fresh reviewer agent that didn't write the code checks the PR when it
+  touches `data/`, `store.js`, `features/shopping/`, `features/lager/`, or anything that writes Drive or IndexedDB
+  (`koch-bug-hunter`; add `koch-data-guardian` for file formats, sync and merge). Fix P0/P1 before asking for the merge.
+- **Merge into `next`:** Marcel, or Claude when Marcel says so for that PR.
+- **Release on demand:** when Marcel says "release", follow `.claude/skills/release-prep/SKILL.md`. `next` → **`main`**
+  only through a release PR that Marcel merges after ~1 h of device checks on the preview.
   `main` = production (GitHub Pages). Never push to `main` or `next`.
-- Pipeline roles are skills: `/refine`, `/build-next`, `/review-pr`, `/release-prep`, `/propose` (monthly).
-  While a `release` PR into `main` is open, nothing is merged into `next` (release freeze).
+- While a `release` PR into `main` is open, nothing is merged into `next` (release freeze).
+- GitHub Issues with `status:*` labels are the backlog, versions = milestones. A PR names its issues (`Refs #N`).
+  Bugs found on the way become issues; small ones in the same area are fixed in the same PR.
+- The role skills (`/refine`, `/build-next`, `/review-pr`, `/release-prep`, `/propose`) still work by hand.
 - **GitHub from Claude Code: REST only.** `gh api repos/Marcipane3/Citchen/...`. `gh pr list`,
   `gh issue list` and Projects use GraphQL and fail in cloud sessions.
-- Agent PRs never touch `supabase/`, `.github/`, `.claude/`, `CLAUDE.md` (`.github/workflows/policy.yml` enforces it).
+- Unattended agent PRs never touch `supabase/`, `.github/`, `.claude/`, `CLAUDE.md` (`.github/workflows/policy.yml` enforces it).
   Those changes happen with Marcel in an interactive session.
 
 ## Working with Marcel
 - Marcel is an industrial engineer, not a full-time developer. Explain trade-offs in plain words and recommend one option.
 - He writes German or English; answer in his language. Code comments may be German; docs are English.
 - Device checks are his scarce resource. Bundle them into the release checklist, ~1 h max per release
-  (two releases a week, 4–6 h/week in total).
+  (4–6 h/week in total).

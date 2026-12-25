@@ -1,13 +1,9 @@
-// Tests: Persistenz-Kanonik (K4b). Invariante (B2/B3, store.js): die Drive-Datei bleibt
-// DEUTSCH — nur `recipesDe` (kanonisch) wird je serialisiert, niemals die lokalisierte
-// Anzeige-Sicht `state.recipes`. Das schützt die deutsche Quelle (geteilt mit v1 +
-// Projekt-Claude) gegen eine künftige Regression, die Übersetzungen nach Drive durchsickern
-// lässt. Reiner Node-Test (Logik + Quelltext-Wächter), kein DOM, keine IndexedDB.
+// Tests: Persistenz (K4b, seit E2 #196 ohne Übersetzungs-Sicht). Invariante: gespeichert, geteilt und exportiert
+// wird das Rezept, wie es ist — die Anzeige (Labels, Icons, `items`) fließt nie in die gespeicherten Daten zurück.
+// Reiner Node-Test (Logik + Quelltext-Wächter), kein DOM, keine IndexedDB.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { buildLangMap, localizeRecipes } from "../src/data/baseLang.js";
 import { buildExportFile } from "../src/data/recipeExport.js";
 import { exportMarkdown } from "../src/features/cookbook/export.js";
-const assertThrows = (fn) => { let threw = false; try { fn(); } catch { threw = true; } assert(threw, "sollte werfen"); };
 import { toFileString } from "../src/data/migrate.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -20,92 +16,41 @@ const DE = [{
   steps: ["Reis aufsetzen.", "Alles köcheln."],
   tips: "Topping: Joghurt.", favorite: true, rating: 4, cookedCount: 3,
 }];
-const EN = [{
-  id: "r01", name: "Sweet potato curry",
-  ingredients: ["2 sweet potatoes", "Rice on the side 🛒"],
-  steps: ["Cook the rice.", "Simmer everything."],
-  tips: "Topping: yogurt.",
-}];
-
-test("Kanonik: die lokalisierte Anzeige mutiert die deutsche Sammlung nicht", () => {
-  const view = localizeRecipes(DE, buildLangMap(EN));
-  assertEqual(view[0].name, "Sweet potato curry");      // Anzeige ist übersetzt …
-  assertEqual(DE[0].name, "Süßkartoffel-Curry");          // … Original bleibt deutsch
-  assertEqual(DE[0].steps[0], "Reis aufsetzen.");
-  assertEqual(DE[0].tips, "Topping: Joghurt.");
-});
-
-test("Kanonik: was nach Drive serialisiert wird, ist DEUTSCH — nie der Overlay", () => {
-  const view = localizeRecipes(DE, buildLangMap(EN));
-  // Persistenz serialisiert die KANONISCHE Sammlung (recipesDe), nie die Anzeige-Sicht.
-  const drive = toFileString({ updated: "2026-06-14T00:00:00Z", recipes: DE });
-  assert(drive.includes("Süßkartoffel-Curry"), "deutscher Name fehlt im Drive-Inhalt");
-  assert(!drive.includes("Sweet potato curry"), "ENGLISCH im Drive-Inhalt — Overlay ist geleakt!");
-  assert(!drive.includes("Cook the rice"), "übersetzter Schritt im Drive-Inhalt — Leak!");
-  assert(!drive.includes("yogurt"), "übersetzter Tipp im Drive-Inhalt — Leak!");
-  // Gegenprobe: würde fälschlich die Anzeige-Sicht serialisiert, fiele es sofort auf.
-  const wrong = toFileString({ updated: "2026-06-14T00:00:00Z", recipes: view });
-  assert(wrong.includes("Sweet potato curry"), "Kontroll-Annahme falsch — Overlay übersetzt nicht");
-});
 
 test("Kanonik: store.js persistiert nur Änderungen am kanonischen Stand, nie die Anzeige-Sicht (Verdrahtungs-Wächter)", () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const src = readFileSync(join(here, "..", "src", "store.js"), "utf8");
-  // v2.15.1: Persistenz = sync.saveChange(change) — die Änderung läuft auf dem deutschen IndexedDB-Stand.
+  // v2.15.1: Persistenz = sync.saveChange(change) — die Änderung läuft auf dem IndexedDB-Stand.
   assert(/sync\.saveChange\(change\)/.test(src), "persist() ruft nicht sync.saveChange(change) — store.js refaktoriert?");
   assert(!/saveCollection\(/.test(src), "alter Voll-Speicherpfad (saveCollection) wieder da");
-  // Die lokalisierte Anzeige-Sicht darf NIE an die Persistenz gehen.
+  // Die Anzeige-Sicht darf NIE an die Persistenz gehen.
   assert(!/save\w*\([^)]*state\.recipes/.test(src), "state.recipes (Anzeige-Sicht) wird persistiert — Kanonik verletzt!");
-  // Jede Mutation schreibt in recipesDe (kanonisch), nie in state.recipes.
+  // Jede Mutation schreibt in `stored`, nie in state.recipes.
   assert(!/state\.recipes\s*=(?!=)/.test(src.replace(/function recomputeView\(\)[^}]*}/, "")), "state.recipes wird außerhalb von recomputeView geschrieben");
 });
 
-test("Kanonik / T3 (DG-02): „Bearbeiten“ öffnet das deutsche Original, nie die übersetzte Anzeige", () => {
+test("Kanonik / T3 (DG-02): „Bearbeiten“ öffnet das gespeicherte Rezept, nie die Anzeige-Sicht", () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const src = readFileSync(join(here, "..", "src", "features", "cookbook", "detail.js"), "utf8");
   const calls = [...src.matchAll(/openForm\(([^)]*)\)/g)].map((m) => m[1].trim());
   assert(calls.length > 0, "kein openForm-Aufruf in detail.js gefunden");
-  for (const c of calls) assert(/getRecipeDe\(/.test(c), `openForm(${c}) — bearbeitet die Anzeige-Sicht statt getRecipeDe(id)`);
+  for (const c of calls) assert(/getStoredRecipe\(/.test(c), `openForm(${c}) — bearbeitet die Anzeige-Sicht statt getStoredRecipe(id)`);
 });
 
-test("Kanonik / T3: so wie das Formular speichert, bleibt der Drive-Inhalt deutsch", () => {
-  // Formular-Weg nachgestellt: Felder werden aus dem Rezept gelesen, das Formular bekommt
-  // (seit v2.15.1) das deutsche Original; ein geänderter Wert wird per Object.assign übernommen.
-  const original = DE[0];
-  const fields = { name: original.name, ingredients: original.ingredients, steps: original.steps, tips: original.tips, time: "40 Min" };
-  const saved = Object.assign({ ...original }, fields);
-  const drive = toFileString({ updated: "2026-10-19T00:00:00Z", recipes: [saved] });
-  assert(drive.includes("Süßkartoffel-Curry") && drive.includes("40 Min"), "Änderung + deutscher Inhalt");
-  assert(!drive.includes("Sweet potato"), "Übersetzung im Drive-Inhalt — Leak!");
-  // Gegenprobe: hätte das Formular die Anzeige-Sicht bekommen, stünde Englisch in der Datei.
-  const view = localizeRecipes(DE, buildLangMap(EN))[0];
-  const leaked = Object.assign({ ...original }, { name: view.name, steps: view.steps, time: "40 Min" });
-  assert(toFileString({ recipes: [leaked] }).includes("Sweet potato"), "Kontroll-Annahme falsch");
-});
-
-
-test("AR-13: Export aus der kanonischen Sammlung bleibt deutsch (Datei + Markdown)", () => {
+test("AR-13: Export gibt ein deutsches (eigenes) Rezept aus, wie es gespeichert ist (Datei + Markdown)", () => {
   const file = buildExportFile(DE);
   assertEqual(file.recipes[0].name, "Süßkartoffel-Curry");
   assertEqual(file.recipes[0].steps[0], "Reis aufsetzen.");
   assertEqual(file.recipes[0].tips, "Topping: Joghurt.");
-  assert(exportMarkdown(DE).includes("Süßkartoffel-Curry"), "Markdown nicht kanonisch");
+  assert(exportMarkdown(DE).includes("Süßkartoffel-Curry"), "Markdown verändert den Text");
 });
 
-test("AR-13: buildExportFile / exportMarkdown lehnen die lokalisierte Anzeige-Sicht ab", () => {
-  const view = localizeRecipes(DE, buildLangMap(EN));
-  assertEqual(view[0].name, "Sweet potato curry");
-  assert(!JSON.stringify(view).includes("citchen.localized"), "Marker darf nicht serialisiert werden");
-  assertThrows(() => buildExportFile(view));
-  assertThrows(() => exportMarkdown(view));
-});
-
-test("AR-13: menu.js exportiert getRecipesDe(), nie state.recipes (Verdrahtungs-Wächter)", () => {
+test("AR-13: settings.js exportiert getStoredRecipes(), nie state.recipes (Verdrahtungs-Wächter)", () => {
   const here = dirname(fileURLToPath(import.meta.url));
-  const src = readFileSync(join(here, "..", "src", "features", "menu.js"), "utf8");
-  assert(/copyExport\(getRecipesDe\(\)\)/.test(src), "Markdown-Export nicht kanonisch");
-  assert(/exportFile\(getRecipesDe\(\)\)/.test(src), "Datei-Export nicht kanonisch");
-  assert(!/(copyExport|exportFile)\(state\.recipes\)/.test(src), "menu.js exportiert die Anzeige-Sicht");
+  const src = readFileSync(join(here, "..", "src", "features", "settings", "settings.js"), "utf8");
+  assert(/copyExport\(getStoredRecipes\(\)\)/.test(src), "Markdown-Export nicht kanonisch");
+  assert(/exportFile\(getStoredRecipes\(\)\)/.test(src), "Datei-Export nicht kanonisch");
+  assert(!/(copyExport|exportFile)\(state\.recipes\)/.test(src), "settings.js exportiert die Anzeige-Sicht");
 });
 
 // ---- origin (#72): der Store ist die einzige Stelle, die das Feld setzt ----
@@ -177,23 +122,21 @@ test("origin: Sammlung ohne origin wird nach Laden + Speichern ohne origin zurü
   });
 });
 
-// ---- G3.2 (#73): Assistenten-Änderung bleibt kanonisch deutsch ----
+// ---- G3.2 (#73): Assistenten-Änderung an einem deutschen Rezept ----
 import { coerceUpdate, recipeChanges, applyContentFields } from "../src/ai/parse.js";
 import { attachedRecipeBlock } from "../src/ai/prompts.js";
 
-test("#73: Assistenten-Änderung wird gegen das deutsche Original gebaut und deutsch gespeichert (auch bei englischer Anzeige)", async () => {
-  const view = localizeRecipes(DE, buildLangMap(EN)); // englische Anzeige
-  assert(!attachedRecipeBlock(DE[0]).includes("Sweet potato"), "angehängt wird das deutsche Original");
+test("#73: Assistenten-Änderung an einem deutschen Rezept lässt alles Unveränderte, wie es gespeichert ist", async () => {
+  assert(attachedRecipeBlock(DE[0]).includes("Reis aufsetzen."), "angehängt wird das Rezept im Wortlaut");
   const json = { type: "update", id: "r01", recipe: { ...DE[0], name: "Süßkartoffel-Curry mit Tofu", ingredients: [...DE[0].ingredients, "200g Tofu 🛒"], favorite: false, rating: 0 } };
   const { recipe } = coerceUpdate(json, DE[0]);
   const ch = recipeChanges(DE[0], recipe);
-  assertEqual(ch[0].before, "Süßkartoffel-Curry", "Karte zeigt den deutschen alten Namen, nicht " + view[0].name);
+  assertEqual(ch[0].before, "Süßkartoffel-Curry", "Karte zeigt den gespeicherten Namen");
   await withFakeDisk(DE, async (box) => {
     await updateRecipe("r01", (x) => applyContentFields(x, recipe));
     const got = box.stored.find((x) => x.id === "r01");
     assertEqual(got.name, "Süßkartoffel-Curry mit Tofu");
     assertEqual(got.steps[0], "Reis aufsetzen.", "deutsche Schritte bleiben");
-    assert(!JSON.stringify(got).includes("Sweet potato"), "nichts Englisches in der Datei");
     assertEqual(got.favorite, true); assertEqual(got.rating, 4); assertEqual(got.cookedCount, 3); assertEqual(got.lastCooked, "Mai 2026");
     // #142: Inhalt geändert → eigene Version (vorher #72: „Grundrezept bleibt Grundrezept“)
     assertEqual(got.origin, "user", "bearbeitetes Grundrezept wird eigene Version");
@@ -201,10 +144,10 @@ test("#73: Assistenten-Änderung wird gegen das deutsche Original gebaut und deu
   });
 });
 
-test("#73: assistant.js baut Änderungen nur aus getRecipeDe, nie aus der Anzeige-Sicht (Verdrahtungs-Wächter)", () => {
+test("#73: assistant.js baut Änderungen nur aus getStoredRecipe, nie aus der Anzeige-Sicht (Verdrahtungs-Wächter)", () => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "features", "assistant", "assistant.js"), "utf8");
-  assert(/coerceUpdate\(json, before\)/.test(src) && /const before = getRecipeDe\(/.test(src), "Update-Basis ist nicht getRecipeDe");
-  assert(/changeUserPrompt\(de, v\)/.test(src) && /const de = attachedId && getRecipeDe\(attachedId\)/.test(src), "angehängtes Rezept nicht deutsch");
+  assert(/coerceUpdate\(json, before\)/.test(src) && /const before = getStoredRecipe\(/.test(src), "Update-Basis ist nicht getStoredRecipe");
+  assert(/changeUserPrompt\(target, v\)/.test(src) && /const target = attachedId && getStoredRecipe\(attachedId\)/.test(src), "angehängt wird nicht das gespeicherte Rezept");
   assert(!/\bgetRecipe\(/.test(src), "assistant.js nutzt die Anzeige-Sicht getRecipe()");
 });
 
@@ -216,6 +159,7 @@ test("#73 B4: der Recipe-Zweig von renderAnswer speichert das ganze Rezept, kein
 
 // ---- R6.1 (#142): Inhalt eines Grundrezepts bearbeiten = eigene Version (origin "user" + forkedFrom) ----
 import { readFileSync as readSnap142 } from "node:fs";
+import { tCuisine, tSeason, canonicalCuisine, canonicalSeason } from "../src/i18n.js";
 
 test("editing base content marks the recipe as user version", async () => {
   await withFakeDisk([BASE72, MINE72], async (box) => {
@@ -274,12 +218,12 @@ test("fresh user recipe gets no forkedFrom", async () => {
 
 test("form save without changes never forks a base recipe (all snapshot recipes)", async () => {
   // Wie form.js: Felder aus dem Rezept vorbelegen, getrimmt zurücklesen, per Object.assign speichern.
-  const snap = JSON.parse(readSnap142(new URL("../data/rezepte.snapshot.json", import.meta.url), "utf8")).recipes;
+  const snap = JSON.parse(readSnap142(new URL("../data/rezepte.snapshot.en.json", import.meta.url), "utf8")).recipes;
   const formFields = (p) => ({
     name: (p.name || "").trim(), category: p.category, time: (p.time || "").trim(), servings: (p.servings || "").trim(),
     image: (p.image || "").trim(), ingredients: (p.ingredients || []).map((s) => s.trim()).filter(Boolean),
     steps: (p.steps || []).map((s) => s.trim()).filter(Boolean), tips: (p.tips || "").trim(),
-    effort: p.effort || "", difficulty: p.difficulty || "", cuisine: (p.cuisine || "").trim(), season: (p.season || "").trim(),
+    effort: p.effort || "", difficulty: p.difficulty || "", cuisine: canonicalCuisine(tCuisine(p.cuisine || "")), season: canonicalSeason(tSeason(p.season || "")),
     mealPrep: !!p.mealPrep, toTry: !!p.toTry,
   });
   await withFakeDisk(snap, async (box) => {

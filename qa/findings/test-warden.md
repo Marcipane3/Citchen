@@ -1,3 +1,78 @@
+# Test-Warden — findings (2026-12-24T12:35:00Z)
+_Build 2026-12-16-v3.0-a1 (bump for a2 not yet applied) · CACHE koch-v2-v3.0-a1-1 · tests 998/998 · HEAD 0a3333b · mode DELTA (origin/main..origin/next, release guard v3.0-a2)_
+
+Suite green: 998 passed, 0 failed. **No new P0, no new P1.** Four coverage gaps (one P2, three P3). No behaviour that still exists lost its coverage through the tests removed in #266/#267, apart from the small item TW-42. Playwright not run (CI does).
+
+## Field reports
+FR-01 (shopping duplicates): `logic.js` and `listMerge.js` changed. Order independence of `foldSameItems` re-probed (same result for reversed input); pinned at `test-shopping-identity.js:470`. Device check still pending.
+
+## Status of previous findings
+| ID | Title | Status | Note |
+|---|---|---|---|
+| TW-21 | empty envelope outcome | ⏳ open (low) | grep: no parse case for `{version:3,recipes:[]}` in `test-recipe-import.js`. |
+| TW-22 | `sameCollection` | ✅ fixed | `test-recipe-merge.js:290` truth table. |
+| TW-24 | `isSameRecipe` unnamed | ⏳ open (low) | grep count 0. |
+| TW-28 | pendingBase no-write | ✅ fixed | reported fixed last pass. |
+| TW-29 | `__proto__` keys in `parseMoveFile` | ✅ fixed | cases in `test-move-file.js`. |
+| TW-30 | prompt builders, missing input | ✅ fixed | #252, `test-ai.js` TW-30 cases. |
+| TW-31 | `GOAL_KEY` / goal boundaries | ✅ fixed (key) | `test-nutrition-goal.js:96`. |
+| TW-33 | `contentEdited` / `withOwnership` | ✅ fixed | both named in tests. |
+| TW-34 | `parseMinutes` hours+minutes | ✅ fixed | #211 cases in `test-derive.js`. |
+| TW-35 | `enForms` -us words | ✅ fixed | `test-shopping.js:260-261`. |
+| TW-36 | English `CANON` near-duplicates, first wins | ⏳ open (low) | collision list still not pinned. |
+| TW-37 | `parseAmount` "1.000" / "0" | ✅ fixed | #246 cases in `test-ingredient-line.js`. |
+| TW-38 | `foldSameItems` mixed ing groups | ✅ fixed | #245; `test-shopping-identity.js:470`. |
+| TW-07, 08, 14, 25 | older low items | ⏳ open (low) | not re-verified (no description in recent reports). |
+
+## New findings
+
+### TW-39 `app/src/data/sync.js:54-57,116-135` · risk: med (P2) · evidence: E1
+- **Covered today:** `test-english-starters.js` (rule level, `backupGerman` is a fake); e2e `02-language.spec.js` (happy path, one backup, second device). No node test reaches `updateStarters`, `backupGermanFile` or `loadStarters` (grep).
+- **Gap:** failure and second-device branches of the one-time rewrite: recipe deleted by another tab is not recreated; `kvUpdate` or fetch failure leaves stored recipes; `loadStarters` rejection is not cached; backup skipped when another device already made it; second backup when this device knew another file id.
+- **Proposed cases:** extract to pure/injected helpers `applyStarterUpdate({recipes, map, db})` and `ensureGermanBackup({saved, fileId, find, create})`, then:
+  - `a recipe deleted meanwhile is not recreated`: `db.update` returns undefined -> absent from result.
+  - `failed safety copy leaves recipes unchanged`: `kvUpdate` throws -> no `update` call, input returned.
+  - `existing German backup is not overwritten`: old value present -> kept.
+  - `saved null + file found -> no create`; `saved "other" -> create`; `create throws -> id not remembered`.
+- **Guards against:** losing the only copy of the German texts.
+
+### TW-40 `app/src/store.js:148-151` · risk: low (P3) · evidence: E1
+- **Covered today:** e2e `02-language.spec.js:92` only; node `importRecipes` cases use synthetic recipes.
+- **Gap:** probe: a German export of the 105 starters against the English cookbook gives `add 105` without translation and `add 0, skip 105` with it. If `loadStarters()` rejects, `.catch(() => null)` takes the first path (both files are precached in `sw.js:113-114`, so unlikely).
+- **Proposed case:** `importRecipes: German starter export adds nothing` (stubbed `fetch`) -> `toAdd` 0.
+
+### TW-41 `app/src/features/capture/parse.js:147-188` `parseBulk` / `parsePhotos` · risk: low (P3) · evidence: E1
+- **Covered today:** prompts, `withBookSource`, queue rules; e2e `21-photo-batch.spec.js`. Neither function is named in a node test.
+- **Proposed cases:** extract `recipesFromAnswer(json, {book})`: `{recipes:[valid, invalid]}` -> 1; single object with `name` -> 1; `{}` -> `noRecipe`; `page: 45` with book -> `p. 45` in tips. Also extract the stored-draft filter at `photos.js:25` (`validDrafts`): `[null, {name:"x"}, valid]` -> valid only.
+
+### TW-42 `app/tests/test-canonical.js` "form save without changes never forks a base recipe" · risk: low (P3) · evidence: E1
+- **Gap:** the sweep now reads only `rezepte.snapshot.en.json`; edited German starters and German own recipes are still in users' data. Probe: cuisine/season round trip over the German snapshot changes 0 of 105, so nothing is broken today.
+- **Proposed case:** run the same sweep over both snapshot files.
+
+## Checked and refuted
+- `alignBase` with `pendingBase` now `[]` instead of `null` (`syncRules.js:90`): empty map, same outcome.
+- English stock matching probe: coconut milk, peanut butter, brown sugar, spring onions, rice flour, sesame oil, bell pepper, ginger beer are not swallowed by Milch, Butter, Zucker, Zwiebel, Mehl/Reis, Öl, Pfeffer, Ingwer.
+- Removed tests for language switching, `baseLang` overlay, localized-export guard, comma decimals: the behaviour was removed or intentionally changed. The "30 lines" round trip is replaced by all lines of both snapshots.
+
+## Verified clean
+`englishStarters`, `ingredientLine`, `ingredientMatch`, `items`, `syncRules`, `moveFile`, `friendMerge`, `cooknow`, `photoQueue`, `tourLogic`, `ai/{prompts,parse,errorText}`: every export named in a test (except `MAX_PHOTOS`).
+
+## Definition drift
+Agent file says DOM/view files are intentionally untested; `app/e2e/` now covers many of them.
+
+## If you add three tests, add these
+1. TW-39 deleted-meanwhile and failed-safety-copy cases.
+2. TW-39 `ensureGermanBackup` branches.
+3. TW-40 German export import.
+
+## Already well-covered
+Starter rewrite and three-way merge alignment (#197), English shopping lines and staples (#257, #264), ingredient master (#259), cook-now card, tour logic.
+
+## Summary
+P0 0 · P1 0 · P2 1 (TW-39) · P3 3 (TW-40, TW-41, TW-42). Most valuable: TW-39.
+
+---
+## Earlier report (2026-12-16, kept for history)
 # Test-Warden — findings (2026-12-16T00:00:00Z)
 _Build see `app/src/version.js` · CACHE per `app/sw.js` · tests 876/876 · HEAD af56989 · mode DELTA (real delta 3e99373..HEAD)_
 

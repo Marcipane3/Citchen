@@ -2,17 +2,17 @@
 // Tag sperren / neu würfeln / manuell wählen, Reste-Tage, "Einkaufsliste erstellen".
 // Persistenz: 'plans' (id "current") + kv 'plannerRecent' (Rotation über Wochen).
 
-import { state, getRecipe, getRecipeDe } from "../../store.js";
+import { state, getRecipe, getStoredRecipe } from "../../store.js";
 import * as db from "../../data/db.js";
 import { getTotalMinutes } from "../../data/derive.js";
-import { esc, appHeader, wireHeader } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
+import { aiErrorText } from "../../ai/errorText.js";
 import { openSheet } from "../../ui/sheet.js";
 import { openDetail } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
-import { generatePlan, planRecipeIds, mondayOf, DAYS, MEAL_CATEGORIES } from "./logic.js";
+import { generatePlan, planRecipeIds, mondayOf, MEAL_CATEGORIES } from "./logic.js";
 import { addRecipesToList, showAddedSheet } from "../shopping/shopping.js";
-import { BUILD } from "../../version.js";
-import { t } from "../../i18n.js";
+import { shortDate, t, tCat, tCuisine, tDay } from "../../i18n.js";
 
 const PLAN_ID = "current";
 const RECENT_KEY = "plannerRecent";
@@ -86,13 +86,13 @@ async function rerollDay(day) {
 function dayDate(weekOf, idx) {
   const d = new Date(weekOf);
   d.setDate(d.getDate() + idx);
-  return d.toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
+  return shortDate(d);
 }
 
 function dayCardHTML(entry, idx) {
   const r = entry.recipeId ? getRecipe(entry.recipeId) : null;
   const slotBadge = entry.leftoverOf
-    ? `<span class="badge prep">${t("planner.leftoverOf", { d: esc(entry.leftoverOf) })}</span>`
+    ? `<span class="badge prep">${t("planner.leftoverOf", { d: esc(tDay(entry.leftoverOf)) })}</span>`
     : entry.slot === "besonders"
       ? `<span class="badge besonders">${t("badge.besonders")}</span>`
       : `<span class="badge alltag">${t("badge.alltag")}</span>`;
@@ -100,13 +100,13 @@ function dayCardHTML(entry, idx) {
   return `
     <div class="plan-day ${entry.locked ? "locked" : ""}" data-day="${entry.day}">
       <div class="pd-head">
-        <span class="pd-day">${entry.day} <span class="pd-date">${dayDate(PLAN.weekOf, idx)}</span></span>
+        <span class="pd-day">${esc(tDay(entry.day))} <span class="pd-date">${dayDate(PLAN.weekOf, idx)}</span></span>
         ${slotBadge}
       </div>
       ${r ? `
         <button class="pd-recipe" data-open="${esc(r.id)}">
           <span class="pd-name">${esc(r.name)}</span>
-          <span class="pd-meta">${mins ? `⏱ ${mins} Min` : ""}${r.cuisine ? ` · ${esc(r.cuisine)}` : ""}${r.mealPrep ? " · 🍱" : ""}</span>
+          <span class="pd-meta">${mins ? `⏱ ${mins} min` : ""}${r.cuisine ? ` · ${esc(tCuisine(r.cuisine))}` : ""}${r.mealPrep ? " · 🍱" : ""}</span>
         </button>` : `<p class="pd-empty">${t("planner.noRecipe")}</p>`}
       ${entry.leftoverOf ? "" : `
       <div class="pd-actions">
@@ -134,9 +134,9 @@ export function renderPlanner(container) {
       </div>`,
     })}
     <main class="app-main">
-      <div id="plan-days"><p class="empty">Lade…</p></div>
+      <div id="plan-days"><p class="empty">…</p></div>
     </main>
-    <div class="build-line">Build ${esc(BUILD)}</div>
+    ${buildLine()}
   `;
   wireHeader(container, "planner");
 
@@ -165,10 +165,8 @@ export function renderPlanner(container) {
     btn.disabled = true;
     let res;
     try {
-      // Einkaufsliste matcht gegen den deutschen Katalog → deutsche Rezepte aggregieren.
-      const recipes = planRecipeIds(PLAN).map((id) => getRecipeDe(id)).filter(Boolean);
-      const displayById = Object.fromEntries(recipes.map((x) => [x.id, getRecipe(x.id)])); // S3: Namen in UI-Sprache
-      res = await addRecipesToList(recipes, { displayById, plan: true }); // Lager + Basics abgezogen (T6); Herkunft „Wochenplan“ (T9)
+      const recipes = planRecipeIds(PLAN).map((id) => getStoredRecipe(id)).filter(Boolean);
+      res = await addRecipesToList(recipes, { plan: true }); // Lager + Basics abgezogen (T6); Herkunft „Wochenplan“ (T9)
     } finally {
       btn.disabled = false;
     }
@@ -184,7 +182,7 @@ export function renderPlanner(container) {
     if (!aiBtn) return;
     aiBtn.style.display = "";
     aiBtn.onclick = async () => {
-      if (!PLAN) { alert("Erst einen Wochenplan erzeugen."); return; }
+      if (!PLAN) { alert(t("planner.needPlan")); return; }
       const wish = prompt(t("planner.aiWishPrompt"));
       if (!wish) return;
       aiBtn.disabled = true;
@@ -211,7 +209,7 @@ export function renderPlanner(container) {
         paintDays(container);
         if (parsed.note) alert("✨ " + parsed.note);
       } catch (e) {
-        alert(t("planner.aiFailed", { e: e.message }));
+        alert(t("planner.aiFailed", { e: aiErrorText(e) }));
       } finally {
         aiBtn.disabled = false;
         aiBtn.textContent = t("planner.aiWish");
@@ -261,11 +259,11 @@ function openPicker(day, container) {
     const mins = getTotalMinutes(r);
     return `<div class="match-row" data-pick="${esc(r.id)}">
       <div class="match-info"><div class="mn">${esc(r.name)}</div>
-        <div class="mm">${esc(r.category)}${mins ? ` · ⏱ ${mins} Min` : ""}${r.cuisine ? ` · ${esc(r.cuisine)}` : ""}</div></div>
+        <div class="mm">${esc(tCat(r.category))}${mins ? ` · ⏱ ${mins} min` : ""}${r.cuisine ? ` · ${esc(tCuisine(r.cuisine))}` : ""}</div></div>
     </div>`;
   };
   const { el, close } = openSheet(`
-    <div class="sheet-head"><span class="cat-label">${t("planner.pickFor", { d: esc(day) })}</span><button class="icon-btn close" aria-label="${t("common.close")}">✕</button></div>
+    <div class="sheet-head"><span class="cat-label">${t("planner.pickFor", { d: esc(tDay(day)) })}</span><button class="icon-btn close" aria-label="${t("common.close")}">✕</button></div>
     <div class="search-wrap"><span>🔍</span><input id="pick-search" placeholder="${t("common.search")}" /></div>
     <div id="pick-list">${pool.map(rowHTML).join("")}</div>
   `);

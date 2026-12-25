@@ -2,13 +2,8 @@
 // buildCapturePrompt). Der echte parseCapture-Pfad braucht Netz/Browser → hier
 // nur die reinen Bausteine.
 import { test, assert, assertEqual } from "./runner.js";
-import { FLAGS } from "../src/flags.js";
 import { guessNameFromUrl, draftFromInput, buildCapturePrompt, unmatchedNoteHtml } from "../src/features/capture/parse.js";
 import { validateRecipe, CATEGORIES } from "../src/data/schema.js";
-
-test("captureParse-Flag ist jetzt aktiv", () => {
-  assertEqual(FLAGS.captureParse, true);
-});
 
 test("guessNameFromUrl: Slug → Titel, Fallback Hostname", () => {
   assertEqual(guessNameFromUrl("https://kochbar.de/rezepte/shakshuka-mit-feta"), "Shakshuka Mit Feta");
@@ -20,7 +15,7 @@ test("guessNameFromUrl: Slug → Titel, Fallback Hostname", () => {
 test("draftFromInput: URL → Namensvermutung + Quelle in tips, toTry=true", () => {
   const d = draftFromInput({ url: "https://example.com/rezepte/ofen-feta-pasta" });
   assertEqual(d.name, "Ofen Feta Pasta");
-  assert(d.tips.includes("Quelle: https://example.com/rezepte/ofen-feta-pasta"));
+  assert(d.tips.includes("Source: https://example.com/rezepte/ofen-feta-pasta"));
   assertEqual(d.toTry, true);
 });
 

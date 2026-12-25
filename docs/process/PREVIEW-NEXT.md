@@ -18,7 +18,7 @@
 | Which account | your real Google account and data | a **test Google account** (§5) |
 | Extra time | — | none per release; one setup session (~45 min, §4) |
 
-The release flow itself stays the same: `/release-prep` (Wed + Sat) opens the release PR, you merge
+The release flow itself stays the same: `/release-prep` (when Marcel says "release") opens the release PR, you merge
 it. The only new step is "open the Preview icon and run the checklist there first".
 
 ---

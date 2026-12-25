@@ -253,13 +253,31 @@ const EN_ITEMS = {
   "Frischhaltefolie": "Plastic wrap",
   "Backpapier": "Baking paper",
 };
+/* Weitere englische Suchwörter (britisch, Kurzformen), nur zum Finden, nie als Anzeige. */
+const EN_ALIASES = {
+  "Paprika": ["Peppers"],
+  "Zucchini": ["Courgette"],
+  "Aubergine": ["Aubergine"],
+  "Koriander": ["Coriander"],
+  "Garnelen": ["Prawns"],
+  "Haferflocken": ["Oats"],
+  "Nudeln (Fusilli)": ["Noodles"],
+  "Brühe": ["Stock"],
+};
+/* Nur für Symbol, Gang und Vorrat, nicht für „derselbe Artikel“: rote und grüne Paprika bleiben zwei Zeilen. */
+const EN_FIND = {
+  "Paprika": ["Red pepper", "Green pepper", "Yellow pepper", "Orange pepper"],
+  "Chiliflocken": ["Red pepper flakes"],
+};
 for (const sec of CATALOG) {
   sec.en = EN_SECTIONS[sec.name];
-  for (const it of sec.items) it.en = EN_ITEMS[it.name];
+  for (const it of sec.items) { it.en = EN_ITEMS[it.name]; it.enAlso = EN_ALIASES[it.name] || []; it.enFind = EN_FIND[it.name] || []; }
 }
 
 /** Anzeige-Reihenfolge der Gänge in der Liste (v1: Katalog-Reihenfolge + Sonderfächer). */
 export const SECTION_ORDER = [...CATALOG.map((s) => s.name), "Aus Rezepten", "Sonstiges"];
+/** Reihenfolge eines Gangs beim Sortieren; unbekannte Gänge kommen ans Ende. */
+export const sectionRank = (cat) => { const i = SECTION_ORDER.indexOf(cat); return i < 0 ? 99 : i; };
 
 /** Suchformen eines Katalog-Artikels: Name ohne Klammerzusatz + Singular für Plural auf -n
  *  („Zwiebeln“ findet auch „1 Zwiebel“, „Karotten“ auch „Karotte“). */
@@ -273,53 +291,86 @@ const INDEX = CATALOG.flatMap((sec) => sec.items.flatMap((it) => (
 
 const wordsOf = (s) => ` ${String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 
-/** Englische Suchformen: ohne Klammerzusatz, dazu Einzahl für Plural auf -s ("onions" → "onion"). */
+/** Englische Suchformen: ohne Klammerzusatz, dazu Einzahl bzw. Mehrzahl ("onions" ↔ "onion", "tomatoes" ↔ "tomato"). */
 export function enForms(en) {
   const base = wordsOf(String(en ?? "").replace(/\(.*?\)/g, " ")).trim();
   if (base.length < 3) return [];
-  return base.length >= 5 && base.endsWith("s") && !base.endsWith("ss") ? [base, base.slice(0, -1)] : [base];
+  if (/^peppers?$/.test(base)) return [base]; // "pepper" ist das Gewürz, "peppers" sind Paprika
+  if (base.length >= 4 && /[^su]s$/.test(base)) { // nicht "couscous", "hummus"
+    if (/(?:o|sh|ch|x)es$/.test(base)) return [base, base.slice(0, -2)];
+    return /ies$/.test(base) ? [base, base.slice(0, -1), base.slice(0, -3) + "y"] : [base, base.slice(0, -1)];
+  }
+  if (/(?:s|sh|ch|x)$/.test(base)) return [base];
+  if (/o$/.test(base)) return [base, base + "s", base + "es"];
+  return [base, /[^aeiou]y$/.test(base) ? base.slice(0, -1) + "ies" : base + "s"];
 }
+/** Alle englischen Suchformen eines Katalog-Artikels. */
+export function enNames(it) { return [it.en, ...it.enAlso, ...it.enFind].flatMap(enForms); }
+
+// „2 peppers“, „1 large pepper“ und „half a pepper“ sind das Gemüse, „pepper“ und „1 tsp pepper“ das Gewürz.
+const PEPPER_ADJ = "(?:large|small|medium|medium-sized|big|mini|ripe|fresh|sweet|pointed|red|green|yellow|orange|mixed|whole|halved|chopped|diced|sliced|roasted|grilled)";
+const PEPPER_MANY = new RegExp(`(^|[^\\p{L}\\s-]\\s*|\\b(?:${PEPPER_ADJ}|and|or|of|the|some|\\d*(?:g|kg|lbs?|oz))\\s+)(?=peppers\\b)`, "giu");
+const PEPPER_ONE = new RegExp(`((?:[\\d½¼¾⅓⅔]|\\b(?:an?|one|half))\\s*(?:\\b${PEPPER_ADJ}\\s+)*)\\bpepper\\b(?!\\s+(?:mill|flakes|paste|sauce|powder|jelly|corns?)\\b)`, "giu");
+
+/**
+ * Englisch "1 tsp paprika" ist das Pulver, deutsch „2 Paprika“ das Gemüse; "2 peppers" ist Paprika, "pepper" Pfeffer:
+ * eindeutig machen, bevor verglichen wird.
+ */
+export function clearPaprika(text) {
+  return String(text ?? "").replace(/\b((?:tsps?|teaspoons?|tbsps?|tablespoons?|pinch(?:es)?)\.?(?:\s+of)?(?:\s+(?:smoked|sweet|hot))*|smoked|ground)\s+paprika\b(?!\s+powder)/gi, "$1 paprika powder")
+    .replace(/\b((?:salt|pepper|cumin|oil|flakes|powder)\s*(?:,|and|&)\s*)paprika\b(?!\s+powder)/gi, "$1paprika powder")
+    .replace(/\bpaprika(?=\s+for\s+(?:dusting|sprinkling))/gi, "paprika powder")
+    .replace(PEPPER_MANY, "$1bell ").replace(PEPPER_ONE, "$1bell pepper");
+}
+
 // Englisch wird auf GANZE Wörter verglichen ("tea" trifft nicht "steak").
-const EN_INDEX = CATALOG.flatMap((sec) => sec.items.flatMap((it) => enForms(it.en)
-  .filter((f) => f.length >= 3).map((f) => ({ f: ` ${f} `, len: f.length, cat: sec.name, icon: it.icon || sec.icon }))));
+// `rank` = Länge des deutschen Namens: stehen mehrere Zutaten in einer Zeile, gewinnt dieselbe wie auf Deutsch.
+const EN_INDEX = CATALOG.flatMap((sec) => sec.items.flatMap((it) => enNames(it)
+  .filter((f) => f.length >= 3).map((f) => ({ f: ` ${f} `, rank: forms(it.name)[0].length, cat: sec.name, icon: it.icon || sec.icon }))));
+const EN_LONGEST_FIRST = [...EN_INDEX].sort((a, b) => b.f.length - a.f.length);
+
+let masterLookup = null;
+/** Zutaten-Stamm anschließen (aisleLookup), sobald er geladen ist. Ohne ihn zählt nur der Katalog. */
+export function setMasterLookup(fn) { masterLookup = fn || null; }
 
 /**
  * Ordnet eine Freitext-Zutat einem Katalog-Gang zu. Substring-Match gegen
  * Katalog-Artikel (ohne Klammerzusatz); der LÄNGSTE Treffer gewinnt —
  * "Kokosmilch" schlägt "Milch" (v1 nahm den ersten Treffer und lag da daneben).
- * Deutsche UND englische Namen werden erkannt ("2 Zwiebeln" = "2 onions").
+ * Deutsche UND englische Namen werden erkannt ("2 Zwiebeln" = "2 onions"). Englisch zählt ein Name nicht,
+ * der in einem längeren steckt ("cream" in "ice cream", "potato" in "sweet potatoes").
+ * Kennt der Zutaten-Stamm einen längeren Namen ("Chilipaste" statt "Chili"), gelten sein Gang und sein Symbol.
  */
 export function ingMatchCat(text) {
-  const low = (text || "").toLowerCase();
-  let best = null, bestLen = 0;
+  const low = clearPaprika(text).toLowerCase();
+  let best = null, bestLen = 0, matched = "";
   for (const x of INDEX) {
-    if (x.f.length > bestLen && low.includes(x.f)) { best = { cat: x.cat, icon: x.icon }; bestLen = x.f.length; }
+    if (x.f.length > bestLen && low.includes(x.f)) { best = { cat: x.cat, icon: x.icon }; bestLen = x.f.length; matched = x.f; }
   }
-  const hay = wordsOf(text);
+  let hay = wordsOf(low);
+  const found = new Set();
+  for (const x of EN_LONGEST_FIRST) if (hay.includes(x.f)) { found.add(x); hay = hay.replaceAll(x.f, " | "); }
   for (const x of EN_INDEX) {
-    if (x.len > bestLen && hay.includes(x.f)) { best = { cat: x.cat, icon: x.icon }; bestLen = x.len; }
+    if (found.has(x) && x.rank > bestLen) { best = { cat: x.cat, icon: x.icon }; bestLen = x.rank; matched = x.f.trim(); }
   }
-  return best;
+  return masterLookup?.(low, matched) || best;
 }
 
-/** Anzeigename eines Katalog-Artikels: Englisch in der englischen App, sonst der deutsche Name. */
-export function catName(it, lang) {
-  return lang === "en" && it.en ? it.en : it.name;
-}
+/** Anzeigename eines Katalog-Artikels (gespeichert bleibt der deutsche Name). */
+export function catName(it) { return it.en || it.name; }
 
 /** Anzeigename eines Gangs (gespeichert bleibt der deutsche Name): "Gemüse" → "Vegetables". */
-export function sectionLabel(name, lang) {
-  if (lang !== "en") return name;
+export function sectionLabel(name) {
   const sec = CATALOG.find((s) => s.name === name);
   if (sec) return sec.en;
   return EN_SECTIONS[name] || name;
 }
 
-/** Kacheln eines Gangs in Anzeigesprache; gleiche Anzeigenamen ("Apple"/"Apples") nur einmal. */
-export function catTiles(sec, lang) {
+/** Kacheln eines Gangs; gleiche Anzeigenamen ("Apple"/"Apples") nur einmal. */
+export function catTiles(sec) {
   const seen = new Set();
   return sec.items.filter((it) => {
-    const k = catName(it, lang).toLowerCase();
+    const k = catName(it).toLowerCase();
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
@@ -332,14 +383,8 @@ export function itemIcon(text, fallback = "") {
   return m ? m.icon : fallback;
 }
 
-/**
- * Symbole für eine Zutatenliste. Gematcht wird auf der DEUTSCHEN Zeile (der Katalog ist deutsch),
- * angezeigt wird die lokalisierte — beide sind 1:1, solange die Längen gleich sind (wie S3).
- */
-export function ingredientIcons(display = [], german = []) {
-  const src = german.length === display.length ? german : display;
-  return display.map((_, i) => itemIcon(src[i]));
-}
+/** Symbole für eine Zutatenliste, Zeile für Zeile. */
+export function ingredientIcons(ingredients = []) { return ingredients.map((x) => itemIcon(x)); }
 
 export function sectionIcon(name) {
   const sec = CATALOG.find((s) => s.name === name);

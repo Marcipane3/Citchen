@@ -7,7 +7,7 @@ import { buildIndex, matchLine, gramsOf, searchIngredients } from "../src/data/i
 const read = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
 
 // Kleiner Test-Stamm (NICHT die ausgelieferte Datei): nur was die Fälle brauchen.
-const ing = (id, de, extra = {}) => ({ id, names: { de, en: id, es: id, da: id }, base: "g", shop: "g", ...extra });
+const ing = (id, de, extra = {}) => ({ id, names: { de, en: id }, base: "g", shop: "g", ...extra });
 const MASTER = {
   version: 1,
   ingredients: [
@@ -434,4 +434,58 @@ test("search smoke: every real German name finds its own record first", () => {
     const first = searchIngredients(master, rec.names.de, "de", 8, idx)[0];
     assert(first && first.id === rec.id, `${rec.names.de} → ${first?.id}, erwartet ${rec.id}`);
   }
+});
+
+// ---- E2.1a (#236): englische Zeilen matchen wie ihre deutschen Zwillinge ----
+const firstIng = (line, idx) => matchLine(line, idx).find((it) => it.ing)?.ing ?? null;
+
+test("english lines match like german ones", () => {
+  const master = read("../data/ingredients.json");
+  const de = read("../data/rezepte.snapshot.json").recipes, en = read("../data/rezepte.snapshot.en.json").recipes;
+  const idxDe = buildIndex(master, "de"), idxEn = buildIndex(master, "en");
+  const pairs = [];
+  for (const r of de) {
+    const twin = en.find((x) => x.id === r.id);
+    assert(twin && twin.ingredients.length === r.ingredients.length, "Zwilling fehlt/ungleich lang: " + r.id);
+    r.ingredients.forEach((line, i) => {
+      const a = firstIng(line, idxDe);
+      if (a) pairs.push({ de: line, en: twin.ingredients[i], a, b: firstIng(twin.ingredients[i], idxEn) });
+    });
+  }
+  const same = pairs.filter((p) => p.a === p.b).length;
+  assert(same / pairs.length >= 0.97, `nur ${same}/${pairs.length} gleich`);
+  const count = {};
+  for (const p of pairs) count[p.a] = (count[p.a] || 0) + 1;
+  const top = new Set(Object.entries(count).sort((x, y) => y[1] - x[1]).slice(0, 20).map(([id]) => id));
+  const badTop = pairs.filter((p) => top.has(p.a) && p.a !== p.b).map((p) => `${p.en} → ${p.b} (≠ ${p.a})`);
+  assertDeepEqual(badTop, []);
+});
+
+test("english lines: the last gaps resolve to the german twin's ingredient", () => {
+  const master = read("../data/ingredients.json");
+  const idx = buildIndex(master, "en");
+  const cases = {
+    "150g frozen vegetable mix": "vegetable-mix-frozen",
+    "400g red beans (canned)": "kidney-beans-canned",
+    "200g peas & carrots (canned)": "peas-carrots-canned",
+    "1 packet instant yeast (7g)": "yeast-dry",
+    "100g chocolate chips 🛒 (optional)": "dark-chocolate",
+    "200g sourdough discard": "sourdough-starter",
+    "Lettuce leaves 🛒 for serving": "salad-leaves",
+    "400g white or red beans (canned)": "white-beans-canned",
+  };
+  for (const [line, id] of Object.entries(cases)) assertEqual(firstIng(line, idx), id, line);
+});
+
+test("english 'X or Y' lines keep the first option", () => {
+  const idx = buildIndex(read("../data/ingredients.json"), "en");
+  assertEqual(firstIng("200g red or brown lentils 🛒", idx), "lentils-red");
+  assertEqual(firstIng("honey 🛒 or powdered sugar 🛒 for serving", idx), "honey");
+  assertEqual(firstIng("400g red or white beans (canned, drained)", idx), "kidney-beans-canned");
+  assertEqual(firstIng("rosemary or paprika powder", idx), "rosemary");
+});
+
+test("#246: Klammergewicht mit Tausenderpunkt", () => {
+  const [it] = matchLine("1 Päckchen Trockenhefe (1.000 g)", index);
+  assertEqual(it.g, 1000);
 });

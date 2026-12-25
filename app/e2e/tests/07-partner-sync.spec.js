@@ -4,8 +4,6 @@
 import { test, expect } from "../support/fixtures.js";
 import { openApp, sheet, connectList, addItem, refreshList, shoppingNames, liveNames, idb } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const LIST = "einkaufsliste.json";
 
 /** Marcel legt seine Liste an und gibt sie frei; Partner verbindet sich per Picker. */

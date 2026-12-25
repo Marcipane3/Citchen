@@ -5,7 +5,7 @@ import { openApp, tab, menu, card, sheet, fillForm, waitForServiceWorker, ui } f
 import { cacheOf } from "../support/previous-build.js";
 import { REPO_ROOT } from "../support/server.js";
 
-test.use({ serviceWorkers: "allow", lang: "en" });
+test.use({ serviceWorkers: "allow" });
 
 test("Offline-Start: App, Daten und alle Ansichten kommen aus dem Cache", async ({ device, server }) => {
   const { page } = await device({ server });
@@ -19,6 +19,8 @@ test("Offline-Start: App, Daten und alle Ansichten kommen aus dem Cache", async 
   await fillForm(form, { name: "E2E Offline-Eintopf", ingredients: ["1 Zwiebel"], steps: ["Kochen."] });
   await form.locator(".save-btn").click();
   await expect(card(page, "E2E Offline-Eintopf")).toBeVisible();
+  // Die Karte erscheint schon VOR dem Speichern (optimistisch); erst wenn das Formular zugeht, liegt das Rezept in IndexedDB.
+  await expect(page.locator(".save-btn")).toHaveCount(0);
 
   await page.context().setOffline(true); // Gerät UND Server offline (auch der Service Worker erreicht nichts)
   const served = server.stats.served;
@@ -39,21 +41,16 @@ test("Offline-Start: App, Daten und alle Ansichten kommen aus dem Cache", async 
   await expect(page.locator(".app-header h1")).toBeVisible();
   await menu(page, "capture");
   await expect(page.locator("main")).toContainText(await ui(page, "capture.lockedNote").then((x) => x.replace(/^\S+\s/, "")));
-  await menu(page, "guide");
-  await expect(page.locator("main")).toContainText(CURRENT_BUILD.split("-v")[1]);
-  await menu(page, "match");
-  await expect(page.locator(".app-header h1")).toBeVisible();
-
-  // Sprachwechsel offline: übersetzter Snapshot kommt ebenfalls aus dem Cache.
-  const es = snapshot("es").recipes.find((r) => r.id === "r01");
   await menu(page, "settings");
-  await page.locator('[data-setlang="es"]').click();
-  await tab(page, "cookbook");
-  await expect(card(page, es.name)).toBeVisible();
+  await page.locator("#open-ai").click();
+  await expect(page.locator("#ai-conn")).toBeVisible();
+  await menu(page, "settings");
+  await page.locator("#open-guide").click();
+  await expect(page.locator("main")).toContainText(CURRENT_BUILD.split("-v")[1]);
 
   // Kochmodus offline
   await page.goto("/app/#/cook/r01");
-  await expect(page.locator(".cook h2")).toHaveText(es.name);
+  await expect(page.locator(".cook h2")).toHaveText(snapshot().recipes.find((r) => r.id === "r01").name);
 
   // Beweis: nichts davon kam vom Server.
   expect(server.stats.served).toBe(served);

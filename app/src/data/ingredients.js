@@ -1,8 +1,8 @@
 // ingredients.js — R2.1: Prüfung des Zutaten-Stamms (app/data/ingredients.json, ADR-R1 §3).
-// Pur, unit-testbar. Die App lädt die Datei noch nicht; Matcher (R3.1) und UI kommen später.
+// Pur, unit-testbar. Geladen wird die Datei in app.js; gelesen wird sie von ingredientMatch.js, nutrition.js und catalog.js.
 import { UNITS } from "./units.js";
 
-const LANGS = ["de", "en", "es", "da"];
+const LANGS = ["de", "en"]; // Deutsch bleibt: eigene Rezepte und alte Listen sind deutsch
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** Neutrale Gang-Schlüssel → Gang in catalog.js (bis der Stamm den Katalog ablöst, D2). */
@@ -54,7 +54,7 @@ export function validateMaster(json) {
     }
 
     for (const l of LANGS) {
-      const forms = [r.names?.[l], r.plural?.[l], ...(Array.isArray(r.aliases?.[l]) ? r.aliases[l] : [])];
+      const forms = [r.names?.[l], r.plural?.[l], ...(Array.isArray(r.aliases?.[l]) ? r.aliases[l] : []), ...(Array.isArray(r.near?.[l]) ? r.near[l] : [])];
       for (const key of new Set(forms.filter(filled).map((n) => `${l}|${foldName(n)}`))) {
         if (owner.has(key) && owner.get(key) !== at) errors.push(`name-unique: „${key.slice(3)}“ (${l}) bei ${owner.get(key)} und ${at}`);
         else owner.set(key, at);

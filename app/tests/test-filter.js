@@ -2,10 +2,10 @@
 import { test, assert, assertEqual } from "./runner.js";
 import {
   availableChips, chipLabel, filterRecipes, distinctValues, isSpecialChip, activeFilterCount,
-  sortRecipes, cookedMonthKey, searchNorm, SORTS, similarRecipe, similarShown, nutritionChips,
+  sortRecipes, cookedMonthKey, searchNorm, SORTS, similarRecipe, nutritionChips,
 } from "../src/features/cookbook/filter.js";
 import { exportMarkdown, recipeToMarkdown, CATEGORY_LABELS_EN, shareRecipeText } from "../src/features/cookbook/export.js";
-import { setLang, DE_MONTHS } from "../src/i18n.js";
+import { DE_MONTHS } from "../src/i18n.js";
 import { CATEGORIES } from "../src/data/schema.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -55,10 +55,9 @@ test("Chips: Spezial-Chips fehlen, wenn Daten sie nicht hergeben", () => {
 });
 
 test("chipLabel: Kürzungen wie v1", () => {
-  setLang("de");
-  assertEqual(chipLabel("Alle"), "Alle");
-  assertEqual(chipLabel("__fav"), "♥ Favoriten");
-  assertEqual(chipLabel("Backen: Süßes & Kuchen"), "Backen");
+  assertEqual(chipLabel("Alle"), "All");
+  assertEqual(chipLabel("__fav"), "♥ Favorites");
+  assertEqual(chipLabel("Backen: Süßes & Kuchen"), "Baking");
   assertEqual(chipLabel("Middle Eastern & Mediterran"), "Middle");
 });
 
@@ -161,7 +160,7 @@ test("activeFilterCount zählt belegte Facetten-Werte", () => {
 /* ---------- Export ---------- */
 
 test("exportMarkdown: Struktur wie v1 (Kategorien-Reihenfolge, Felder)", () => {
-  const md = exportMarkdown(R);
+  const md = exportMarkdown(R.map((r) => (r.id === "r01" ? { ...r, rating: 3, lastCooked: "Mai 2026" } : r)));
   assert(md.startsWith("# 📖 Recipe collection"));
   assert(md.includes("## Breakfast & Brunch"));
   assert(md.includes("### Süßkartoffel-Curry mit Kichererbsen (★★★)"), "Rating als Sterne im Titel");
@@ -204,13 +203,9 @@ test("G2.4: recipeToMarkdown — ohne Tipps/Bewertung keine leeren Abschnitte", 
   assert(md.startsWith("# Linsen-Dal\n"));
 });
 
-test("G2.4: recipeToMarkdown — Labels bleiben Englisch, egal welche UI-Sprache", () => {
-  for (const l of ["en", "de", "es", "da"]) {
-    setLang(l);
-    const md = recipeToMarkdown(one);
-    assert(md.includes("## Ingredients") && md.includes("Rice & grains"), "Sprache " + l);
-  }
-  setLang("de");
+test("G2.4: recipeToMarkdown — Labels sind Englisch", () => {
+  const md = recipeToMarkdown(one);
+  assert(md.includes("## Ingredients") && md.includes("Rice & grains"));
 });
 
 test("G2.4: shareRecipeText — navigator.share({text}) wenn vorhanden", async () => {
@@ -285,12 +280,10 @@ test("cookedMonthKey: Nicht-Monatswörter („Martes“, „Mayonesa“) zählen
   assertEqual(cookedMonthKey("Augustiner 2025"), 202500);
 });
 
-test("cookedMonthKey: alle 12 Monate in DE/EN/ES/DA, voller Name und 3-Buchstaben-Kürzel", () => {
+test("cookedMonthKey: alle 12 Monate in DE/EN, voller Name und 3-Buchstaben-Kürzel", () => {
   const langs = [
     ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],
     ["January","February","March","April","May","June","July","August","September","October","November","December"],
-    ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],
-    ["januar","februar","marts","april","maj","juni","juli","august","september","oktober","november","december"],
   ];
   for (const names of langs) names.forEach((n, i) => {
     const want = 202600 + i + 1;
@@ -313,14 +306,9 @@ test("cookedMonthKey: „Mai 2026“ und Varianten → JJJJMM, leer/unbekannt �
   assertEqual(cookedMonthKey("irgendwann"), 0);
 });
 
-test("cookedMonthKey (QA-02): EN/ES/DA-Monatsnamen → JJJJMM", () => {
+test("cookedMonthKey (QA-02): englische Monatsnamen → JJJJMM", () => {
   assertEqual(cookedMonthKey("May 2026"), 202605);
   assertEqual(cookedMonthKey("March 2026"), 202603);
-  assertEqual(cookedMonthKey("mayo 2026"), 202605);
-  assertEqual(cookedMonthKey("agosto 2025"), 202508);
-  assertEqual(cookedMonthKey("diciembre 2025"), 202512);
-  assertEqual(cookedMonthKey("maj 2026"), 202605);
-  assertEqual(cookedMonthKey("marts 2026"), 202603);
   assertEqual(cookedMonthKey("december 2024"), 202412);
 });
 
@@ -414,36 +402,14 @@ test("#65 similarRecipe: das ERSTE passende Rezept gewinnt", () => {
   assertEqual(similarRecipe("chili", [{ id: "1", name: "Chili" }, { id: "2", name: "CHILI" }])?.id, "1");
 });
 
-test("#65 similarShown: passt gegen Anzeige-Namen UND deutsche Originale, zeigt den Anzeige-Namen", () => {
-  const de = [{ id: "a", name: "Linsensuppe" }, { id: "b", name: "Pasta e Ceci" }];
-  const shown = [{ id: "a", name: "Lentil soup" }, { id: "b", name: "Pasta e Ceci" }];
-  assertEqual(similarShown("lentil soup", shown, de)?.name, "Lentil soup");      // übersetzter Name
-  assertEqual(similarShown("Linsensuppe", shown, de)?.name, "Lentil soup");      // deutsches Original → Anzeige
-  assertEqual(similarShown("Pasta e Ceci", shown, de)?.name, "Pasta e Ceci");
-  assertEqual(similarShown("Gazpacho", shown, de), null);
-  assertEqual(similarShown("Linsensuppe", shown, []), null);
-  // Deutsches Original ohne Anzeige-Gegenstück (sollte nie passieren) → das Original selbst
-  assertEqual(similarShown("Linsensuppe", [], de)?.name, "Linsensuppe");
-});
-
-test("#65 similarNoteHtml: vorhandener Name wird escaped, Text in DE/EN/ES/DA mit geschwungenen Anführungen", async () => {
+test("#65 similarNoteHtml: vorhandener Name wird escaped, Text mit geschwungenen Anführungen", async () => {
   const { similarNoteHtml } = await import("../src/features/cookbook/form.js");
   const { setRecipes } = await import("../src/store.js");
   setRecipes([{ id: "x1", name: "Toast <b>&</b> Ei" }]);
   try {
-    const want = {
-      de: "Schon in deinem Kochbuch: „Toast &lt;b&gt;&amp;&lt;/b&gt; Ei“",
-      en: "Already in your cookbook: “Toast &lt;b&gt;&amp;&lt;/b&gt; Ei”",
-      es: "Ya está en tu recetario: “Toast &lt;b&gt;&amp;&lt;/b&gt; Ei”",
-      da: "Allerede i din kogebog: „Toast &lt;b&gt;&amp;&lt;/b&gt; Ei“",
-    };
-    for (const [lang, html] of Object.entries(want)) {
-      setLang(lang);
-      assertEqual(similarNoteHtml("ei toast <b>&</b>"), html, lang);
-    }
+    assertEqual(similarNoteHtml("ei toast <b>&</b>"), "Already in your cookbook: “Toast &lt;b&gt;&amp;&lt;/b&gt; Ei”");
     assertEqual(similarNoteHtml("Rührei"), "");
   } finally {
-    setLang("de");
     setRecipes([]);
   }
 });
@@ -490,13 +456,44 @@ test("filterRecipes applies nutrition chips (OR within the facet)", () => {
   assertEqual(filterRecipes(rs, { chips: ["__light"] }).length, 0);
 });
 
-test("nutrition chip labels exist in DE/EN/ES/DA", () => {
-  try {
-    for (const lang of ["de", "en", "es", "da"]) {
-      setLang(lang);
-      for (const c of ["__protein", "__light", "__lowcarb"]) {
-        assert(chipLabel(c) && !chipLabel(c).startsWith("chip."), `${lang} ${c}`);
-      }
-    }
-  } finally { setLang("de"); }
+test("nutrition chip labels exist", () => {
+  for (const c of ["__protein", "__light", "__lowcarb"]) assert(chipLabel(c) && !chipLabel(c).startsWith("chip."), c);
+});
+
+test("#196 (BH-07): Italian and Italienisch are one cuisine filter that finds both", () => {
+  const recipes = [{ id: "a", name: "A", cuisine: "Italian" }, { id: "b", name: "B", cuisine: "Italienisch" }];
+  assertEqual(distinctValues(recipes, "cuisine").join(), "Italienisch");
+  assertEqual(filterRecipes(recipes, { cuisines: ["Italienisch"] }).length, 2);
+});
+
+/* ---------- Spezial-Chips verschiedener Art unter UND / ODER ---------- */
+
+const MIXED = [
+  mk("quickEveryday", { time: "10 Min", effort: "alltag", favorite: true }),
+  mk("quickSpecial", { time: "10 Min", effort: "besonders", mealPrep: true }),
+  mk("slowEveryday", { time: "50 Min", effort: "alltag", toTry: true }),
+  mk("slowSpecial", { time: "50 Min", effort: "besonders", favorite: true, mealPrep: true, toTry: true }),
+];
+const mixedIds = (chips, mode) => filterRecipes(MIXED, { chips, mode }).map((r) => r.id).join();
+
+test("AND: “≤ 15 min” + “Everyday” shows only recipes matching both", () => {
+  assertEqual(mixedIds(["__t15", "__alltag"], "and"), "quickEveryday");
+  assertEqual(mixedIds(["__alltag", "__t15"], "and"), "quickEveryday", "Reihenfolge egal");
+});
+
+test("AND: favorites, meal prep and to-try each narrow the list", () => {
+  assertEqual(mixedIds(["__fav", "__t15"], "and"), "quickEveryday");
+  assertEqual(mixedIds(["__fav", "__mealprep"], "and"), "slowSpecial");
+  assertEqual(mixedIds(["__mealprep", "__totry", "__besonders"], "and"), "slowSpecial");
+  assertEqual(mixedIds(["__mealprep", "__alltag"], "and"), "");
+});
+
+test("OR: “≤ 15 min” + “Everyday” still shows recipes matching either one", () => {
+  assertEqual(mixedIds(["__t15", "__alltag"], "or"), "quickEveryday,quickSpecial,slowEveryday");
+});
+
+test("AND: two chips of the same kind stay alternatives (times, effort)", () => {
+  assertEqual(mixedIds(["__t15", "__t60"], "and").split(",").length, 4);
+  assertEqual(mixedIds(["__alltag", "__besonders"], "and").split(",").length, 4);
+  assertEqual(mixedIds(["__alltag", "__besonders", "__t15"], "and"), "quickEveryday,quickSpecial");
 });

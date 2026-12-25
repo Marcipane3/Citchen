@@ -82,5 +82,5 @@ back to system fonts.
   link — was fixed by the P1 sync core in v2.15 and is now a normal regression test in
   `07-partner-sync`.)
 - Not covered yet: the friends link (I3, Supabase) in the browser — its server side is tested by
-  `bash supabase/tests/run.sh` (v2.15b) and its merge logic by `app/tests/test-friends.js`; the AI assistant chat, Lager photo scan,
-  swipe match. Add them the same way (fake the endpoint, drive the UI).
+  `bash supabase/tests/run.sh` (v2.15b) and its merge logic by `app/tests/test-friends.js`; the AI assistant chat, Lager photo scan.
+  Add them the same way (fake the endpoint, drive the UI).

@@ -3,7 +3,7 @@
 // Fortschritt, Schritt-Timer mit Alarm, einklappbare Zutaten ohne Re-Render)
 // + v2: Portions-Scaler (live skalierte Mengen) und kontextuelle Tipps.
 
-import { getRecipe, getRecipeDe } from "../../store.js";
+import { getRecipe } from "../../store.js";
 import { ingredientIcons } from "../../data/catalog.js";
 import * as db from "../../data/db.js";
 import { parseMinutes, parseTipps, hasStructuredTipps, scaleIngredient, parseServings } from "../../data/derive.js";
@@ -15,11 +15,18 @@ import { createTimers } from "./timers.js";
 import { reconcileChips } from "./chips.js";
 
 /* ---------- Wake Lock ---------- */
-let wakeLock = null;
+let wakeLock = null, wantWake = false;
 async function reqWake() {
-  try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (e) { /* egal */ }
+  wantWake = true;
+  try {
+    if (!("wakeLock" in navigator)) return;
+    const lock = await navigator.wakeLock.request("screen");
+    if (wantWake && !(wakeLock && !wakeLock.released)) wakeLock = lock;
+    else await lock.release(); // Kochmodus inzwischen verlassen
+  } catch (e) { /* egal */ }
 }
 function relWake() {
+  wantWake = false;
   try { wakeLock && wakeLock.release(); } catch (e) { /* egal */ }
   wakeLock = null;
 }
@@ -54,7 +61,7 @@ export function renderCook(container, id) {
   if (!r) { navigate("cookbook"); return () => {}; }
 
   const ings = r.ingredients || [], steps = r.steps || [];
-  const ingIcons = ingredientIcons(ings, (getRecipeDe(r.id) || {}).ingredients || []); // D2
+  const ingIcons = ingredientIcons(ings); // D2
   const tipps = parseTipps(r.tips || "");
   const baseServings = parseServings(r.servings);
 
@@ -174,7 +181,7 @@ export function renderCook(container, id) {
     if (!ings.length) return "";
     const display = baseServings !== null
       ? tn("cooking.portion", target)
-      : `×${String(factor).replace(".", ",")}`;
+      : `×${factor}`;
     return `<div class="scaler">
       <span class="lbl">${t("cooking.portions")}</span>
       <button data-scale="-">−</button>
@@ -196,10 +203,10 @@ export function renderCook(container, id) {
     if (!r.tips) return "";
     const inner = hasStructuredTipps(tipps)
       ? [
-          tipps.toppings.length ? `<strong>🧀 Topping:</strong> ${tipps.toppings.map(esc).join(" · ")}` : "",
-          tipps.variationen.length ? `<strong>🔄 Variation:</strong> ${tipps.variationen.map(esc).join(" · ")}` : "",
-          tipps.alltagsUpgrade ? `<strong>✨ Upgrade:</strong> ${esc(tipps.alltagsUpgrade)}` : "",
-          tipps.technik ? `<strong>🧑‍🍳 Technik:</strong> ${esc(tipps.technik)}` : "",
+          tipps.toppings.length ? `<strong>${t("detail.tippTopping")}:</strong> ${tipps.toppings.map(esc).join(" · ")}` : "",
+          tipps.variationen.length ? `<strong>${t("detail.tippVariation")}:</strong> ${tipps.variationen.map(esc).join(" · ")}` : "",
+          tipps.alltagsUpgrade ? `<strong>${t("detail.tippUpgrade")}:</strong> ${esc(tipps.alltagsUpgrade)}` : "",
+          tipps.technik ? `<strong>${t("detail.tippTechnik")}:</strong> ${esc(tipps.technik)}` : "",
           tipps.rest ? esc(tipps.rest) : "",
         ].filter(Boolean).join("<br>")
       : esc(tipps.rest || r.tips);

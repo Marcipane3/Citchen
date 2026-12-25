@@ -83,15 +83,13 @@ test("M1: Ziel bleibt lokal — kein Sync-/Freunde-Code kennt es", () => {
   }
 });
 
-test("M1: i18n — Ziel-Texte in DE/EN/ES/DA vollständig, ohne Abnehm-Wortwahl", () => {
-  const BAD = /abnehmen|weight loss|diet plan|perder peso|vægttab/i;
+test("M1: i18n — Ziel-Texte vollständig, ohne Abnehm-Wortwahl", () => {
+  const BAD = /lose weight|weight loss|diet plan/i;
   const keys = ["goalHeading", "goalNote", "goalPreset", "goalKcal", "goalProtein", "goalSave", "goalReset", "goalSaved", "goalResetDone"];
-  for (const lang of ["de", "en", "es", "da"]) {
-    const s = DICT[lang].settings;
-    for (const k of keys) { assert(typeof s[k] === "string" && s[k].trim(), `${lang}.settings.${k}`); assert(!BAD.test(s[k]), `${lang}.${k} Wortwahl`); }
-    for (const p of GOAL_PRESETS) { assert(typeof s.goalPresets[p] === "string" && s.goalPresets[p].trim(), `${lang}.goalPresets.${p}`); assert(!BAD.test(s.goalPresets[p]), `${lang}.${p} Wortwahl`); }
-    assertEqual(Object.keys(s.goalPresets).length, GOAL_PRESETS.length, lang + " keine überzähligen Presets");
-  }
+  const s = DICT.settings;
+  for (const k of keys) { assert(typeof s[k] === "string" && s[k].trim(), `settings.${k}`); assert(!BAD.test(s[k]), `${k} Wortwahl`); }
+  for (const p of GOAL_PRESETS) { assert(typeof s.goalPresets[p] === "string" && s.goalPresets[p].trim(), `goalPresets.${p}`); assert(!BAD.test(s.goalPresets[p]), `${p} Wortwahl`); }
+  assertEqual(Object.keys(s.goalPresets).length, GOAL_PRESETS.length, "keine überzähligen Presets");
 });
 
 test("TW-31: cleanGoal Grenzen", () => {

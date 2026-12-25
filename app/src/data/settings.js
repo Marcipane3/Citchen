@@ -5,7 +5,7 @@
 import * as db from "./db.js";
 import { getInStock } from "./lager.js";
 import { GOAL_KEY, cleanGoal } from "./nutritionGoal.js";
-import { DEFAULT_PROFILE, DEFAULT_INSTRUCTIONS } from "../ai/prompts.js";
+import { DEFAULT_PROFILE, OLD_DEFAULT_PROFILE, DEFAULT_INSTRUCTIONS } from "../ai/prompts.js";
 
 const THEME_KEY = "theme"; // "system" | "light" | "dark"
 const PROFILE_KEY = "cookProfile"; // A3: nutzereditierbares Koch-Profil
@@ -13,10 +13,14 @@ const INSTRUCTIONS_KEY = "assistantInstructions"; // Q4.2: nur dieses Gerät —
 
 export { DEFAULT_PROFILE };
 
-/** Gespeichertes Profil über die Defaults gelegt (fehlende Felder = Default). */
+/**
+ * Gespeichertes Profil über die Defaults gelegt (fehlende Felder = Default). Ein Feld mit dem alten deutschen
+ * Ausgangswert zählt als nicht ausgefüllt (#196): „Zurücksetzen“ und Speichern schreiben immer alle Felder.
+ */
 export async function getProfile() {
   const saved = await db.kvGet(PROFILE_KEY, null);
-  return { ...DEFAULT_PROFILE, ...(saved || {}) };
+  const own = Object.entries(saved || {}).filter(([k, v]) => v !== OLD_DEFAULT_PROFILE[k]);
+  return { ...DEFAULT_PROFILE, ...Object.fromEntries(own) };
 }
 
 /** Nur bekannte Felder, getrimmt — speichert das Profil. */

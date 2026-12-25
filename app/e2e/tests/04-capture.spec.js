@@ -1,12 +1,11 @@
 // Flow 4 — Erfassung mit Review: URL → (Fake-)KI → Entwurf im Formular prüfen → speichern.
 // Nie wird etwas ungeprüft gespeichert; ohne Key bleibt die KI ehrlich gesperrt.
 import { test, expect } from "../support/fixtures.js";
-import { openApp, menu, tab, sheet, fillForm, idb } from "../support/app.js";
+import { openApp, menu, tab, sheet, fillForm, idb, saveKey, aiSettings } from "../support/app.js";
 
-test.use({ lang: "en" });
 // Wire-Werte aus app/src/ai/models.js (Playwright lädt src/ nicht als ES-Modul; test-ai-usage.js
 // bindet dieselben Werte an die Konfiguration).
-const CAPTURE_MODEL = "claude-sonnet-5-5";
+const CAPTURE_MODEL = "claude-sonnet-5-6";
 const CHAT_DEFAULT = "claude-haiku-5-5";
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
@@ -19,13 +18,6 @@ const DRAFT = {
   steps: ["Paprika anbraten.", "Tomaten 10 Min köcheln.", "Eier hineinsetzen, 6 Min stocken lassen."],
   tips: "Topping: Feta",
 };
-
-async function saveKey(page) {
-  await menu(page, "settings");
-  await page.locator("#set-key").fill(KEY);
-  await page.locator("#key-save").click();
-  await expect(page.locator("#key-status")).toHaveText(/saved/i);
-}
 
 test("Ohne Schlüssel: Erfassung erklärt die Sperre und ruft keine KI auf", async ({ page, ai }) => {
   await openApp(page, "capture");
@@ -43,7 +35,7 @@ test("Ohne Schlüssel: Erfassung erklärt die Sperre und ruft keine KI auf", asy
 
 test("URL-Import: KI-Entwurf wird geprüft, korrigiert und als neues Rezept gespeichert", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await menu(page, "capture");
   await expect(page.locator("main")).toContainText("API key present");
 
@@ -70,7 +62,7 @@ test("URL-Import: KI-Entwurf wird geprüft, korrigiert und als neues Rezept gesp
   expect(req.headers["anthropic-dangerous-direct-browser-access"]).toBe("true");
   expect(req.body.tools.map((t) => t.name)).toEqual(["web_fetch"]);
   expect(JSON.stringify(req.body.messages)).toContain("https://example.com/rezept/shakshuka");
-  // v2.16 (Q1): Erfassung = feste Aufgabe aus ai/models.js (Sonnet 5.5, wenig Denkaufwand, Fallback).
+  // v2.16 (Q1): Erfassung = feste Aufgabe aus ai/models.js (Sonnet 5.6, wenig Denkaufwand, Fallback).
   expect(req.body.model).toBe(CAPTURE_MODEL);
   expect(req.body.output_config).toEqual({ effort: "low" });
   expect(req.body.fallbacks).toBe("default");
@@ -87,16 +79,15 @@ test("URL-Import: KI-Entwurf wird geprüft, korrigiert und als neues Rezept gesp
 
 test("KI-Fehler werden in der Karte erklärt (ungültiger Key, kein Rezept)", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await menu(page, "capture");
   const slot = page.locator("#card-url .cap-slot");
 
   ai.reply({ status: 401, error: "invalid x-api-key" });
   await page.locator("#cap-url").fill("https://example.com/a");
   await page.locator("#cap-url-analyze").click();
-  // Bekannte Lücke (nicht Teil von E1, keine App-Änderung): ai/client.js wirft diesen Text fest auf Deutsch.
-  await expect(slot).toContainText("API-Schlüssel ungültig");
-  await expect(slot.locator('a[href="#/settings"]')).toBeVisible();
+  await expect(slot).toContainText("The API key is invalid");
+  await expect(slot.locator('a[href="#/ai-settings"]')).toBeVisible();
 
   ai.reply('{"error":"kein Rezept erkennbar"}');
   await page.locator("#cap-url").fill("https://example.com/b");
@@ -107,7 +98,7 @@ test("KI-Fehler werden in der Karte erklärt (ungültiger Key, kein Rezept)", as
 
 test("Mehrere auf einmal: Auswahl prüfen, nur Angehakte werden gespeichert", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await menu(page, "capture");
 
   const second = { ...DRAFT, name: "Linsen-Dal", category: "Asiatisch inspiriert" };
@@ -128,7 +119,7 @@ test("Mehrere auf einmal: Auswahl prüfen, nur Angehakte werden gespeichert", as
 
 test("#65: Entwurf mit Namen wie ein vorhandenes Rezept zeigt einen Hinweis — speichern bleibt möglich, nichts wird überschrieben", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   const before = await idb(page, "recipes");
   const existing = before.find((r) => r.name === "Pasta e Ceci");
   expect(existing).toBeTruthy();
@@ -162,7 +153,7 @@ test("#65: Entwurf mit Namen wie ein vorhandenes Rezept zeigt einen Hinweis — 
 
 test("#65: Sammel-Erfassung markiert nur die Zeile mit vorhandenem Namen; Haken bleibt, Hinweis folgt dem Bearbeiten", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   const before = await idb(page, "recipes");
   const existing = before.find((r) => r.name === "Pasta e Ceci");
   await menu(page, "capture");
@@ -205,7 +196,7 @@ test("#65: Sammel-Erfassung markiert nur die Zeile mit vorhandenem Namen; Haken 
 
 test("v2.16: Assistent cached den System-Prompt; Einstellungen zeigen den echten Verbrauch pro Aktion", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await expect(page.locator("#usage-box")).toContainText("No AI calls on this device yet.");
 
   // Q2: zwei Chat-Runden — jedes Mal derselbe System-Prompt als Block mit cache_control.
@@ -222,14 +213,15 @@ test("v2.16: Assistent cached den System-Prompt; Einstellungen zeigen den echten
   expect(a.model).toBe(CHAT_DEFAULT);
   expect(a.system).toHaveLength(1);
   expect(a.system[0].cache_control).toEqual({ type: "ephemeral" });
-  expect(a.system[0].text).toContain("KOCHBUCH");
+  expect(a.system[0].text).toContain("COOKBOOK");
   expect(b.system).toEqual(a.system); // Byte-gleich → Cache-Treffer möglich
   expect(a.output_config).toEqual({ effort: "medium" }); // #79: Haiku 5.5 mit explizitem effort
   expect(a.fallbacks).toBeUndefined(); // Haiku 5.5 kennt keinen serverseitigen Fallback
   expect(ai.requests[0].headers["anthropic-beta"]).toBeUndefined();
 
   // Q3: Fake-API meldet je 10/10 Tokens → 1 Zeile „Assistent“, 2 Aufrufe.
-  await menu(page, "settings");
+  await aiSettings(page);
+  await expect(page.locator("#usage-month")).toContainText("2 requests");
   const rows = page.locator("#usage-box tbody tr");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText("Assistant");
@@ -243,7 +235,7 @@ test("v2.16: Assistent cached den System-Prompt; Einstellungen zeigen den echten
 
 test("#79: Assistent auf dem Standardmodell — Haiku 5.5 mit effort, ohne Fallback; leerer thinking-Block stört die Antwort nicht", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await tab(page, "assistant");
 
   ai.replyBlocks([{ type: "thinking", thinking: "" }, { type: "text", text: JSON.stringify({ type: "text", text: "Heute: Linsen-Dal!" }) }]);
@@ -266,7 +258,7 @@ const MATCHED = { ...DRAFT, name: "Nur Salz", ingredients: ["1 TL Salz"] };
 
 test("bulk review flags lines that match no ingredient", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await menu(page, "capture");
   ai.reply(JSON.stringify({ recipes: [UNMATCHED, MATCHED] }));
   await page.locator("#cap-bulk").fill("Drachen … Salz …");
@@ -287,7 +279,7 @@ test("bulk review flags lines that match no ingredient", async ({ page, ai }) =>
 
 test("saving works with unmatched lines", async ({ page, ai }) => {
   await openApp(page);
-  await saveKey(page);
+  await saveKey(page, KEY);
   await menu(page, "capture");
   ai.reply(JSON.stringify({ recipes: [UNMATCHED] }));
   await page.locator("#cap-bulk").fill("Drachen …");

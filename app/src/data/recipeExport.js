@@ -2,11 +2,9 @@
 // damit der Import (recipeImport.js) sie direkt liest. Persönliche Felder bleiben draußen (G2-Q1).
 
 import { SCHEMA_VERSION, PERSONAL_FIELDS } from "./schema.js";
-import { assertCanonical } from "./baseLang.js";
 
 /** {version, updated, recipes} ohne persönliche Felder; Eingabe wird nicht verändert. */
 export function buildExportFile(recipes, now = new Date()) {
-  assertCanonical(recipes);
   const out = (recipes || []).map((r) => {
     const copy = JSON.parse(JSON.stringify(r));
     for (const f of PERSONAL_FIELDS) delete copy[f];

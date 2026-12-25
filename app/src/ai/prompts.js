@@ -1,29 +1,43 @@
-// prompts.js — Prompt-Vorlagen für den Assistenten. Antworten IMMER auf Deutsch
-// (Projektkonvention). Das Modell antwortet mit genau EINEM JSON-Objekt,
+// prompts.js — Prompt-Vorlagen für den Assistenten. Prompts, Antworten und neue Rezepte sind Englisch (E2, #196);
+// feste Werte (category, effort, difficulty, Tages-Kürzel) bleiben die deutschen Enums. Das Modell antwortet mit genau EINEM JSON-Objekt,
 // damit die App Vorschläge/Rezepte strukturiert rendern kann (parse.js).
 
 import { CATEGORIES } from "../data/schema.js";
 import { getTotalMinutes } from "../data/derive.js";
 import { CONTENT_FIELDS } from "./parse.js";
 import { cleanGoal, DEFAULT_PRESET } from "../data/nutritionGoal.js";
+import { pantryLabel, fridgeLabel } from "../features/lager/logic.js";
 
 // A3: Koch-Profil — früher im System-Prompt hartkodiert, jetzt nutzereditierbar
 // (Settings → data/settings.js). Diese Defaults sind Marcels Ausgangswerte; sie
 // halten den Prompt unverändert, wenn niemand etwas anpasst. Pur & dep-frei,
 // damit prompts.js testbar bleibt (settings.js importiert sie von hier).
 export const DEFAULT_PROFILE = {
+  level: "Beginner to intermediate, pragmatic",
+  diet: "Mostly vegetarian (eggs/fish are fine, no meat in the regular shopping)",
+  servings: "~4",
+  weekday: "Quick, 20–30 min",
+  weekend: "More elaborate, experiments, baking",
+  shopping: "Danish supermarkets + Middle Eastern bazaars",
+  equipment: "Stove, oven, microwave, blender, rice cooker",
+  spices: "salt, pepper, paprika, cumin, curry, chili flakes, rosemary, nutmeg, cinnamon",
+  notes: "",
+};
+
+/** Die deutschen Ausgangswerte bis v3.0-a1. Ein gespeichertes Feld, das noch so lautet, hat niemand geschrieben. */
+export const OLD_DEFAULT_PROFILE = {
   level: "Anfänger bis Mittelstufe, pragmatisch",
   diet: "Hauptsächlich vegetarisch (Eier/Fisch ok, kein Fleisch im Regelkauf)",
-  servings: "~4",
   weekday: "Schnell, 20–30 Min",
   weekend: "Aufwendiger, Experimente, Backen",
   shopping: "Dänische Supermärkte + Middle-Eastern-Bazaars",
   equipment: "Herd, Backofen, Mikrowelle, Mixer, Reiskocher",
   spices: "Salz, Pfeffer, Paprika, Kreuzkümmel, Curry, Chiliflocken, Rosmarin, Muskat, Zimt",
-  notes: "",
 };
 
-const LANG_NAMES = { de: "Deutsch", en: "Englisch", es: "Spanisch", da: "Dänisch" };
+/** Vorrat und Kühlschrank sind mit deutschen Namen gespeichert; im Prompt stehen sie englisch, eigene wie eingegeben. */
+const EXTRA_STAPLES_EN = { "Olivenöl": "Olive oil", "Wasser": "Water" };
+const stapleEn = (name) => EXTRA_STAPLES_EN[name] || pantryLabel(name);
 
 /** Kompakte Sammlung-Übersicht: eine Zeile pro Rezept (id|Name|Kategorie|…). */
 export function buildCollectionContext(recipes) {
@@ -34,7 +48,7 @@ export function buildCollectionContext(recipes) {
     if (r.effort) bits.push(r.effort);
     if (r.cuisine) bits.push(r.cuisine);
     if (r.mealPrep) bits.push("mealprep");
-    if (r.toTry) bits.push("neu");
+    if (r.toTry) bits.push("new");
     if (r.rating >= 4) bits.push("★" + r.rating);
     return bits.join("|");
   }).join("\n");
@@ -46,53 +60,32 @@ export function buildCollectionContext(recipes) {
  */
 export function profileBlock(profile = DEFAULT_PROFILE) {
   const p = { ...DEFAULT_PROFILE, ...(profile || {}) };
-  return `KOCH-PROFIL:
+  return `COOKING PROFILE:
 - ${p.level}. ${p.diet}.
-- Immer ${p.servings} Portionen (Reste werden über mehrere Tage gegessen).
-- Wochentags: ${p.weekday}. Wochenende: ${p.weekend}.
-${p.shopping ? `- Einkauf: ${p.shopping}.\n` : ""}- Ausstattung: ${p.equipment}. Kein Spezialgerät voraussetzen.
+- Always ${p.servings} servings (leftovers are eaten over several days).
+- Weekdays: ${p.weekday}. Weekend: ${p.weekend}.
+${p.shopping ? `- Shopping: ${p.shopping}.\n` : ""}- Equipment: ${p.equipment}. Do not assume special equipment.
 ${p.notes ? `- ${p.notes}\n` : ""}`;
 }
 
 // M3 (#156): Ernährungsziel als Prompt-Text. Nur Orientierung für Vorschläge, kein Plan (Leitplanke Epic M).
-const GOAL_TEXT = {
-  de: {
-    head: "ERNÄHRUNGSZIEL (Orientierung):", preset: "Schwerpunkt", kcal: "Tagesziel Kalorien", protein: "Tagesziel Protein",
-    presets: { balanced: "ausgewogen", highProtein: "eiweißreich", lowCarb: "kohlenhydratarm", lowFat: "fettarm", keto: "keto", calorieAware: "kalorienbewusst" },
-    guard: "Nutze das Ziel nur als Vorliebe für Vorschläge: keine medizinischen Aussagen, keine Diät- oder Abnehmpläne.",
-  },
-  en: {
-    head: "NUTRITION GOAL (guidance):", preset: "Focus", kcal: "Daily calories", protein: "Daily protein",
-    presets: { balanced: "balanced", highProtein: "high protein", lowCarb: "low carb", lowFat: "low fat", keto: "keto", calorieAware: "calorie aware" },
-    guard: "Use the goal only as a preference for suggestions: no medical claims, no diet or weight-loss plans.",
-  },
-  es: {
-    head: "OBJETIVO NUTRICIONAL (orientación):", preset: "Enfoque", kcal: "Calorías diarias", protein: "Proteína diaria",
-    presets: { balanced: "equilibrado", highProtein: "alto en proteínas", lowCarb: "bajo en carbohidratos", lowFat: "bajo en grasa", keto: "keto", calorieAware: "atento a las calorías" },
-    guard: "Usa el objetivo solo como preferencia para las sugerencias: sin afirmaciones médicas, sin planes de dieta ni de adelgazamiento.",
-  },
-  da: {
-    head: "ERNÆRINGSMÅL (rettesnor):", preset: "Fokus", kcal: "Daglige kalorier", protein: "Dagligt protein",
-    presets: { balanced: "afbalanceret", highProtein: "proteinrig", lowCarb: "lav kulhydrat", lowFat: "lavt fedtindhold", keto: "keto", calorieAware: "kaloriebevidst" },
-    guard: "Brug målet kun som præference for forslag: ingen medicinske påstande, ingen diæt- eller vægttabsplaner.",
-  },
-};
+const GOAL_PRESETS = { balanced: "balanced", highProtein: "high protein", lowCarb: "low carb", lowFat: "low fat", keto: "keto", calorieAware: "calorie aware" };
 
 /** M3 (#156): Ziel-Block für den Profil-Slot. Standardziel (balanced, ohne kcal/Protein) → "". */
-export function goalBlock(goal, lang = "de") {
+export function goalBlock(goal) {
   const g = cleanGoal(goal);
   if (g.preset === DEFAULT_PRESET && g.dailyKcal === null && g.dailyProtein === null) return "";
-  const x = GOAL_TEXT[lang] || GOAL_TEXT.de;
-  const lines = [x.head, `- ${x.preset}: ${x.presets[g.preset]}`];
-  if (g.dailyKcal !== null) lines.push(`- ${x.kcal}: ${g.dailyKcal} kcal`);
-  if (g.dailyProtein !== null) lines.push(`- ${x.protein}: ${g.dailyProtein} g`);
-  lines.push(x.guard);
+  const lines = ["NUTRITION GOAL (guidance):", `- Focus: ${GOAL_PRESETS[g.preset]}`];
+  if (g.dailyKcal !== null) lines.push(`- Daily calories: ${g.dailyKcal} kcal`);
+  if (g.dailyProtein !== null) lines.push(`- Daily protein: ${g.dailyProtein} g`);
+  lines.push("Use the goal only as a preference for suggestions: no medical claims, no diet or weight-loss plans.");
   return lines.join("\n");
 }
 
 /** C3: 🛒-Regel — Zutaten außerhalb des Vorrats markieren (die Einkaufsliste nutzt die Marker). */
 export function shopMarkerRule(staples = []) {
-  return `Zutaten, die NICHT im Vorrat sind, bekommen am Ende " 🛒". VORRAT (immer da): ${staples.join(", ")}`;
+  const list = Array.isArray(staples) ? staples : [];
+  return `Ingredients that are NOT in the pantry get " 🛒" at the end. PANTRY (always at home): ${list.map(stapleEn).join(", ")}`;
 }
 
 /**
@@ -102,7 +95,7 @@ export function shopMarkerRule(staples = []) {
  */
 export const TEMPLATE_VARIABLES = ["profile", "stock", "fridge", "recipes", "language"];
 
-export const DEFAULT_INSTRUCTIONS = `Du bist der Koch-Assistent in einer persönlichen Kochbuch-App.
+export const DEFAULT_INSTRUCTIONS = `You are the cooking assistant in a personal cookbook app.
 
 {profile}
 {stock}
@@ -111,29 +104,29 @@ export const DEFAULT_INSTRUCTIONS = `Du bist der Koch-Assistent in einer persön
 
 {recipes}
 
-REGELN:
-1. Antworte IMMER auf {language}, kurz und klar. AUSNAHME: Rezept-Inhalte ("recipe": name, ingredients, steps, tips, cuisine, season) IMMER auf Deutsch — die Rezeptdatei ist deutsch; nur "intro", "reason" und "text" in {language}.`;
+RULES:
+1. ALWAYS answer in {language}, short and clear. Write recipe content ("recipe": name, ingredients, steps, tips, cuisine, season) in English too. Some recipes in the cookbook are in German: use their names exactly as they are.`;
 
 // Fester Ausgabe-Vertrag (Regeln 2–4): parse.js verlässt sich darauf, darum nicht editierbar.
 const OUTPUT_CONTRACT = `
-2. Antworte mit GENAU EINEM JSON-Objekt (ohne Markdown-Zaun, ohne Text davor/danach):
-   - Vorschläge: {"type":"suggestions","intro":"1 Satz","items":[{"id":"r… oder null","name":"…","reason":"1 Satz"}]} — 3 bis 5 Stück. "id" nur, wenn das Rezept WIRKLICH im Kochbuch steht (exakte id aus der Liste). Neue Ideen: id=null.
-   - Vollrezept: {"type":"recipe","intro":"1 Satz","recipe":{…}} — Schema unten.
-   - Rezept ändern (nur, wenn ein ANGEHÄNGTES REZEPT in der Nachricht steht): {"type":"update","id":"r…","intro":"1 Satz","recipe":{…}} — "id" = die id des angehängten Rezepts; "recipe" = das KOMPLETTE geänderte Rezept im Schema unten, auf Deutsch. Herz, Bewertung, Notizen, Fotos und Koch-Daten gibt es hier nicht; die bleiben.
-   - Änderungswunsch OHNE angehängtes Rezept: nicht raten, sondern {"type":"change","id":"r…","intro":"1 Satz"} — exakte id aus der Kochbuch-Liste. Ist das Rezept nicht eindeutig, frag mit text nach.
-   - Rezept löschen (nur auf ausdrücklichen Wunsch): {"type":"delete","id":"r…","intro":"1 Satz"} — GENAU EINE exakte id aus der Kochbuch-Liste, nie eine Liste. Gelöscht werden können nur Rezepte, die der Nutzer selbst angelegt hat; Grundrezepte der App nicht (die App lehnt das ab).
-   - Sonst: {"type":"text","text":"…"}
-3. Rezept-Schema (flach, Schema v3):
-   {"name":str,"category":str (EXAKT eine von: ${CATEGORIES.join(" / ")}),"time":"25 Min","servings":"~4","effort":"alltag"|"besonders","difficulty":"einfach"|"mittel"|"aufwändig","cuisine":str,"prepTime":int,"cookTime":int,"totalTime":int,"mealPrep":bool,"toTry":true,"season":str|"","tags":[str],"ingredients":[str],"steps":[str],"tips":str}
-   - ingredients: eine Zutat pro Eintrag, mit Menge ("400g Kichererbsen (Dose)"). Zutaten, die NICHT im Vorrat sind, bekommen am Ende " 🛒".
-   - steps: kurze, nummerierbare Schritte; Zeitangaben als "X Min" schreiben (die App macht daraus Timer).
-   - tips: ein String nach der Konvention "Topping: … Swap: … Alltags-Upgrade: …".
-4. Vorschläge bevorzugt aus dem Kochbuch (Rotation: zuletzt Gekochtes meiden, wenn bekannt); höchstens 1–2 neue Ideen.`;
+2. Answer with EXACTLY ONE JSON object (no markdown fence, no text before or after):
+   - Suggestions: {"type":"suggestions","intro":"1 sentence","items":[{"id":"r… or null","name":"…","reason":"1 sentence"}]} — 3 to 5 items. "id" only if the recipe REALLY is in the cookbook (exact id from the list). New ideas: id=null.
+   - Full recipe: {"type":"recipe","intro":"1 sentence","recipe":{…}} — schema below.
+   - Change a recipe (only if the message contains an ATTACHED RECIPE): {"type":"update","id":"r…","intro":"1 sentence","recipe":{…}} — "id" = the id of the attached recipe; "recipe" = the COMPLETE changed recipe in the schema below. Keep the language of the attached recipe: if it is in German, write the changes in German too, and copy every line you do not change exactly. Heart, rating, notes, photos and cooking data do not exist here; they stay as they are.
+   - A wish for a change WITHOUT an attached recipe: do not guess, answer {"type":"change","id":"r…","intro":"1 sentence"} — exact id from the cookbook list. If it is not clear which recipe is meant, ask with text.
+   - Delete a recipe (only when explicitly asked): {"type":"delete","id":"r…","intro":"1 sentence"} — EXACTLY ONE exact id from the cookbook list, never a list. Only recipes the user created can be deleted; the app's starter recipes cannot (the app refuses).
+   - Otherwise: {"type":"text","text":"…"}
+3. Recipe schema (flat, schema v3). The German values of "category", "effort" and "difficulty" are fixed internal codes: use them exactly in these fields and never in text the user reads.
+   {"name":str,"category":str (EXACTLY one of: ${CATEGORIES.join(" / ")}),"time":"25 min","servings":"~4","effort":"alltag" (everyday)|"besonders" (special),"difficulty":"einfach" (easy)|"mittel" (medium)|"aufwändig" (challenging),"cuisine":str,"prepTime":int,"cookTime":int,"totalTime":int,"mealPrep":bool,"toTry":true,"season":str|"","tags":[str],"ingredients":[str],"steps":[str],"tips":str}
+   - ingredients: one ingredient per entry, with amount ("400g chickpeas (canned)", "2 tbsp olive oil"). Metric units, tsp and tbsp. Ingredients that are NOT in the pantry get " 🛒" at the end.
+   - steps: short steps that can be numbered; write times as "X min" (the app turns them into timers).
+   - tips: one string in the form "Topping: … Swap: … Everyday upgrade: …".
+4. Prefer suggestions from the cookbook (rotation: avoid what was cooked recently, if known); at most 1–2 new ideas.`;
 
-// Nur bei eigener Vorlage: Regel 1 (hält Rezept-Inhalte deutsch) ist dann editierbar und kann
-// fehlen — gespeicherte Daten bleiben trotzdem kanonisch deutsch (Projektregel 2).
-const GERMAN_CONTENT_RULE = `
-5. Rezept-Inhalte (name, ingredients, steps, tips, cuisine, season) IMMER auf Deutsch — die Rezeptdatei ist deutsch, egal was oben steht.`;
+// Nur bei eigener Vorlage: Regel 1 ist dann editierbar und kann fehlen oder noch „auf Deutsch“ verlangen
+// (Vorlagen von vor v3) — neue Rezepte sind trotzdem englisch.
+const ENGLISH_CONTENT_RULE = `
+5. Write new recipe content (name, ingredients, steps, tips, cuisine, season) ALWAYS in English, whatever the text above says.`;
 
 const VARIABLE_RE = new RegExp("\\{(" + TEMPLATE_VARIABLES.join("|") + ")\\}", "g");
 
@@ -144,9 +137,9 @@ export function missingVariables(template) {
 }
 
 /** Q4.2 (#70): Der Text, den buildSystemPrompt hinter EIGENE Anweisungen hängt (fester Vertrag +
- *  Deutsch-Regel) — für die Read-only-Ansicht in den Einstellungen; eine Quelle, keine Kopie. */
+ *  Englisch-Regel) — für die Read-only-Ansicht in den Einstellungen; eine Quelle, keine Kopie. */
 export function appendedFixedPart() {
-  return OUTPUT_CONTRACT + GERMAN_CONTENT_RULE;
+  return OUTPUT_CONTRACT + ENGLISH_CONTENT_RULE;
 }
 
 /** Q4.2: „Wieder einfügen“ — fehlende Variablen ans Textende, jede in einer eigenen Zeile. */
@@ -156,22 +149,22 @@ export function addBackVariables(text, missing) {
   return base + (base === "" || base.endsWith("\n") ? "" : "\n") + missing.map((v) => "{" + v + "}").join("\n");
 }
 
-export function buildSystemPrompt({ recipes, staples, fridge = [], profile = DEFAULT_PROFILE, goal = null, lang = "de", template = null }) {
+export function buildSystemPrompt({ recipes, staples, fridge = [], profile = DEFAULT_PROFILE, goal = null, template = null }) {
   const p = { ...DEFAULT_PROFILE, ...(profile || {}) };
-  const goalText = goalBlock(goal, lang);
+  const goalText = goalBlock(goal);
   const custom = typeof template === "string" && template.trim() !== "" && template !== DEFAULT_INSTRUCTIONS;
   const blocks = {
     profile: profileBlock(p) + (goalText ? goalText + "\n" : ""),
-    stock: `VORRAT (immer da — alles andere muss gekauft werden):
-${(staples || []).join(", ")}
-Gewürze nur: ${p.spices}. Andere Gewürze gelten als zu kaufen.`,
+    stock: `PANTRY (always at home — everything else has to be bought):
+${(staples || []).map(stapleEn).join(", ")}
+Spices only: ${p.spices}. Other spices count as to be bought.`,
     fridge: (fridge || []).length
-      ? `FRISCH IM KÜHLSCHRANK (jetzt verfügbar — bevorzugt verwerten):
-${fridge.map((f) => f.menge ? `${f.name} (${f.menge})` : f.name).join(", ")}`
+      ? `FRESH IN THE FRIDGE (available now — use up first):
+${fridge.map((f) => (f.menge ? `${fridgeLabel(f.name)} (${f.menge})` : fridgeLabel(f.name))).join(", ")}`
       : "",
-    recipes: `KOCHBUCH (id|Name|Kategorie|Minuten|Aufwand|Küche|…):
+    recipes: `COOKBOOK (id|name|category|minutes|effort|cuisine|…):
 ${buildCollectionContext(recipes)}`,
-    language: LANG_NAMES[lang] || "Deutsch",
+    language: "English",
   };
   let text = custom ? template : DEFAULT_INSTRUCTIONS;
   if (!blocks.fridge) {
@@ -186,53 +179,58 @@ ${buildCollectionContext(recipes)}`,
 
 export function suggestUserPrompt({ isWeekend, extra }) {
   const ctx = isWeekend
-    ? "Es ist Wochenende — etwas Aufwendigeres oder ein Experiment ist ok."
-    : "Es ist ein Wochentag — schnell und unkompliziert (20–30 Min).";
-  return `Was koche ich heute? ${ctx}${extra ? " Wunsch: " + extra : ""} Gib 3–5 Vorschläge als suggestions-JSON.`;
+    ? "It is the weekend — something more elaborate or an experiment is fine."
+    : "It is a weekday — quick and simple (20–30 min).";
+  return `What should I cook today? ${ctx}${extra ? " Wish: " + extra : ""} Give 3–5 suggestions as suggestions JSON.`;
+}
+
+/** Fehlende/leere Eingabe → "" (nie "undefined"/"null" im Prompt). */
+function textOrEmpty(v) {
+  return typeof v === "string" ? v.trim() : "";
 }
 
 export function leftoverUserPrompt(ingredients) {
-  return `Reste verwerten: Ich habe ${ingredients}. Was kann ich damit kochen? Bevorzugt Rezepte aus meinem Kochbuch, sonst 1–2 neue Ideen. Gib suggestions-JSON.`;
+  return `Use up leftovers: I have ${textOrEmpty(ingredients) || "a few leftovers"}. What can I cook with them? Prefer recipes from my cookbook, otherwise 1–2 new ideas. Give suggestions JSON.`;
 }
 
 /** „Koch aus dem, was ich hab“: nutzt Vorrat + Kühlschrank (stehen schon im
  *  System-Prompt). Frische Sachen werden hier nochmal betont — bevorzugt
  *  verwerten, bevor sie schlecht werden. */
 export function fromStockUserPrompt({ fridge = [] } = {}) {
-  const fresh = (fridge || []).map((f) => f.name).filter(Boolean);
+  const fresh = (fridge || []).map((f) => f.name && fridgeLabel(f.name)).filter(Boolean);
   const freshLine = fresh.length
-    ? ` Verwerte bevorzugt die frischen Sachen aus dem Kühlschrank (${fresh.join(", ")}), bevor sie schlecht werden.`
+    ? ` Use up the fresh things from the fridge first (${fresh.join(", ")}) before they go bad.`
     : "";
-  return `Koch aus dem, was ich gerade habe: Schlage Gerichte vor, die möglichst nur Zutaten aus meinem Vorrat und Kühlschrank brauchen — höchstens 1–2 Dinge, die ich noch zukaufen müsste.${freshLine} Bevorzugt Rezepte aus meinem Kochbuch, sonst 1–2 neue Ideen. Gib suggestions-JSON.`;
+  return `Cook from what I have right now: suggest dishes that need only ingredients from my pantry and fridge if possible — at most 1–2 things I would still have to buy.${freshLine} Prefer recipes from my cookbook, otherwise 1–2 new ideas. Give suggestions JSON.`;
 }
 
 export function generateUserPrompt(wish) {
-  return `Erfinde ein neues Rezept für mein Kochbuch: ${wish}. Es darf kein Duplikat eines vorhandenen Rezepts sein. Gib recipe-JSON (vollständig, schema-konform, toTry=true).`;
+  return `Invent a new recipe for my cookbook: ${textOrEmpty(wish) || "something that fits"}. It must not duplicate an existing recipe. Give recipe JSON (complete, following the schema, toTry=true).`;
 }
 
 export function elaborateUserPrompt(name) {
-  return `Arbeite den Vorschlag "${name}" als vollständiges Rezept aus. Gib recipe-JSON (schema-konform, toTry=true).`;
+  return `Work out the suggestion${textOrEmpty(name) ? ` "${textOrEmpty(name)}"` : ""} as a complete recipe. Give recipe JSON (following the schema, toTry=true).`;
 }
 
 /** Planner-KI-Hook: Wochenplan nach Wunsch anpassen. */
 export function planUserPrompt({ wish, plan, lockedDays }) {
-  const current = plan.days.map((d) => `${d.day}: ${d.recipeId || "—"}${d.leftoverOf ? " (Reste von " + d.leftoverOf + ")" : ""}`).join("\n");
-  return `Passe meinen Wochenplan an. Wunsch: ${wish}
-Aktueller Plan:
+  const current = plan.days.map((d) => `${d.day}: ${d.recipeId || "—"}${d.leftoverOf ? " (leftovers from " + d.leftoverOf + ")" : ""}`).join("\n");
+  return `Adjust my weekly plan. Wish: ${wish}
+Current plan (day codes Mo=Monday, Di=Tuesday, Mi=Wednesday, Do=Thursday, Fr=Friday, Sa=Saturday, So=Sunday):
 ${current}
-Gesperrt (NICHT ändern): ${lockedDays.length ? lockedDays.join(", ") : "keine"}
-Regeln: Mo–Fr schnell/alltagstauglich, Sa/So darf aufwendig sein. Nur Rezept-IDs aus meinem Kochbuch verwenden, keine Wiederholung in der Woche, Hauptgerichte (keine Kuchen/Backen/Grundrezepte).
-Antworte als JSON: {"type":"plan","days":{"Mo":"r…","Di":"r…","Mi":"r…","Do":"r…","Fr":"r…","Sa":"r…","So":"r…"},"note":"1 Satz"}`;
+Locked (do NOT change): ${lockedDays.length ? lockedDays.join(", ") : "none"}
+Rules: Mo–Fr quick and everyday, Sa/So may be more elaborate. Use only recipe ids from my cookbook, no repeats within the week, main dishes only (no cakes, baking or basic recipes).
+Answer as JSON: {"type":"plan","days":{"Mo":"r…","Di":"r…","Mi":"r…","Do":"r…","Fr":"r…","Sa":"r…","So":"r…"},"note":"1 sentence"}`;
 }
 
 /**
- * G3.2 (#73): Das angehängte Rezept (deutsches Original, alle Inhaltsfelder, nichts Persönliches)
+ * G3.2 (#73): Das angehängte Rezept (wie gespeichert, alle Inhaltsfelder, nichts Persönliches)
  * als Block für die Nutzernachricht — die Kochbuch-Liste im System-Prompt hat nur eine Zeile pro Rezept.
  */
 export function attachedRecipeBlock(recipeDe) {
   const content = { id: recipeDe.id };
   for (const f of CONTENT_FIELDS) if (recipeDe[f] !== undefined) content[f] = recipeDe[f];
-  return `ANGEHÄNGTES REZEPT (im Wortlaut, Schema v3):
+  return `ATTACHED RECIPE (word for word, schema v3):
 ${JSON.stringify(content, null, 1)}`;
 }
 
@@ -240,6 +238,6 @@ ${JSON.stringify(content, null, 1)}`;
 export function changeUserPrompt(recipeDe, wish) {
   return `${attachedRecipeBlock(recipeDe)}
 
-Ändere dieses Rezept. Wunsch: ${wish}
-Gib update-JSON mit "id":"${recipeDe.id}" und dem kompletten geänderten Rezept.`;
+Change this recipe. Wish: ${wish}
+Give update JSON with "id":"${recipeDe.id}" and the complete changed recipe.`;
 }

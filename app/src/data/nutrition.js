@@ -8,9 +8,9 @@ export const MATCHED_EXACT_FROM = 0.9;
 const round1 = (n) => Math.round(n * 10) / 10;
 
 // Nur eindeutige Angaben: „4“, „~4“, „ca. 4“, „2–3“ (Untergrenze), „4 Portionen“, „4 Personen“,
-// „12 Stücke“ (pro Stück); eine Klammer am Ende („~4 (Basis)“) ist erlaubt. Alles andere zählt nicht.
-const SERVINGS_RE = /^(?:~|ca\.?|etwa)?\s*(\d+)(?:\s*[–-]\s*\d+)?\s*(portion(?:en)?|person(?:en)?|pers\.?|stück(?:e)?|stk\.?)?\s*(?:\([^)]*\))?$/iu;
-const PIECE_RE = /^(stück|stk)/iu;
+// „12 Stücke“ (pro Stück), genauso auf Englisch ("4 servings", "12 pieces"); eine Klammer am Ende („~4 (Basis)“) ist erlaubt. Alles andere zählt nicht.
+const SERVINGS_RE = /^(?:~|ca\.?|etwa|about|approx\.?|serves)?\s*(\d+)(?:\s*[–-]\s*\d+)?\s*(portion(?:en)?|person(?:en)?|pers\.?|stück(?:e)?|stk\.?|servings?|people|persons?|pieces?|pcs\.?)?\s*(?:\([^)]*\))?$/iu;
+const PIECE_RE = /^(stück|stk|piece|pcs)/iu;
 
 /**
  * Portionen aus dem Freitext `servings`. Ergebnis `{ count, per: "serving" | "piece" }`;
@@ -62,24 +62,24 @@ export function estimateNutrition(recipe, master) {
   return { perServing, per: s ? s.per : null, total, matched, approx: matched < MATCHED_EXACT_FROM, none: false };
 }
 
-const nf = (lang) => new Intl.NumberFormat(lang || "de", { maximumFractionDigits: 0 });
-const nf1 = (lang) => new Intl.NumberFormat(lang || "de", { maximumFractionDigits: 1 });
+const nf = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 
 /** „520 kcal“ / „≈ 520 kcal“ pro Portion (oder Stück); leer, wenn es nichts zu zeigen gibt (none, null, keine Portionen). */
-export function formatKcal(est, lang) {
+export function formatKcal(est) {
   if (!est || est.none || !est.perServing || !Number.isFinite(est.perServing.kcal)) return "";
-  return `${est.approx ? "≈ " : ""}${nf(lang).format(est.perServing.kcal)} kcal`;
+  return `${est.approx ? "≈ " : ""}${nf.format(est.perServing.kcal)} kcal`;
 }
 
 /** Detail-Ansicht: { kcal, protein, carbs, fat } als fertige Strings („≈ 520“, „18,5“), oder null. Einheit „g“ bei den Makros. */
-export function formatMacros(est, lang) {
+export function formatMacros(est) {
   if (!est || est.none || !est.perServing) return null;
   const p = est.perServing, a = est.approx ? "≈ " : "";
   return {
-    kcal: `${a}${nf(lang).format(p.kcal)} kcal`,
-    protein: `${a}${nf1(lang).format(p.protein)} g`,
-    carbs: `${a}${nf1(lang).format(p.carbs)} g`,
-    fat: `${a}${nf1(lang).format(p.fat)} g`,
+    kcal: `${a}${nf.format(p.kcal)} kcal`,
+    protein: `${a}${nf1.format(p.protein)} g`,
+    carbs: `${a}${nf1.format(p.carbs)} g`,
+    fat: `${a}${nf1.format(p.fat)} g`,
     per: est.per,
   };
 }

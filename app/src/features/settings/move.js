@@ -11,7 +11,7 @@ import {
 } from "../../data/moveFile.js";
 import { deliverExportFile } from "../cookbook/export.js";
 import { openSheet } from "../../ui/sheet.js";
-import { esc } from "../../ui/helpers.js";
+import { esc, pickJsonFile } from "../../ui/helpers.js";
 import { t } from "../../i18n.js";
 
 const io = {
@@ -25,8 +25,8 @@ const io = {
 
 export function moveCardHtml() {
   return `
-      <div class="card set-card" id="move-card">
-        <h3>${t("settings.move.heading")}</h3>
+      <details id="move-card">
+        <summary>${t("settings.move.heading")}</summary>
         <p class="set-note">${t("settings.move.note")}</p>
         <p class="set-note" id="move-private" style="color:var(--danger);font-weight:600">${t("settings.move.private")}</p>
         <p class="set-note">${t("settings.move.keyNote")}</p>
@@ -35,7 +35,7 @@ export function moveCardHtml() {
           <button class="btn-sec" id="move-import">${t("settings.move.importBtn")}</button>
         </div>
         <p class="set-note" id="move-status"></p>
-      </div>`;
+      </details>`;
 }
 
 /** Rückfrage als Blatt mit zwei Knöpfen → Promise<true (erster Knopf) | false>. Schließen = false. */
@@ -111,19 +111,6 @@ export function wireMove(container) {
 
   container.querySelector("#move-import").onclick = () => {
     status.textContent = "";
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".json,application/json";
-    input.style.display = "none";
-    document.body.appendChild(input);
-    input.addEventListener("change", async () => {
-      const file = input.files && input.files[0];
-      input.remove();
-      if (!file) return;
-      try { await importText(await file.text()); }
-      catch (err) { status.textContent = t("settings.move.readFail", { msg: err.message }); }
-    });
-    input.addEventListener("cancel", () => input.remove());
-    input.click();
+    pickJsonFile(importText, (err) => { status.textContent = t("settings.move.readFail", { msg: err.message }); });
   };
 }

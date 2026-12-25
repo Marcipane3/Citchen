@@ -1,15 +1,14 @@
-// Flow 13 — v2.17 „Rezepte schneller finden“ (F4): Sortierung rechts im Suchfeld (pro Gerät
-// gemerkt), Suche mit mehreren Wörtern ohne Umlaut-/ß-Stolperer, Zeit-Chips ≤ 15 / ≤ 60.
+// Flow 13 — v2.17 „Rezepte schneller finden“ (F4): Sortierung (pro Gerät gemerkt, seit #251 in der
+// Filter-Fläche), Suche mit mehreren Wörtern ohne Umlaut-/ß-Stolperer, Zeit-Chips ≤ 15 / ≤ 60.
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, card, sheet, idb } from "../support/app.js";
-
-test.use({ lang: "en" });
+import { openApp, card, sheet, idb, openFilters } from "../support/app.js";
 
 const base = snapshot("en").recipes;
 const firstCardName = (page) => page.locator("#cards .rcard .rname").first().textContent();
 
 test("Sortieren: neueste zuerst beim ersten Öffnen, A–Z und „zuletzt gekocht“, Wahl übersteht den Neustart", async ({ page }) => {
   await openApp(page);
+  await openFilters(page);
   const sel = page.locator("#sortSel");
   await expect(sel).toHaveValue("newest");
   expect(await firstCardName(page)).toBe(base[base.length - 1].name); // jüngste Basis-id oben
@@ -54,6 +53,7 @@ test("Suche: mehrere Wörter müssen alle passen; ß und Umlaute egal", async ({
 
 test("Zeit-Chips: ≤ 15 Min zeigt nur schnelle Rezepte", async ({ page }) => {
   await openApp(page);
+  await openFilters(page);
   const chip = page.locator('[data-chip="__t15"]');
   await expect(chip).toBeVisible();
   await expect(page.locator('[data-chip="__t60"]')).toBeVisible();
@@ -61,4 +61,23 @@ test("Zeit-Chips: ≤ 15 Min zeigt nur schnelle Rezepte", async ({ page }) => {
   const shown = await page.locator("#cards .rcard").count();
   expect(shown).toBeGreaterThan(0);
   expect(shown).toBeLessThan(base.length);
+});
+
+test("“≤ 15 min” + “Everyday”: AND shows the overlap, OR the union", async ({ page }) => {
+  await openApp(page);
+  await openFilters(page);
+  const cards = page.locator("#cards .rcard");
+  const tap = (sel) => page.locator(sel).click();
+  await tap('[data-chip="__t15"]');
+  const quick = await cards.count();
+  await tap('[data-chip="__t15"]');
+  await tap('[data-chip="__alltag"]');
+  const everyday = await cards.count();
+  await tap('[data-chip="__t15"]');
+  const both = await cards.count();
+  expect(both).toBeGreaterThan(0);
+  expect(both).toBeLessThan(everyday);
+  expect(both).toBeLessThanOrEqual(quick);
+  await tap('[data-mode="or"]');
+  await expect(cards).toHaveCount(quick + everyday - both);
 });

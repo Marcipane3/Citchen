@@ -154,7 +154,7 @@ test("parseIngredient: Liter und L sind Einheiten (R3.1)", () => {
 });
 
 test("scaleIngredient: Liter wird als metrische Einheit skaliert (R3.1)", () => {
-  assertEqual(scaleIngredient("1,2 Liter Gemüsebrühe 🛒", 2), "2,4l Gemüsebrühe 🛒");
+  assertEqual(scaleIngredient("1,2 Liter Gemüsebrühe 🛒", 2), "2.4l Gemüsebrühe 🛒");
 });
 
 /* ---------- scaleIngredient ---------- */
@@ -179,8 +179,8 @@ test("scaleIngredient: Gruppe + 🛒 bleiben erhalten", () => {
   assertEqual(scaleIngredient("1 EL Zitronensaft 🛒 (optional)", 2), "2 EL Zitronensaft (optional) 🛒");
 });
 
-test("scaleIngredient: Dezimalausgabe mit Komma", () => {
-  assertEqual(scaleIngredient("1,5kg Äpfel, geschält", 0.5), "0,75kg Äpfel, geschält");
+test("scaleIngredient: Dezimalausgabe mit Punkt", () => {
+  assertEqual(scaleIngredient("1,5kg Äpfel, geschält", 0.5), "0.75kg Äpfel, geschält");
 });
 
 /* ---------- parseServings ---------- */
@@ -237,4 +237,76 @@ test("english snapshot: same amount per ingredient line as the German line", () 
     });
   }
   assertDeepEqual(bad, []);
+});
+
+/* ---------- #208 / #211: Stunden und Minuten nur als ganze Wörter ---------- */
+
+test("#208: Wörter mit H oder Min sind keine Zeitangabe", () => {
+  for (const s of ["2 Hähnchenbrüste anbraten", "2 Hälften belegen", "4 Hühnerschenkel würzen", "2 Hände voll Spinat", "2 hälften",
+    "4 hamburgers", "5 Minzblätter hacken", "3 minced cloves"]) assertEqual(parseMinutes(s), null, s);
+  assertEqual(parseMinutes("2 Hähnchenbrüste 12 Min braten"), 12);
+  assertEqual(parseMinutes("2 h"), 120);
+  assertEqual(parseMinutes("2 hrs"), 120);
+});
+
+test("#211: Stunden und Minuten nebeneinander werden addiert, „Stunden“ zählt", () => {
+  assertEqual(parseMinutes("1 h 30 Min"), 90);
+  assertEqual(parseMinutes("1 Std. 15 Min."), 75);
+  assertEqual(parseMinutes("1 Stunde und 10 Minuten"), 70);
+  assertEqual(parseMinutes("3 Stunden ruhen lassen"), 180);
+  assertEqual(parseMinutes("2 Std gehen lassen, dann 30 Min backen"), 30, "getrennte Angaben: wie bisher die Minuten");
+});
+
+test("#211: halbe Stunden und Dezimalstunden", () => {
+  assertEqual(parseMinutes("1,5 Std"), 90);
+  assertEqual(parseMinutes("1/2 Stunde"), 30);
+  assertEqual(parseMinutes("1 1/2 Stunden"), 90);
+  assertEqual(parseMinutes("½ h"), 30);
+  assertEqual(parseMinutes("1 ½ Std"), 90);
+  assertEqual(parseMinutes("0 Min"), null);
+});
+
+test("parseMinutes: Schritte in anderen Sprachen (Spanisch, Dänisch, Englisch)", () => {
+  assertEqual(parseMinutes("cocer 20 minutos"), 20);
+  assertEqual(parseMinutes("kog i 20 minutter"), 20);
+  assertEqual(parseMinutes("simmer 5 mins"), 5);
+});
+
+test("#246: Tausenderpunkt bei g und ml", () => {
+  assertEqual(parseIngredient("1.000 g Mehl").amount, 1000);
+  assertEqual(parseIngredient("1.000–1.200 ml Brühe").amountHigh, 1200);
+  assertEqual(parseIngredient("1.500 kg Kartoffeln").amount, 1.5);
+  assertEqual(parseIngredient("0.125 g Safran").amount, 0.125);
+  assertEqual(parseIngredient("1,5 g Salz").amount, 1.5);
+});
+
+test("parseMinutes: Bereich mit Schrägstrich, Großschreibung, erste Angabe zählt", () => {
+  assertEqual(parseMinutes("10/15 Min"), 15);
+  assertEqual(parseMinutes("30/35 Min"), 35);
+  assertEqual(parseMinutes("3/4 Std"), 45);
+  assertEqual(parseMinutes("20 MIN"), 20);
+  assertEqual(parseMinutes("2 STD"), 120);
+  assertEqual(parseMinutes("10 Min anbraten, dann 1 h 30 Min schmoren"), 10);
+});
+
+test("#237: English units are read, a spice called cloves is not a unit", () => {
+  const p = (s) => { const x = parseIngredient(s); return [x.amount, x.unit, x.item]; };
+  assertDeepEqual(p("2 tbsp sugar"), [2, "tbsp", "sugar"]);
+  assertDeepEqual(p("Dough: 1 pinch of salt"), [1, "pinch", "salt"]);
+  assertDeepEqual(p("2 cans tomatoes"), [2, "cans", "tomatoes"]);
+  assertDeepEqual(p("1.2 liters stock"), [1.2, "l", "stock"]);
+  assertDeepEqual(p("1/2 cup flour"), [0.5, "cup", "flour"]);
+  assertDeepEqual(p("1 1/2 cups milk"), [1.5, "cups", "milk"]);
+  assertEqual(scaleIngredient("1 1/2 cups milk", 2), "3 cups milk");
+  assertEqual(scaleIngredient("1/2 to 3/4 cup milk", 2), "1–1 ½ cup milk");
+  assertEqual(scaleIngredient("1 to 1 1/2 cups milk", 2), "2–3 cups milk");
+  assertEqual(scaleIngredient("1/2–3/4 TL Salz", 2), "1–1 ½ TL Salz");
+  assertDeepEqual(p("1-1/2 cups milk"), [1.5, "cups", "milk"]);
+  assertEqual(scaleIngredient("2 to 3 tbsp oil", 2), "4–6 tbsp oil");
+  assertDeepEqual(p("1 can (400g) chickpeas"), [1, "can", "(400g) chickpeas"]);
+  assertDeepEqual(p("3 cloves"), [3, null, "cloves"]);
+  assertDeepEqual(p("3 cloves garlic"), [3, "cloves", "garlic"]);
+  assertDeepEqual(p("2 garlic cloves"), [2, null, "garlic cloves"]);
+  assertEqual(scaleIngredient("1 pinch of salt", 2), "2 pinch of salt");
+  assertEqual(scaleIngredient("1 cup flour 🛒", 0.5), "½ cup flour 🛒");
 });

@@ -5,12 +5,12 @@
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import {
   needsBuying, inStockMatch, aggregateIngredients, mergeItems, itemLabel, sameKey, findSame,
-  addOne, addAmount, badgeOf, splitLine, stripNote, addSummary,
+  addOne, addAmount, badgeOf, splitLine, stripNote, addSummary, dropStaleIng,
 } from "../src/features/shopping/logic.js";
 import { syncStep, foldSameItems } from "../src/features/shopping/listMerge.js";
 import { applyFriendItems } from "../src/features/shopping/friendMerge.js";
 import { parseIngredient } from "../src/data/derive.js";
-import { buildIndex } from "../src/data/ingredientMatch.js";
+import { buildIndex, matchLine, isNear } from "../src/data/ingredientMatch.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -87,7 +87,7 @@ test("T5 / FR01 mit den echten Basis-Rezepten: alle 7 Ingwer-Rezepte → 1× Ing
   const { items } = aggregateIngredients(ing);
   const rows = items.filter((x) => /ingwer/i.test(x.nameDe)).map((x) => x.nameDe).sort();
   assertDeepEqual(rows, ["Ingwer", "Ingwerpulver"]);
-  assertEqual(itemLabel(items.find((x) => x.nameDe === "Ingwer")), "6 Stück Ingwer");
+  assertEqual(itemLabel(items.find((x) => x.nameDe === "Ingwer")), "6 pieces Ingwer");
 });
 
 test("T5 / FR01.unitVariants: cm, Daumen, ohne Menge, TL, Klammer → alles derselbe Artikel „Ingwer“", () => {
@@ -95,7 +95,7 @@ test("T5 / FR01.unitVariants: cm, Daumen, ohne Menge, TL, Klammer → alles ders
   for (const l of lines) assertEqual(sameKey(parseIngredient(l).item), "ingwer", l);
   const { items } = aggregateIngredients([recipe("a", lines)]);
   assertEqual(items.length, 1, "eine Zeile");
-  assertEqual(itemLabel(items[0]), "2 cm + 1 Daumen + 1 TL + 1 Stück Ingwer");
+  assertEqual(itemLabel(items[0]), "2 cm + 1 Daumen + 1 tsp + 1 piece Ingwer");
 });
 
 test("T5 / BH-09 / FR01.twoIngredientsInOneLine: „Nelken, Ingwerpulver“ → zwei Artikel; „1,5 kg“ bleibt ganz", () => {
@@ -112,7 +112,7 @@ test("T5 (Marcel ✓): Kachel-Tipp auf „Ingwer“ zählt in die Rezept-Zeile �
   const row = addOne(items, { name: "Ingwer", cat: "Gemüse", icon: "🫚" }, { now: at(1), id: nextId() });
   assertEqual(items.length, 1);
   assert(row === items[0], "dieselbe Zeile");
-  assertEqual(itemLabel(row), "3 Stück Ingwer");
+  assertEqual(itemLabel(row), "3 pieces Ingwer");
   assertEqual(row.done, false, "wieder offen");
   assertEqual(row.updated, at(1));
   assertEqual(badgeOf(row), "3", "BH-06/UX-11: das Badge zeigt genau diese Zeile");
@@ -134,7 +134,7 @@ test("T5 / FR01.recipeThenCatalogThenFriend: Rezept, Kachel, Freund → EINE off
   list = applyFriendItems(list, [{ id: "u1", name: "Ingwer", author: "Anna" }], { now: at(2) }).items;
   assertEqual(live(list).length, 1);
   assert(!list.some((x) => x.id.startsWith("fr-")), "kein neuer Freundes-Artikel");
-  assertEqual(itemLabel(list[0]), "3 Stück Ingwer");
+  assertEqual(itemLabel(list[0]), "3 pieces Ingwer");
 });
 
 test("T5 / BH-07 / FR01.mergeItems.tombstoneBeforeLive: Tombstone + offene Zeile → die offene wird erhöht", () => {
@@ -171,7 +171,7 @@ test("T5: andere Einheiten in einer Zeile — addAmount summiert gleiche Art, �
   const row = { name: "Joghurt", amount: 200, unit: "g", qty: 1 };
   addAmount(row, 2, "EL");
   addAmount(row, 100, "g");
-  assertEqual(itemLabel(row), "300g + 2 EL Joghurt");
+  assertEqual(itemLabel(row), "300g + 2 tbsp Joghurt");
   const count = { name: "Zitronen", amount: null, unit: null, qty: 1 };
   addAmount(count, 2, "Stück");
   assertEqual(count.qty, 3, "Zählzeile bleibt Zählzeile (mit +/−)");
@@ -368,12 +368,12 @@ test("AR-16: addSummary reports a row merged via ing", () => {
 });
 
 /* ============================================================
-   #228 / DG-27 — Katalog-Kacheln in der englischen App speichern nameDe
+   #228 / DG-27 — Katalog-Kacheln speichern nameDe; Zeilen aus der früheren deutschen App haben keinen
    ============================================================ */
 import { CATALOG, catName } from "../src/data/catalog.js";
 
 const tile = (items, it, lang, sec = CATALOG[0]) => addOne(items, {
-  name: catName(it, lang), nameDe: it.name, cat: sec.name, icon: it.icon,
+  name: lang === "en" ? catName(it) : it.name, nameDe: it.name, cat: sec.name, icon: it.icon,
 }, { id: nextId(), now: at(1) });
 
 test("#228: catalog tile in English stores nameDe", () => {
@@ -420,4 +420,143 @@ test("#228: legacy English row merges with the German tile", () => {
   assertEqual(items.length, 1);
   assertEqual(items[0].qty, 2);
   assertEqual(items[0].name, "Whole-grain bread", "other rows are not rewritten");
+});
+
+/* ============================================================
+   #243–#247 — eine Zeile zu viel, eine Zeile zu wenig
+   ============================================================ */
+const translated = () => onList([{ name: "sweet potatoes", nameDe: "Süßkartoffeln", amount: 2, unit: null, qty: 1 }]);
+
+test("#243: free text joins the translated recipe row", () => {
+  const items = translated();
+  addOne(items, { name: "sweet potatoes" }, { id: "x" });
+  assertEqual(items.length, 1);
+  assertEqual(items[0].amount, 3);
+});
+
+test("#243: a friend's suggestion joins the translated recipe row", () => {
+  const { items } = applyFriendItems(translated(), [{ id: "f1", name: "Sweet potatoes", author: "Anna" }], { now: at(1) });
+  assertEqual(live(items).length, 1);
+  assertEqual(live(items)[0].amount, 3);
+});
+
+test("#243: free text prefers the row with that exact name over a translated one, and an open row over a deleted one", () => {
+  const items = onList([{ name: "Pasta", nameDe: "Nudeln (Fusilli)", qty: 1 }, { name: "Pasta", qty: 1 }]);
+  assertEqual(addOne(items, { name: "Pasta" }, { id: "x" }), items[1]);
+  const gone = [...onList([{ name: "sweet potatoes", qty: 1, deleted: true }]), ...translated()];
+  assertEqual(addOne(gone, { name: "sweet potatoes" }, { id: "x" }), gone[1]);
+});
+
+const names = (...lines) => aggregateIngredients(lines.map((l, i) => recipe("q" + i, [l])), { index: MASTER_IDX }).items.map((x) => x.nameDe);
+
+test("#244: a word that changes the product keeps its own row", () => {
+  assertDeepEqual(names("400 g passierte Tomaten 🛒", "3 Tomaten 🛒"), ["passierte Tomaten", "Tomaten"]);
+  assertDeepEqual(names("50 g getrocknete Tomaten 🛒", "3 Tomaten 🛒"), ["getrocknete Tomaten", "Tomaten"]);
+});
+
+test("#244: a second ingredient in the line is never swallowed", () => {
+  assertDeepEqual(names("50 g Puderzucker 🛒", "2 EL Puderzucker + Zitronensaft 🛒"), ["Puderzucker", "Puderzucker + Zitronensaft"]);
+  assertDeepEqual(names("50 g Puderzucker 🛒", "2 EL Puderzucker oder Honig 🛒"), ["Puderzucker", "Puderzucker oder Honig"]);
+});
+
+test("#244: size, ripeness, cut and purpose still give one row", () => {
+  assertEqual(names("2 reife Bananen 🛒", "1 große Banane 🛒", "3 Bananen 🛒").length, 1);
+  assertEqual(names("1 Bund frische Petersilie 🛒", "2 EL gehackte Petersilie 🛒", "1 Bund Petersilie 🛒").length, 1);
+  assertEqual(names("4 Scheiben Brot zum Servieren 🛒", "1 Brot 🛒").length, 1);
+});
+
+const orders = (rows) => [rows, [...rows].reverse(), [rows[1], rows[2], rows[0]].filter(Boolean)];
+
+test("#245: same name with different ingredient ids folds into one row", () => {
+  const rows = onList([{ id: "a", name: "Brot", ing: "bread", qty: 1 }, { id: "b", name: "Brot", ing: "bread-v2", qty: 1 }]);
+  for (const o of [rows, [...rows].reverse()]) {
+    const out = foldSameItems(o, at(1));
+    assertDeepEqual(liveRows(out).map((x) => [x.id, x.ing, x.qty]), [["a", "bread", 2]]);
+  }
+});
+
+test("#247: two ids and a row without id give the same result in every order", () => {
+  const rows = onList([{ id: "a", name: "Tomaten", ing: "i1", qty: 1 }, { id: "b", name: "Tomaten", ing: "i2", qty: 1 }, { id: "c", name: "Tomaten", qty: 1 }]);
+  for (const o of orders(rows)) {
+    const out = foldSameItems(o, at(1));
+    assertDeepEqual(liveRows(out).map((x) => [x.id, x.ing, x.qty]), [["a", "i1", 3]]);
+  }
+});
+
+test("#247: a row can link two others; checked-off rows stay apart", () => {
+  const rows = onList([{ id: "a", name: "Knoblauch", qty: 1 }, { id: "b", name: "Knoblauchzehen", ing: "garlic", qty: 1 }, { id: "c", name: "Knoblauch", ing: "garlic", qty: 1 }]);
+  for (const o of orders(rows)) assertDeepEqual(liveRows(foldSameItems(o, at(1))).map((x) => [x.id, x.qty]), [["a", 3]]);
+  const done = onList([{ id: "a", name: "Brot", ing: "bread", qty: 1 }, { id: "b", name: "Brot", ing: "bread", qty: 1, done: true }]);
+  assertEqual(liveRows(foldSameItems(done, at(1))).length, 2);
+});
+
+test("#244: rows saved by an older version lose their wrong id, so Tomaten gets its own row", () => {
+  const add = (list, line, t) => mergeItems(dropStaleIng(list, MASTER_IDX, t), aggregateIngredients([recipe("q", [line])], { index: MASTER_IDX }).items, t);
+  for (const deleted of [false, true]) {
+    let list = onList([{ name: "passierte Tomaten", nameDe: "passierte Tomaten", ing: "tomato", amount: 400, unit: "g", qty: 1, deleted }]);
+    list = add(add(list, "100 g passierte Tomaten 🛒", at(1)), "4 Tomaten 🛒", at(2));
+    assertDeepEqual(liveRows(list).map((x) => [x.nameDe, x.ing]), [["passierte Tomaten", "passata"], ["Tomaten", "tomato"]]); // #259: eigener Eintrag im Stamm
+    assertEqual(liveRows(foldSameItems(list, at(3))).length, 2);
+  }
+});
+
+test("#244: dropStaleIng leaves correct rows untouched and never restamps a deleted one", () => {
+  const rows = onList([{ name: "Knoblauchzehen", ing: "garlic", qty: 1 }, { name: "passierte Tomaten", ing: "tomato", qty: 1, deleted: true }, { name: "passierte Tomaten", ing: "tomato", qty: 1 }]);
+  const out = dropStaleIng(rows, MASTER_IDX, at(5));
+  assertEqual(out[0], rows[0]);
+  assertDeepEqual([out[1].ing, out[1].updated], [undefined, at(0)]);
+  assertDeepEqual([out[2].ing, out[2].updated], [undefined, at(5)]);
+  assertEqual(dropStaleIng(rows, null), rows);
+});
+
+test("#244: a note inside brackets keeps the id; peeled tomatoes are not fresh ones", () => {
+  assertEqual(names("400 g Kichererbsen (Dose, abgetropft) 🛒", "1 Dose Kichererbsen 🛒").length, 1);
+  assertEqual(names("800 g geschälte Tomaten 🛒", "4 Tomaten 🛒").length, 2);
+});
+
+test("#243: typed „Paprika“ is the vegetable, not the English row for paprika powder", () => {
+  const items = onList([{ name: "paprika", nameDe: "Paprikapulver", amount: 1, unit: "TL", qty: 1 }]);
+  addOne(items, { name: "Paprika" }, { id: "x" });
+  assertEqual(items.length, 2);
+});
+
+test("#259: a similar product (near) has nutrition but never shares a row on the list", () => {
+  assertDeepEqual(names("2 EL Rum 🛒", "2 EL Brandy 🛒"), ["Rum", "Brandy"]);
+  assertEqual(names("2 Schalotten 🛒", "1 Schalotte 🛒").length, 1);
+  for (const [line, near] of [["2 EL Rum", true], ["2 EL Brandy", false], ["3 Lammschultern", true], ["2 Dinge", false]]) assertEqual(isNear(line, MASTER_IDX), near, line);
+  assertEqual(matchLine("2 EL Rum", MASTER_IDX)[0].ing, "brandy");
+});
+
+// Aus dem Review zu #259: Paare, die nicht in EINE Zeile gehören (sonst fehlt eines beim Einkauf).
+const APART = `500 g weißer Spargel|500 g grüner Spargel
+500 g frische Steinpilze|20 g getrocknete Steinpilze
+100 ml Kondensmilch|1 Dose gezuckerte Kondensmilch
+1 rote Chili|2 grüne Chilis
+2 Peperoni|1 rote Chilischote
+1 TL getrockneter Thymian|4 Thymianzweige
+1 TL Rosmarin|2 Rosmarinzweige
+200 g frische Cranberries|50 g getrocknete Cranberrys
+100 g Hartweizengrieß|50 g Weichweizengrieß
+1 Truthahn|300 g Putenbrust
+1 Hokkaido-Kürbis|1 Muskatkürbis
+500 g frische Sardinen|1 Dose Ölsardinen
+100 g gebratene Schalotten|50 g Röstzwiebeln
+1 Ente|2 Entenbrust
+200 g Sellerie|2 Stangen Sellerie
+20 g frische Kurkuma|1 TL Kurkumapulver
+500 g Sauerkirschen|500 g frische Sauerkirschen
+500 g Hähnchen|1 ganzes Hähnchen
+100 g Fontina|100 g Taleggio
+500 g Lammschulter|500 g Lammkeule`.split("\n").map((l) => l.split("|"));
+
+test("#259: different products never share a row", () => {
+  const off = APART.filter(([a, b]) => names(a + " 🛒", b + " 🛒").length !== 2);
+  assertDeepEqual(off, []);
+  assertEqual(names("2 Schalotten 🛒", "1 Bananenschalotte 🛒").length, 1);
+  assertEqual(names("1 Bund frische Minze 🛒", "1 Bund Minze 🛒").length, 1);
+});
+
+test("#259: an id this ingredient list does not know yet is from a newer device: row unchanged, no new stamp", () => {
+  const rows = onList([{ name: "Neuheit", ing: "future-id", qty: 1, done: true }]);
+  assertEqual(dropStaleIng(rows, MASTER_IDX, at(5))[0], rows[0]);
 });

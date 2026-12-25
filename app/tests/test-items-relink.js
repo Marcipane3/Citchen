@@ -3,7 +3,7 @@ import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import { buildIndex } from "../src/data/ingredientMatch.js";
 import { relinkItems, withItems, unmatchedLines } from "../src/data/items.js";
 
-const ing = (id, de, extra = {}) => ({ id, names: { de, en: id, es: id, da: id }, base: "g", shop: "g", ...extra });
+const ing = (id, de, extra = {}) => ({ id, names: { de, en: id }, base: "g", shop: "g", ...extra });
 const index = buildIndex({ ingredients: [
   ing("rice", "Reis"), ing("salt", "Salz"), ing("egg", "Ei", { plural: { de: "Eier" }, units: { piece: 55 } }),
   ing("butter", "Butter"),
@@ -84,7 +84,7 @@ test("relink: gespeicherter text ist die deutsche Originalzeile", () => {
 });
 
 /* ---------- Store: nur Anzeige-Sicht, kein Sync-Churn ---------- */
-import { setRecipes, setItemIndex, state, getRecipesDe, setSaveChangeForTest } from "../src/store.js";
+import { setRecipes, setItemIndex, state, getStoredRecipes, setSaveChangeForTest } from "../src/store.js";
 
 test("store: items entstehen beim Laden nur in der Anzeige-Sicht; Persistenz-Sammlung bleibt unberührt, kein Speichern", () => {
   let saves = 0;
@@ -97,7 +97,7 @@ test("store: items entstehen beim Laden nur in der Anzeige-Sicht; Persistenz-Sam
     assertEqual(state.recipes[0].items.length, 2);
     assertEqual(state.recipes[0].items[0].ing, "rice");
     assertDeepEqual(state.recipes[0].ingredients, ["200 g Reis", "Salz"]);
-    assert(!("items" in getRecipesDe()[0]), "kanonische Sammlung (Drive/IndexedDB) bekommt keine items");
+    assert(!("items" in getStoredRecipes()[0]), "kanonische Sammlung (Drive/IndexedDB) bekommt keine items");
     assertEqual(saves, 0);
   } finally { setSaveChangeForTest(null); setItemIndex(null); setRecipes([], null); }
 });
@@ -190,4 +190,84 @@ test("unmatchedLines leaves the recipe unchanged", () => {
 
 test("unmatchedLines lists a repeated line once", () => {
   assertDeepEqual(unmatchedLines(recipe(["Zitronenschale", "Salz", "Zitronenschale"]), index), ["Zitronenschale"]);
+});
+
+// ---- #164: gewählte Zutat (picks) ----
+import { itemsForSave } from "../src/data/items.js";
+import { validateRecipe } from "../src/data/schema.js";
+
+test("picked ing wins over matchLine for the same text", () => {
+  const r = recipe(["200 g Reis"]);
+  assertEqual(relinkItems(r, index)[0].ing, "rice");
+  const items = relinkItems(r, index, { "200 g Reis": "butter" });
+  assertEqual(items.length, 1);
+  assertEqual(items[0].ing, "butter");
+  assertEqual(items[0].text, "200 g Reis");
+  assertDeepEqual(relinkItems(r, index, undefined), relinkItems(r, index), "ohne picks wie bisher");
+  assertEqual(relinkItems(r, index, { "200 g Reis": "unbekannt" })[0].ing, "rice", "unbekannte ID zählt nicht");
+});
+
+test("save with a pick writes items for all lines", () => {
+  const r = recipe(["200 g Reis", "Zitronenschale", "Salz"]);
+  const items = itemsForSave(r, index, { Zitronenschale: "butter" });
+  assertEqual(items.length, 3);
+  assertEqual(items[0].ing, "rice");
+  assertEqual(items[1].ing, "butter");
+  assertEqual(items[2].ing, "salt");
+});
+
+test("save without a pick writes no items", () => {
+  assertEqual(itemsForSave(recipe(["200 g Reis"]), index, {}), null);
+  assertEqual(itemsForSave(recipe(["200 g Reis"]), index, undefined), null);
+});
+
+test("picked ing survives a re-save", () => {
+  const first = itemsForSave(recipe(["Zitronenschale", "Salz"]), index, { Zitronenschale: "butter" });
+  const stored = recipe(["Zitronenschale", "Salz"], first);
+  const again = itemsForSave(stored, index, {}); // nichts angefasst → keine Wahl in diesem Speichern
+  assertDeepEqual(again, first);
+  assertEqual(again[0].ing, "butter");
+});
+
+test("edited text drops the old pick", () => {
+  const first = itemsForSave(recipe(["Zitronenschale"]), index, { Zitronenschale: "butter" });
+  const edited = recipe(["200 g Reis"], first);
+  const items = itemsForSave(edited, index, {});
+  assertEqual(items.length, 1);
+  assertEqual(items[0].ing, "rice");
+});
+
+test("recipe with picked items validates against validateRecipe", () => {
+  const r = recipe(["200 g Reis", "Zitronenschale"]);
+  const full = { ...r, items: itemsForSave(r, index, { Zitronenschale: "butter" }), version: undefined };
+  const v = validateRecipe({ ...full, ingredients: r.ingredients });
+  assert(v.valid, v.errors && v.errors.join("; "));
+  assertDeepEqual(full.ingredients, ["200 g Reis", "Zitronenschale"], "ingredients unverändert");
+});
+
+test("pick beats a stored item with the same text", () => {
+  const r = recipe(["Pfeffer"], [{ text: "Pfeffer" }]);
+  assertEqual(relinkItems(r, index, { Pfeffer: "butter" })[0].ing, "butter");
+  const other = recipe(["Pfeffer"], [{ text: "Pfeffer", ing: "salt" }]);
+  const items = relinkItems(other, index, { Pfeffer: "butter" });
+  assertEqual(items.length, 1);
+  assertEqual(items[0].ing, "butter");
+});
+
+test("stored unmatched line relinks after the master gains the record", () => {
+  const stored = itemsForSave(recipe(["Zitronenschale", "Pfeffer"]), index, { Zitronenschale: "butter" });
+  assertEqual(stored[1].ing, undefined);
+  const grown = buildIndex({ ingredients: [
+    ing("rice", "Reis"), ing("salt", "Salz"), ing("butter", "Butter"), ing("pepper", "Pfeffer"),
+  ] });
+  const items = relinkItems(recipe(["Zitronenschale", "Pfeffer"], stored), grown);
+  assertEqual(items[0].ing, "butter", "Wahl bleibt");
+  assertEqual(items[1].ing, "pepper");
+});
+
+test("pick on a line matchLine can't parse keeps the amount", () => {
+  const items = relinkItems(recipe(["300 g Brokkoli (TK)"]), index, { "300 g Brokkoli (TK)": "butter" });
+  assertEqual(items[0].ing, "butter");
+  assertEqual(items[0].amount, 300);
+  assertEqual(items[0].unit, "g");
 });

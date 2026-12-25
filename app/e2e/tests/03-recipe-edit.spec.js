@@ -2,8 +2,6 @@
 import { test, expect, snapshot } from "../support/fixtures.js";
 import { openApp, card, sheet, fillForm, openRecipe, idb, ui } from "../support/app.js";
 
-test.use({ lang: "en" });
-
 const NEW = {
   name: "E2E Rote Linsensuppe",
   category: "Suppen & Eintöpfe",
@@ -33,7 +31,7 @@ test("Rezept anlegen → bearbeiten → nach Neustart noch da → löschen", asy
   await expect(page.locator(".overlay")).toHaveCount(0);
   await expect(page.locator(".app-header .sub")).toHaveText(await count(base + 1));
   await expect(page.locator("#cards .rcard").first().locator(".rname")).toHaveText(NEW.name); // neu = vorn
-  await expect(page.locator(".sync-line")).toHaveText("Lokal gespeichert") // Statuszeile der Sync-Engine: fest deutsch (data/syncRules.js);
+  await expect(page.locator(".sync-line")).toHaveText("Saved on this device");
 
   const saved = (await idb(page, "recipes")).find((r) => r.name === NEW.name);
   expect(saved).toMatchObject({ category: NEW.category, time: NEW.time, ingredients: NEW.ingredients, steps: NEW.steps, tips: NEW.tips });
@@ -142,8 +140,8 @@ test("type-ahead suggests from the master and fills the name", async ({ page }) 
   await expect(name).not.toHaveValue("onio");
 });
 
-test("saved line is German for an English pick", async ({ device }) => {
-  const { page } = await device({ lang: "en" });
+test("saved line is English for a picked ingredient", async ({ device }) => {
+  const { page } = await device();
   await openApp(page);
   await page.locator("#addBtn").click();
   const form = await sheet(page);
@@ -154,5 +152,31 @@ test("saved line is German for an English pick", async ({ device }) => {
   await row.locator(".ing-sugg li").first().click();
   await expect(row.locator(".ing-name")).toHaveValue("onion");
   await form.locator(".save-btn").click();
-  await expect.poll(async () => (await idb(page, "recipes")).find((r) => r.name === "E2E English pick")?.ingredients).toEqual(["2 Zwiebel"]);
+  await expect.poll(async () => (await idb(page, "recipes")).find((r) => r.name === "E2E English pick")?.ingredients).toEqual(["2 onion"]);
+});
+
+test("picked ingredient shows its kcal in the detail view", async ({ device }) => {
+  const { page } = await device();
+  await openApp(page);
+  await page.locator("#addBtn").click();
+  let form = await sheet(page);
+  await form.locator("#f-name").fill("E2E Picked Onion");
+  await form.locator("#f-serv").fill("2");
+  const row = form.locator("#f-ing .ing-row").first();
+  await row.locator(".ing-amount").fill("200");
+  await row.locator(".ing-unit").selectOption("g");
+  await row.locator(".ing-name").fill("onio");
+  await row.locator(".ing-sugg li").first().click();
+  await form.locator(".save-btn").click();
+  const stored = () => idb(page, "recipes").then((l) => l.find((r) => r.name === "E2E Picked Onion"));
+  await expect.poll(async () => (await stored())?.items?.[0]?.ing).toBe("onion");
+  expect((await stored()).ingredients).toEqual(["200g onion"]);
+  const d = await openRecipe(page, "E2E Picked Onion");
+  await expect(d.locator(".nutrition")).toContainText(/kcal/);
+  // Neu speichern ohne Änderung: die Wahl bleibt
+  await d.locator(".edit").click();
+  form = await sheet(page);
+  await form.locator(".save-btn").click();
+  await expect(page.locator(".detail-name")).toHaveText("E2E Picked Onion");
+  expect((await stored()).items[0].ing).toBe("onion");
 });

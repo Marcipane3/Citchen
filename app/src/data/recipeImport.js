@@ -28,9 +28,9 @@ function limitProblems(r) {
   return out;
 }
 
-/** Feldname aus einer validateRecipe-Meldung ("category ungültig: …" → "category"); leer, wenn kein Feld. */
+/** Feldname aus einer validateRecipe-Meldung ("category is not valid: …" → "category"); leer, wenn kein Feld. */
 function fieldOf(message) {
-  const m = /^([A-Za-z]+) (?:fehlt|muss|ungültig)/.exec(message);
+  const m = /^([A-Za-z]+) (?:is|must)\b/.exec(message);
   return m ? m[1] : null;
 }
 

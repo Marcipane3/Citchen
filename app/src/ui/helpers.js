@@ -1,11 +1,15 @@
 // helpers.js — kleine geteilte UI-Bausteine (Escaping, Badges, Sterne, Bilder).
 
 import * as drive from "../data/drive.js";
-import { t } from "../i18n.js";
+import { t, tCuisine, tSeason, tDifficulty } from "../i18n.js";
 import { navigate } from "../router.js";
 import { openMenu } from "../features/menu.js";
+import { BUILD } from "../version.js";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/** Fußzeile jeder Ansicht mit dem Build-Stand. */
+export const buildLine = () => `<div class="build-line">Build ${esc(BUILD)}</div>`;
 
 /**
  * Geteilter App-Header (K1 / A5+J1). Das Symbol links ist ein Home-Button → Startseite (cookbook).
@@ -16,7 +20,7 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&am
  *  - sub:   Untertitel-Text/HTML. Leer = kein Untertitel (außer `subId` ist gesetzt).
  *  - subId: optionale id für das Untertitel-Element (Views füllen es später, z.B. "shop-sub").
  *  - source: aktive Route fürs Menü-Highlight, z.B. "cookbook".
- *  - right: zusätzliches HTML vor dem Menü-Button (z.B. match-Stack).
+ *  - right: zusätzliches HTML vor dem Menü-Button.
  *  - extra: HTML unter der Brand-Zeile (Suche, Filter, Controls).
  *  - left:  Ersatz-Element für die linke Seite statt des Home-Buttons (z.B. Zurück-Button in guide).
  */
@@ -57,11 +61,11 @@ export function metaBadges(r, compact = false) {
   const b = [];
   if (r.effort === "alltag") b.push(`<span class="badge alltag">${t("badge.alltag")}</span>`);
   else if (r.effort === "besonders") b.push(`<span class="badge besonders">${t("badge.besonders")}</span>`);
-  if (r.difficulty) b.push(`<span class="badge">${esc(r.difficulty)}</span>`);
-  if (!compact && r.cuisine) b.push(`<span class="badge">${esc(r.cuisine)}</span>`);
+  if (r.difficulty) b.push(`<span class="badge">${esc(tDifficulty(r.difficulty))}</span>`);
+  if (!compact && r.cuisine) b.push(`<span class="badge">${esc(tCuisine(r.cuisine))}</span>`);
   if (r.mealPrep) b.push(`<span class="badge prep">${t("badge.mealprep")}</span>`);
   if (r.toTry) b.push(`<span class="badge totry">${t("badge.totry")}</span>`);
-  if (!compact && r.season) b.push(`<span class="badge">${esc(r.season)}</span>`);
+  if (!compact && r.season) b.push(`<span class="badge">${esc(tSeason(r.season))}</span>`);
   return b.join("");
 }
 
@@ -103,6 +107,24 @@ export function compressImage(file, maxDim = 1280, quality = 0.72) {
     };
     fr.readAsDataURL(file);
   });
+}
+
+/** JSON-Datei wählen lassen (Klick muss aus der Nutzergeste kommen) und ihren Text an `onText` geben; Fehler → `onError`. */
+export function pickJsonFile(onText, onError) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.style.display = "none";
+  document.body.appendChild(input);
+  input.addEventListener("change", async () => {
+    const file = input.files && input.files[0];
+    input.remove();
+    if (!file) return;
+    try { await onText(await file.text()); }
+    catch (e) { onError(e); }
+  });
+  input.addEventListener("cancel", () => input.remove());
+  input.click();
 }
 
 /** Wiederverwendbarer Zeilen-Editor (Zutaten/Schritte). Gibt einen Getter zurück (v1-Parität). */

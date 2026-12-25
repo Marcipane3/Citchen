@@ -3,7 +3,7 @@ import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
 import { readFileSync } from "node:fs";
 import { findOutliers, linkRecipes } from "../tools/nutrition-outliers.mjs";
 
-const ing = (id, de, per100) => ({ id, names: { de, en: id, es: id, da: id }, base: "g", shop: "g", ...(per100 ? { per100 } : {}) });
+const ing = (id, de, per100) => ({ id, names: { de, en: id }, base: "g", shop: "g", ...(per100 ? { per100 } : {}) });
 const MASTER = { version: 1, ingredients: [
   ing("oil", "Öl", { kcal: 900, protein: 0, carbs: 0, fat: 100 }),
   ing("lettuce", "Salat", { kcal: 15, protein: 1, carbs: 2, fat: 0 }),

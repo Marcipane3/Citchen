@@ -84,6 +84,15 @@ export function contentEdited(before, after) {
   }
   return false;
 }
+/** #209: nur die Felder, die sich zwischen `before` und `after` unterscheiden (Werte aus `after`). */
+export function changedFields(before, after) {
+  return Object.fromEntries(Object.entries(after).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(before[k])));
+}
+/** Felder aus `fields`, deren gespeicherter Wert im Rezept ungültig ist (z. B. `time: 30` aus einer Fremd-Datei). */
+export function repairedFields(recipe, fields) {
+  const ok = { id: "x", name: "x", category: CATEGORIES[0] };
+  return Object.fromEntries(Object.entries(fields).filter(([k]) => !validateRecipe({ ...ok, [k]: recipe[k] }).valid));
+}
 export function withOwnership(before, after) {
   const out = { ...after };
   for (const k of ["origin", "forkedFrom"]) {
@@ -105,44 +114,44 @@ const isStrArr = (v) => Array.isArray(v) && v.every(isStr);
 export function validateRecipe(r) {
   const errors = [];
   if (!r || typeof r !== "object" || Array.isArray(r)) {
-    return { valid: false, errors: ["Rezept ist kein Objekt"] };
+    return { valid: false, errors: ["not a recipe object"] };
   }
-  if (!isStr(r.id) || !r.id.trim()) errors.push("id fehlt oder leer");
-  if (!isStr(r.name) || !r.name.trim()) errors.push("name fehlt oder leer");
-  if (!CATEGORIES.includes(r.category)) errors.push(`category ungültig: ${JSON.stringify(r.category)}`);
+  if (!isStr(r.id) || !r.id.trim()) errors.push("id is missing or empty");
+  if (!isStr(r.name) || !r.name.trim()) errors.push("name is missing or empty");
+  if (!CATEGORIES.includes(r.category)) errors.push(`category is not valid: ${JSON.stringify(r.category)}`);
 
   // Optionale Felder: nur Typen prüfen, wenn vorhanden
   // origin: nur der Typ zählt — ein späterer Wert macht eine Datei in dieser App nie ungültig (#72).
   const optStr = ["time", "servings", "lastCooked", "image", "feedback", "tips", "cuisine", "season", "origin", "forkedFrom"];
   for (const f of optStr) {
-    if (r[f] !== undefined && !isStr(r[f])) errors.push(`${f} muss String sein`);
+    if (r[f] !== undefined && !isStr(r[f])) errors.push(`${f} must be text`);
   }
   if (r.rating !== undefined && (!isNum(r.rating) || r.rating < 0 || r.rating > 5)) {
-    errors.push("rating muss Zahl 0–5 sein");
+    errors.push("rating must be a number from 0 to 5");
   }
-  if (r.favorite !== undefined && !isBool(r.favorite)) errors.push("favorite muss Boolean sein");
+  if (r.favorite !== undefined && !isBool(r.favorite)) errors.push("favorite must be true or false");
   if (r.cookedCount !== undefined && (!isNum(r.cookedCount) || r.cookedCount < 0)) {
-    errors.push("cookedCount muss Zahl ≥ 0 sein");
+    errors.push("cookedCount must be a number ≥ 0");
   }
-  if (r.ingredients !== undefined && !isStrArr(r.ingredients)) errors.push("ingredients muss String-Array sein");
-  if (r.steps !== undefined && !isStrArr(r.steps)) errors.push("steps muss String-Array sein");
-  if (r.tags !== undefined && !isStrArr(r.tags)) errors.push("tags muss String-Array sein");
-  if (r.effort !== undefined && !EFFORT_VALUES.includes(r.effort)) errors.push(`effort ungültig: ${JSON.stringify(r.effort)}`);
-  if (r.difficulty !== undefined && !DIFFICULTY_VALUES.includes(r.difficulty)) errors.push(`difficulty ungültig: ${JSON.stringify(r.difficulty)}`);
+  if (r.ingredients !== undefined && !isStrArr(r.ingredients)) errors.push("ingredients must be a list of texts");
+  if (r.steps !== undefined && !isStrArr(r.steps)) errors.push("steps must be a list of texts");
+  if (r.tags !== undefined && !isStrArr(r.tags)) errors.push("tags must be a list of texts");
+  if (r.effort !== undefined && !EFFORT_VALUES.includes(r.effort)) errors.push(`effort is not valid: ${JSON.stringify(r.effort)}`);
+  if (r.difficulty !== undefined && !DIFFICULTY_VALUES.includes(r.difficulty)) errors.push(`difficulty is not valid: ${JSON.stringify(r.difficulty)}`);
   for (const f of ["prepTime", "cookTime", "totalTime"]) {
-    if (r[f] !== undefined && (!isNum(r[f]) || r[f] < 0)) errors.push(`${f} muss Zahl ≥ 0 sein`);
+    if (r[f] !== undefined && (!isNum(r[f]) || r[f] < 0)) errors.push(`${f} must be a number ≥ 0`);
   }
   for (const f of ["mealPrep", "toTry"]) {
-    if (r[f] !== undefined && !isBool(r[f])) errors.push(`${f} muss Boolean sein`);
+    if (r[f] !== undefined && !isBool(r[f])) errors.push(`${f} must be true or false`);
   }
   // items (R3.2): optional, abgeleitet — nur die Form prüfen: Array von Objekten mit String-`text`.
   if (r.items !== undefined) {
-    if (!itemsShapeOk(r.items)) errors.push("items muss Array von {text, …} sein");
+    if (!itemsShapeOk(r.items)) errors.push("items must be a list of {text, …}");
   }
   if (r.photos !== undefined) {
     const ok = Array.isArray(r.photos) &&
       r.photos.every((p) => p && typeof p === "object" && isStr(p.id));
-    if (!ok) errors.push("photos muss Array von {id, added} sein");
+    if (!ok) errors.push("photos must be a list of {id, added}");
   }
   return { valid: errors.length === 0, errors };
 }
@@ -164,16 +173,16 @@ export function withoutBadItems(r) {
 /** Validiert die ganze Sammlung {version, updated, recipes}. */
 export function validateCollection(data) {
   const errors = [];
-  if (!data || typeof data !== "object") return { valid: false, errors: ["Keine Daten"] };
-  if (!isNum(data.version)) errors.push("version fehlt");
+  if (!data || typeof data !== "object") return { valid: false, errors: ["no data"] };
+  if (!isNum(data.version)) errors.push("version is missing");
   if (!Array.isArray(data.recipes)) {
-    errors.push("recipes fehlt");
+    errors.push("recipes is missing");
     return { valid: false, errors };
   }
   const ids = new Set();
   data.recipes.forEach((r, i) => {
     const res = validateRecipe(r);
-    if (!res.valid) errors.push(`Rezept[${i}] (${r && r.id}): ${res.errors.join("; ")}`);
+    if (!res.valid) errors.push(`recipe[${i}] (${r && r.id}): ${res.errors.join("; ")}`);
     if (r && r.id) {
       if (ids.has(r.id)) errors.push(`Doppelte ID: ${r.id}`);
       ids.add(r.id);

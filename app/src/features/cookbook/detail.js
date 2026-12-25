@@ -1,7 +1,7 @@
 // detail.js — Rezept-Detailansicht (Bottom-Sheet). v1-Parität P5.1–P5.13
 // plus v2: strukturierte Tipps prominent (Priorität laut Spec).
 
-import { state, getItemIndex, getRecipe, getRecipeDe, updateRecipe, deleteRecipe } from "../../store.js";
+import { getItemIndex, getRecipe, getStoredRecipe, updateRecipe, deleteRecipe } from "../../store.js";
 import * as drive from "../../data/drive.js";
 import { parseTipps, hasStructuredTipps, formatTime } from "../../data/derive.js";
 import { esc, metaBadges, loadHeroInto, compressImage } from "../../ui/helpers.js";
@@ -11,7 +11,7 @@ import { recipeToMarkdown, shareRecipeText } from "./export.js";
 import { openForm } from "./form.js";
 import { navigate } from "../../router.js";
 import { isPremium } from "../../ai/gate.js";
-import { t, tn, tCat, tLastCooked, getLang } from "../../i18n.js";
+import { t, tCat, tLastCooked } from "../../i18n.js";
 import { estimateNutrition, formatMacros } from "../../data/nutrition.js";
 
 function tippsHTML(r) {
@@ -32,7 +32,7 @@ function tippsHTML(r) {
 }
 
 function nutritionHTML(r) {
-  const m = formatMacros(estimateNutrition(r, getItemIndex()), getLang());
+  const m = formatMacros(estimateNutrition(r, getItemIndex()));
   if (!m) return "";
   const cells = ["kcal", "protein", "carbs", "fat"].map((k) => `<span class="nut-cell"><b>${esc(m[k])}</b> ${esc(t("detail.nut." + k))}</span>`).join(" · ");
   return `<p class="nutrition" style="font-size:13px;color:var(--muted);margin-top:4px">${cells} <span class="nut-per">(${esc(t(m.per === "piece" ? "detail.nut.perPiece" : "detail.nut.perServing"))})</span></p>`;
@@ -169,9 +169,8 @@ export function openDetail(id) {
       const shop = await import("../shopping/shopping.js");
       const { addRecipesToList } = shop;
       showAddedSheet = shop.showAddedSheet;
-      // Einkaufsliste matcht gegen den deutschen Katalog → deutsches Rezept aggregieren;
-      // angezeigt wird der Artikelname in der UI-Sprache (S3). Lager wird abgezogen (T6).
-      res = await addRecipesToList([getRecipeDe(r.id) || r], { displayById: { [r.id]: r } });
+      // Lager wird abgezogen (T6).
+      res = await addRecipesToList([getStoredRecipe(r.id) || r]);
     } finally {
       addIngBtn.disabled = false;
     }
@@ -187,8 +186,8 @@ export function openDetail(id) {
     const btn = e.currentTarget;
     const orig = btn.textContent;
     try {
-      // Immer das deutsche Original teilen, nie die Übersetzung (Rezepttext „wie gespeichert“).
-      const src = getRecipeDe(r.id) || r;
+      // Rezepttext „wie gespeichert“.
+      const src = getStoredRecipe(r.id) || r;
       const res = await shareRecipeText(recipeToMarkdown(src), src.name);
       if (res === "copied") {
         btn.textContent = t("detail.shareCopied");
@@ -199,10 +198,9 @@ export function openDetail(id) {
     }
   };
   el.querySelector(".act-cook").onclick = () => { closeAllSheets(); navigate(`cook/${r.id}`); };
-  // T3 (DG-02): bearbeitet wird immer das deutsche Original, nie die Übersetzung — sonst landet
-  // der übersetzte Text in der deutschen Drive-Datei (geteilt mit v1 + Projekt-Claude).
-  el.querySelector(".edit").onclick = () => { close(); openForm(getRecipeDe(r.id) || r); };
-  // G3.2 (#73): Assistent mit diesem Rezept (deutsches Original) im Anhang öffnen; ohne Schlüssel unsichtbar.
+  // T3 (DG-02): bearbeitet wird immer das gespeicherte Rezept, nie die Anzeige-Sicht mit abgeleiteten items.
+  el.querySelector(".edit").onclick = () => { close(); openForm(getStoredRecipe(r.id) || r); };
+  // G3.2 (#73): Assistent mit diesem Rezept im Anhang öffnen; ohne Schlüssel unsichtbar.
   const aiChange = el.querySelector(".act-ai-change");
   if (aiChange) aiChange.onclick = () => import("../assistant/assistant.js").then((m) => m.startChange(r.id));
   el.querySelector(".cooked").onclick = async (e) => {
@@ -230,9 +228,8 @@ export async function removeRecipe(r) {
   await deleteRecipe(r.id);
 }
 
-/** D2: Zutaten mit Katalog-Symbol (Match auf der deutschen Zeile, Anzeige lokalisiert). */
+/** D2: Zutaten mit Katalog-Symbol. */
 function ingLines(r) {
-  const de = getRecipeDe(r.id);
-  const icons = ingredientIcons(r.ingredients, (de && de.ingredients) || []);
+  const icons = ingredientIcons(r.ingredients);
   return r.ingredients.map((i, n) => `<li><span class="ing-ic" aria-hidden="true">${icons[n] || "·"}</span><span>${esc(i)}</span></li>`).join("");
 }
