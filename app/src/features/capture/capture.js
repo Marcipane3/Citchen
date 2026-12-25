@@ -25,7 +25,8 @@ function errorHtml(e) {
   return "⚠️ " + esc(t("capture.parseFailed", { e: e.message }));
 }
 
-export function renderCapture(container) {
+/** shared: über das Teilen-Menü geöffnet — die Fotos liegen im Zwischenspeicher (photoInbox.js). */
+export function renderCapture(container, { shared = false } = {}) {
   const reason = gate.aiUnavailableReason();
   const aiNote = reason === "offline"
     ? `🟡 ${t("capture.offlineNote")}`
@@ -128,7 +129,7 @@ ${photoCardHtml()}
     }
   }
 
-  const stopPhotos = wirePhotos(container, { say, showBusy, requireKey, lock, isRunning: () => running, errorHtml });
+  const stopPhotos = wirePhotos(container, { say, showBusy, requireKey, lock, isRunning: () => running, errorHtml }, { shared });
 
   // URL analysieren — Knopf ODER Enter/„Los“ auf der Tastatur
   container.querySelector("#cap-url-form").onsubmit = (e) => {

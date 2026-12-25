@@ -74,13 +74,13 @@ export function getStoredRecipe(id) { return stored.find((r) => r.id === id); }
  * übernimmt er den maßgeblichen Stand (inkl. dessen, was Drive mitbrachte, z. B. Claudes Rezept).
  */
 let pendingSaves = 0;
-let saveChange = (change) => sync.saveChange(change);
+let saveChange = (change, opts) => sync.saveChange(change, opts);
 /** Nur für Tests: Speicher-Warteschlange durch einen Fake ersetzen (null = echte). */
-export function setSaveChangeForTest(fn) { saveChange = fn || ((change) => sync.saveChange(change)); }
-async function persist(change) {
+export function setSaveChangeForTest(fn) { saveChange = fn || ((change, opts) => sync.saveChange(change, opts)); }
+async function persist(change, opts) {
   pendingSaves++;
   let res;
-  try { res = await saveChange(change); }
+  try { res = await saveChange(change, opts); }
   finally { pendingSaves--; }
   state.meta = { ...(state.meta || {}), ...res.meta };
   if (pendingSaves === 0 && res.recipes && !sameCollection(res.recipes, stored)) {
@@ -117,8 +117,9 @@ export async function updateRecipe(id, fn) {
 /**
  * Neues Rezept (vorn einfügen, v1-Verhalten). Gibt das Rezept mit ID zurück.
  * Stempelt immer `origin: "user"` — Formular, Erfassung und Assistent laufen alle hier durch (#72).
+ * onStored(): sobald es lokal gespeichert ist, noch vor dem Drive-Abgleich (#275).
  */
-export async function addRecipe(fields) {
+export async function addRecipe(fields, { onStored } = {}) {
   const nextId = makeIdFactory(stored.map((r) => r.id));
   const recipe = withDefaults({ id: nextId(), lastCooked: "", ...fields, origin: ORIGIN_USER });
   delete recipe.forkedFrom; // neu angelegt = keine Version eines Grundrezepts (#142)
@@ -129,7 +130,7 @@ export async function addRecipe(fields) {
   emit();
   // #176: Herkunft merken (verlorene Drive-Bestätigung). Best effort: ohne IndexedDB nie das Speichern verhindern.
   await Promise.resolve().then(() => sync.markMinted([recipe.id])).catch(() => {});
-  await persist((list) => [recipe, ...list.filter((r) => r.id !== recipe.id)]);
+  await persist((list) => [recipe, ...list.filter((r) => r.id !== recipe.id)], { onStored });
   return recipe;
 }
 

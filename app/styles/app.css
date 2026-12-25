@@ -126,6 +126,9 @@
   border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px; width: 100%;
   font-weight: 600; font-size: 14px; color: var(--ink); margin-top: 10px;
 }
+#card-photo { scroll-margin-top: 96px; } /* unter dem festen Kopf */
+.photo-from { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.photo-from .photo-add { min-height: 48px; }
 .photostrip { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 2px; }
 .photostrip::-webkit-scrollbar { height: 0; }
 .photostrip .ph { position: relative; flex-shrink: 0; }

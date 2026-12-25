@@ -1,6 +1,6 @@
 // Flow 21 — Kochbuchseiten stapelweise erfassen: mehrere Fotos, Doppelseiten, Quelle, Abbruch, Entwürfe überleben.
 import { test, expect } from "../support/fixtures.js";
-import { openApp, menu, tab, card, sheet, saveKey, idb } from "../support/app.js";
+import { openApp, menu, tab, card, sheet, saveKey, idb, signIn } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -74,6 +74,40 @@ test("leaving Capture while saving and coming back: Save is locked, nothing is s
   await expect(page.locator("#photo-list")).toHaveCount(0);
   await expect.poll(async () => (await names(page)).length).toBe(25);
   expect(new Set(await names(page)).size).toBe(25);
+});
+
+const drafts = async (page) => (await idb(page, "kv", "captureDrafts")).value.map((r) => r.name);
+
+test("#275: closing the app during the Drive sync leaves no draft of a saved recipe (form)", async ({ page, ai, drive }) => {
+  await openApp(page);
+  await signIn(page);
+  await saveKey(page, KEY);
+  await menu(page, "capture");
+  await pick(page, 1);
+  ai.reply(answer(recipe("Stapel Form")));
+  await page.locator("#cap-photo-analyze").click();
+  const form = await sheet(page);
+  expect(await drafts(page)).toEqual(["Stapel Form"]);
+  drive.latency = 5000; // der Abgleich hängt; lokal ist gleich gespeichert
+  await form.locator(".save-btn").click();
+  await expect.poll(() => drafts(page), { timeout: 3000 }).toEqual([]);
+  expect(await names(page)).toEqual(["Stapel Form"]);
+  drive.latency = 0;
+  await page.reload();
+  await expect(page.locator("#cap-photo")).toBeVisible();
+  await expect(page.locator("#photo-list")).toHaveCount(0);
+  expect(await names(page)).toEqual(["Stapel Form"]);
+});
+
+test("#275: the same for the list of drafts: each one leaves as soon as it is stored on the phone", async ({ page, ai, drive }) => {
+  await openApp(page);
+  await signIn(page);
+  await manyDrafts(page, ai, 2);
+  drive.latency = 5000;
+  await page.locator("#photo-save").click();
+  await expect.poll(() => drafts(page), { timeout: 3000 }).toEqual(["Stapel 2"]);
+  expect(await names(page)).toEqual(["Stapel 1"]);
+  drive.latency = 0;
 });
 
 test("a stack of cookbook pages: joined pages are one request, source noted, saved recipes found by book title", async ({ page, ai }) => {

@@ -102,6 +102,7 @@ const SHELL = [
   "./src/i18n.js",
   "./src/features/capture/capture.js",
   "./src/features/capture/parse.js",
+  "./src/features/capture/photoInbox.js",
   "./src/features/capture/photoQueue.js",
   "./src/features/capture/photos.js",
   "./src/features/capture/review.js",
@@ -148,8 +149,30 @@ const fetchAndStore = (e, req, keep = (res) => res.ok) =>
     return res;
   });
 
+// Foto über das Teilen-Menü (manifest share_target, US-13): der Browser schickt ein POST an diese Adresse.
+// GitHub Pages kann kein POST annehmen, also nimmt es der Worker an: Fotos in einen eigenen Cache legen
+// (nicht „koch-v2…“, sonst löschte ihn die Aktivierung) und die Erfassung öffnen, die sie dort abholt.
+const inApp = (path) => new URL(path, self.location.href).href;
+const SHARE_CACHE = "citchen-shared-photos"; // = features/capture/photoInbox.js
+
+async function receiveShare(req) {
+  await caches.delete(SHARE_CACHE);
+  try {
+    const photos = (await req.formData()).getAll("photos").filter((f) => typeof f !== "string" && f.type.startsWith("image/"));
+    const cache = await caches.open(SHARE_CACHE);
+    for (const [i, f] of photos.entries()) await cache.put(`./shared-photo/${i}`, new Response(f, { headers: { "content-type": f.type } }));
+  } catch (err) {
+    await caches.delete(SHARE_CACHE); // z. B. Speicher voll: lieber keines als ein halber Stapel, die App meldet es
+  }
+  return Response.redirect(inApp("./#/capture/shared"), 303);
+}
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
+  if (req.method === "POST" && req.url === inApp("./share-photo")) {
+    e.respondWith(receiveShare(req));
+    return;
+  }
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 

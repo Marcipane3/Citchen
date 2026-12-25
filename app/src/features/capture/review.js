@@ -100,12 +100,11 @@ export function createReview(mount, { prefix, say, keepRest = false, onChange = 
     let saved = 0, failed = 0;
     try {
       for (const r of picked) {
-        try { await addRecipe(r); } catch (_) { failed++; continue; }
+        // Aus der Liste, sobald das Rezept lokal liegt, nicht erst nach dem Drive-Abgleich (#275): schließt die
+        // App dazwischen, kommt beim nächsten Öffnen nur zurück, was noch nicht im Kochbuch ist.
+        const onStored = () => { list.splice(list.indexOf(r), 1); return onChange(list); };
+        try { await addRecipe(r, { onStored }); } catch (_) { failed++; continue; }
         saved++;
-        // Sofort aus der Liste und aus dem Speicher: schließt die App mitten im Speichern, kommt beim
-        // nächsten Öffnen nur zurück, was noch nicht im Kochbuch ist (sonst doppelte Rezepte).
-        list.splice(list.indexOf(r), 1);
-        await onChange(list);
       }
     } finally { saving.delete(prefix); }
     if (!keepRest && recipes === list) recipes = [];

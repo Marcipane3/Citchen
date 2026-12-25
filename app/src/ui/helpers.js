@@ -109,6 +109,27 @@ export function compressImage(file, maxDim = 1280, quality = 0.72) {
   });
 }
 
+/**
+ * Fotos aufnehmen (camera) oder aus der Galerie wählen; onFiles(File[]) nur bei einer Auswahl. Muss aus einem Klick kommen.
+ * Zwei Wege statt einem: Android ab 14 zeigt bei `accept="image/*"` nur noch die Galerie, ohne Kamera.
+ */
+export function pickPhotos(onFiles, { camera = false } = {}) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  if (camera) input.setAttribute("capture", "environment");
+  else input.multiple = true;
+  input.style.cssText = "position:fixed;left:-9999px;opacity:0";
+  document.body.appendChild(input);
+  input.addEventListener("change", () => {
+    const files = [...(input.files || [])];
+    input.remove();
+    if (files.length) onFiles(files);
+  });
+  input.addEventListener("cancel", () => input.remove());
+  input.click();
+}
+
 /** JSON-Datei wählen lassen (Klick muss aus der Nutzergeste kommen) und ihren Text an `onText` geben; Fehler → `onError`. */
 export function pickJsonFile(onText, onError) {
   const input = document.createElement("input");
