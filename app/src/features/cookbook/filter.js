@@ -18,6 +18,11 @@ const SPECIAL_KEYS = {
 
 /** Zeit-Chips → Höchstdauer in Minuten (`__quick` = ≤ 30 bleibt der alte Schlüssel). */
 const TIME_CHIPS = { "__t15": 15, "__quick": 30, "__t60": 60 };
+/** Spezial-Chips gleicher Art sind Alternativen (ODER); jede Art ist eine eigene Facette. */
+const SPECIAL_FACETS = [
+  ["__fav"], ["__alltag", "__besonders"], ["__mealprep"], ["__totry"],
+  Object.keys(TIME_CHIPS), ["__protein", "__light", "__lowcarb"],
+];
 const withinMinutes = (r, max) => { const m = getTotalMinutes(r); return m !== null && m <= max; };
 
 /**
@@ -135,8 +140,8 @@ function normalizeSelection({ chip = "Alle", cuisine = null, season = null,
 }
 
 /**
- * Hauptfilter: query (Name/Zutat) immer als UND-Bedingung, dazu bis zu vier
- * Facetten (Kategorien / Spezial-Chips / Küche / Saison). `mode` bestimmt, wie
+ * Hauptfilter: query (Name/Zutat) immer als UND-Bedingung, dazu die Facetten
+ * Kategorien / je Art von Spezial-Chip (SPECIAL_FACETS) / Küche / Saison. `mode` bestimmt, wie
  * die *belegten* Facetten verknüpft werden: "and" (Default) oder "or".
  * Rückwärtskompatibel zur alten Einzel-Signatur.
  */
@@ -146,7 +151,10 @@ export function filterRecipes(recipes, opts = {}) {
 
   const facets = [];
   if (cats.length) facets.push((r) => cats.includes(r.category));
-  if (specials.length) facets.push((r) => specials.some((s) => matchesChip(r, s, estOf)));
+  for (const kind of SPECIAL_FACETS) {
+    const sel = specials.filter((s) => kind.includes(s));
+    if (sel.length) facets.push((r) => sel.some((s) => matchesChip(r, s, estOf)));
+  }
   if (cuisineSel.length) facets.push((r) => cuisineSel.includes(canonicalCuisine(r.cuisine)));
   if (seasonSel.length) facets.push((r) => seasonSel.includes(canonicalSeason(r.season)));
 
