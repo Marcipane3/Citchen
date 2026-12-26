@@ -50,7 +50,7 @@ M1–M3 move to v3.1 (R2, R3, R6, L2 are protected).
 | — | **Scope freeze** | no new v2 features after this | **Tue 15 Dec 2026** | — | — |
 | **v2.19c** | Capture maps to the master | R5 + capture check on 10 real samples | **Wed 16 Dec** | in progress: R5.1 (#169) + R5.2 (#170) ✅ v2.21 | R3 |
 | **v2.22** | Nutrition goal | M1 ✅ (#138, v2.20) · M3 ✅ (#156, v2.21) · M2 ✅ v2.22 (#165, 5 Dec) | **Sat 19 Dec** | ✅ shipped early in v2.22 (5 Dec) | L2 |
-| v2.17b | Photo grid | F4 (a) | → **v3.1** with the default photos | moved | photos |
+| v2.17b | Photo grid | F4 (a) | → open, decide in the UI session (#269); starter recipe photos dropped 26 Dec | moved | — |
 | v2.x final | Last v2-named release | After 19 Dec every release is `v3.0-…` (`ROADMAP-V3.md` §3); 19 Dec – 6 Jan fixes only | Dec 2026 | — | — |
 
 **Versioning rules:** `v2.N` per release (`BUILD` = `YYYY-MM-DD-v2.N`, SW `CACHE` = `koch-v2.N-1`);

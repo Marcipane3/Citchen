@@ -29,9 +29,9 @@ infrastructure release for friends and family with a public Play Store listing.*
 moves to a custom domain with a landing page, gets an Android build via a Trusted Web Activity,
 keeps each user's data in their own Google Drive, and keeps BYOK AI. The code is cleaned up, not
 rebuilt (decided). New in V3: a guided onboarding tour with key setup, photo capture from camera
-or gallery plus sharing a photo into the app, default photos, a "Gesund & Langlebig" hub, a
+or gallery plus sharing a photo into the app, a "Gesund & Langlebig" hub, a
 feedback button; cook match is removed. Features keep shipping in v2.x (calories, export/import,
-easier recipe finding). Deferred: shared cookbook and backend (v3.x), AI spend display (v3.x),
+easier recipe finding). Deferred: shared cookbook and backend (v3.x),
 payments (v3.5/v4). Dates: scope freeze 31 Dec 2026, launch target 30 Apr 2027, hard cutoff
 31 May 2027. Budget: 2–3 hours a week, no revenue.
 

@@ -1,9 +1,10 @@
 # 🍳 Koch — Roadmap index
 
 > Start here. This page says **what is next** and where everything else lives.
-> **Last updated: 2026-12-24** (*3 Dec:* **English only**, D8-A · *18 Nov:* replan with Marcel: **launch 26 Feb 2027** ·
-> *22 Dec:* live sessions and release on demand replace the scheduled agents · *24 Dec:* UI building session #269 placed 4–14 Jan) ·
-> Live: **v3.0-a1** (release PR #249, merged 20 Dec) · **v3.0-a2 prepared 24 Dec, waits for Marcel's device check**
+> **Last updated: 2026-12-26** (*3 Dec:* **English only**, D8-A · *18 Nov:* replan with Marcel: **launch 26 Feb 2027** ·
+> *22 Dec:* live sessions and release on demand replace the scheduled agents · *24 Dec:* UI building session #269 placed 4–14 Jan ·
+> *26 Dec:* more goes into the next v3.0 release, photos for the starter recipes dropped) ·
+> Live: **v3.0-a2** (release PR #278, merged 25 Dec; phone check positive, 26 Dec)
 > (English stored data, tour, home screen, AI settings, photo batches, translation layer removed)
 
 ## The two roadmaps
@@ -28,12 +29,12 @@ Why the dates moved: the agent pipeline now writes the code (23 PRs merged in Oc
 |------|---------|---------|
 | **Oct 2026** | ✅ v2.14 – v2.16b: friends link, e2e tests, one sync core, data-safety hotfixes, backend hardening, AI housekeeping | ✅ Decisions D8, A10, D9, A11, E6, G7 (4 Oct) |
 | **Nov 2026** | ✅ v2.17 find recipes · ✅ **v2.18** export/import (live 18 Nov) · P3 + P4 phone tests (Marcel, week of 18 Nov) · **v2.19** assistant edits recipes (G3.2) + master batch 2 + `items[]` re-link (✅ 21 Nov) · ✅ **v2.20** assistant deletes user recipes + move helper + nutrition goal + master ~150 (✅ 28 Nov) | ✅ domain `citchen.de` · ✅ 12 testers · ✅ D10/D11 + replan (18 Nov) · Play identity check (pending) · spikes C-1/C-8/C-20 + ADRs (by 2 Dec) |
-| **Dec 2026** | **v2.21** move helper (2 Dec) · **v2.19a** calories (9 Dec) · **v2.19b** structured editor + ownership (12 Dec) · **v2.19c** capture → master (16 Dec) · **v2.22** nutrition goal (19 Dec) | ✅ **v3.0-a1 domain switch** (live 20 Dec) · ✅ E1 English for the testers · ⏳ **v3.0-a2** English stored data + tour + home screen (prepared 24 Dec) · **v3.0-a3 Android build → closed test** (was 12 Dec, still open) · **scope freeze Tue 15 Dec** · 19 Dec – 6 Jan fixes only |
+| **Dec 2026** | **v2.21** move helper (2 Dec) · **v2.19a** calories (9 Dec) · **v2.19b** structured editor + ownership (12 Dec) · **v2.19c** capture → master (16 Dec) · **v2.22** nutrition goal (19 Dec) | ✅ **v3.0-a1 domain switch** (live 20 Dec) · ✅ E1 English for the testers · ✅ **v3.0-a2** English stored data + tour + home screen (live 25 Dec) · **v3.0-a3 Android build → closed test** (was 12 Dec, still open) · **scope freeze Tue 15 Dec** · 19 Dec – 6 Jan fixes only |
 | **Jan 2027** | — (all releases are `v3.0-…`) | **UI building session** with Marcel (4–14 Jan, #269) · Apply for Play production access (14 days after the closed test starts; was ~28 Dec – 4 Jan) · **a5** capture camera/share (9 Jan) · **a1b** feedback backend (13 Jan) · ✅ **a2** English stored data and ✅ **a4** click-through tour + home screen (both early, in v3.0-a2, 24 Dec) · **a6** feedback form + rest of the clean-up (30 Jan; German/Spanish/Danish removed ✅ in v3.0-a2) · partner feedback chat (G1) |
 | **Feb 2027** | — | **b-builds**: tester fixes, store listing · **rc 20 Feb** · **v3.0 launch Fri 26 Feb** |
-| **Mar 2027** | — | Buffer · **hard cutoff 31 Mar** · **v3.1** starts: format 4 (neutral keys), default photos, Gesund hub, accessibility, iPhone |
+| **Mar 2027** | — | Buffer · **hard cutoff 31 Mar** · **v3.1** starts: format 4 (neutral keys), accessibility, iPhone |
 | **Apr – Jun 2027** | — | v3.1 (Mar–Apr) · **v3.2 accounts + send/invite sharing** (May–Jun) · public recipes decision (May) |
-| **H2 2027** | — | v3.x: public recipes + ratings, shared household cookbook/plan, spend display, longevity cards … |
+| **H2 2027** | — | v3.x: public recipes + ratings, shared household cookbook/plan, longevity cards … |
 
 ---
 
@@ -44,15 +45,17 @@ below every time an item is crossed off.
 
 | # | Item | Line | Owner | Why now | Effort | Unblocks |
 |---|------|------|-------|---------|--------|----------|
-| 1 | **v3.0-a2 release PR: device check on the preview, sync every phone once, merge with "Create a merge commit", open the app on both phones** | V3 | Marcel | Live beats new (rule 1). It is the first release that rewrites starter recipes in Drive, and `next` is frozen until it is merged | ~1 h | everything below |
+| 1 | **Next v3.0 release: the 26 Dec additions** (`ROADMAP-V3.md` §4) | V3 | Claude; Marcel reviews the health page | Marcel, 26 Dec: one larger release; each feature is tried on the preview first | M–L | Next release |
 | 2 | **Android build + closed test (slice 3, v3.0-a3)**: finish the Play identity check, C-1 TWA spike, C-8 Google sign-in in production, then the 14-day test with 12 testers | V3 | Marcel + Claude | Planned for 12 Dec; there is no Android build in the repository yet. It holds the only fixed lead time (14 days + ~7 days Google review) before the launch on 26 Feb | L | Launch |
 | 3 | **P3 two-account sharing proof + P4 live friend test** | V2 | Marcel (Claude guides) | Last open V2 gate items (rule 2). Can be done together with the partner's device in the v3.0-a2 check | ~30 min | V3 gate, US-06, closes I3 |
 | 4 | **UI building session (#269), 4–14 Jan** | V3 | Marcel + Claude | One agreed direction before the store screenshots; small steps go into the b-builds | 2–3 sessions | Store listing, b-builds |
-| 5 | **v3.0-a5 capture: camera/gallery chooser + share a photo into the app (slice 5)** | V3 | Claude | Core tier (rule 4), due 9 Jan; the photo batches in v3.0-a2 already did part of the ground work | M | US-09, US-13 |
+| 5 | **Release with v3.0-a5 (photo capture and sharing), the feedback form and row 1**, when Marcel says “release” | V3 | Marcel + Claude | Photo capture and the feedback form are built and wait in `next` | ~1 h check | b-builds |
 
 **Waiting on Marcel — 5-minute answers / actions:**
 - **Play identity check:** is it done? The closed test can't start without it.
 - **G1:** your partner joins the closed test on iPhone; 15-min feedback chat in January.
+
+*Answered 2026-12-26 (round 6):* shopping to stock, AI spend display and the "Gesund & Langlebig" page go into the next v3.0 release (Marcel reviews the page first) · weekly calories follow the nutrition goal work · **no photos for the starter recipes**.
 
 *Answered 2026-12-03 (round 5):* **English only** for interface and stored data (option C); nobody needs German, Spanish or Danish; Marcel's own recipes and notes stay as written · onboarding = **classic click-through tour** (slice 4).
 
