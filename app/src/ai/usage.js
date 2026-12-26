@@ -1,12 +1,15 @@
 // usage.js — v2.16 (Q3, Check C-10): echter Token-Verbrauch pro KI-Aktion, aus `response.usage`.
 // Liegt NUR auf diesem Gerät (localStorage, wie der Schlüssel), wird nie synchronisiert und
 // enthält keine Inhalte — nur Zeitpunkt, Aktion, Modell und Token-Zahlen. Quelle für die
-// Zahlen im V3-Bericht (Kapitel 07) und später für die Ausgaben-Anzeige (C-24, v3.x).
+// Zahlen im V3-Bericht (Kapitel 07) und für die Monatsausgaben mit Warnbetrag (US-12).
 
 import { PRICES } from "./models.js";
 
 const LOG_KEY = "kochv2_usage";
-export const MAX_ENTRIES = 500;  // älteste fallen raus
+const LIMIT_KEY = "kochv2_aiLimit";
+export const MAX_ENTRIES = 3000;  // älteste fallen raus; ~100 Aufrufe am Tag, damit der laufende Monat vollständig bleibt
+export const DEFAULT_LIMIT = 5;   // US-$ pro Monat
+export const MAX_LIMIT = 10000;
 
 // In Node-Tests gibt es kein localStorage → In-Memory-Fallback (gleiche API, wie gate.js).
 const mem = new Map();
@@ -44,8 +47,9 @@ export function priceOf(model) {
 
 /** Geschätzte Kosten in US-$ (Listenpreis). Unbekanntes Modell → null. */
 export function costOf(model, u) {
-  const p = priceOf(model);
-  if (!p) return null;
+  const base = priceOf(model);
+  if (!base) return null;
+  const p = base.long && u.in + u.cr + u.cw > base.long.over ? base.long : base;
   return (u.in * p.input + u.out * p.output + u.cw * p.cacheWrite + u.cr * p.cacheRead) / 1e6;
 }
 
@@ -61,10 +65,48 @@ export function recordUsage({ action, model, usage, now = new Date().toISOString
   const entry = { t: now, a: action || "other", m: model || "", ...usage };
   try {
     const log = getUsageLog();
+    const before = spendOfMonth(log, new Date(now));
     log.push(entry);
     store.setItem(LOG_KEY, JSON.stringify(log.slice(-MAX_ENTRIES)));
+    const after = spendOfMonth(log, new Date(now));
+    if (after.over && !before.over && limitListener) limitListener(after);
   } catch (e) { /* voll/gesperrt → nicht protokollieren */ }
   return entry;
+}
+
+/* ---------- Warnbetrag pro Monat (US-12): nur ein Hinweis, die KI läuft weiter ---------- */
+
+let limitListener = null;
+/** cb(spend) läuft bei dem Aufruf, mit dem der Monat den Warnbetrag erreicht. */
+export function onLimitReached(cb) { limitListener = cb; }
+
+/** Eingabe oder gespeicherter Wert → Betrag in US-$; 0 = keine Warnung; ungültig → null. */
+export function parseLimit(v) {
+  const s = String(v ?? "").trim();
+  if (s === "") return 0;
+  const n = Number(s);
+  if (!Number.isFinite(n) || n < 0 || n > MAX_LIMIT || (n > 0 && n < 0.01)) return null; // unter 1 Cent würde auf 0 = „aus“ runden
+  return Math.round(n * 100) / 100;
+}
+
+export function getLimit() {
+  let v = null;
+  try { v = store.getItem(LIMIT_KEY); } catch (e) { /* gesperrt → Standard */ }
+  return (v === null ? null : parseLimit(v)) ?? DEFAULT_LIMIT;
+}
+
+/** true = gespeichert. */
+export function setLimit(v) {
+  const n = parseLimit(v);
+  if (n === null) return false;
+  try { store.setItem(LIMIT_KEY, String(n)); return true; } catch (e) { return false; }
+}
+
+/** Ausgaben im Kalendermonat von `now`: { cost, calls, limit, over }. */
+export function spendOfMonth(log = getUsageLog(), now = new Date()) {
+  const { cost, calls } = summarizeUsage(entriesOfMonth(log, now)).total;
+  const limit = getLimit();
+  return { cost, calls, limit, over: limit > 0 && cost >= limit };
 }
 
 export function clearUsage() {

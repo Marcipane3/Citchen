@@ -8,6 +8,7 @@ import {
   collectValues, writeValues, buildMoveFile, parseMoveFile, moveFileName,
   planMoveImport, writesFor, exportWarning,
 } from "../src/data/moveFile.js";
+import { MAX_ENTRIES } from "../src/ai/usage.js";
 
 const TOKEN = "a".repeat(64);
 const SECRET_KEY = "sk-ant-api03-GEHEIM-nicht-in-die-datei";
@@ -55,6 +56,7 @@ function oldOrigin() {
       kochv2_model: "claude-sonnet-5-5",
       kochv2_sort: "az",
       kochv2_cookPortions: JSON.stringify({ r01: 2 }),
+      kochv2_aiLimit: "7.5",
       kochv2_usage: JSON.stringify([{ t: "2026-11-01T10:00:00Z", a: "assistant", m: "claude-haiku-5-5", in: 100, out: 50, cr: 0, cw: 0, wf: 0 }]),
       // Geheimnisse — nie in die Datei
       kochv2_apikey: SECRET_KEY,
@@ -211,10 +213,10 @@ test("#108 moveFile: KI-Verbrauch wird ohne Doppelte zusammengeführt, sortiert,
   const n = fakeOrigin({ ls: { kochv2_usage: JSON.stringify([e("2026-12-05T00:00:00Z"), e("2026-11-01T00:00:00Z")]) } });
   const plan = planMoveImport({ aiUsage: [e("2026-11-01T00:00:00Z"), e("2026-11-15T00:00:00Z")] }, await collectValues(n.io));
   assertDeepEqual(plan.merge.aiUsage.map((x) => x.t), ["2026-11-01T00:00:00Z", "2026-11-15T00:00:00Z", "2026-12-05T00:00:00Z"]);
-  const many = Array.from({ length: 500 }, (_, i) => e(`2026-10-${String(1 + (i % 28)).padStart(2, "0")}T00:00:${String(i % 60).padStart(2, "0")}.${i}Z`));
+  const many = Array.from({ length: MAX_ENTRIES }, (_, i) => e(`2026-10-${String(1 + (i % 28)).padStart(2, "0")}T00:00:${String(i % 60).padStart(2, "0")}.${i}Z`));
   const big = planMoveImport({ aiUsage: many }, { aiUsage: [e("2026-12-06T00:00:00Z")] });
-  assertEqual(big.merge.aiUsage.length, 500);
-  assertEqual(big.merge.aiUsage[499].t, "2026-12-06T00:00:00Z", "die neuesten bleiben");
+  assertEqual(big.merge.aiUsage.length, MAX_ENTRIES);
+  assertEqual(big.merge.aiUsage[MAX_ENTRIES - 1].t, "2026-12-06T00:00:00Z", "die neuesten bleiben");
 });
 
 test("#108 moveFile: ein kaputter Wert auf der neuen Adresse zählt als leer (wird gefüllt)", async () => {

@@ -5,7 +5,7 @@ import * as gate from "../../ai/gate.js";
 import { testKey } from "../../ai/client.js";
 import { aiErrorText, aiErrorHtml } from "../../ai/errorText.js";
 import { CHAT_MODELS, PRICES, TASKS } from "../../ai/models.js";
-import { getUsageLog, summarizeUsage, clearUsage, entriesOfMonth } from "../../ai/usage.js";
+import { getUsageLog, summarizeUsage, clearUsage, spendOfMonth, getLimit, setLimit, MAX_LIMIT } from "../../ai/usage.js";
 import { getProfile, setProfile, resetProfile, getInstructions, setInstructions, resetInstructions, getNutritionGoal, setNutritionGoal, resetNutritionGoal } from "../../data/settings.js";
 import { GOAL_PRESETS, KCAL_RANGE, PROTEIN_RANGE, goalRangeErrors } from "../../data/nutritionGoal.js";
 import { TEMPLATE_VARIABLES, missingVariables, addBackVariables, appendedFixedPart } from "../../ai/prompts.js";
@@ -28,9 +28,10 @@ export function maskKey(key) {
 /** Kurzstatus für die Karte in den Einstellungen (HTML). */
 export function aiStatusHtml() {
   if (!gate.isPremium()) return `<p class="set-note">${t("aiSet.off")}</p>`;
-  const month = summarizeUsage(entriesOfMonth(getUsageLog())).total;
+  const month = spendOfMonth();
   return `<p class="set-status">${esc(t("aiSet.on", { m: modelLabel(gate.getModel()) }))}</p>
-    <p class="set-note">${esc(t("aiSet.month", { usd: usd(month.cost) }))}</p>`;
+    <p class="set-note">${esc(t("aiSet.month", { usd: usd(month.cost) }))}</p>
+    ${month.over ? `<p class="set-note spend-over">${esc(t("aiSet.spendOver", { limit: usd(month.limit) }))}</p>` : ""}`;
 }
 
 function fold(id, heading, body) {
@@ -123,7 +124,11 @@ export function renderAiSettings(container) {
         <div class="card set-card" id="ai-spend">
           <h3>${t("aiSet.spendHeading")}</h3>
           <p class="set-status" id="usage-month"></p>
+          <p class="set-note spend-over" id="usage-over" role="status" hidden></p>
           <p class="set-note">${t("aiSet.spendNote")}</p>
+          <label for="usage-limit" class="set-label">${t("aiSet.limitLabel")}</label>
+          <input class="f" id="usage-limit" type="number" inputmode="decimal" min="0" max="${MAX_LIMIT}" step="any" placeholder="${esc(t("aiSet.limitOff"))}" />
+          <p class="set-note" id="usage-limit-status" role="status">${t("aiSet.limitNote")}</p>
           <details id="usage-details">
             <summary>${t("aiSet.spendMore")}</summary>
             <div id="usage-box"></div>
@@ -337,11 +342,24 @@ function wireUsage(container) {
   const status = container.querySelector("#usage-status");
   const paint = () => {
     const log = getUsageLog();
-    const month = summarizeUsage(entriesOfMonth(log)).total;
+    const month = spendOfMonth(log);
     container.querySelector("#usage-month").textContent = t("aiSet.spendMonth", { usd: usd(month.cost), n: month.calls });
+    const over = container.querySelector("#usage-over");
+    over.hidden = !month.over;
+    over.textContent = month.over ? t("aiSet.spendOver", { limit: usd(month.limit) }) : "";
     container.querySelector("#usage-box").innerHTML = usageTableHtml(summarizeUsage(log));
   };
   paint();
+  const limit = container.querySelector("#usage-limit");
+  limit.value = getLimit() || "";
+  limit.onchange = () => {
+    // Unlesbare Eingabe liefert value "" und würde sonst als „keine Warnung“ gespeichert.
+    const ok = !limit.validity.badInput && setLimit(limit.value);
+    if (ok) limit.value = getLimit() || "";
+    container.querySelector("#usage-limit-status").textContent = !ok ? t("aiSet.limitBad", { max: MAX_LIMIT.toLocaleString(LOCALE) })
+      : getLimit() ? t("aiSet.limitSaved", { limit: usd(getLimit()) }) : t("aiSet.limitSavedOff");
+    paint();
+  };
   container.querySelector("#usage-copy").onclick = async () => {
     const log = getUsageLog();
     const json = JSON.stringify({ build: BUILD, summary: summarizeUsage(log), log }, null, 1);

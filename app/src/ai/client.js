@@ -87,27 +87,30 @@ export async function complete({ system, messages, maxTokens = 4096, model = nul
   const { body, beta } = buildRequest({ system, messages: convo, maxTokens, model, tools, task, cacheSystem });
   let data = null;
   let used = normalizeUsage(null);
-  for (let round = 0; round < 4; round++) {
-    let r;
-    try {
-      r = await fetch(API_URL, { method: "POST", headers: headers(key, beta), body: JSON.stringify(body) });
-    } catch (e) {
-      throw new AiError("No connection to the Anthropic API (offline or blocked).", "offline");
-    }
-    if (!r.ok) await throwForStatus(r);
-    data = await r.json();
-    used = addUsage(used, normalizeUsage(data.usage));
+  try {
+    for (let round = 0; round < 4; round++) {
+      let r;
+      try {
+        r = await fetch(API_URL, { method: "POST", headers: headers(key, beta), body: JSON.stringify(body) });
+      } catch (e) {
+        throw new AiError("No connection to the Anthropic API (offline or blocked).", "offline");
+      }
+      if (!r.ok) await throwForStatus(r);
+      data = await r.json();
+      used = addUsage(used, normalizeUsage(data.usage));
 
-    // Server-Tool (web_fetch) hat das Iterationslimit erreicht → fortsetzen.
-    if (data.stop_reason === "pause_turn") {
-      convo.push({ role: "assistant", content: data.content });
-      continue;
+      // Server-Tool (web_fetch) hat das Iterationslimit erreicht → fortsetzen.
+      if (data.stop_reason === "pause_turn") {
+        convo.push({ role: "assistant", content: data.content });
+        continue;
+      }
+      break;
     }
-    break;
+  } finally {
+    // Abgerechnet wird auch eine Ablehnung und jede Runde vor einem Abbruch → immer protokollieren.
+    // Bei Fallback antwortet ggf. ein anderes Modell (data.model) — dessen Preis zählt.
+    if (data) recordUsage({ action, model: data.model || body.model, usage: used });
   }
-  // Abgerechnet wird auch eine Ablehnung → erst protokollieren. Bei Fallback antwortet ggf. ein
-  // anderes Modell (data.model) — dessen Preis zählt.
-  recordUsage({ action, model: data.model || body.model, usage: used });
 
   if (data.stop_reason === "refusal") {
     throw new AiError("The AI declined this request. Word it differently or try another source.", "refusal");
