@@ -340,6 +340,14 @@ label.check input { width: auto; }
 .ai-sug .btn-sec, .ai-recipe .btn-sec, .ai-recipe .btn-primary { padding: 9px 14px; font-size: 13px; margin-top: 8px; margin-right: 6px; }
 .sug-name { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
 .sug-reason { font-size: 13px; color: var(--muted-strong); margin-top: 3px; }
+.ai-options { flex-basis: 100%; min-width: 0; }
+.ai-options[hidden] { display: none; }
+.ai-opt-row { display: flex; align-items: center; gap: 8px; }
+.ai-opt-row .chip { min-height: 40px; }
+.ai-options .fg-chips .chip { min-height: 36px; }
+.ai-opt-sum { flex: 1; min-width: 0; font-size: 13px; color: var(--muted-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-opt-used { font-size: 12px; opacity: .85; margin-top: 4px; }
+.ai-miss { font-size: 13px; color: var(--danger); margin-top: 6px; }
 .ai-attach { flex-basis: 100%; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted-strong); }
 .ai-attach span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .upd-changes { list-style: none; padding: 0; margin: 8px 0 0; font-size: 14px; }

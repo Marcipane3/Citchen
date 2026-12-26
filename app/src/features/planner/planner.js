@@ -198,13 +198,13 @@ export function renderPlanner(container) {
       aiBtn.disabled = true;
       aiBtn.textContent = t("planner.aiThinking");
       try {
-        const [{ complete }, { buildSystemPrompt, planUserPrompt }, { extractJson, coercePlanDays }, { getStaples, getProfile, getNutritionGoal }] = await Promise.all([
+        const [{ complete }, { buildSystemPrompt, planUserPrompt }, { extractJson, coercePlanDays }, { getStaples, getProfile, getNutritionGoal, getAiLanguage }] = await Promise.all([
           import("../../ai/client.js"), import("../../ai/prompts.js"), import("../../ai/parse.js"), import("../../data/settings.js"),
         ]);
-        const [staples, profile, goal] = await Promise.all([getStaples(), getProfile(), getNutritionGoal()]);
+        const [staples, profile, goal, language] = await Promise.all([getStaples(), getProfile(), getNutritionGoal(), getAiLanguage()]);
         const lockedDays = PLAN.days.filter((d) => d.locked || isCooked(d)).map((d) => d.day);
         const { text } = await complete({
-          system: buildSystemPrompt({ recipes: state.recipes, staples, profile, goal, nutritionOf: (r) => estimateNutrition(r, getItemIndex()) }),
+          system: buildSystemPrompt({ recipes: state.recipes, staples, profile, goal, language, nutritionOf: (r) => estimateNutrition(r, getItemIndex()) }),
           messages: [{ role: "user", content: planUserPrompt({ wish, plan: PLAN, lockedDays }) }],
           action: "planner",
         });

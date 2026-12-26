@@ -6,7 +6,8 @@ import { testKey } from "../../ai/client.js";
 import { aiErrorText, aiErrorHtml } from "../../ai/errorText.js";
 import { CHAT_MODELS, PRICES, TASKS } from "../../ai/models.js";
 import { getUsageLog, summarizeUsage, clearUsage, entriesOfMonth } from "../../ai/usage.js";
-import { getProfile, setProfile, resetProfile, getInstructions, setInstructions, resetInstructions, getNutritionGoal, setNutritionGoal, resetNutritionGoal } from "../../data/settings.js";
+import { getProfile, setProfile, resetProfile, getInstructions, setInstructions, resetInstructions, getNutritionGoal, setNutritionGoal, resetNutritionGoal, getAiLanguage, setAiLanguage } from "../../data/settings.js";
+import { AI_LANGUAGES } from "../../ai/languages.js";
 import { GOAL_PRESETS, KCAL_RANGE, PROTEIN_RANGE, goalRangeErrors } from "../../data/nutritionGoal.js";
 import { TEMPLATE_VARIABLES, missingVariables, addBackVariables, appendedFixedPart } from "../../ai/prompts.js";
 import { PROFILE_LABELS, profileForAi, instructionsForAi, parseProfileText } from "../../ai/shareText.js";
@@ -177,6 +178,15 @@ export function renderAiSettings(container) {
             <span><strong>${esc(m.label)}</strong><span class="set-note">${t("aiSet.modelDesc." + m.tier)}</span><span class="model-price">${esc(t("aiSet.modelPrice", { i: price(PRICES[m.id].input), o: price(PRICES[m.id].output) }))}</span></span></label>`).join("")}
         </div>
 
+        <div class="card set-card" id="ai-lang">
+          <h3>${t("aiSet.langHeading")}</h3>
+          <label for="set-ai-lang">${t("aiSet.langLabel")}</label>
+          <select class="f" id="set-ai-lang">${AI_LANGUAGES.map((l) => `<option value="${l.id}">${esc(l.label)}</option>`).join("")}</select>
+          <p class="set-note">${t("aiSet.langNote")}</p>
+          <p class="set-note" id="ai-lang-limit" hidden>${t("aiSet.langLimit")}</p>
+          <p class="set-note" id="ai-lang-status" role="status"></p>
+        </div>
+
         <div class="card set-card" id="ai-spend">
           <h3>${t("aiSet.spendHeading")}</h3>
           <p class="set-status" id="usage-month"></p>
@@ -206,6 +216,20 @@ ${fold("instr-card", t("settings.instrHeading"), instructionsBody())}
   wireConnection(container);
   wireUsage(container);
   container.querySelectorAll('input[name="set-model"]').forEach((r) => { r.onchange = () => gate.setModel(r.value); });
+
+  /* ---------- Sprache der KI ---------- */
+  const langSelect = container.querySelector("#set-ai-lang");
+  const fixedText = container.querySelector("#instr-fixed-text");
+  const showLang = (id) => {
+    langSelect.value = id;
+    container.querySelector("#ai-lang-limit").hidden = ["en", "de"].includes(id);
+    fixedText.textContent = appendedFixedPart(id);
+  };
+  getAiLanguage().then(showLang);
+  langSelect.onchange = async () => {
+    showLang(await setAiLanguage(langSelect.value));
+    container.querySelector("#ai-lang-status").textContent = t("aiSet.langSaved", { l: langSelect.selectedOptions[0].textContent });
+  };
 
   /* ---------- Koch-Profil (A3) ---------- */
   const PROF_FIELDS = ["level", "diet", "servings", "weekday", "weekend", "shopping", "equipment", "spices", "notes"];
@@ -277,7 +301,6 @@ ${fold("instr-card", t("settings.instrHeading"), instructionsBody())}
     instrWarn.style.display = "none";
     instrStatus.textContent = msg;
   };
-  container.querySelector("#instr-fixed-text").textContent = appendedFixedPart();
   getInstructions().then((text) => { instrText.value = text; });
   const saveInstr = async (text) => {
     const empty = text.trim() === ""; // leer = Reset: der Assistent läuft nie ohne Anweisungen
