@@ -95,6 +95,14 @@ function askInput(field, read, { title, label, examples = [], note = "", ok = t(
   });
 }
 
+/** Der Tastendruck, der die Frage geöffnet hat (gehalten oder doppelt), beantwortet sie nicht gleich mit. Wie bei Taps: 450 ms. */
+function ignoreFirstKeys(el) {
+  const opened = Date.now();
+  el.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && (e.repeat || Date.now() - opened < 450)) e.preventDefault();
+  });
+}
+
 /** Rückfrage → true/false. danger: Löschen und Ähnliches; dann steht der Fokus auf „Abbrechen“. */
 export function askConfirm(message, { ok = t("common.ok"), danger = false } = {}) {
   const id = `dlg-${++nextId}`;
@@ -105,6 +113,7 @@ export function askConfirm(message, { ok = t("common.ok"), danger = false } = {}
       <button class="${danger ? "btn-sec btn-del" : "btn-primary"} dlg-ok">${esc(ok)}</button>
     </div>`, false, (el, finish) => {
     el.setAttribute("aria-labelledby", id);
+    ignoreFirstKeys(el);
     el.querySelector(".dlg-cancel").onclick = () => finish(false);
     el.querySelector(".dlg-ok").onclick = () => finish(true);
     el.querySelector(danger ? ".dlg-cancel" : ".dlg-ok").focus();
@@ -118,6 +127,7 @@ export function showNotice(message) {
     <p class="dlg-msg" id="${id}">${esc(message)}</p>
     <div class="dlg-btns"><button class="btn-primary dlg-ok">${esc(t("common.ok"))}</button></div>`, undefined, (el, finish) => {
     el.setAttribute("aria-labelledby", id);
+    ignoreFirstKeys(el);
     el.querySelector(".dlg-ok").onclick = () => finish();
     el.querySelector(".dlg-ok").focus();
   });

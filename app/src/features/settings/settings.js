@@ -3,6 +3,7 @@
 // 🥫 Lager-Link · 🎨 Design · ℹ️ Features & Versionen.
 
 import { state, applySynced, getStoredRecipes } from "../../store.js";
+import { askConfirm, showNotice } from "../../ui/dialog.js";
 import * as drive from "../../data/drive.js";
 import * as sync from "../../data/sync.js";
 import { getTheme, setTheme } from "../../data/settings.js";
@@ -78,7 +79,7 @@ ${moveCardHtml()}
 
   /* ---------- Rezepte sichern & importieren ---------- */
   container.querySelector("#data-import").onclick = () => pickAndImport();
-  container.querySelector("#data-export").onclick = () => exportFile(getStoredRecipes()).catch((e) => alert(e.message));
+  container.querySelector("#data-export").onclick = () => exportFile(getStoredRecipes()).catch((e) => showNotice(e.message));
   container.querySelector("#data-md").onclick = () => copyExport(getStoredRecipes());
 
   /* ---------- Drive ---------- */
@@ -90,15 +91,15 @@ ${moveCardHtml()}
     container.querySelector("#drive-disconnect").style.display = state.signedIn ? "" : "none";
   };
   paintDrive();
-  container.querySelector("#drive-connect").onclick = () => drive.login().catch((e) => alert(e.message));
+  container.querySelector("#drive-connect").onclick = () => drive.login().catch((e) => showNotice(e.message));
   container.querySelector("#drive-sync").onclick = async (e) => {
     const btn = e.currentTarget; // nach dem await ist e.currentTarget null
     btn.disabled = true;
     applySynced(await sync.syncWithDrive());
     btn.disabled = false; paintDrive();
   };
-  container.querySelector("#drive-disconnect").onclick = () => {
-    if (!confirm(t("settings.driveConfirmDisconnect"))) return;
+  container.querySelector("#drive-disconnect").onclick = async () => {
+    if (!(await askConfirm(t("settings.driveConfirmDisconnect"), { ok: t("common.disconnect"), danger: true }))) return;
     drive.logout(); paintDrive();
   };
   // Abmelden beim Verlassen der Route (Router ruft die Rückgabe auf). Vorher blieben die Listener

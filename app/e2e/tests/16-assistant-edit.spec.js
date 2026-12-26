@@ -2,7 +2,7 @@
 // Bestätigungskarte (nur was sich ändert), nichts gespeichert vor „Änderung übernehmen“ — und „✎ Bearbeiten“
 // bleibt ohne Schlüssel die volle Alternative.
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, menu, sheet, openRecipe, fillForm, idb, saveKey } from "../support/app.js";
+import { openApp, menu, sheet, openRecipe, fillForm, idb, saveKey, answerDialog, ui } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
 const BASE = snapshot().recipes.find((r) => r.id === "r01");
@@ -69,6 +69,12 @@ test("#73: Rezept anhängen → Wunsch → Karte zeigt nur die Änderung → nic
   await expect(pv.locator(".detail-name")).toHaveText(BASE.name + " und Quinoa");
   await expect(pv.locator("ul li")).toContainText(["Quinoa als Beilage <b>bio</b>"]);
   await expect(pv.locator("#pv-save")).toHaveText("✅ Apply change");
+  // Speichern scheitert (Speicher voll) → Hinweis, und der Knopf geht wieder.
+  await page.evaluate(() => { window.realPut = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = () => { throw new DOMException("full", "QuotaExceededError"); }; });
+  await pv.locator("#pv-save").click();
+  await answerDialog(page, "Save failed");
+  await expect(pv.locator("#pv-save")).toBeEnabled();
+  await page.evaluate(() => { IDBObjectStore.prototype.put = window.realPut; });
   await pv.locator(".close").click();
   await expect(page.locator(".overlay")).toHaveCount(0);
   expect(await idb(page, "recipes", "r01")).toEqual(before);
@@ -228,14 +234,13 @@ test("#74: eigenes Rezept → Karte → Abbrechen: bleibt; Bestätigen: gelösch
   await expect(btn).toHaveText("🗑 Delete recipe");
   expect(await idb(page, "recipes", mine.id)).toBeDefined(); // Karte allein löscht nichts
 
-  page.removeAllListeners("dialog");
-  page.once("dialog", (d) => { expect(d.message()).toBe("Really delete this recipe?"); d.dismiss(); });
   await btn.click();
+  await answerDialog(page, "Really delete this recipe?", { ok: false });
   await expect(btn).toBeEnabled();
   expect(await idb(page, "recipes", mine.id)).toBeDefined();
 
-  page.once("dialog", (d) => d.accept());
   await btn.click();
+  await answerDialog(page, "Really delete this recipe?");
   await expect(btn).toHaveText("✓ Deleted");
   await expect.poll(async () => await idb(page, "recipes", mine.id)).toBeUndefined();
 });
@@ -255,10 +260,8 @@ test("#74: alte Karte löscht nichts, wenn das Rezept inzwischen kein Eigenes me
     setRecipes(state.recipes.map((r) => { const c = { ...getStoredRecipe(r.id) }; if (c.id === id) delete c.origin; return c; }), state.meta);
   }, mine.id);
 
-  const dialogs = [];
-  page.removeAllListeners("dialog");
-  page.on("dialog", (d) => { dialogs.push(d.type()); d.accept(); });
   await btn.click();
-  await expect.poll(() => dialogs).toEqual(["alert"]); // Hinweis, keine Löschbestätigung
+  await expect(page.locator(".overlay.dlg .dlg-cancel")).toHaveCount(0); // Hinweis, keine Löschbestätigung
+  await answerDialog(page, await ui(page, "assistant.deleteRefused.notUser"));
   expect(await idb(page, "recipes", mine.id)).toBeDefined();
 });

@@ -77,7 +77,7 @@ export const DICT = {
     save: "Save", saving: "Saving…", cancel: "Cancel", delete: "Delete",
     edit: "Edit", close: "Close", back: "Back",
     search: "Search…", menu: "Menu", home: "Home", done: "Done",
-    remove: "Remove", saved: "✓ Saved!", ok: "OK", continue: "Continue", discard: "Discard", reset: "Reset",
+    remove: "Remove", saved: "✓ Saved!", ok: "OK", continue: "Continue", discard: "Discard", reset: "Reset", disconnect: "Disconnect", turnOff: "Turn off",
   },
   nav: {
     cookbook: "Recipes",

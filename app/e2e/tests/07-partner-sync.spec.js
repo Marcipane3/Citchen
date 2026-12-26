@@ -2,7 +2,7 @@
 // einkaufsliste.json in Marcels Drive. Automatisierte Fassung des Tests aus app/docs/SHARING.md
 // (P3 bleibt der echte Test mit zwei echten Konten auf echten Handys).
 import { test, expect } from "../support/fixtures.js";
-import { openApp, sheet, connectList, addItem, refreshList, shoppingNames, liveNames, idb } from "../support/app.js";
+import { openApp, sheet, connectList, addItem, refreshList, shoppingNames, liveNames, idb, answerDialog } from "../support/app.js";
 
 const LIST = "einkaufsliste.json";
 
@@ -100,7 +100,8 @@ test("Trennen: Partner ist zurück auf der eigenen Liste und behält die Artikel
   await expect.poll(() => shoppingNames(B)).toEqual(expect.arrayContaining(["Hafermilch", "Brot"]));
   await B.locator("#shop-sync .sl-partner").click();
   const s = await sheet(B);
-  await s.locator(".sl-unlink").click(); // Bestätigung wird akzeptiert
+  await s.locator(".sl-unlink").click();
+  await answerDialog(B, "Disconnect from the shared list?");
   await expect(B.locator("#shop-sync")).toContainText("In your Google Drive");
 
   const own = drive.find(LIST, "partner")[0];

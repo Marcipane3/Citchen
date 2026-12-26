@@ -1,6 +1,6 @@
 // Flow 22 — KI-Einstellungen: einrichten, abgelehnter Schlüssel, wechseln, entfernen; Einstellungen + Menü aufgeräumt.
 import { test, expect } from "../support/fixtures.js";
-import { openApp, menu, saveKey } from "../support/app.js";
+import { openApp, menu, saveKey, answerDialog } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key-GOOD";
 const storedKey = (page) => page.evaluate(() => localStorage.getItem("kochv2_apikey"));
@@ -38,7 +38,8 @@ test("a rejected key is not saved and never replaces a working one; offline save
   await page.locator("#key-cancel").click();
   await expect(page.locator("#key-stored")).toBeVisible();
 
-  await page.locator("#key-del").click(); // Rückfrage bestätigt das Fixture
+  await page.locator("#key-del").click();
+  await answerDialog(page, "Remove the key from this device?");
   await expect(page.locator("#key-status")).toContainText("Key removed");
   expect(await storedKey(page)).toBeNull();
 
@@ -68,8 +69,11 @@ test("a working key is only replaced by one that passed the test; Cancel really 
   }
 
   ai.keyStatus = 200;
-  await tryKey("no-anthropic-prefix-at-all"); // Rückfrage bestätigt das Fixture
-  expect(dev.dialogs.at(-1).message).toContain("sk-ant-");
+  await tryKey("no-anthropic-prefix-at-all");
+  await answerDialog(page, "sk-ant-", { ok: false });
+  await page.locator("#set-key").press("Enter");
+  await page.keyboard.press("Enter"); // zweites Enter beantwortet die Frage nicht gleich mit
+  await answerDialog(page, "sk-ant-");
   await expect(page.locator("#key-status")).toHaveText("✓ Saved and connected.");
 
   await page.locator("#key-change").click();
