@@ -171,4 +171,5 @@ test("M3: gespeichertes Ernährungsziel steht im System-Prompt der nächsten Ass
   expect(sys).toContain("2000 kcal");
   expect(sys).toContain("120 g");
   expect(sys).toContain("no medical claims");
+  expect(sys).toMatch(/\|\d+kcal P\d+ C\d+ F\d+/); // Nährwerte der Rezepte zum Vergleichen
 });

@@ -5,8 +5,7 @@
 import { CATEGORIES } from "../data/schema.js";
 import { getTotalMinutes } from "../data/derive.js";
 import { CONTENT_FIELDS } from "./parse.js";
-import { cleanGoal, DEFAULT_PRESET, MEALS_PER_DAY } from "../data/nutritionGoal.js";
-import { MACRO_LIMITS } from "../data/nutrition.js";
+import { cleanGoal, DEFAULT_PRESET, MACRO_LIMITS, MEALS_PER_DAY } from "../data/nutritionGoal.js";
 import { pantryLabel, fridgeLabel } from "../features/lager/logic.js";
 
 // A3: Koch-Profil — früher im System-Prompt hartkodiert, jetzt nutzereditierbar
@@ -195,7 +194,7 @@ Spices only: ${p.spices}. Other spices count as to be bought.` : ""}`,
 ${fridge.map((f) => (f.menge ? `${fridgeLabel(f.name)} (${f.menge})` : fridgeLabel(f.name))).join(", ")}`
       : "",
     recipes: `COOKBOOK (id|name|category|minutes|effort|cuisine|…):
-${nutrition ? "At the end of a line: estimated kcal, protein (P), carbs (C) and fat (F) in g per serving. Compare these numbers with the nutrition goal and name them in the reason. A recipe without numbers has no estimate: do not invent one.\n" : ""}${buildCollectionContext(recipes, nutrition)}`,
+${nutrition ? "At the end of a line: estimated kcal, protein (P), carbs (C) and fat (F) in g per serving. Compare these numbers with the nutrition goal and name them in the reason or note. A recipe without numbers has no estimate: do not invent one.\n" : ""}${buildCollectionContext(recipes, nutrition)}`,
     language: "English",
   };
   let text = custom ? template : DEFAULT_INSTRUCTIONS;

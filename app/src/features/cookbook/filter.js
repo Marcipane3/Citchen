@@ -7,7 +7,7 @@
 
 import { CATEGORIES } from "../../data/schema.js";
 import { getTotalMinutes } from "../../data/derive.js";
-import { MACRO_LIMITS } from "../../data/nutrition.js";
+import { MACRO_LIMITS } from "../../data/nutritionGoal.js";
 import { t, tCat, DE_MONTHS, EN_MONTHS, canonicalCuisine, canonicalSeason } from "../../i18n.js";
 
 const SPECIAL_KEYS = {

@@ -4,8 +4,7 @@ import { buildSystemPrompt, buildCollectionContext, goalBlock, profileBlock, DEF
 import { profileForAi, instructionsForAi, parseProfileText, PROFILE_LABELS } from "../src/ai/shareText.js";
 import { buildBulkPrompt } from "../src/features/capture/parse.js";
 import { nutritionChips } from "../src/features/cookbook/filter.js";
-import { goalShare } from "../src/data/nutritionGoal.js";
-import { MACRO_LIMITS } from "../src/data/nutrition.js";
+import { goalShare, MACRO_LIMITS } from "../src/data/nutritionGoal.js";
 import { DICT } from "../src/i18n.js";
 
 const RX = [{ id: "a", name: "Dal", category: "Suppen & Eintöpfe" }, { id: "b", name: "Bread", category: "Brot & Gebäck" }, { id: "c", name: "Rolls", category: "Kuchen & Süßes" }];
@@ -76,9 +75,20 @@ test("paste profile: the last code block counts, not the talk before it", () => 
   assertDeepEqual(parseProfileText(reply), { diet: "Vegetarian", weekend: "" });
 });
 
-test("paste profile: nothing recognised → {}; very long text is cut", () => {
+test("paste profile: nothing recognised → {}; long text stays complete", () => {
   for (const s of ["", null, undefined, "Hello there", "```\nx\n```", "Cuisine: Thai"]) assertDeepEqual(parseProfileText(s), {});
-  assertEqual(parseProfileText("Diet: " + "x".repeat(5000)).diet.length, 600);
+  assertEqual(parseProfileText("Diet: " + "x".repeat(5000)).diet.length, 5000);
+});
+
+test("paste profile: a list of changes under the profile does not overwrite it", () => {
+  assertDeepEqual(parseProfileText("Diet: Vegan\nServings: 2\n\nWhat I changed:\n- Diet: more concrete\n- Servings: fewer"), { diet: "Vegan", servings: "2" });
+});
+
+test("paste profile: labels of the form, headings, bold lines, marked-up (empty), one block per field", () => {
+  assertDeepEqual(parseProfileText("Weekend: Relaxed\nShopping access: Lidl\nKitchen equipment: Oven\nExtra notes (optional): x"), { weekend: "Relaxed", shopping: "Lidl", equipment: "Oven", notes: "x" });
+  assertDeepEqual(parseProfileText("### Diet: Vegan\n**Servings: 2**\nWeekend: *(empty)*"), { diet: "Vegan", servings: "2", weekend: "" });
+  assertDeepEqual(parseProfileText("```\nDiet: Vegan\n```\nand\n```\nServings: 2\n```"), { diet: "Vegan", servings: "2" });
+  assert(parseProfileText("Diet: Vegan\nAllergies: peanuts\nServings: 2").diet.includes("peanuts"), "an unknown line is kept, never dropped silently");
 });
 
 test("copy instructions: text and all variables are in it", () => {

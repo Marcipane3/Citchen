@@ -1,6 +1,6 @@
 // Flow 28 — Ernährungsziel wirkt (Rezept, Wochenplan-KI), Koch-Profil mit einer beliebigen KI verbessern, Anleitung.
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, aiSettings, saveKey, tab, card, sheet } from "../support/app.js";
+import { openApp, menu, aiSettings, saveKey, tab, card, sheet } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
 const curry = snapshot("en").recipes.find((r) => r.id === "r01");
@@ -105,4 +105,15 @@ test("guide: readable without a key, closed at first", async ({ page }) => {
   await page.locator("#guide-card > summary").click();
   await expect(page.locator("#guide-card")).toContainText("Haiku or Sonnet?");
   await expect(page.locator("#guide-card")).toContainText("always use Sonnet 5.6");
+});
+
+test("AI ideas in Capture follow the nutrition goal", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page, KEY);
+  await setGoal(page);
+  await menu(page, "capture");
+  ai.reply(JSON.stringify({ recipes: [] }));
+  await page.locator("#cap-bulk-gen").click();
+  await expect.poll(() => ai.requests.length).toBe(1);
+  expect(JSON.stringify(ai.requests[0].body.messages)).toContain("Daily protein: 100 g");
 });

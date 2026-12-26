@@ -7,6 +7,8 @@ export const GOAL_PRESETS = ["balanced", "highProtein", "lowCarb", "lowFat", "ke
 export const DEFAULT_PRESET = "balanced";
 export const KCAL_RANGE = [800, 6000];
 export const PROTEIN_RANGE = [10, 400];
+/** Grenzen pro Portion für „viel Protein“, „leicht“, „wenig Kohlenhydrate“ (Filter im Kochbuch und Ernährungsziel im Prompt). */
+export const MACRO_LIMITS = Object.freeze({ proteinMin: 25, kcalBelow: 500, carbsMax: 20 });
 /** Faustregel für den Prompt: eine Hauptmahlzeit ist etwa ein Drittel des Tages. */
 export const MEALS_PER_DAY = 3;
 

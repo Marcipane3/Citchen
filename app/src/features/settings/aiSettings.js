@@ -75,9 +75,11 @@ const profileAiHtml = () => `
           <p class="set-note" id="prof-ai-status" role="status"></p>
         </details>`;
 
+const dropCopyBox = (status) => status.parentElement.querySelector(".copy-box")?.remove();
+
 /** Text in die Zwischenablage; wo das nicht geht, steht er markiert in einem Feld unter der Meldung. */
 async function copyText(text, status) {
-  status.parentElement.querySelector(".copy-box")?.remove();
+  dropCopyBox(status);
   try {
     await navigator.clipboard.writeText(text);
     status.textContent = t("settings.profAi.copied");
@@ -225,6 +227,7 @@ ${fold("instr-card", t("settings.instrHeading"), instructionsBody())}
   const profAiStatus = container.querySelector("#prof-ai-status");
   container.querySelector("#prof-copy").onclick = () => copyText(profileForAi(readProfile()), profAiStatus);
   container.querySelector("#prof-apply").onclick = () => {
+    dropCopyBox(profAiStatus);
     const found = parseProfileText(container.querySelector("#prof-paste").value);
     if (!Object.keys(found).length) { profAiStatus.textContent = t("settings.profAi.bad"); return; }
     const before = readProfile();
@@ -269,6 +272,7 @@ ${fold("instr-card", t("settings.instrHeading"), instructionsBody())}
   const instrStatus = container.querySelector("#instr-status");
   const instrWarn = container.querySelector("#instr-warn");
   const showInstr = (text, msg) => {
+    dropCopyBox(instrStatus);
     instrText.value = text;
     instrWarn.style.display = "none";
     instrStatus.textContent = msg;
