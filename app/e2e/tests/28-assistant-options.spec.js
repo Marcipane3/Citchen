@@ -149,3 +149,25 @@ test("while typing, one tap on Options opens them", async ({ device, ai }) => {
   await expect(page.locator("#ai-opt-panel")).toBeVisible();
   await expect(page.locator("#ai-input")).toHaveValue("feta");
 });
+
+test("leftovers and inventing ask inside the app and show the picked options; cancelling sends nothing", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page, KEY);
+  await tab(page, "assistant");
+  await pick(page, "difficulty.easy");
+  await page.locator('[data-tool="leftover"]').click();
+  await expect(page.locator(".overlay.dlg .dlg-note")).toHaveText("With your options: Easy");
+  await page.locator(".dlg-cancel").click();
+  await expect(page.locator(".overlay.dlg")).toHaveCount(0);
+  expect(ai.requests).toHaveLength(0);
+
+  for (const [tool, text, sent] of [["leftover", "feta", "Use up leftovers: I have feta."], ["generate", "a bowl", "Invent a new recipe for my cookbook: a bowl."]]) {
+    ai.reply(answer({ type: "text", text: `done ${tool}` }));
+    await page.locator(`[data-tool="${tool}"]`).click();
+    await page.locator(".dlg-input").fill(text);
+    await page.locator(".dlg-ok").click();
+    await expect(page.locator(".ai-msg.ai").last()).toHaveText(`done ${tool}`);
+    expect(lastMessage(ai)).toContain(sent);
+    expect(lastMessage(ai)).toContain('"difficulty":"einfach"');
+  }
+});

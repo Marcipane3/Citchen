@@ -15,6 +15,7 @@ import { extractJson, coerceRecipe, coerceSuggestions, coerceUpdate, coerceChang
 import { getStaples, getProfile, getInstructions, getNutritionGoal, getAiLanguage } from "../../data/settings.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { openSheet, closeAllSheets } from "../../ui/sheet.js";
+import { askText } from "../../ui/dialog.js";
 import { openDetail, removeRecipe } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
 import { t, tCat, tCuisine, tSeason, tDifficulty } from "../../i18n.js";
@@ -118,7 +119,8 @@ export function renderAssistant(container) {
   if (attachedId) input.focus();
 
   container.querySelectorAll("[data-tool]").forEach((b) => {
-    b.onclick = () => {
+    b.onclick = async () => {
+      if (busy) return;
       const tool = b.dataset.tool;
       if (tool === "suggest") {
         const wd = new Date().getDay();
@@ -129,13 +131,22 @@ export function renderAssistant(container) {
           ask(container, t("assistant.toolFromStock"), fromStockUserPrompt({ fridge }), options);
         });
       } else if (tool === "leftover") {
-        const ing = prompt(t("assistant.leftoverPrompt"));
+        const ing = await askFor("leftover");
         if (ing) ask(container, `${t("assistant.toolLeftover")}: ${ing}`, leftoverUserPrompt(ing), options);
       } else if (tool === "generate") {
-        const wish = prompt(t("assistant.generatePrompt"));
+        const wish = await askFor("generate");
         if (wish) ask(container, `${t("assistant.toolGenerate")}: ${wish}`, generateUserPrompt(wish), options);
       }
     };
+  });
+}
+
+/** Zutaten bzw. Wunsch für ein Werkzeug; gewählte Vorgaben stehen dabei. */
+function askFor(tool) {
+  const picked = optionsText(options);
+  return askText({
+    title: t(`assistant.ask.${tool}.title`), label: t(`assistant.ask.${tool}.label`), placeholder: t(`assistant.ask.${tool}.placeholder`),
+    note: picked ? t("assistant.ask.options", { list: picked }) : "", ok: t(`assistant.ask.${tool}.go`),
   });
 }
 

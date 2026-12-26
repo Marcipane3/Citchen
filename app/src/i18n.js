@@ -238,8 +238,11 @@ export const DICT = {
     optMiss: { time: "takes {v} min", difficulty: "difficulty is “{v}”", servings: "makes {v} servings" },
     thinking: "🤔 Thinking…", newIdea: "🆕 new idea", openInCookbook: "📖 Open in cookbook",
     elaborate: "✨ Flesh out recipe", saveToCookbook: "💾 Save to cookbook", lookFirst: "👀 Look first",
-    leftoverPrompt: "Which ingredients do you have left? (e.g. “½ zucchini, feta, 200g chickpeas”)",
-    generatePrompt: "What recipe should I invent? (e.g. “bazaar bowl with pomegranate”)",
+    ask: {
+      leftover: { title: "Use leftovers", label: "Which ingredients do you have left?", placeholder: "e.g. ½ zucchini, feta, 200g chickpeas", go: "🧺 Find dishes" },
+      generate: { title: "Invent a recipe", label: "What should it be?", placeholder: "e.g. bazaar bowl with pomegranate", go: "✨ Invent" },
+      options: "With your options: {list}",
+    },
  previewTitle: "{cat} · preview",
     schemaFail: "Sorry, the recipe wasn't schema-valid ({errors}). Rephrase your request — I'll try again.",
     changePlaceholder: "What should change? e.g. “make it vegan”", attached: "Attached: “{name}”",
