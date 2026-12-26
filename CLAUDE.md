@@ -37,6 +37,7 @@ Ignore unless asked: `00_`–`05_*.md`, `Projektwissen1.md`, `files.zip`, `.plan
 ```bash
 node app/tests/run.js                         # unit, offline, ~seconds — must stay green
 node app/tools/check-snapshots.mjs            # starter recipes valid
+node app/tools/gen-shell.mjs                  # rewrite the offline file list and the preload list
 npm --prefix app/e2e ci && npm --prefix app/e2e test   # Playwright e2e (Chromium preinstalled in cloud)
 bash supabase/tests/run.sh                   # migrations on a throwaway Postgres (needs Postgres ≥ 15)
 python -m http.server 8011                   # run locally: http://localhost:8011/app/ (landing at /)
@@ -48,7 +49,8 @@ python -m http.server 8011                   # run locally: http://localhost:801
    (`test-canonical.js`, `test-english-starters.js`).
 3. Shopping list: every edit calls `touch()`; deletes are tombstones.
 4. Everything rendered from files or users goes through `esc()`. No `innerHTML` with raw data.
-5. Every new `app/src/**/*.js` module is added to `SHELL` in `app/sw.js` (`test-sw-shell.js`).
+5. After adding, renaming or removing a file or an import in `app/`, run `node app/tools/gen-shell.mjs`: it writes `SHELL`
+   (`app/sw.js`) and the preload list (`app/index.html`). Never edit those lists by hand (`test-sw-shell.js`).
 6. New UI text in English, with curly inner quotes.
 7. No secrets in the repo. The Supabase publishable key is public by design; nothing else is.
 8. Never call production Drive, Supabase or Anthropic from tests or scripts.
