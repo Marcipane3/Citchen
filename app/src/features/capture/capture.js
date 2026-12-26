@@ -13,7 +13,7 @@ import { createReview } from "./review.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { getProfile, getStaples } from "../../data/settings.js";
 import { openForm } from "../cookbook/form.js";
-import { listUnfinished, dropUnfinished } from "../cookbook/unfinished.js";
+import { listAbandoned, putUnfinished, dropUnfinished } from "../cookbook/unfinished.js";
 import { getStoredRecipe } from "../../store.js";
 import { t } from "../../i18n.js";
 
@@ -28,8 +28,8 @@ function errorHtml(e) {
 }
 
 /** #281: Formulare, die beim Neuladen der App offen waren: weitermachen oder verwerfen. */
-function paintUnfinished(box) {
-  const list = listUnfinished();
+async function paintUnfinished(box) {
+  const list = await listAbandoned();
   const nameOf = (x) => x.fields.name || t("capture.photos.resumeUntitled");
   box.hidden = !list.length;
   box.innerHTML = list.length ? `
@@ -40,7 +40,10 @@ function paintUnfinished(box) {
       <button class="icon-btn resume-x" data-i="${i}" aria-label="${esc(t("capture.photos.resumeDiscard", { name: nameOf(x) }))}">✕</button></div>`).join("")}` : "";
   box.querySelectorAll(".resume").forEach((b) => {
     b.onclick = async () => {
-      const x = list[+b.dataset.i];
+      b.disabled = true;
+      const x = (await listAbandoned()).find((y) => y.id === list[+b.dataset.i].id);
+      if (!x) { paintUnfinished(box); return; } // inzwischen in einem anderen Fenster fortgesetzt
+      putUnfinished(x); // ab jetzt gehört es diesem Fenster
       const recipe = x.editId ? getStoredRecipe(x.editId) : null; // inzwischen gelöscht → als neues Rezept
       if (recipe) openForm(recipe, { restored: x });
       else openForm(null, { draft: true, restored: x, ...(await draftHooks(x.from)) });

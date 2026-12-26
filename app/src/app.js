@@ -26,6 +26,7 @@ import { forgetStoredLang } from "./i18n.js";
 import { markFirstRun, maybeShowTour } from "./features/onboarding/tour-steps.js";
 import { closeAllSheets } from "./ui/sheet.js";
 import { mountTabBar, setActiveTab } from "./ui/tabbar.js";
+import { holdWindow } from "./data/windows.js";
 import { BUILD } from "./version.js";
 
 const app = () => document.getElementById("app");
@@ -44,6 +45,7 @@ function mount(name, renderFn) {
 
 async function boot() {
   console.log("Citchen — Build", BUILD);
+  holdWindow();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register(new URL("../sw.js", import.meta.url)).catch(() => {});
