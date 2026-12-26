@@ -68,7 +68,7 @@ function recipeDevice(drive, { recipes = [], meta = { updated: T(0), source: "sn
     rule: recipeSync({
       store: {
         readAll: async () => structuredClone(local.recipes),
-        replaceAll: async (r) => { local.recipes = structuredClone(r); },
+        update: async (fn) => { local.recipes = structuredClone(fn(structuredClone(local.recipes))); return structuredClone(local.recipes); },
         getBase: async () => structuredClone(local.base),
         getPendingBase: async () => structuredClone(local.pending),
         setPendingBase: async (r) => { local.pending = structuredClone(r); },

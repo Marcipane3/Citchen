@@ -27,13 +27,16 @@
  *                  create({ local, meta, now }) → { content, apply(fileId) }
  *                  merge({ local, remote, meta, now, currentMeta }) → { write: string|null, beforeWrite?(fileId), apply() }
  *                    beforeWrite läuft nur, wenn geschrieben wird; wirft es, wird nichts geschrieben.
- *                  apply… → { meta: Patch, status, result, after?() }
+ *                  apply… → { meta: Patch | fn(aktuelle Meta) → Patch, status, result, after?() }
  *                  errorStatus(e) → Status
  *                  syncing / signedOut — Status während des Abgleichs / ohne Anmeldung (optional)
  *  - online      () → bool (Default: navigator.onLine !== false).
+ *  - exclusive   async (fn) → fn() — ein Abgleich nach dem anderen, auch über Fenster hinweg (#290; optional).
+ *                  Wirft es, ohne fn zu starten, gilt der Abgleich als fehlgeschlagen (lokal ist alles da).
  */
 export function createSyncEngine(cfg) {
   const { name, metaKey, fileName, drive, kv, locate, rule } = cfg;
+  const exclusive = cfg.exclusive || ((fn) => fn());
   const isOnline = cfg.online || (() => typeof navigator === "undefined" || navigator.onLine !== false);
 
   /* ---------- Status ---------- */
@@ -87,45 +90,49 @@ export function createSyncEngine(cfg) {
   async function doSync({ label } = {}) {
     if (!drive.isSignedIn()) { setStatus(rule.signedOut); return { changed: false }; }
     setStatus(label ?? rule.syncing);
-    let meta = await getMeta();
-    const fix = rule.migrateMeta ? rule.migrateMeta(meta) : null;
-    if (fix) meta = await patchMeta(fix);
     try {
-      const local = await rule.readLocal();
-      const now = new Date().toISOString();
-      let fileId = meta.fileId;
-
-      if (!fileId) {
-        const found = await locate(meta);
-        if (found && found.fileId) {
-          fileId = found.fileId;
-          meta = await patchMeta({ ...(found.meta || {}), fileId });
-        }
-      }
-
-      let plan, write;
-      if (!fileId) {
-        // Echter Erstlauf: Datei mit dem lokalen Stand anlegen.
-        plan = rule.create({ local, meta, now });
-        fileId = await drive.createFile(plan.content, fileName);
-      } else {
-        const remote = await drive.readFile(fileId);
-        plan = await rule.merge({ local, remote, meta, now, currentMeta: getMeta });
-        write = plan.write;
-        if (write != null && plan.beforeWrite) await plan.beforeWrite(fileId);
-        if (write != null) await drive.updateFile(fileId, write); // in place, gleiche Datei-ID
-      }
-
-      const done = await plan.apply(fileId);
-      meta = await patchMeta({ ...(done.meta || {}), fileId });
-      setStatus(done.status);
-      if (done.after) done.after();
-      return { changed: false, ...(done.result || {}), meta };
+      return await exclusive(syncOnce);
     } catch (e) {
       console.warn(`Sync[${name}] fehlgeschlagen:`, e);
       setStatus(rule.errorStatus(e, { online: isOnline() }));
       return { changed: false, error: e };
     }
+  }
+
+  async function syncOnce() {
+    let meta = await getMeta();
+    const fix = rule.migrateMeta ? rule.migrateMeta(meta) : null;
+    if (fix) meta = await patchMeta(fix);
+    const local = await rule.readLocal();
+    const now = new Date().toISOString();
+    let fileId = meta.fileId;
+
+    if (!fileId) {
+      const found = await locate(meta);
+      if (found && found.fileId) {
+        fileId = found.fileId;
+        meta = await patchMeta({ ...(found.meta || {}), fileId });
+      }
+    }
+
+    let plan, write;
+    if (!fileId) {
+      // Echter Erstlauf: Datei mit dem lokalen Stand anlegen.
+      plan = rule.create({ local, meta, now });
+      fileId = await drive.createFile(plan.content, fileName);
+    } else {
+      const remote = await drive.readFile(fileId);
+      plan = await rule.merge({ local, remote, meta, now, currentMeta: getMeta });
+      write = plan.write;
+      if (write != null && plan.beforeWrite) await plan.beforeWrite(fileId);
+      if (write != null) await drive.updateFile(fileId, write); // in place, gleiche Datei-ID
+    }
+
+    const done = await plan.apply(fileId);
+    meta = await patchMeta((cur) => ({ ...(typeof done.meta === "function" ? done.meta(cur) : done.meta), fileId }));
+    setStatus(done.status);
+    if (done.after) done.after();
+    return { changed: false, ...(done.result || {}), meta };
   }
 
   const ctx = { sync: doSync, getMeta, patchMeta, setStatus, isOnline };

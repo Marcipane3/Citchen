@@ -56,18 +56,37 @@ async function backupGermanFile(remote, fileId) {
   await db.kvSet(GERMAN_FILE_KEY, fileId);
 }
 
+let syncWait = 20_000;
+/** Nur für Tests: wie lange (ms) ein Abgleich auf den eines anderen Fensters wartet. */
+export function setSyncWaitForTest(ms) { syncWait = ms; }
+
+/**
+ * #290: Fenster gleichen nacheinander ab, nie zugleich — sonst schriebe das eine die Drive-Datei ohne das Rezept,
+ * das das andere gerade hochgeladen hat, und der nächste Abgleich läse das als „auf Drive gelöscht“.
+ * Hängt das andere Fenster, wird nach syncWait aufgegeben (lokal ist gespeichert, der nächste Abgleich holt es nach).
+ */
+async function oneWindowAtATime(fn) {
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+  if (!locks) return fn();
+  const wait = new AbortController();
+  const timer = setTimeout(() => wait.abort(Object.assign(new Error("Ein anderes Fenster gleicht noch ab"), { busy: true })), syncWait);
+  try { return await locks.request("citchen-recipe-sync", { signal: wait.signal }, () => { clearTimeout(timer); return fn(); }); }
+  finally { clearTimeout(timer); }
+}
+
 const engine = createSyncEngine({
   name: "rezepte",
   metaKey: META_KEY,
   fileName: "rezepte.json",
   drive,
   kv: { get: db.kvGet, update: db.kvUpdate },
+  exclusive: oneWindowAtATime,
   // Bekannte Datei-ID zuerst, dann Namenssuche (drive.findFile). Nie ein Duplikat anlegen.
   locate: async () => { const id = await drive.findFile(); return id ? { fileId: id } : null; },
   rule: recipeSync({
     store: {
       readAll: () => db.getAll("recipes"),
-      replaceAll: (r) => db.replaceAll("recipes", r),
+      update: (fn) => db.updateAll("recipes", fn),
       getBase: () => db.kvGet(BASE_KEY, null),
       getPendingBase: () => db.kvGet(PENDING_KEY, null),
       setPendingBase: (r) => db.kvSet(PENDING_KEY, r),
@@ -96,7 +115,10 @@ export async function loadLocal() {
   if (recipes.length) return { recipes: await updateStarters(recipes), meta };
   try {
     const collection = await fetchSnapshot(SNAPSHOT_URL);
-    await db.replaceAll("recipes", collection.recipes);
+    // Ein zweites Fenster kann schneller gewesen sein (#290): dann gilt, was dort schon gespeichert ist.
+    let seededHere = false;
+    const now = await db.updateAll("recipes", (cur) => { seededHere = !cur.length; return seededHere ? collection.recipes : cur; });
+    if (!seededHere) return { recipes: now, meta: await db.kvGet(META_KEY, null) };
     // Basis = Snapshot: so erkennt der erste Abgleich, was auf Drive gelöscht/geändert wurde.
     await db.kvSet(BASE_KEY, collection.recipes);
     const seeded = { version: collection.version, updated: collection.updated, fileId: null, dirty: false, lastSync: null, source: "snapshot" };
@@ -163,8 +185,7 @@ export function dropConfirmedMinted(base) {
  */
 export function saveChange(change, { onStored } = {}) {
   return engine.run(async ({ sync: syncNow, getMeta, patchMeta, setStatus }) => {
-    const next = change(await db.getAll("recipes"));
-    await db.replaceAll("recipes", next);
+    const next = await db.updateAll("recipes", change); // atomar: ein zweites Fenster speichert davor oder danach (#290)
     const meta = await patchMeta({ updated: new Date().toISOString(), dirty: true });
     if (onStored) try { await onStored(); } catch (e) { console.warn("Nach dem lokalen Speichern:", e); }
 
