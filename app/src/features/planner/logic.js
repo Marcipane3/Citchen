@@ -173,6 +173,26 @@ export function carryLocks(plan) {
   return locked;
 }
 
+/**
+ * Kalorien und Protein der Woche für eine Person: eine Portion von jedem geplanten Essen, Reste-Tage inklusive.
+ * estOf(recipeId) → Ergebnis von estimateNutrition (oder null). Ohne Portionsangabe oder „pro Stück“ zählt ein Tag nicht mit.
+ * Rückgabe: { planned, counted, approx, total: { kcal, protein }, average: { kcal, protein } } oder null, wenn nichts zählbar ist.
+ */
+export function weekNutrition(plan, estOf) {
+  const days = ((plan && plan.days) || []).filter((d) => d.recipeId);
+  const ests = days.map((d) => estOf(d.recipeId)).filter(isDinner);
+  if (!ests.length) return null;
+  const sum = (k) => ests.reduce((s, e) => s + e.perServing[k], 0);
+  const total = { kcal: sum("kcal"), protein: sum("protein") };
+  return {
+    planned: days.length, counted: ests.length, approx: ests.some((e) => e.approx), total,
+    average: { kcal: total.kcal / ests.length, protein: total.protein / ests.length },
+  };
+}
+
+/** Taugt die Schätzung als „eine Portion Abendessen“? */
+export function isDinner(est) { return !!(est && !est.none && est.perServing && est.per !== "piece"); }
+
 /** Rezept-IDs eines Plans (für Rotation/Einkauf; Reste-Tage nicht doppelt). */
 export function planRecipeIds(plan, { unique = true } = {}) {
   const ids = (plan.days || []).filter((d) => d.recipeId && !d.leftoverOf).map((d) => d.recipeId);

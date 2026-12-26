@@ -1,7 +1,7 @@
 // Tests: planner/logic.js — Determinismus, Wochentags-/Wochenend-Regeln,
 // Rotation, Küchen-Abwechslung, Locks, Reste-Tage. Gegen echte Daten.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { generatePlan, carryLocks, planRecipeIds, makeRng, seasonOf, mondayOf, DAYS, MEAL_CATEGORIES } from "../src/features/planner/logic.js";
+import { generatePlan, carryLocks, weekNutrition, planRecipeIds, makeRng, seasonOf, mondayOf, DAYS, MEAL_CATEGORIES } from "../src/features/planner/logic.js";
 import { getTotalMinutes } from "../src/data/derive.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -131,6 +131,24 @@ test("carryLocks: ein festgehaltenes Gericht bleibt und startet die neue Woche u
   assertDeepEqual(carryLocks(plan), { Mo: { day: "Mo", recipeId: "r01", slot: "alltag", locked: true } });
   assertEqual(plan.days[0].cooked, true, "der alte Plan bleibt unverändert");
   assertDeepEqual(carryLocks(null), {});
+});
+
+test("weekNutrition: eine Portion pro Essen, Reste zählen mit, Unbekanntes und Stücke nicht", () => {
+  const est = (kcal, protein, more = {}) => ({ perServing: { kcal, protein, carbs: 0, fat: 0 }, per: "serving", approx: false, none: false, ...more });
+  const table = {
+    a: est(600, 30), b: est(400, 20, { approx: true }), piece: est(90, 2, { per: "piece" }),
+    none: { perServing: null, per: null, approx: false, none: true }, noServings: { perServing: null, per: null, approx: false, none: false },
+  };
+  const plan = { days: [
+    { day: "Mo", recipeId: "a" }, { day: "Di", recipeId: "a", leftoverOf: "Mo" }, { day: "Mi", recipeId: "b" },
+    { day: "Do", recipeId: "piece" }, { day: "Fr", recipeId: "none" }, { day: "Sa", recipeId: "noServings" }, { day: "So", recipeId: null },
+  ] };
+  const w = weekNutrition(plan, (id) => table[id]);
+  assertEqual(w.planned, 6); assertEqual(w.counted, 3); assertEqual(w.approx, true);
+  assertDeepEqual(w.total, { kcal: 1600, protein: 80 });
+  assertEqual(Math.round(w.average.kcal), 533);
+  assertEqual(weekNutrition({ days: [{ day: "Mo", recipeId: "gelöscht" }] }, () => null), null);
+  assertEqual(weekNutrition(null, () => null), null);
 });
 
 test("generatePlan: Reste-Tage — Di erbt Mo, Do erbt Mi (Meal-Prep)", () => {

@@ -133,3 +133,36 @@ test("start profile: a new user starts neutral; a phone that had the app before 
   await aiSettings(page);
   await expect(page.locator("#prof-shopping")).toHaveValue("Danish supermarkets + Middle Eastern bazaars");
 });
+
+const num = (s) => Number(s.replace(/[^\d]/g, ""));
+
+test("meal plan: calories per day and for the week; with a goal also the share of the day", async ({ page }) => {
+  await openApp(page, "planner"); // direkter Start: der Zutaten-Stamm lädt erst danach
+  const week = page.locator("#plan-week");
+  await expect(week).toBeHidden();
+  await page.locator("#genBtn").click();
+  await expect(page.locator("#plan-days .plan-day")).toHaveCount(7);
+  await expect(week).toContainText(/kcal this week · .*kcal per dinner/);
+  await expect(week).not.toContainText("🎯");
+
+  // Die Summe passt zu den Tagen und ändert sich mit dem Plan.
+  const check = async () => {
+    const perDay = (await page.locator(".pd-kcal").allTextContents()).filter(Boolean).map(num);
+    expect(Math.abs(num(await week.locator("b").textContent()) - perDay.reduce((a, b) => a + b, 0))).toBeLessThanOrEqual(7);
+  };
+  await check();
+  await page.locator('.plan-day[data-day="Mo"] .pd-pick').click();
+  await (await sheet(page)).locator('[data-pick="r01"]').click();
+  await check();
+  await page.reload();
+  await expect(week).toBeVisible();
+  await check();
+
+  await aiSettings(page);
+  await setGoal(page);
+  await tab(page, "planner");
+  await expect(week).toContainText(/🎯 On average, a dinner covers .*\d+% of your calories and .*\d+% of your protein for the day/);
+  const text = await week.textContent();
+  const avg = num(text.match(/· (.*?) kcal per dinner/)[1]);
+  expect(Math.abs(num(text.match(/(\d+)% of your calories/)[0]) - avg / 20)).toBeLessThanOrEqual(1);
+});
