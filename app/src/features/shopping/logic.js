@@ -150,9 +150,53 @@ function stockInfo(raw, index) {
   const name = joinHyphens(String(raw ?? ""), index), base = baseName(name);
   // „Hefe“ im Vorrat ist die Trockenhefe.
   const info = { id: idOf(/^hefe$/i.test(base) ? "Trockenhefe" : base, index), base: words(base), forms: stockForms(name), several: /[+&]/.test(name) };
+  info.variant = !!info.id && isOtherVariant(name, info.id, index); // „Butter (vegan)“ im Vorrat deckt vegane Butter
   if (cache?.size > 500) cache.clear(); // eigene Artikel sind frei getippt
   cache?.set(raw, info);
   return info;
+}
+
+/* #279: „vegane Butter“, „butter (vegan)“, „Linsen-Pasta“: ein Wort davor oder dahinter macht ein anderes Produkt daraus. */
+const FREE_OF = [
+  // vegan zählt nur, wo das Übliche vom Tier kommt: „vegane Pasta“ ist Pasta.
+  [/^(?:(?:vegan|pflanzlich|milchfrei)(?:e[rnsm]?)?|pflanzen|non-dairy|(?:plant|soy|oat|nut)-based|dairy-free)$/i, (rec) => /^(?:dairy|cheese|meat-fish)$/.test(rec.aisle) || /^(?:mayonnaise|honey)$/.test(rec.id)],
+  [/^(?:laktosefrei(?:e[rnsm]?)?|lactose-free)$/i, (rec) => /^(?:dairy|cheese)$/.test(rec.aisle)],
+  [/^(?:glutenfrei(?:e[rnsm]?)?|gluten-free)$/i, (rec) => /^(?:grains|bakery)$/.test(rec.aisle) || rec.id === "soy-sauce"],
+  [/^(?:unreif(?:e[rnsm]?)?|unripe)$/i, (rec) => rec.aisle === "fruit"],
+];
+const joinFree = (x) => x.replace(/\b(dairy|gluten|lactose)[ -](free)\b|\b(plant)[ -](based)\b/gi, (_, a, b, c, d) => `${a || c}-${b || d}`);
+const isFreeOf = (w) => FREE_OF.some(([re]) => re.test(w));
+const isVariantWord = (w, rec) => FREE_OF.some(([re, matters]) => re.test(w) && matters(rec));
+const wordsOfLine = (x) => joinFree(x).split(/[^\p{L}\p{N}-]+/u).filter(Boolean);
+
+// Woraus Pasta statt Hartweizen ist. Bewusst eine Liste: „tomatoes (plum)“ oder „Thunfisch (Wasser)“ nennen kein anderes Produkt.
+const PASTA_OF = /(?:^|[\s-])(?:lentils?|chickpeas?|peas?|beans?|rice|corn|buckwheat|spelt|quinoa|konjac|linsen|kichererbsen|erbsen|bohnen|reis|mais|buchweizen|dinkel)$/i;
+const NOTE_FILLER = /^(?:block|variante|version|rein)$/i;
+const isMadeOf = (text, id) => id === "pasta" && PASTA_OF.test(text);
+// „(or vegan)“, „(vegan, if needed)“, „nicht vegan“: ein Vorschlag oder das Gegenteil.
+const MAYBE = /(?<!\p{L})(?:oder|or|optional|if|falls|ggf|evtl|bei|wahlweise|auch|any|bzw|nicht|not)(?!\p{L})/iu;
+
+/** Nennt dieser Zusatz (Klammer oder nach dem Komma) ein anderes Produkt: „(vegan)“, „(lentil)“, „, green“ bei Papaya? */
+function isVariantNote(note, id, index) {
+  const rec = index?.byId.get(id), all = wordsOfLine(note);
+  if (!rec || !all.length || all.length > 2 || /\d/.test(note)) return false;
+  if (all.every((w) => isFreeOf(w) || HARMLESS_EN.has(w.toLowerCase()) || NOTE_FILLER.test(w)) && all.some((w) => isVariantWord(w, rec))) return true;
+  return isMadeOf(all.join(" "), id) || (id === "papaya" && /^(?:(?:still|noch) )?(?:green|grün)$/i.test(all.join(" ")));
+}
+const hasVariantNote = (text, id, index) => [...text.matchAll(/\(([^)]*)\)?/g)]
+  .some(([, inner]) => !MAYBE.test(inner) && inner.split(",").some((n) => isVariantNote(n, id, index)));
+
+/** „vegane Butter“, „Linsen-Pasta“, „butter (vegan)“ sind nicht die Zutat `id`. */
+function isOtherVariant(choice, id, index) {
+  const rec = index?.byId.get(id);
+  if (!rec) return false;
+  if (hasVariantNote(choice, id, index)) return true;
+  const head = noBrackets(parseIngredient(choice).item).replace(/^[^:]*:\s+/, "").split(",")[0].replace(TRAILING_EN, " ").replace(/\s(?:für|zum|zur|mit)\s.*$/i, " ");
+  return !MAYBE.test(head) && wordsOfLine(head).some((w) => {
+    if (isVariantWord(w, rec)) return true;
+    const cut = w.lastIndexOf("-"), kind = w.slice(0, cut);
+    return cut > 0 && idOf(w.slice(cut + 1), index) === id && (isVariantWord(kind, rec) || isMadeOf(kind, id)); // „Linsen-Pasta“, nicht „Bio-Butter“
+  });
 }
 
 const INSTEAD = "(?:z\\.\\s?B|alternativ|ersatzweise|am besten|statt|idealerweise)\\b";
@@ -169,7 +213,11 @@ function ingredientParts(item, index) {
   for (const x of item.split(SPLIT)) {
     const known = () => !/^\s*(?:für|zum|zur|nur|davon)\s|\bsaft\s*$/i.test(x) && (isNear(x, index) || matchLine(noBrackets(x), index).some((h) => h.ing) || CANON.has(words(x).split(" ").pop()));
     if (!parts.length || known()) parts.push(x);
-    else parts[parts.length - 1] += ` ${x.match(/\(oder\s.*$/i)?.[0] || ""}`; // „Butter, geschmolzen (oder Öl)“
+    else {
+      const last = parts[parts.length - 1];
+      const id = matchLine(noBrackets(last), index)[0]?.ing;
+      parts[parts.length - 1] += !MAYBE.test(item) && isVariantNote(x, id, index) ? ` (${x.trim()})` : ` ${x.match(/\(oder\s.*$/i)?.[0] || ""}`; // „Butter, vegan“, „Butter, geschmolzen (oder Öl)“
+    }
   }
   return parts;
 }
@@ -186,8 +234,8 @@ function choicesOf(part) {
 const EN_STATE = /^(?:fine|coarse|dry|short|long|boneless|skinless|salted|extra|more|plus|additional|favou?rite|quality|good|best|your|any|kind|other|choice|half|plain|torn|low|fat|room|temperature|hot|mild|thai|hass|greek|yellow|green|red|chunks?|cubes?|pieces?|slices?|halves|wedges|strips|segments|flesh|shavings|crumbles|balls?|blocks?|knobs?|pats?|curls|shapes|shells|packs?|packages?|packets?|bags?|sticks?|handfuls?|dollops?|lbs?|pounds?|oz|ounces?|x)$/i;
 // „melted“, „freshly“ ändern nichts am Einkauf; „smoked“, „dried“ schon.
 const EN_PREPARED = /^(?!(?:smoked|dried|fried|candied|pickled|roasted|toasted|canned|tinned|preserved|powdered|flavou?red|based|filled|seeded|seasoned|marinated|breaded|fermented|infused|stuffed|red)$|\p{L}*(?:seed|weed)$)\p{L}[\p{L}-]*(?:ed|ly)$/iu;
-const EN_KIND = /^(?:vegan|smoked|protein|silken|(?:plant|soy|oat|nut)-based|(?:dairy|gluten|lactose)-free)$/i;
-const EN_PRODUCT = /^(?:oils?|beans?|milk|cream|flour|chips|crisps|salad|soup|sauce|dressing|dip|spread|seeds?|water|powder|paste|juice|seasoning|bread|cake|ice)$/i;
+const EN_KIND = /^(?:smoked|protein|silken|truffle|cookie|maple|caramel|herb)$/i;
+const EN_PRODUCT = /^(?:oils?|beans?|milk|cream|flour|chips|crisps|salad|soup|sauce|dressing|dip|spread|seeds?|water|powder|paste|juice|seasoning|bread|cake|ice|mayo|mayonnaise|crisp|jam|jelly|pur[eé]e|cookies?|puffs?|dough|toast|chutney)$/i;
 
 /** Heißt die Zutat auf Englisch genauso wie dieser Vorrats-Name? */
 const isEnglishName = (rec, form) => [rec?.names?.en, rec?.plural?.en, ...(rec?.aliases?.en || [])].some((n) => n && words(n) === form);
@@ -200,13 +248,13 @@ function isOtherEnglishProduct(choice, form, extra, id, index) {
   const rec = index.byId.get(id);
   if (!isEnglishName(rec, form)) return false;
   const text = noBrackets(parseIngredient(choice).item).split(",")[0].replace(TRAILING_EN, " ");
-  const all = text.split(/[^\p{L}\p{N}-]+/u).filter(Boolean);
+  const all = wordsOfLine(text);
   const at = all.findIndex((w) => words(w) === form.split(" ")[0]);
   if (at < 0) return false;
   const extras = new Set(words(extra).split(" "));
   const plain = (w) => HARMLESS_EN.has(w.toLowerCase()) || [HARMLESS, HARMLESS_ING_EN, EN_STATE, EN_PREPARED].some((re) => re.test(w)) || idOf(w, index) === id
     || (/^cheese$/i.test(w) && rec.aisle === "cheese") || (/^peppers?$/i.test(w) && id === "chili-fresh") || (/^dried$/i.test(w) && rec.aisle === "grains") || (/^wheat$/i.test(w) && id === "bulgur");
-  const known = (w) => !EN_KIND.test(w) && (w.includes("-") ? w.split("-").every(plain) || HARMLESS_EN.has(w.toLowerCase()) : plain(w)); // „extra-firm“ ja, „plant-based“ nein
+  const known = (w) => isFreeOf(w) || !EN_KIND.test(w) && (w.includes("-") ? w.split("-").every(plain) || HARMLESS_EN.has(w.toLowerCase()) : plain(w)); // „extra-firm“; „vegan pasta“ ist Pasta (isOtherVariant)
   // „lentil“, „chickpea“: eine andere Zutat. Deutsche Mengenwörter („Packung“, „gestr.“) kennt der Stamm nicht.
   const isKind = (w) => EN_KIND.test(w) || [w, `${w}s`].some((x) => { const other = idOf(x, index); return !!other && other !== id; });
   const rest = all.map((w, i) => ({ w, i })).filter(({ w, i }) => i !== at && !/\d/.test(w) && words(w).split(" ").some((x) => extras.has(x)) && !known(w));
@@ -218,7 +266,8 @@ function isOtherEnglishProduct(choice, form, extra, id, index) {
  * Deckt dieser Vorrats-Name eine einzelne Zutat? Dieselbe Stamm-Id, oder ganzes Wort und laut Stamm nichts anderes.
  * `loose` (Zeile ohne 🛒): auch ein Wort, in dem der Name steckt („rote Paprikaschote“), wenn es dieselbe Id hat.
  */
-function covers({ id, base, forms }, choice, index, loose) {
+function covers({ id, base, forms, variant }, choice, index, loose) {
+  if (id && !variant && isOtherVariant(choice, id, index)) return false;
   if (id && !BROAD.has(id) && idOf(choice, index) === id) return true;
   const hay = ` ${words(noBrackets(choice))} `;
   const form = forms.find((f) => hay.includes(` ${f} `));
@@ -240,6 +289,8 @@ function coveredBy(itemName, stock, index, loose) {
     if (names.some((s) => s.several && covers(s, item, index)) // „Erbsen+Karotten“ ist ein Vorrats-Artikel
       || ingredientParts(item, index).every((part) => choicesOf(part).some(has))) return true;
   }
+  // matchesEnglish lässt Klammern weg: „butter (vegan)“ vorher prüfen.
+  if (index && !/\sor\s/i.test(noBrackets(itemName)) && ingredientParts(item, index).some((part) => hasVariantNote(part, matchLine(noBrackets(part), index)[0]?.ing, index))) return false;
   return matchesEnglish(itemName, stock);
 }
 
