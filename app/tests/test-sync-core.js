@@ -68,12 +68,11 @@ function recipeDevice(drive, { recipes = [], meta = { updated: T(0), source: "sn
     rule: recipeSync({
       store: {
         readAll: async () => structuredClone(local.recipes),
-        update: async (fn) => { local.recipes = structuredClone(fn(structuredClone(local.recipes))); return structuredClone(local.recipes); },
+        settle: async (fn, base) => { local.recipes = structuredClone(fn(structuredClone(local.recipes))); local.base = structuredClone(base); local.pending = null; return structuredClone(local.recipes); },
         getBase: async () => structuredClone(local.base),
         getPendingBase: async () => structuredClone(local.pending),
         setPendingBase: async (r) => { local.pending = structuredClone(r); },
         getMinted: async () => [...local.minted],
-        setBase: async (r) => { local.base = structuredClone(r); local.pending = null; },
         backup: async (r) => { local.backup = structuredClone(r); },
       },
       approveDrop: async (q) => { asked.push(q); return approve; },
@@ -248,7 +247,7 @@ test("#90: Schreiben ohne Bestätigung, dann lokal bearbeiten, erneut abgleichen
   assertEqual(A.local.recipes.filter((r) => r.name === "Neu").length, 1, "lokal nur eine Kopie");
   assertEqual(driveRecipes(drive).filter((r) => r.name === "Neu").length, 1, "auf Drive nur eine Kopie");
   assertEqual(A.get("rX").tips, "danach bearbeitet");
-  assertEqual(A.local.pending, null, "setBase räumt pendingBase weg");
+  assertEqual(A.local.pending, null, "settle räumt pendingBase weg");
 });
 
 test("#90: Schreiben ohne Bestätigung, dann Abgleich ohne Schreiben → pendingBase unverändert, kein Duplikat, base erst nach bestätigtem Schreiben", async () => {

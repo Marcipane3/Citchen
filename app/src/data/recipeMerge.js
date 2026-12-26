@@ -117,6 +117,11 @@ function fillPersonalGaps(r, l) {
 
 const byId = (list) => new Map((list || []).map((r) => [r.id, r]));
 export const sameCollection = (a, b) => a.length === b.length && a.every((r, i) => b[i] && r.id === b[i].id && sameRecipe(r, b[i]));
+/** Dieselben Rezepte, Reihenfolge egal: der lokale Speicher sortiert nach id, der Bildschirm nicht (#293). */
+export function sameRecipes(a, b) {
+  const B = byId(b);
+  return a.length === b.length && a.every((r) => B.has(r.id) && sameRecipe(r, B.get(r.id)));
+}
 
 /**
  * base   — letzter gemeinsamer Stand mit Drive (null = unbekannt, z. B. vor v2.15.1)
