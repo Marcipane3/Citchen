@@ -14,8 +14,14 @@ const INSTRUCTIONS_KEY = "assistantInstructions"; // Q4.2: nur dieses Gerät —
 
 export { DEFAULT_PROFILE };
 
-/** Erster Start auf diesem Gerät: mit dem neutralen Profil beginnen. */
-export function startNewProfile() { return db.kvSet(PROFILE_START_KEY, "neutral"); }
+/**
+ * Vor dem Befüllen der Datenbank: ist das Gerät ganz neu (keine Rezepte, kein Sammlungs-Vermerk, kein Profil),
+ * mit dem neutralen Profil beginnen. Davor, damit es auch gilt, wenn das erste Befüllen scheitert.
+ */
+export async function startNewProfile() {
+  const [recipes, meta, profile] = await Promise.all([db.getAll("recipes"), db.kvGet("collection", null), db.kvGet(PROFILE_KEY, null)]);
+  if (!recipes.length && !meta && !profile) await db.kvSet(PROFILE_START_KEY, "neutral");
+}
 
 /** Womit ein nicht ausgefülltes Profil beginnt. Ohne Vermerk (Gerät von davor) wie bisher. */
 async function baseProfile() {

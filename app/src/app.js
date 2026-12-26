@@ -55,11 +55,9 @@ async function boot() {
   initTheme(); // Theme früh anwenden (kein Flackern)
 
   // 1. Lokal laden (instant, offline)
+  if (!usedBefore) await startNewProfile().catch((e) => console.warn("Startprofil nicht vermerkt:", e));
   const { recipes, meta, seeded } = await sync.loadLocal();
-  if (seeded && !usedBefore) {
-    markFirstRun();
-    startNewProfile().catch((e) => console.warn("Startprofil nicht vermerkt:", e));
-  }
+  if (seeded && !usedBefore) markFirstRun();
   setRecipes(recipes, meta);
   // 1b. Zutaten-Stamm → items[] der Rezepte (nur im Speicher, R3.2); fehlt die Datei, bleibt alles wie zuvor
   fetch(new URL("../data/ingredients.json", import.meta.url))

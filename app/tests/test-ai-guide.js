@@ -1,6 +1,6 @@
 // Tests: Ernährungsziel mit echten Zahlen im Prompt, Anteil am Tag, Koch-Profil kopieren und zurückholen, Anleitung.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { buildSystemPrompt, buildCollectionContext, goalBlock, profileBlock, DEFAULT_PROFILE, START_PROFILE, DEFAULT_INSTRUCTIONS, TEMPLATE_VARIABLES } from "../src/ai/prompts.js";
+import { buildSystemPrompt, buildCollectionContext, goalBlock, profileBlock, DEFAULT_PROFILE, START_PROFILE, OLD_DEFAULT_PROFILE, DEFAULT_INSTRUCTIONS, TEMPLATE_VARIABLES } from "../src/ai/prompts.js";
 import { profileForAi, instructionsForAi, parseProfileText, PROFILE_LABELS } from "../src/ai/shareText.js";
 import { buildBulkPrompt } from "../src/features/capture/parse.js";
 import { nutritionChips } from "../src/features/cookbook/filter.js";
@@ -118,5 +118,22 @@ test("start profile: neutral after a first start, earlier values without the not
   assertEqual((await getProfile()).diet, "Vegan");
   assertDeepEqual(await resetProfile(), START_PROFILE);
   assert(!/Danish|vegetarian/i.test(profileBlock(START_PROFILE)));
-  await db.kvDel("cookProfileStart");
+  await setProfile({ ...START_PROFILE, level: OLD_DEFAULT_PROFILE.level });
+  assertEqual((await getProfile()).level, DEFAULT_PROFILE.level, "an old German value stays the same value in English");
+  await db.kvDel("cookProfile"); await db.kvDel("cookProfileStart");
+});
+
+test("start profile: a device with recipes, a known cookbook or a profile is not new", async () => {
+  const neutral = async () => { await startNewProfile(); const v = await db.kvGet("cookProfileStart", null); await db.kvDel("cookProfileStart"); return v === "neutral"; };
+  await db.kvDel("collection");
+  await db.put("recipes", { id: "sp1", name: "x" });
+  assertEqual(await neutral(), false, "recipes");
+  await db.del("recipes", "sp1");
+  await db.kvSet("collection", { version: 3 });
+  assertEqual(await neutral(), false, "emptied cookbook");
+  await db.kvDel("collection");
+  await setProfile({ diet: "Vegan" });
+  assertEqual(await neutral(), false, "profile");
+  await db.kvDel("cookProfile");
+  assertEqual(await neutral(), true, "nothing there: new");
 });
