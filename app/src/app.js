@@ -21,7 +21,7 @@ import { takeShared } from "./features/capture/photoInbox.js";
 import { renderLager } from "./features/lager/lager.js";
 import { renderGuide } from "./features/guide/guide.js";
 import { renderFeedback } from "./features/feedback/feedback.js";
-import { initTheme } from "./data/settings.js";
+import { initTheme, startNewProfile } from "./data/settings.js";
 import { forgetStoredLang } from "./i18n.js";
 import { markFirstRun, maybeShowTour } from "./features/onboarding/tour-steps.js";
 import { closeAllSheets } from "./ui/sheet.js";
@@ -56,7 +56,10 @@ async function boot() {
 
   // 1. Lokal laden (instant, offline)
   const { recipes, meta, seeded } = await sync.loadLocal();
-  if (seeded && !usedBefore) markFirstRun();
+  if (seeded && !usedBefore) {
+    markFirstRun();
+    startNewProfile().catch((e) => console.warn("Startprofil nicht vermerkt:", e));
+  }
   setRecipes(recipes, meta);
   // 1b. Zutaten-Stamm → items[] der Rezepte (nur im Speicher, R3.2); fehlt die Datei, bleibt alles wie zuvor
   fetch(new URL("../data/ingredients.json", import.meta.url))

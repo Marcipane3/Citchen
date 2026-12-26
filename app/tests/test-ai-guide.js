@@ -1,11 +1,14 @@
 // Tests: Ernährungsziel mit echten Zahlen im Prompt, Anteil am Tag, Koch-Profil kopieren und zurückholen, Anleitung.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { buildSystemPrompt, buildCollectionContext, goalBlock, profileBlock, DEFAULT_PROFILE, DEFAULT_INSTRUCTIONS, TEMPLATE_VARIABLES } from "../src/ai/prompts.js";
+import { buildSystemPrompt, buildCollectionContext, goalBlock, profileBlock, DEFAULT_PROFILE, START_PROFILE, DEFAULT_INSTRUCTIONS, TEMPLATE_VARIABLES } from "../src/ai/prompts.js";
 import { profileForAi, instructionsForAi, parseProfileText, PROFILE_LABELS } from "../src/ai/shareText.js";
 import { buildBulkPrompt } from "../src/features/capture/parse.js";
 import { nutritionChips } from "../src/features/cookbook/filter.js";
 import { goalShare, MACRO_LIMITS } from "../src/data/nutritionGoal.js";
+import { getProfile, setProfile, resetProfile, startNewProfile } from "../src/data/settings.js";
+import * as db from "../src/data/db.js";
 import { DICT } from "../src/i18n.js";
+import "./fake-idb.js";
 
 const RX = [{ id: "a", name: "Dal", category: "Suppen & Eintöpfe" }, { id: "b", name: "Bread", category: "Brot & Gebäck" }, { id: "c", name: "Rolls", category: "Kuchen & Süßes" }];
 const est = (o = {}) => ({ perServing: { kcal: 519.6, protein: 18.4, carbs: 60, fat: 20.2 }, per: "serving", approx: false, none: false, ...o });
@@ -103,4 +106,17 @@ test("copy texts leave out the nutrition goal", () => {
 
 test("guide: the button it names is the button in the recipe", () => {
   assert(DICT.aiSet.guide.sees.join(" ").includes(DICT.detail.changeWithAssistant.replace(/^\W+/, "")));
+});
+
+test("start profile: neutral after a first start, earlier values without the note; own text always wins", async () => {
+  await db.kvDel("cookProfile"); await db.kvDel("cookProfileStart");
+  assertDeepEqual(await getProfile(), DEFAULT_PROFILE);
+  await startNewProfile();
+  assertDeepEqual(await getProfile(), START_PROFILE);
+  assertDeepEqual(Object.keys(START_PROFILE), Object.keys(DEFAULT_PROFILE));
+  await setProfile({ ...START_PROFILE, diet: "Vegan" });
+  assertEqual((await getProfile()).diet, "Vegan");
+  assertDeepEqual(await resetProfile(), START_PROFILE);
+  assert(!/Danish|vegetarian/i.test(profileBlock(START_PROFILE)));
+  await db.kvDel("cookProfileStart");
 });

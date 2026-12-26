@@ -5,13 +5,22 @@
 import * as db from "./db.js";
 import { getInStock } from "./lager.js";
 import { GOAL_KEY, cleanGoal } from "./nutritionGoal.js";
-import { DEFAULT_PROFILE, OLD_DEFAULT_PROFILE, DEFAULT_INSTRUCTIONS } from "../ai/prompts.js";
+import { DEFAULT_PROFILE, START_PROFILE, OLD_DEFAULT_PROFILE, DEFAULT_INSTRUCTIONS } from "../ai/prompts.js";
 
 const THEME_KEY = "theme"; // "system" | "light" | "dark"
 const PROFILE_KEY = "cookProfile"; // A3: nutzereditierbares Koch-Profil
+const PROFILE_START_KEY = "cookProfileStart"; // "neutral" = mit START_PROFILE begonnen; fehlt auf Geräten von davor
 const INSTRUCTIONS_KEY = "assistantInstructions"; // Q4.2: nur dieses Gerät — nie synchronisiert, nie in rezepte.json
 
 export { DEFAULT_PROFILE };
+
+/** Erster Start auf diesem Gerät: mit dem neutralen Profil beginnen. */
+export function startNewProfile() { return db.kvSet(PROFILE_START_KEY, "neutral"); }
+
+/** Womit ein nicht ausgefülltes Profil beginnt. Ohne Vermerk (Gerät von davor) wie bisher. */
+async function baseProfile() {
+  return (await db.kvGet(PROFILE_START_KEY, null)) === "neutral" ? START_PROFILE : DEFAULT_PROFILE;
+}
 
 /**
  * Gespeichertes Profil über die Defaults gelegt (fehlende Felder = Default). Ein Feld mit dem alten deutschen
@@ -19,8 +28,8 @@ export { DEFAULT_PROFILE };
  */
 export async function getProfile() {
   const saved = await db.kvGet(PROFILE_KEY, null);
-  const own = Object.entries(saved || {}).filter(([k, v]) => v !== OLD_DEFAULT_PROFILE[k]);
-  return { ...DEFAULT_PROFILE, ...Object.fromEntries(own) };
+  const own = Object.entries(saved || {}).map(([k, v]) => [k, v === OLD_DEFAULT_PROFILE[k] ? DEFAULT_PROFILE[k] : v]);
+  return { ...(await baseProfile()), ...Object.fromEntries(own) };
 }
 
 /** Nur bekannte Felder, getrimmt — speichert das Profil. */
@@ -34,10 +43,10 @@ export async function setProfile(profile) {
   return clean;
 }
 
-/** Zurück auf Marcels Ausgangswerte. */
+/** Zurück auf die Werte, mit denen dieses Gerät begonnen hat. */
 export async function resetProfile() {
   await db.kvDel(PROFILE_KEY);
-  return { ...DEFAULT_PROFILE };
+  return { ...(await baseProfile()) };
 }
 
 /** M1 (#138): Ernährungsziel — eigener kv-Schlüssel, nur dieses Gerät, nicht im Koch-Profil. */
