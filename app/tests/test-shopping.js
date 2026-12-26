@@ -441,12 +441,30 @@ test("#272: a papaya at home does not cover a green papaya", () => {
 test("#279: vegan, gluten-free, lentil or unripe is another product, in front, behind a comma or in brackets", () => {
   assertDeepEqual(wrong274(true, ["100 g vegane Butter", "Vegane Butter", "50 g pflanzliche Butter", "250 g glutenfreie Pasta", "250 g Linsen-Pasta", "Kichererbsen-Pasta", "1 unreife Papaya", "1 unripe papaya",
     "100 g Butter, vegan", "100 g Butter (vegan)", "2 tbsp butter, vegan", "2 tbsp butter (vegan)", "butter (vegan), melted", "butter, plant-based", "200g pasta (lentil)", "200g pasta (gluten-free)", "gluten free pasta",
-    "1 papaya, green", "1 papaya (green)", "150 g vegan feta", "veganer Feta", "Truffle Butter", "Maple Butter", "Avocado Mayo", "Chili Crisp", "Chili Jam", "Mango Puree", "Pasta Dough"]), []);
+    "1 papaya, green", "1 papaya (green)", "1 Papaya (grün)", "1 Papaya, grün", "250 g Rote-Linsen-Pasta", "pasta (red lentil)", "Butter (vegane Variante)", "Pflanzen-Butter", "150 g vegan feta", "veganer Feta", "Truffle Butter", "Maple Butter", "Avocado Mayo", "Chili Crisp", "Chili Jam", "Mango Puree", "Pasta Dough"]), []);
 });
 
 test("#279: the ordinary product stays at home, also with a vegan alternative or where vegan changes nothing", () => {
   assertDeepEqual(wrong274(false, ["vegane Pasta", "200g vegan pasta", "200 g Tofu (vegan)", "butter (or vegan butter)", "butter or vegan butter", "vegane oder normale Butter", "Butter für vegane Kekse", "100 g Bio-Butter",
-    "2 tbsp butter (softened)", "100 g Butter (weich)", "100 g Butter, weich", "200g pasta (any shape)", "200 g Pasta (Penne)", "1 papaya, ripe", "1 papaya (ripe)", "1 Papaya, reif", "1 avocado (sliced)", "100 g feta, crumbled", "1 chili (chopped)"]), []);
+    "2 tbsp butter (softened)", "100 g Butter (weich)", "100 g Butter, weich", "200g pasta (any shape)", "200 g Pasta (Penne)", "1 papaya, ripe", "1 papaya (ripe)", "1 Papaya, reif", "1 avocado (sliced)", "100 g feta, crumbled", "1 chili (chopped)", "butter (vegan, if needed)", "butter, vegan, if needed", "Butter (vegan, falls nötig)", "Butter bzw. vegane Butter", "Butter, wahlweise vegane Butter", "nicht vegane Butter", "Vegane Creme: 100 g Butter"]), []);
   const home = (line, inStock) => !needsBuying(line + " 🛒", { recipeUsesMarkers: true, inStock, index: INDEX266 });
   for (const [line, stock] of [["100 g vegane Butter", "Vegane Butter"], ["2 tbsp vegan butter", "vegan butter"], ["250 g Linsen-Pasta", "Linsen-Pasta"], ["2 tomatoes, chopped", "Tomaten"], ["3 garlic (cloves)", "Knoblauch"], ["200 g tomatoes (chopped)", "Tomaten"]]) assert(home(line, [stock]), line + " ← " + stock);
+});
+
+test("#279: a harmless note never turns an ingredient into another one (every name in the ingredient list)", () => {
+  const off = [];
+  // „peas and carrots“ mit Zusatz zählt als zwei Produkte und wird gekauft; das war schon vor #279 so.
+  for (const rec of MASTER266.ingredients.filter((r) => !/ and /.test(r.names.en))) for (const [name, notes] of [[rec.names.en, [" (organic)", ", large", ", warm", " (ripe)", ", chopped"]], [rec.names.de, [" (klein)", " (frisch)", " (Bio)", ", weich"]]]) {
+    const buys = (line) => needsBuying(line + " 🛒", { recipeUsesMarkers: true, inStock: [name], index: INDEX266 });
+    if (!buys(name)) off.push(...notes.map((n) => name + n).filter(buys));
+  }
+  assertDeepEqual(off, []);
+});
+
+test("#279: varieties, packing and an own variant in stock stay at home", () => {
+  const home = (line, ...inStock) => !needsBuying(line + " 🛒", { recipeUsesMarkers: true, inStock, index: INDEX266 });
+  const cases = [["3 tomatoes (plum)", "Tomaten"], ["mushrooms (chestnut)", "Champignons"], ["1 Paprika (orange)", "Paprika"], ["1 Dose Thunfisch (Wasser)", "Thunfisch"], ["Brot (Sauerteig)", "Brot"], ["Nudeln (Ei)", "Nudeln"],
+    ["1 Salat-Gurke", "Gurke"], ["Eier-Nudeln", "Nudeln"], ["salt and pepper (black)", "Salz", "Pfeffer"], ["100 g Butter (vegan)", "Butter (vegan)"], ["100 g vegane Butter", "Butter (vegan)"],
+    ["250 g glutenfreie Pasta", "Pasta (glutenfrei)"], ["200 ml Milch (laktosefrei)", "Milch (laktosefrei)"]];
+  assertDeepEqual(cases.filter((c) => !home(...c)), []);
 });
