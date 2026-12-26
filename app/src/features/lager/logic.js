@@ -126,6 +126,33 @@ export function mergeFridge(fridge, items) {
 
 /* ---------- Einkaufslisten-Integration ---------- */
 
+const MENGE_MAX = 80; // so viel nimmt die Umzugsdatei mit (moveFile.js)
+
+/**
+ * QW-5: Gekauftes einräumen. Ist noch ein Rest da, kommt die neue Menge dazu („200g + 500g“) statt ihn zu ersetzen.
+ * → { fridge, changes: [{ before, after }] }; changes braucht unstockFridge für „Rückgängig“.
+ */
+export function stockFridge(fridge, items) {
+  let out = fridge;
+  for (const it of items) {
+    const old = out.find((f) => sameFridgeName(f.name, it.name))?.menge;
+    const sum = old && it.menge ? `${old} + ${it.menge}` : it.menge;
+    out = addFridgeItem(out, it.name, sum.length > MENGE_MAX ? it.menge : sum, it.icon);
+  }
+  const changes = out.filter((f) => !fridge.includes(f))
+    .map((after) => ({ before: fridge.find((f) => sameFridgeName(f.name, after.name)) || null, after }));
+  return { fridge: out, changes };
+}
+
+/** Einräumen rückgängig; was seither im Lager geändert oder verbraucht wurde, bleibt, wie es ist. */
+export function unstockFridge(fridge, changes) {
+  return fridge.flatMap((f) => {
+    const c = changes.find(({ after }) => after.name === f.name && after.menge === f.menge);
+    if (!c) return [f];
+    return c.before ? [c.before] : [];
+  });
+}
+
 /** Namen, die als "vorhanden" gelten (Vorrat on + alles im Kühlschrank). */
 export function getInStockNames(pantry, fridge) {
   const names = [];

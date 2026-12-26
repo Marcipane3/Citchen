@@ -35,6 +35,7 @@ import "./test-recipe-export.js";
 import "./test-list-file.js";
 import "./test-shopping-identity.js";
 import "./test-shopping-ux.js";
+import "./test-shop-to-stock.js";
 import "./test-ai-usage.js";
 import "./test-contrast.js";
 import "./test-units.js";

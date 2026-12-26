@@ -112,17 +112,17 @@ const goalBody = () => `
 const profileBody = () => `
         <p class="set-note">${t("settings.profileNote")}</p>
 ${profileAiHtml()}
-        <label>${t("settings.profileLevel")}</label><input class="f" id="prof-level" />
-        <label>${t("settings.profileDiet")}</label><input class="f" id="prof-diet" />
+        <label>${t("settings.profileLevel")}</label><input class="f" id="prof-level" placeholder="${esc(t("settings.profileEx.level"))}" />
+        <label>${t("settings.profileDiet")}</label><input class="f" id="prof-diet" placeholder="${esc(t("settings.profileEx.diet"))}" />
         <label>${t("settings.profileServings")}</label><input class="f" id="prof-servings" />
         <div style="display:flex;gap:10px">
           <div style="flex:1"><label>${t("settings.profileWeekday")}</label><input class="f" id="prof-weekday" /></div>
-          <div style="flex:1"><label>${t("settings.profileWeekend")}</label><input class="f" id="prof-weekend" /></div>
+          <div style="flex:1"><label>${t("settings.profileWeekend")}</label><input class="f" id="prof-weekend" placeholder="${esc(t("settings.profileEx.weekend"))}" /></div>
         </div>
-        <label>${t("settings.profileShopping")}</label><input class="f" id="prof-shopping" />
+        <label>${t("settings.profileShopping")}</label><input class="f" id="prof-shopping" placeholder="${esc(t("settings.profileEx.shopping"))}" />
         <label>${t("settings.profileEquipment")}</label><input class="f" id="prof-equipment" />
         <label>${t("settings.profileSpices")}</label><textarea class="f" id="prof-spices" rows="2"></textarea>
-        <label>${t("settings.profileNotes")}</label><textarea class="f" id="prof-notes" rows="2"></textarea>
+        <label>${t("settings.profileNotes")}</label><textarea class="f" id="prof-notes" rows="2" placeholder="${esc(t("settings.profileEx.notes"))}"></textarea>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <button class="btn-primary" id="prof-save">${t("settings.profileSave")}</button>
           <button class="btn-sec" id="prof-reset">${t("settings.profileReset")}</button>
