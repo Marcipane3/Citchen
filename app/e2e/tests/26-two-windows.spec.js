@@ -70,3 +70,69 @@ test("#282: selected photos and an open form stay with their window until it is 
   await expect(b.locator(".cap-page")).toHaveCount(2);
   await expect(b.locator("#cap-unfinished")).toContainText("Offen in A");
 });
+
+test("#282: a draft open in the form here and saved over there: the app asks before saving it twice", async ({ device, ai }) => {
+  const [a, b] = await twoWindows(device);
+  await read(a, ai, "Eins");
+  const form = await sheet(a);
+  await b.locator("#photo-save").click();
+  await expect(rows(b)).toHaveCount(0);
+  const asked = [];
+  a.removeAllListeners("dialog");
+  a.on("dialog", (d) => { asked.push(d.message()); d.dismiss(); });
+  await form.locator(".save-btn").click();
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0]).toContain("another Citchen window");
+  await expect(form.locator(".save-btn")).toBeEnabled(); // das Getippte bleibt
+  expect((await idb(a, "recipes")).filter((r) => r.name === "Eins")).toHaveLength(1);
+});
+
+test("#282: a draft edited over there keeps its tick here, and the form here still clears it", async ({ device, ai }) => {
+  const [a, b] = await twoWindows(device);
+  const editIn = async (page, i, name) => {
+    await page.locator("#photo-list .bulk-edit").nth(i).click();
+    const f = await sheet(page);
+    await f.locator("#f-name").fill(name);
+    await f.locator(".save-btn").click();
+  };
+  await read(a, ai, "Eins", "Zwei");
+  await a.locator("#photo-list .bulk-cb").first().uncheck();
+  await editIn(b, 0, "Eins B");
+  await expect(rows(a)).toHaveText(["Eins B", "Zwei"]);
+  await expect(a.locator("#photo-list .bulk-cb").first()).not.toBeChecked();
+  await a.locator("#photo-discard").click();
+  await expect(rows(b)).toHaveCount(0);
+
+  await read(a, ai, "Drei");
+  const form = await sheet(a);
+  await editIn(b, 0, "Drei B");
+  await expect(rows(a)).toHaveText(["Drei B"]);
+  await form.locator(".save-btn").click();
+  await expect(rows(b)).toHaveCount(0);
+  expect((await idb(a, "recipes")).filter((r) => r.name.startsWith("Drei")).map((r) => r.name)).toEqual(["Drei"]);
+});
+
+test("#282: an edit is not lost when the draft was saved over there meanwhile", async ({ device, ai }) => {
+  const [a, b] = await twoWindows(device);
+  await read(a, ai, "Eins", "Zwei");
+  await a.locator("#photo-list .bulk-edit").first().click();
+  const f = await sheet(a);
+  await f.locator("#f-name").fill("Eins verbessert");
+  await b.locator("#photo-save").click();
+  await expect(rows(b)).toHaveCount(0);
+  await f.locator(".save-btn").click();
+  await expect(rows(a)).toHaveText(["Eins verbessert"]);
+  await expect(rows(b)).toHaveText(["Eins verbessert"]);
+});
+
+test("the app starts in a browser without randomUUID, Web Locks and BroadcastChannel", async ({ page }) => {
+  await page.addInitScript(() => {
+    delete Crypto.prototype.randomUUID;
+    delete Navigator.prototype.locks;
+    delete window.BroadcastChannel;
+  });
+  await openApp(page, "capture");
+  await pick(page, 1);
+  await page.reload();
+  await expect(page.locator("#cap-preview img")).toHaveCount(1);
+});

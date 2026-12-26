@@ -102,3 +102,40 @@ test("#282 photo store: the single list of the version before is still read; lef
   assertEqual(await cache.match("./picked-photo/orphan"), undefined);
   assertEqual(await cache.match("./picked-photo/list"), undefined);
 });
+
+test("#282 photo store: storage full while taking over: a page read since then never comes back", async () => {
+  let full = false;
+  const store = fakeStore({ failPut: () => full });
+  await savePicked({ photos: [p("a1"), p("a2")] }, store, "A");
+  full = true;
+  const b = await loadPicked(store, "B", none);
+  assertDeepEqual(ids(b), ["a1", "a2"]);
+  await savePicked({ photos: b.photos.slice(1) }, store, "B"); // a1 gelesen
+  assertDeepEqual(ids(await loadPicked(store, "C", none)), ["a2"]);
+  await savePicked({ photos: [] }, store, "C");
+  assertDeepEqual(ids(await loadPicked(store, "D", none)), []);
+});
+
+test("#282 photo store: closed at any step of taking over: every photo is there once", async () => {
+  for (let stop = 0; stop < 6; stop++) {
+    const store = fakeStore();
+    await savePicked({ photos: [p("a1"), p("a2")] }, store, "A");
+    let steps = 0, dead = false;
+    const open = store.open.bind(store);
+    store.open = async (n) => {
+      const c = await open(n), kill = (fn) => async (...a) => { if (dead || steps++ >= stop) { dead = true; throw new Error("beendet"); } return fn(...a); };
+      return { ...c, put: kill(c.put), delete: kill(c.delete) };
+    };
+    await loadPicked(store, "B" + stop, none);
+    store.open = open;
+    assertDeepEqual(ids(await loadPicked(store, "C" + stop, none)), ["a1", "a2"], `nach Schritt ${stop}`);
+  }
+});
+
+test("#282 photo store: one unreadable list does not block the others", async () => {
+  const store = fakeStore();
+  await (await store.open(PICKED_CACHE)).put("./picked-photo/list-X", new Response("{kaputt"));
+  await savePicked({ photos: [p("a1")] }, store, "A");
+  assertDeepEqual(ids(await loadPicked(store, "B", none)), ["a1"]);
+  assertEqual(await (await store.open(PICKED_CACHE)).match("./picked-photo/list-X"), undefined);
+});

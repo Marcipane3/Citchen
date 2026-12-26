@@ -3,7 +3,10 @@
 // Ohne Web Locks (alte Browser) gilt kein anderes Fenster als offen.
 
 const PREFIX = "citchen-window-";
-export const WINDOW_ID = globalThis.crypto.randomUUID();
+
+/** Zufällige Kennung. `randomUUID` fehlt in Safari vor 15.4 und ohne HTTPS; beim Start darf das nicht werfen. */
+export const newId = () => crypto.randomUUID?.() ?? [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+export const WINDOW_ID = newId();
 
 /** Einmal beim Start. */
 export function holdWindow() {

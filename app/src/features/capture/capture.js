@@ -40,6 +40,7 @@ async function paintUnfinished(box) {
       <button class="icon-btn resume-x" data-i="${i}" aria-label="${esc(t("capture.photos.resumeDiscard", { name: nameOf(x) }))}">✕</button></div>`).join("")}` : "";
   box.querySelectorAll(".resume").forEach((b) => {
     b.onclick = async () => {
+      b.disabled = true;
       const x = (await listAbandoned()).find((y) => y.id === list[+b.dataset.i].id);
       if (!x) { paintUnfinished(box); return; } // inzwischen in einem anderen Fenster fortgesetzt
       putUnfinished(x); // ab jetzt gehört es diesem Fenster

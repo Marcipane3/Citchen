@@ -14,10 +14,21 @@ const nameOf = (url) => url.split("/").pop();
 const namesIn = async (cache) => (await cache.keys()).map((req) => nameOf(req.url));
 
 async function readList(cache, path) {
-  const hit = await cache.match(path);
-  return hit ? hit.json() : { book: "", photos: [] };
+  try {
+    const { book, photos } = await (await cache.match(path)).json();
+    if (Array.isArray(photos)) return { book: String(book || ""), photos };
+  } catch (e) { /* keine oder unlesbar */ }
+  return { book: "", photos: [] };
 }
 const writeList = (cache, owner, value) => cache.put(listOf(owner), new Response(JSON.stringify(value)));
+
+// Übernommen, aber noch nicht in der eigenen Liste (Speicher voll): Fenster → { lists, ids }.
+const adopted = new Map();
+/** Die eigene Liste steht (oder ist leer): die übernommenen Listen werden nicht mehr gebraucht. */
+async function dropAdopted(cache, owner) {
+  for (const path of adopted.get(owner)?.lists || []) await cache.delete(path);
+  adopted.delete(owner);
+}
 
 let chain = Promise.resolve();
 const inTurn = (fn) => {
@@ -36,9 +47,11 @@ export function savePicked({ book = "", photos }, store = globalThis.caches, own
     // Erst Platz machen, dann ablegen, zuletzt die Liste: ist der Speicher voll, fehlt höchstens das neue Foto,
     // und ein schon gelesenes kommt nie zurück (man würde es noch einmal bezahlen).
     const wanted = new Set(items.map((p) => p.id));
-    for (const p of (await readList(cache, listOf(owner))).photos) if (!wanted.has(p.id)) await cache.delete(pathOf(p.id));
+    const mine = [...(await readList(cache, listOf(owner))).photos.map((p) => p.id), ...(adopted.get(owner)?.ids || [])];
+    for (const id of mine) if (!wanted.has(id)) await cache.delete(pathOf(id));
     if (!items.length) {
       await cache.delete(listOf(owner));
+      await dropAdopted(cache, owner);
       if (!(await cache.keys()).length) await store.delete(PICKED_CACHE);
       return;
     }
@@ -51,6 +64,7 @@ export function savePicked({ book = "", photos }, store = globalThis.caches, own
       } catch (e) { console.warn("Foto nicht gesichert:", e); }
     }
     await writeList(cache, owner, { book, photos: kept });
+    await dropAdopted(cache, owner);
   }).catch((e) => console.warn("Fotos nicht gesichert:", e));
 }
 
@@ -67,14 +81,16 @@ export async function loadPicked(store = globalThis.caches, owner = WINDOW_ID, o
     const free = names.filter((n) => isList(n) && !open.has(n.slice(LIST.length + 1)));
     for (const name of free) {
       const { book, photos } = await readList(cache, DIR + name);
-      found.book ||= String(book || "");
+      found.book ||= book;
       for (const p of photos) {
+        if (found.photos.some((x) => x.id === p.id)) continue; // beendet, während ein Fenster diese Liste übernahm
         const hit = await cache.match(pathOf(p.id));
         if (hit) found.photos.push({ ...p, file: await hit.blob() });
       }
     }
+    adopted.set(owner, { lists: free.map((n) => DIR + n).filter((path) => path !== listOf(owner)), ids: found.photos.map((p) => p.id) });
     if (found.photos.length) await writeList(cache, owner, { book: found.book, photos: found.photos.map(({ file, ...p }) => p) });
-    for (const name of free) if (DIR + name !== listOf(owner)) await cache.delete(DIR + name);
+    await dropAdopted(cache, owner);
     // Fotos ohne Liste: abgebrochen beim Sichern. Nur aufräumen, wenn kein anderes Fenster gerade daran sein kann.
     const mine = new Set(found.photos.map((p) => nameOf(pathOf(p.id))));
     if (!open.size) for (const n of names) if (!isList(n) && !mine.has(n)) await cache.delete(DIR + n);

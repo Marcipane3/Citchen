@@ -3,6 +3,7 @@
 // Transaktion auf dem gespeicherten Stand (#282: zwei offene Fenster überschrieben sich gegenseitig).
 
 import * as db from "../../data/db.js";
+import { newId } from "../../data/windows.js";
 
 const DRAFTS_KEY = "captureDrafts";
 const ID = Symbol("draft"); // wandert bei {...entwurf} mit, landet aber nie in JSON, IndexedDB oder Drive
@@ -15,13 +16,13 @@ export function createDraftStore({ update = db.kvUpdate, onRemote = () => {}, te
   let chain = Promise.resolve();
 
   async function run() {
-    for (const r of list) r[ID] ||= crypto.randomUUID();
+    for (const r of list) r[ID] ||= newId();
     const mine = new Map(list.map((r) => [r[ID], JSON.stringify(r)]));
     const removed = [...known.keys()].filter((id) => !mine.has(id));
     const changed = [...mine].filter(([id, json]) => known.get(id) !== json);
     const stored = await update(DRAFTS_KEY, (old) => {
       // Einträge ohne Kennung stammen aus Versionen bis v3.0-a2.
-      const out = (Array.isArray(old) ? old : []).filter(usable).map((r) => (r._draft ? r : { ...r, _draft: crypto.randomUUID() }))
+      const out = (Array.isArray(old) ? old : []).filter(usable).map((r) => (r._draft ? r : { ...r, _draft: newId() }))
         .filter((r) => !removed.includes(r._draft));
       for (const [id, json] of changed) {
         const at = out.findIndex((r) => r._draft === id), next = { ...JSON.parse(json), _draft: id };
@@ -41,7 +42,10 @@ export function createDraftStore({ update = db.kvUpdate, onRemote = () => {}, te
       if (at < 0) {
         if (!mine.has(id)) { recipe[ID] = id; list.push(recipe); remote = true; } // sonst inzwischen hier entfernt
       } else if (json !== mine.get(id) && JSON.stringify(list[at]) === mine.get(id)) {
-        recipe[ID] = id; list[at] = recipe; remote = true; // dort bearbeitet
+        // Dort bearbeitet. Dasselbe Objekt behalten: Haken der Prüfliste und ein offenes Formular hängen daran.
+        for (const k of Object.keys(list[at])) delete list[at][k];
+        Object.assign(list[at], recipe);
+        remote = true;
       }
     }
     for (let i = list.length - 1; i >= 0; i--) {

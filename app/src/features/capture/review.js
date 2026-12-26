@@ -54,9 +54,10 @@ export function createReview(mount, { prefix, say, keepRest = false, claim = (r,
         draft: true,
         onSubmit: (fields) => {
           const at = recipes.indexOf(edited); // die Liste kann inzwischen gewachsen/geschrumpft sein
-          if (at < 0) return;
-          recipes[at] = { ...edited, ...fields };
-          if (off.delete(edited)) off.add(recipes[at]);
+          // Inzwischen in einem anderen Fenster gespeichert oder verworfen (#282): als Entwurf behalten, was hier getippt wurde.
+          const next = { ...edited, ...fields };
+          if (at < 0) recipes.push(next); else recipes[at] = next;
+          if (off.delete(edited)) off.add(next);
           paint();
           onChange(recipes);
           say("✓ " + t("capture.bulkEdited"));

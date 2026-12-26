@@ -44,8 +44,10 @@ test("#282 drafts: an edit reaches the other window; an edit of a draft saved el
   const d = disk([r("X"), r("Y")]);
   const [a, b] = await twoWindows(d);
   a.list[0] = { ...a.list[0], name: "X2" }; await a.sync(); // so ändert review.js
+  const same = b.list[0];
   await b.sync();
   assertDeepEqual(names(b), ["X2", "Y"]);
+  assert(b.list[0] === same, "dasselbe Objekt: Haken und offene Formulare hängen daran");
   b.list.splice(1, 1); await b.sync();
   a.list[1] = { ...a.list[1], name: "Y2" }; await a.sync();
   assertDeepEqual(d.names(), ["X2"]);

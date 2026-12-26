@@ -2,7 +2,7 @@
 // Jede Rezept-Gruppe ist ein eigener KI-Aufruf, nacheinander. Gelesene Entwürfe liegen sofort in
 // IndexedDB (kv "captureDrafts"): abbrechen, Ansicht wechseln oder App schließen verliert nichts Bezahltes.
 
-import { exclusive } from "../../data/windows.js";
+import { exclusive, newId } from "../../data/windows.js";
 import { getStaples } from "../../data/settings.js";
 import { parsePhotos } from "./parse.js";
 import { groupPhotos, remainingPhotos, estimateCost, stopsQueue, MAX_PHOTOS } from "./photoQueue.js";
@@ -36,7 +36,8 @@ const { list: drafts, sync: saveDrafts } = createDraftStore({
 if (channel) channel.onmessage = () => saveDrafts();
 const loadDrafts = () => saveDrafts().then(() => drafts);
 
-/** Einen Entwurf speichern, ein Fenster nach dem anderen (#282). Die Sperre gilt nur bis zum lokalen Speichern, nicht für den Drive-Abgleich. */
+/** Einen Entwurf speichern, ein Fenster nach dem anderen (#282). false = er ist nicht mehr da.
+ *  Die Sperre gilt bis zum lokalen Speichern (das hinter einem laufenden Abgleich warten kann), nicht für den eigenen Abgleich. */
 const claimDraft = (r, start) => new Promise((ok, fail) => {
   exclusive("drafts", async () => {
     await saveDrafts();
@@ -48,6 +49,7 @@ const claimDraft = (r, start) => new Promise((ok, fail) => {
 /** Hooks fürs Formular, solange `draft` noch in der Liste liegt: beim Speichern sperren, danach herausnehmen. */
 function hooksFor(draft) {
   return {
+    claim: (start) => claimDraft(draft, start),
     onSaving: (on) => { held[on ? "add" : "delete"](draft); if (activeReview) activeReview.refresh(); },
     onStored: () => {
       const at = drafts.indexOf(draft);
@@ -157,7 +159,7 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     ui.lock(true);
     for (const [i, item] of list.entries()) {
       if (list.length > 1) ui.say(slot, esc(t("capture.photos.loading", { i: i + 1, n: list.length })));
-      try { next.push({ id: crypto.randomUUID(), ...item, thumb: URL.createObjectURL(await compressImage(item.file, list.length > 1 ? 240 : 900, 0.7)) }); }
+      try { next.push({ id: newId(), ...item, thumb: URL.createObjectURL(await compressImage(item.file, list.length > 1 ? 240 : 900, 0.7)) }); }
       catch (e) { unreadable++; }
       if (gone) break;
     }
