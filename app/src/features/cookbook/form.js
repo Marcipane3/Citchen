@@ -10,6 +10,7 @@ import { makeIngredientEditor } from "../../ui/ingredientRows.js";
 import { openSheet } from "../../ui/sheet.js";
 import { handOver } from "../capture/photoInbox.js";
 import { navigate } from "../../router.js";
+import { putUnfinished, dropUnfinished } from "./unfinished.js";
 import { openDetail } from "./detail.js";
 import { t, tCat, tCuisine, tSeason, tDifficulty, canonicalCuisine, canonicalSeason } from "../../i18n.js";
 
@@ -30,10 +31,11 @@ export function similarNoteHtml(name) {
  * Sammel-Erfassung — gespeichert wird dort erst mit „Ausgewählte speichern“, kein Duplikat).
  * onSaving(läuft): Speichern hat begonnen / ist gescheitert (der Entwurf ist solange für die Liste gesperrt).
  * onStored(): das neue Rezept liegt lokal, Drive steht noch aus (Foto-Entwurf aus der Warteliste nehmen, #275).
+ * restored: Eintrag aus unfinished.js — das Formular macht mit dem getippten Stand weiter (#281).
  */
-export function openForm(existing, { draft = false, onSubmit = null, onSaving = () => {}, onStored } = {}) {
-  const prefill = existing || null;       // füllt die Felder
-  const ed = draft ? null : prefill;      // nur echte Rezepte werden aktualisiert
+export function openForm(existing, { draft = false, onSubmit = null, onSaving = () => {}, onStored, restored = null } = {}) {
+  const prefill = restored ? { ...existing, ...restored.fields } : existing || null; // füllt die Felder
+  const ed = draft ? null : existing || null; // nur echte Rezepte werden aktualisiert
 
   const html = `
     <div class="sheet-head"><span class="cat-label">${draft ? t("form.reviewDraft") : ed ? t("form.editRecipe") : t("form.newRecipe")}</span><button class="icon-btn close" aria-label="${t("common.close")}">✕</button></div>
@@ -71,7 +73,12 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
     <button class="save-btn">${onSubmit ? t("form.apply") : t("common.save")}</button>
   `;
 
-  const { el, close } = openSheet(html);
+  const formId = restored ? restored.id : crypto.randomUUID();
+  const { el, close } = openSheet(html, { onClose: () => {
+    document.removeEventListener("visibilitychange", keepUnfinished);
+    window.removeEventListener("pagehide", keepUnfinished);
+    dropUnfinished(formId);
+  } });
 
   if (prefill) {
     el.querySelector("#f-name").value = prefill.name || "";
@@ -100,7 +107,10 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
   const readForm = () => {
     const pairs = getIng();
     const picks = {}; // Zeilentext → gewählte Stamm-ID (#164)
-    for (const p of pairs) if (p.ing) picks[p.line] = p.ing;
+    for (const p of pairs) {
+      const ing = p.ing || restored?.picks?.[p.line]; // vor dem Neuladen gewählt
+      if (ing) picks[p.line] = ing;
+    }
     const fields = {
       name: el.querySelector("#f-name").value.trim(),
       category: el.querySelector("#f-cat").value,
@@ -121,7 +131,20 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
   };
   // #209: Stand beim Öffnen. Gespeichert wird nur, was hier geändert wurde: was ein Abgleich inzwischen
   // an anderen Feldern mitgebracht hat, bleibt, und ohne Änderung entsteht keine eigene Version.
-  const opened = readForm().fields;
+  const opened = restored ? restored.opened : readForm().fields;
+
+  // #281: Getipptes sichern, wenn die App in den Hintergrund geht oder neu lädt.
+  let stored = false;
+  function keepUnfinished(e) {
+    if (stored || (e.type === "visibilitychange" && document.visibilityState !== "hidden")) return;
+    const { fields, picks } = readForm();
+    if (!Object.keys(changedFields(opened, fields)).length) { dropUnfinished(formId); return; }
+    putUnfinished({ id: formId, editId: ed ? ed.id : undefined, from: restored ? restored.from : draft && existing ? JSON.stringify(existing) : undefined, opened, fields, picks });
+  }
+  /** Lokal gespeichert, auch wenn der Drive-Abgleich noch läuft: nicht mehr zum Weitermachen anbieten. */
+  const formStored = () => { stored = true; dropUnfinished(formId); };
+  document.addEventListener("visibilitychange", keepUnfinished);
+  window.addEventListener("pagehide", keepUnfinished);
 
   if (!prefill) {
     // US-09: Foto in zwei Tipps von der Startseite. Gelesen und geprüft wird in der Erfassung.
@@ -158,12 +181,14 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
           Object.assign(x, repairedFields(x, fields), changed); // Ungültiges ersetzt das Formular immer, sonst scheitert jedes Speichern
           const items = itemsForSave(x, index, picks);
           if (items) x.items = items;
-        });
+        }, { onStored: formStored });
         close();
         openDetail(ed.id); // v1-Verhalten: zurück zur Rezeptansicht
       } else {
         const items = itemsForSave(fields, index, picks);
-        const saved = await addRecipe(items ? { ...fields, items } : fields, { onStored });
+        const saved = await addRecipe(items ? { ...fields, items } : fields, {
+          onStored: () => { formStored(); return onStored && onStored(); },
+        });
         close();
         if (draft) openDetail(saved.id); // Review-Flow: das Ergebnis direkt zeigen
       }

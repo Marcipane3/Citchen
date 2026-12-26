@@ -6,7 +6,8 @@ import * as db from "../../data/db.js";
 import { getStaples } from "../../data/settings.js";
 import { parsePhotos } from "./parse.js";
 import { groupPhotos, remainingPhotos, estimateCost, stopsQueue, MAX_PHOTOS } from "./photoQueue.js";
-import { takeHandedOver, takeShared } from "./photoInbox.js";
+import { handOver, takeHandedOver, takeShared } from "./photoInbox.js";
+import { savePicked, loadPicked } from "./photoStore.js";
 import { createReview, held } from "./review.js";
 import { openForm } from "../cookbook/form.js";
 import { compressImage, pickPhotos, esc } from "../../ui/helpers.js";
@@ -17,7 +18,16 @@ const DRAFTS_KEY = "captureDrafts";
 // Modulweit, damit ein Aufruf, der nach dem Verlassen der Ansicht fertig wird, seinen Entwurf noch ablegt.
 let drafts = null;
 let activeReview = null;
-let kept = []; // noch nicht gelesene Fotos beim Verlassen der Ansicht (z. B. um den KI-Schlüssel einzutragen)
+let kept = { book: "", photos: [] }; // noch nicht gelesene Fotos beim Verlassen der Ansicht (z. B. um den KI-Schlüssel einzutragen)
+let restored = false;  // gesicherte Fotos von vor dem Neuladen schon geholt? (#281)
+let activeView = null; // offene Ansicht: { book(), unread(), giveBack(photos, book), collect() }
+const runs = new Set(); // laufende Lese-Vorgänge: { rest } — was davon noch nicht gelesen ist
+
+/** Alles Ungelesene sichern: laufende Vorgänge (auch aus einer verlassenen Ansicht) und die Auswahl. */
+const saveAll = () => savePicked({
+  book: activeView ? activeView.book() : kept.book,
+  photos: [...[...runs].flatMap((r) => r.rest), ...(activeView ? activeView.unread() : kept.photos)],
+});
 
 async function loadDrafts() {
   if (!drafts) {
@@ -27,6 +37,25 @@ async function loadDrafts() {
   return drafts;
 }
 const saveDrafts = () => db.kvSet(DRAFTS_KEY, drafts).catch((e) => console.warn("Entwürfe nicht gesichert:", e));
+
+/** Hooks fürs Formular, solange `draft` noch in der Liste liegt: beim Speichern sperren, danach herausnehmen. */
+function hooksFor(draft) {
+  return {
+    onSaving: (on) => { held[on ? "add" : "delete"](draft); if (activeReview) activeReview.refresh(); },
+    onStored: () => {
+      const at = drafts.indexOf(draft);
+      if (at >= 0) drafts.splice(at, 1);
+      if (activeReview) activeReview.refresh();
+      return saveDrafts();
+    },
+  };
+}
+
+/** #281: dieselben Hooks für ein fortgesetztes Formular; json = der Entwurf, wie er beim Öffnen war. Sonst {}. */
+export async function draftHooks(json) {
+  const draft = json && (await loadDrafts()).find((d) => JSON.stringify(d) === json);
+  return draft ? hooksFor(draft) : {};
+}
 
 export function photoCardHtml() {
   return `
@@ -60,7 +89,9 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
   const runBtn = card.querySelector("#cap-photo-analyze");
   const stopBtn = card.querySelector("#cap-photo-stop");
   const clearBtn = card.querySelector("#cap-photo-clear");
-  let photos = kept;    // { file, thumb (Object-URL), joined, failed? }
+  let photos = kept.photos; // { id, file, thumb (Object-URL), joined, failed? }
+  let reading = false;
+  let late = [];        // kam zurück, während hier gelesen wird
   let stopped = false;
   let gone = false;
 
@@ -74,6 +105,7 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     for (const p of photos) if (!next.some((n) => n.thumb === p.thumb)) URL.revokeObjectURL(p.thumb);
     photos = next;
     paint();
+    saveAll();
   }
 
   function paint() {
@@ -96,6 +128,7 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
         if (ui.isRunning()) return;
         photos[+b.dataset.i].joined = !photos[+b.dataset.i].joined;
         paint();
+        saveAll();
       };
     });
     runBtn.textContent = t("capture.photos.run", { n: photos.length, usd: estimateCost(groups).toFixed(2) });
@@ -103,45 +136,78 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
 
   /** Neue Fotos hinten anhängen: die Kamera liefert immer nur eines, ein Rezept hat oft mehrere Seiten.
    *  Vorschaubilder klein rechnen: 80 Fotos in voller Größe sprengen den Speicher eines Handys. */
-  async function pick(files) {
+  const pick = (files) => add(files.map((file) => ({ file, joined: false })));
+
+  /** restoring: gesicherte Fotos zurückholen — die ersetzen nichts. false = Ansicht inzwischen verlassen. */
+  async function add(files, { restoring = false } = {}) {
     // Was die KI nicht lesen konnte, ersetzt die neue Auswahl: sonst bezahlt man es beim nächsten Versuch mit.
-    const keep = () => photos.filter((p) => !p.failed);
+    const keep = () => photos.filter((p) => restoring || !p.failed);
     const room = MAX_PHOTOS - keep().length;
     const list = files.slice(0, room);
     const next = [];
     let unreadable = 0;
     ui.lock(true);
-    for (const [i, file] of list.entries()) {
+    for (const [i, item] of list.entries()) {
       if (list.length > 1) ui.say(slot, esc(t("capture.photos.loading", { i: i + 1, n: list.length })));
-      try { next.push({ file, thumb: URL.createObjectURL(await compressImage(file, list.length > 1 ? 240 : 900, 0.7)), joined: false }); }
+      try { next.push({ id: crypto.randomUUID(), ...item, thumb: URL.createObjectURL(await compressImage(item.file, list.length > 1 ? 240 : 900, 0.7)) }); }
       catch (e) { unreadable++; }
       if (gone) break;
     }
     ui.lock(false);
-    if (gone) { next.forEach((p) => URL.revokeObjectURL(p.thumb)); return; }
+    if (gone) { next.forEach((p) => URL.revokeObjectURL(p.thumb)); return false; }
     setPhotos([...keep(), ...next]);
     ui.say(slot, unreadable ? "⚠️ " + esc(t("capture.err.badPhoto"))
       : files.length > room ? esc(t("capture.photos.max", { n: MAX_PHOTOS })) : "");
+    return true;
   }
 
   card.querySelector("#cap-camera").onclick = () => pickPhotos(pick, { camera: true });
   card.querySelector("#cap-photo").onclick = () => pickPhotos(pick);
   clearBtn.onclick = () => { setPhotos([]); ui.say(slot, ""); };
+  bookInput.oninput = () => { if (photos.length) saveAll(); };
 
-  /** Fotos vom „+“-Formular oder aus dem Teilen-Menü: gleich gewählt zeigen, gelesen wird erst auf Knopfdruck. */
+  /** Ansicht verlassen, bevor die Fotos da waren: an die offene weitergeben, sonst an die nächste. */
+  function passOn(files) {
+    handOver(files);
+    if (activeView) activeView.collect();
+  }
+
+  /** Beim Öffnen: gesicherte Fotos von vor einem Neuladen, dann die vom „+“-Formular oder aus dem Teilen-Menü.
+   *  Gleich gewählt zeigen, gelesen wird erst auf Knopfdruck. */
   async function receive() {
     const files = takeHandedOver();
-    if (shared) {
-      history.replaceState(null, "", "#/capture"); // Neuladen fragt nicht noch einmal nach geteilten Fotos
-      files.push(...await takeShared());
-      if (gone) return;
-      if (!files.length) { ui.say(slot, "⚠️ " + esc(t("capture.photos.shareFailed"))); return; }
+    if (shared) history.replaceState(null, "", "#/capture"); // Neuladen fragt nicht noch einmal nach geteilten Fotos
+    if (!restored) {
+      ui.lock(true);
+      const old = await loadPicked();
+      ui.lock(false);
+      if (!gone && old.photos.length) {
+        bookInput.value ||= old.book;
+        await add(old.photos, { restoring: true });
+      }
+      if (!gone) restored = true;
     }
+    if (shared) files.push(...await takeShared());
+    if (gone) { passOn(files); return; }
+    if (shared && !files.length) { ui.say(slot, "⚠️ " + esc(t("capture.photos.shareFailed"))); return; }
     if (!files.length) return;
-    await pick(files);
-    if (!gone) card.scrollIntoView({ block: "start" });
+    if (!await pick(files)) { passOn(files); return; }
+    // Steht oben „Noch nicht gespeichert“ (#281), soll man auch das sehen.
+    if (container.querySelector("#cap-unfinished").hidden) card.scrollIntoView({ block: "start" });
   }
-  kept = [];
+  if (photos.length) bookInput.value = kept.book;
+  kept = { book: "", photos: [] };
+  const view = {
+    /** Rest eines Laufs aus der vorigen Ansicht. */
+    giveBack(list, book) {
+      if (list.length) bookInput.value ||= book;
+      if (reading) late.push(...list); else setPhotos([...list, ...photos]);
+    },
+    book: () => bookInput.value,
+    unread: () => (reading ? late : photos), // was gerade gelesen wird, steht in `runs`
+    collect() { if (!ui.isRunning()) pick(takeHandedOver()); },
+  };
+  activeView = view;
   paint();
   receive();
 
@@ -159,6 +225,9 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     const failed = [];
     let done = 0, read = 0, lastError = null, single = null, wake = null;
     stopped = false;
+    reading = true;
+    const run = { rest: remainingPhotos(groups, 0) };
+    runs.add(run);
     ui.lock(true);
     if (many) {
       stopBtn.style.display = ""; stopBtn.disabled = false; stopBtn.textContent = t("capture.photos.stop");
@@ -184,38 +253,39 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
           failed.push(group.map((p) => ({ ...p, failed: true })));
           done++;
         }
+        run.rest = remainingPhotos(groups, done, failed);
+        await saveAll(); // lädt die App jetzt neu, wird nichts zweimal bezahlt
       }
     } finally {
       try { if (wake) wake.release(); } catch (e) { /* egal */ }
       ui.lock(false);
       stopBtn.style.display = "none";
     }
-    if (gone) return;
-    setPhotos(remainingPhotos(groups, done, failed));
+    reading = false;
+    runs.delete(run);
+    const rest = [...late, ...remainingPhotos(groups, done, failed)];
+    late = [];
+    if (gone) {
+      for (const p of photos) if (!rest.some((n) => n.thumb === p.thumb)) URL.revokeObjectURL(p.thumb);
+      if (activeView) activeView.giveBack(rest, book);
+      else { kept = { book: kept.book || book, photos: [...rest, ...kept.photos] }; saveAll(); }
+      return;
+    }
+    setPhotos(rest);
     const msg = [];
     if (read) msg.push(single ? "✓ " + t("capture.gotRecipe") : t("capture.photos.doneN", { n: read }));
     if (lastError) msg.push(ui.errorHtml(lastError));
     if (many && photos.length) msg.push(esc(t("capture.photos.leftN", { n: photos.length })));
     ui.say(slot, msg.join("<br>"));
     // Ein Foto, ein Rezept: direkt ins Prüf-Formular. Bis zum Speichern bleibt es auch als Entwurf liegen.
-    if (single) openForm(single, {
-      draft: true,
-      onSaving: (on) => { held[on ? "add" : "delete"](single); if (activeReview) activeReview.refresh(); },
-      onStored: () => {
-        const at = drafts.indexOf(single);
-        if (at >= 0) drafts.splice(at, 1);
-        if (activeReview) activeReview.refresh();
-        return saveDrafts();
-      },
-    });
+    if (single) openForm(single, { draft: true, ...hooksFor(single) });
   };
 
   return () => {
     gone = true;
     stopped = true;
     if (activeReview === review) activeReview = null;
-    // Kamerafotos liegen oft nicht in der Galerie. Während eines Laufs nicht: der ist noch dran.
-    if (ui.isRunning()) photos.forEach((p) => URL.revokeObjectURL(p.thumb));
-    else kept = photos;
+    if (activeView === view) activeView = null;
+    kept = { book: bookInput.value, photos: reading ? [] : photos }; // sonst gibt der Lauf am Ende den Rest zurück
   };
 }

@@ -8,7 +8,7 @@ export const SHARE_CACHE = "citchen-shared-photos";
 let handed = [];
 
 /** Gewählte Fotos für die nächste Erfassungs-Ansicht bereitlegen. */
-export function handOver(files) { handed = [...files]; }
+export function handOver(files) { handed = [...handed, ...files]; }
 
 /** Bereitgelegte Fotos abholen (einmal). */
 export function takeHandedOver() {

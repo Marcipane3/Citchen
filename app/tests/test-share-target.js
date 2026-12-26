@@ -97,6 +97,7 @@ test("share: the worker leaves every other POST alone and never deletes the shar
 
 test("photos picked on the start page are handed over once", () => {
   handOver(["a", "b"]);
-  assertDeepEqual(takeHandedOver(), ["a", "b"]);
+  handOver(["c"]);
+  assertDeepEqual(takeHandedOver(), ["a", "b", "c"]);
   assertDeepEqual(takeHandedOver(), []);
 });
