@@ -3,7 +3,7 @@
 // IndexedDB (kv "captureDrafts"): abbrechen, Ansicht wechseln oder App schließen verliert nichts Bezahltes.
 
 import { exclusive, newId } from "../../data/windows.js";
-import { getStaples } from "../../data/settings.js";
+import { getStaples, getAiLanguage } from "../../data/settings.js";
 import { parsePhotos } from "./parse.js";
 import { groupPhotos, remainingPhotos, estimateCost, stopsQueue, MAX_PHOTOS } from "./photoQueue.js";
 import { handOver, takeHandedOver, takeShared } from "./photoInbox.js";
@@ -268,12 +268,12 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
       try { if ("wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); } catch (e) { /* egal */ }
     }
     try {
-      const [staples] = await Promise.all([getStaples().catch(() => []), loadDrafts()]);
+      const [staples, language] = await Promise.all([getStaples().catch(() => []), getAiLanguage().catch(() => undefined), loadDrafts()]);
       for (const group of groups) {
         if (stopped || unstored.length) break; // #291: Handy voll — nichts mehr bezahlen, was nur auf dem Bildschirm läge
         ui.showBusy(slot, many ? t("capture.photos.progress", { i: done + 1, n: groups.length }) : t("capture.reading"), many ? t("capture.photos.keepOpen") : "");
         try {
-          const recipes = await parsePhotos({ blobs: group.map((p) => p.file), book, staples });
+          const recipes = await parsePhotos({ blobs: group.map((p) => p.file), book, staples, language });
           read += recipes.length;
           if (!many && recipes.length === 1) single = recipes[0];
           drafts.push(...recipes);

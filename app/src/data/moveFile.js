@@ -16,6 +16,7 @@
 // KI-Verbrauch werden stattdessen verlustfrei zusammengeführt (keine Rückfrage nötig).
 
 import { DEFAULT_PROFILE } from "../ai/prompts.js";
+import { AI_LANGUAGES } from "../ai/languages.js";
 import { CHAT_MODELS, CHAT_MODEL_SUCCESSORS } from "../ai/models.js";
 import { SORTS } from "../features/cookbook/filter.js";
 import { sanitizeItem } from "./listFile.js";
@@ -211,6 +212,7 @@ export const ENTRIES = Object.freeze([
   { name: "deviceId", section: "prefs", src: { kv: "deviceId" }, check: deviceId, fillOnly: true },
   { name: "theme", section: "prefs", src: { kv: "theme" }, check: oneOf(["system", "light", "dark"]) },
   { name: "model", section: "prefs", src: { ls: "kochv2_model" }, check: oneOf(MODEL_IDS) },
+  { name: "aiLanguage", section: "prefs", src: { kv: "aiLanguage" }, check: oneOf(AI_LANGUAGES.map((l) => l.id)) },
   { name: "cookbookSort", section: "prefs", src: { ls: "kochv2_sort" }, check: oneOf(SORTS) },
   { name: "shopSort", section: "prefs", src: { kv: "shopSort" }, check: oneOf(["aisle", "alpha"]) },
   { name: "cookPortions", section: "prefs", src: { ls: "kochv2_cookPortions", json: true }, check: portions },
