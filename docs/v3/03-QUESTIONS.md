@@ -84,7 +84,7 @@ has been answered. Tick as you go; write the answer next to the question.
 - [ ] Open the Google Play developer account ($25 once; identity verification takes days).
 - [ ] Write down 12+ Android testers with their Google e-mail addresses.
 - [ ] Two-account test of the shared shopping list with your partner (steps in `v2/docs/SHARING.md`).
-- [ ] Collect or take photos of about 30 dishes you have cooked; note which recipe each belongs to.
+- [x] *(not needed: starter recipe photos dropped 2026-12-26)* Collect or take photos of about 30 dishes you have cooked.
 - [ ] Review the sources for the "Gesund & Langlebig" hub when the draft exists.
 
 ## Part 2 · Checks Claude Code runs before building
@@ -149,12 +149,12 @@ No answers needed from Marcel here. Changes since 2026-10-01 are marked.
 - [x] **C-11.** Prompt caching on the assistant system prompt. *(v2.16; hits on Haiku 4.5 only from 4,096 tokens — see V2 Q5.)*
 - [ ] **C-12.** *(deferred to v3.5/v4)* Proxy design for a shared key. Only requirement now: all
       model calls stay behind `ai/client.js`.
-- [ ] **C-24.** *(deferred to v3.x)* AI spend display: price table in one config, monthly counter,
+- [ ] **C-24.** *(v3.0, Marcel 2026-12-26)* AI spend display: price table in one config, monthly counter,
       default limit, warning only (no block), wording that it is an estimate.
 
 ### Content
 
-- [ ] **C-21.** *(new)* Photo pipeline on 5 sample recipes: resize/WebP step for Marcel's ~30 own
+- [x] **C-21.** *(not needed: dropped 2026-12-26)* Photo pipeline on 5 sample recipes: resize/WebP step for Marcel's ~30 own
       photos, one AI image tool for the other ~75, real file sizes, one-time cost, licence terms.
 
 ### Quality and safety
@@ -176,10 +176,19 @@ No answers needed from Marcel here. Changes since 2026-10-01 are marked.
 
 - [ ] **C-17.** Privacy policy draft: Drive data stays with the user, AI calls go from the device
       to Anthropic with the user's own key, local storage, no tracking.
-- [ ] **C-18.** Image licences for default photos; attribution for nutrition data (Frida/USDA).
+- [ ] **C-18.** Attribution for nutrition data (Frida/USDA).
 - [ ] **C-19.** *(not applicable for v3.0: no monetisation)* DSA trader declaration.
 
 ## Part 3 · Answered
+
+### Round 6 (2026-12-26) — one larger v3.0 release
+
+| Question | Marcel's answer |
+|----------|-----------------|
+| Shopping to stock · AI spend display | Yes, both in the next v3.0 release |
+| "Gesund & Langlebig" page | Yes, after reviewing it first |
+| Weekly calories in the planner | Wait for the nutrition goal work |
+| Photos for the starter recipes | Remove completely (replaces T-5 and F6 for photos) |
 
 ### Round 4 (2026-11-18) — replan for the new pace
 

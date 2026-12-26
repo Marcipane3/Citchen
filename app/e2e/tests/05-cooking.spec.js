@@ -296,3 +296,89 @@ test("Kochmodus: fired timer stays done until tapped, tap clears without restart
   await expect(timer).not.toHaveClass(/running/);
   await expect(page.locator(".timer-chip")).toHaveCount(0);
 });
+
+// Bildschirm bleibt an: Fake-Sperre, die sich wie der Browser verhält (weg, sobald die App verdeckt ist).
+async function fakeWakeLock(page) {
+  await page.addInitScript(() => {
+    window.wake = { held: 0, requests: 0, refuse: false, hidden: false, current: null };
+    Object.defineProperty(document, "visibilityState", { get: () => (window.wake.hidden ? "hidden" : "visible") });
+    Object.defineProperty(navigator, "wakeLock", { value: { request: async () => {
+      window.wake.requests++;
+      if (window.wake.refuse) throw new DOMException("refused", "NotAllowedError");
+      const lock = new EventTarget();
+      lock.released = false;
+      lock.release = async () => {
+        if (lock.released) return;
+        lock.released = true; window.wake.held--;
+        lock.dispatchEvent(new Event("release"));
+      };
+      window.wake.held++; window.wake.current = lock;
+      return lock;
+    } } });
+    window.setHidden = (hidden) => {
+      window.wake.hidden = hidden;
+      if (hidden && window.wake.current) window.wake.current.release();
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+  });
+}
+const held = (page) => page.evaluate(() => window.wake.held);
+
+test("cooking mode keeps the screen on in both views, and again after leaving the app and coming back", async ({ page }) => {
+  await fakeWakeLock(page);
+  await openApp(page, "cook/r01");
+  await expect.poll(() => held(page)).toBe(1);
+  for (const mode of ["pager", "list"]) {
+    await page.locator(`.ms[data-mode="${mode}"]`).click();
+    expect(await held(page)).toBe(1);
+    await page.evaluate(() => window.setHidden(true));
+    expect(await held(page)).toBe(0);
+    await page.evaluate(() => window.setHidden(false));
+    await expect.poll(() => held(page)).toBe(1);
+  }
+  await expect(page.locator(".waketext")).toContainText("Screen stays on");
+
+  // Verlassen: frei, und auch nach einer Rückkehr in die App nicht wieder angefordert.
+  await page.locator(".cook-top .close").click();
+  await expect.poll(() => held(page)).toBe(0);
+  const before = await page.evaluate(() => window.wake.requests);
+  await page.evaluate(() => { window.setHidden(true); window.setHidden(false); });
+  await page.locator("#menuBtn").click();
+  expect(await page.evaluate(() => window.wake.requests)).toBe(before);
+});
+
+test("cooking mode takes the screen lock back when the phone drops it while the app is open", async ({ page }) => {
+  await fakeWakeLock(page);
+  await openApp(page, "cook/r01");
+  await expect.poll(() => held(page)).toBe(1);
+  await page.evaluate(() => window.wake.current.release());
+  expect(await held(page)).toBe(0);
+  await expect.poll(() => held(page)).toBe(1); // ohne Antippen
+});
+
+test("cooking mode says so when the phone refuses to keep the screen on, and tries again on the next tap", async ({ page }) => {
+  await fakeWakeLock(page);
+  await page.addInitScript(() => { window.wake.refuse = true; });
+  await openApp(page, "cook/r01");
+  await expect(page.locator(".waketext")).toContainText("isn’t letting the screen stay on");
+  await page.evaluate(() => { window.wake.refuse = false; });
+  await page.locator('.ms[data-mode="pager"]').click();
+  await expect.poll(() => held(page)).toBe(1);
+  await expect(page.locator(".waketext")).toContainText("Screen stays on");
+});
+
+test("cooking mode: leaving and returning while the first request is still open ends with the screen kept on", async ({ page }) => {
+  await fakeWakeLock(page);
+  await page.addInitScript(() => {
+    const real = navigator.wakeLock.request;
+    let first = true;
+    navigator.wakeLock.request = () => {
+      if (!first) return real();
+      first = false;
+      return new Promise((_, no) => { window.refuseFirst = () => no(new DOMException("hidden", "NotAllowedError")); });
+    };
+  });
+  await openApp(page, "cook/r01");
+  await page.evaluate(() => { window.setHidden(true); window.setHidden(false); window.refuseFirst(); });
+  await expect.poll(() => held(page)).toBe(1);
+});

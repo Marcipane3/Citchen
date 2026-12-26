@@ -13,6 +13,8 @@ import { navigate } from "../../router.js";
 import { isPremium } from "../../ai/gate.js";
 import { t, tCat, tLastCooked } from "../../i18n.js";
 import { estimateNutrition, formatMacros } from "../../data/nutrition.js";
+import { goalShare } from "../../data/nutritionGoal.js";
+import { getNutritionGoal } from "../../data/settings.js";
 
 function tippsHTML(r) {
   if (!r.tips) return "";
@@ -34,8 +36,23 @@ function tippsHTML(r) {
 function nutritionHTML(r) {
   const m = formatMacros(estimateNutrition(r, getItemIndex()));
   if (!m) return "";
-  const cells = ["kcal", "protein", "carbs", "fat"].map((k) => `<span class="nut-cell"><b>${esc(m[k])}</b> ${esc(t("detail.nut." + k))}</span>`).join(" · ");
+  const cells = ["kcal", "protein", "carbs", "fat"].map((k) => `<span class="nut-cell"><b>${esc(m[k])}</b>${k === "kcal" ? "" : " " + esc(t("detail.nut." + k))}</span>`).join(" · ");
   return `<p class="nutrition" style="font-size:13px;color:var(--muted);margin-top:4px">${cells} <span class="nut-per">(${esc(t(m.per === "piece" ? "detail.nut.perPiece" : "detail.nut.perServing"))})</span></p>`;
+}
+
+/** Zeile unter den Nährwerten: Anteil am Tagesziel. Nur mit Zielwert (kcal oder Protein), nur auf diesem Gerät. */
+async function showGoalShare(el, r) {
+  const line = el.querySelector(".nutrition");
+  if (!line) return;
+  const est = estimateNutrition(r, getItemIndex());
+  const share = goalShare(est, await getNutritionGoal());
+  if (!share) return;
+  const a = est.approx ? "≈ " : "";
+  const parts = ["kcal", "protein"].filter((k) => share[k] !== null).map((k) => t("detail.nut.share." + k, { n: a + share[k] }));
+  const p = document.createElement("p");
+  p.className = "nut-goal";
+  p.textContent = t(est.per === "piece" ? "detail.nut.sharePiece" : "detail.nut.shareServing", { v: parts.join(` ${t("detail.nut.and")} `) });
+  line.after(p);
 }
 
 export function openDetail(id) {
@@ -88,6 +105,7 @@ export function openDetail(id) {
 
   // Bilder laden
   loadHeroInto(el.querySelector(".hero"), r);
+  showGoalShare(el, r).catch(() => {}); // nur eine Zusatzzeile: ohne sie bleibt das Rezept vollständig
   el.querySelectorAll("[data-photo]").forEach((ph) => {
     if (drive.isSignedIn()) {
       drive.imageUrl(ph.dataset.photo).then((u) => { ph.style.backgroundImage = `url("${u}")`; }).catch(() => {});

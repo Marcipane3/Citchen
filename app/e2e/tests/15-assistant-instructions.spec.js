@@ -1,7 +1,7 @@
 // Flow 15 — Assistenten-Anweisungen (Q4.2, #70): in den Einstellungen bearbeiten, speichern,
 // fehlende Variablen wieder einfügen, zurücksetzen — und was davon beim Assistenten ankommt.
 import { test, expect } from "../support/fixtures.js";
-import { openApp, menu, tab, saveKey, aiSettings } from "../support/app.js";
+import { openApp, menu, tab, sheet, saveKey, aiSettings } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
 const PIRATE = "Antworte wie ein Pirat, Arrr!";
@@ -143,9 +143,11 @@ test("Q4.2: Planner-Anfrage bleibt bei den Default-Anweisungen", async ({ page, 
   await tab(page, "planner");
   await page.locator("#genBtn").click();
   await expect(page.locator("#plan-days .plan-day")).toHaveCount(7);
-  await page.evaluate(() => { window.prompt = () => "Mehr Pasta"; });
   ai.reply(JSON.stringify({ type: "plan", days: {}, note: "" }));
   await page.locator("#aiBtn").click();
+  const wish = await sheet(page);
+  await wish.locator(".dlg-input").fill("Mehr Pasta");
+  await wish.locator(".dlg-ok").click();
   await expect.poll(() => ai.requests.length).toBe(1);
   const sys = JSON.stringify(ai.requests[0].body.system);
   expect(sys).not.toContain("Pirat");
@@ -171,4 +173,5 @@ test("M3: gespeichertes Ernährungsziel steht im System-Prompt der nächsten Ass
   expect(sys).toContain("2000 kcal");
   expect(sys).toContain("120 g");
   expect(sys).toContain("no medical claims");
+  expect(sys).toMatch(/\|\d+kcal P\d+ C\d+ F\d+/); // Nährwerte der Rezepte zum Vergleichen
 });

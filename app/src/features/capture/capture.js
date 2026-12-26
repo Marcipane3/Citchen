@@ -11,7 +11,7 @@ import { parseCapture, draftFromInput, parseBulk, CaptureParseError } from "./pa
 import { photoCardHtml, wirePhotos, draftHooks } from "./photos.js";
 import { createReview } from "./review.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
-import { getProfile, getStaples } from "../../data/settings.js";
+import { getProfile, getStaples, getNutritionGoal } from "../../data/settings.js";
 import { openForm } from "../cookbook/form.js";
 import { listAbandoned, putUnfinished, dropUnfinished } from "../cookbook/unfinished.js";
 import { getStoredRecipe } from "../../store.js";
@@ -191,8 +191,8 @@ ${photoCardHtml()}
     lock(true);
     showBusy(bulkSlot, generate ? t("capture.building") : t("capture.reading"));
     try {
-      const [profile, staples] = await Promise.all([getProfile().catch(() => null), getStaples().catch(() => [])]);
-      const recipes = await parseBulk({ text, generate, wish: generate ? text : "", count: 6, profile, staples });
+      const [profile, staples, goal] = await Promise.all([getProfile().catch(() => null), getStaples().catch(() => []), getNutritionGoal().catch(() => null)]);
+      const recipes = await parseBulk({ text, generate, wish: generate ? text : "", count: 6, profile, goal, staples });
       say(bulkSlot, "");
       bulkReview.show(recipes);
     } catch (e) {

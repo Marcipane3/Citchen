@@ -107,6 +107,16 @@
 .sheet-head .hd-r { display: flex; gap: 8px; align-items: center; }
 .icon-btn.close { color: #c0392b; border-color: rgba(192, 57, 43, .35); font-size: 17px; font-weight: 700; }
 
+/* Rückfrage, Eingabe, Hinweis (ui/dialog.js): über Kochmodus (60) und Tour (80) */
+.overlay.dlg { z-index: 90; }
+.dlg-msg { font-size: 16px; line-height: 1.5; margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.dlg-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.dlg-examples .chip { min-height: 44px; }
+.dlg-note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+.dlg-btns { display: flex; gap: 10px; margin-top: 18px; }
+.dlg-btns > * { flex: 1; min-height: 48px; }
+.dlg-ok:disabled { opacity: .5; }
+
 /* ---------- Detail ---------- */
 .hero { width: 100%; height: 210px; border-radius: 18px; background: var(--line-soft) center/cover no-repeat; margin: 8px 0 6px; display: none; }
 .hero.has-img { display: block; }
@@ -347,13 +357,20 @@ label.check input { width: auto; }
 .spend-over { color: var(--danger); }
 .set-label { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
 .set-section { font-family: var(--font-display); font-size: 18px; margin: 22px 2px 10px; }
-.set-steps { margin: 0 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+.set-steps, .prof-steps { margin: 0 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.6; }
 .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .set-card summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; list-style: none; }
 .set-card summary::-webkit-details-marker { display: none; }
 .set-card summary::after { content: "▾"; margin-left: auto; padding-left: 10px; color: var(--muted); }
 .set-card details[open] > summary::after, .set-fold[open] > summary::after { content: "▴"; }
 .set-fold > summary h3 { margin: 0 !important; }
+.nut-goal { font-size: 13px; color: var(--muted-strong); margin-top: 2px; }
+.ai-guide h4 { margin: 14px 0 4px; font-size: 14px; }
+.ai-guide ul { margin: 0 0 8px; padding-left: 18px; font-size: 14px; line-height: 1.55; }
+.ai-ex { margin: 0 0 8px; padding: 8px 10px; border-left: 3px solid var(--line-soft); font-size: 14px; line-height: 1.5; }
+.ai-ex.good { border-left-color: var(--accent); }
+.ai-ex span { display: block; font-size: 13px; color: var(--muted-strong); }
+.prof-ai { margin: 0 0 12px; }
 .model-opt { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line-soft); cursor: pointer; }
 .model-opt input { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 2px; accent-color: var(--accent); }
 .model-opt .set-note, .model-price { display: block; margin: 2px 0 0; font-weight: 400; }
