@@ -56,6 +56,11 @@ Then run **Advisors → Security** in the dashboard; only the 20 expected warnin
 Marcel applied `20261026220000_p7_hardening.sql` to `wbvhgeqdixrcfeszsiob` via the SQL Editor on
 2026-10-26; the security advisor then showed exactly the 18 warnings expected then.
 
+### Feedback form on prod — done 2026-12-26
+
+Marcel applied `20261226151500_feedback.sql` via the SQL Editor on 2026-12-26. The security advisor then
+showed the 20 expected warnings, and a test message from `next.citchen.de` arrived in `feedback`.
+
 ## Feedback form
 
 - **Read it:** dashboard → Table Editor → `feedback`, newest first. `app` names the build and the address,
