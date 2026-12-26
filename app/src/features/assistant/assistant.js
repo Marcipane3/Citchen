@@ -89,7 +89,7 @@ export function renderAssistant(container) {
       <input id="ai-input" placeholder="${attachedId ? t("assistant.changePlaceholder") : t("assistant.inputPlaceholder")}" />
       <button class="btn-primary" id="ai-send">➤</button>
     </div>
-    <div class="build-line" style="padding-bottom:90px"></div>`;
+    <div id="ai-space" style="height:90px"></div>`;
 
   wireHeader(container, "assistant");
   paintChat(container);
@@ -175,6 +175,8 @@ function paintOptions(container, focus = "") {
       paintOptions(container, `[data-opt="${b.dataset.opt}"]`);
     };
   });
+  // Platz unter dem Chat = Höhe der Leiste: auch bei offener Auswahl lässt sich die letzte Antwort hochschieben.
+  container.querySelector("#ai-space").style.height = container.querySelector(".ai-inputbar").offsetHeight + "px";
   if (focus) el.querySelector(focus)?.focus({ preventScroll: true });
 }
 

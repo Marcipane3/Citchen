@@ -137,7 +137,7 @@ test("a failed question leaves nothing behind; options picked after the ideas co
 });
 
 test("while typing, one tap on Options opens them", async ({ device, ai }) => {
-  const { page } = await device({ hasTouch: true, isMobile: true });
+  const { page } = await device({ touch: true });
   await openApp(page);
   await saveKey(page, KEY);
   await tab(page, "assistant");
