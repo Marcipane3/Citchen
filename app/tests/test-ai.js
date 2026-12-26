@@ -291,7 +291,7 @@ PANTRY (always at home — everything else has to be bought):
 Mehl, Rice
 Spices only: salt, pepper, paprika, cumin, curry, chili flakes, rosemary, nutmeg, cinnamon. Other spices count as to be bought.
 
-COOKBOOK (id|name|category|minutes|effort|cuisine|…):
+COOKBOOK (id|name|category|minutes|effort|difficulty|cuisine|…):
 r01|Linsen-Dal|Vegetarische Hauptgerichte|alltag|Indisch|★5
 r02|Zimtschnecken|Kuchen & Süßes|new
 
@@ -313,7 +313,7 @@ Spices only: salt, pepper, paprika, cumin, curry, chili flakes, rosemary, nutmeg
 FRESH IN THE FRIDGE (available now — use up first):
 Zucchini (2 Stück), Feta
 
-COOKBOOK (id|name|category|minutes|effort|cuisine|…):
+COOKBOOK (id|name|category|minutes|effort|difficulty|cuisine|…):
 r01|Linsen-Dal|Vegetarische Hauptgerichte|alltag|Indisch|★5
 r02|Zimtschnecken|Kuchen & Süßes|new
 
@@ -331,7 +331,7 @@ PANTRY (always at home — everything else has to be bought):
 Rice
 Spices only: salt, pepper, paprika, cumin, curry, chili flakes, rosemary, nutmeg, cinnamon. Other spices count as to be bought.
 
-COOKBOOK (id|name|category|minutes|effort|cuisine|…):
+COOKBOOK (id|name|category|minutes|effort|difficulty|cuisine|…):
 r01|Linsen-Dal|Vegetarische Hauptgerichte|alltag|Indisch|★5
 r02|Zimtschnecken|Kuchen & Süßes|new
 
@@ -351,7 +351,7 @@ PANTRY (always at home — everything else has to be bought):
 Rice
 Spices only: salt, pepper, paprika, cumin, curry, chili flakes, rosemary, nutmeg, cinnamon. Other spices count as to be bought.
 
-COOKBOOK (id|name|category|minutes|effort|cuisine|…):
+COOKBOOK (id|name|category|minutes|effort|difficulty|cuisine|…):
 r01|Linsen-Dal|Vegetarische Hauptgerichte|alltag|Indisch|★5
 r02|Zimtschnecken|Kuchen & Süßes|new
 
@@ -363,7 +363,7 @@ const TPL_ARGS = { recipes: TPL_RX, staples: ["Mehl", "Reis"], fridge: TPL_FRIDG
 const F_PROFILE = profileBlock();
 const F_STOCK = "PANTRY (always at home — everything else has to be bought):\nMehl, Rice\nSpices only: " + DEFAULT_PROFILE.spices + ". Other spices count as to be bought.";
 const F_FRIDGE = "FRESH IN THE FRIDGE (available now — use up first):\nZucchini (2 Stück), Feta";
-const F_RECIPES = "COOKBOOK (id|name|category|minutes|effort|cuisine|…):\n" + buildCollectionContext(TPL_RX);
+const F_RECIPES = "COOKBOOK (id|name|category|minutes|effort|difficulty|cuisine|…):\n" + buildCollectionContext(TPL_RX);
 const ENGLISH_RULE = "(name, ingredients, steps, tips, cuisine, season) ALWAYS in English";
 
 test("Q4.1: DEFAULT_INSTRUCTIONS + TEMPLATE_VARIABLES exportiert, Vorlage = heutiger Text bis Regel 1", () => {

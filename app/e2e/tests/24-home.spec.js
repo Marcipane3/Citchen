@@ -67,7 +67,7 @@ test("#251: nothing fits: the card says so", async ({ page }) => {
   await page.evaluate(async () => {
     const L = await import("/app/src/data/lager.js");
     await L.setPantry([]);
-    await L.setFridge([{ name: "Limetten", menge: "" }]);
+    await L.updateFridge(() => [{ name: "Limetten", menge: "" }]);
   });
   await page.reload();
   await expect(now(page)).toContainText("Nothing fits what you have at home yet.");

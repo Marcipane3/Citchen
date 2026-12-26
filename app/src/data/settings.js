@@ -5,11 +5,13 @@
 import * as db from "./db.js";
 import { getInStock } from "./lager.js";
 import { GOAL_KEY, cleanGoal } from "./nutritionGoal.js";
+import { DEFAULT_AI_LANGUAGE, cleanLanguage } from "../ai/languages.js";
 import { DEFAULT_PROFILE, START_PROFILE, OLD_DEFAULT_PROFILE, DEFAULT_INSTRUCTIONS } from "../ai/prompts.js";
 
 const THEME_KEY = "theme"; // "system" | "light" | "dark"
 const PROFILE_KEY = "cookProfile"; // A3: nutzereditierbares Koch-Profil
 const PROFILE_START_KEY = "cookProfileStart"; // "neutral" = mit START_PROFILE begonnen; fehlt auf Geräten von davor
+const LANGUAGE_KEY = "aiLanguage"; // Sprache der KI-Antworten, nur dieses Gerät
 const INSTRUCTIONS_KEY = "assistantInstructions"; // Q4.2: nur dieses Gerät — nie synchronisiert, nie in rezepte.json
 
 export { DEFAULT_PROFILE };
@@ -100,6 +102,17 @@ const ALWAYS = ["Öl", "Olivenöl", "Wasser", "Salz", "Pfeffer"];
 export async function getStaples() {
   const inStock = await getInStock();
   return [...new Set([...inStock, ...ALWAYS])];
+}
+
+/** Sprache, in der die KI schreibt (id aus ai/languages.js). */
+export async function getAiLanguage() {
+  return cleanLanguage(await db.kvGet(LANGUAGE_KEY, DEFAULT_AI_LANGUAGE));
+}
+
+export async function setAiLanguage(id) {
+  const clean = cleanLanguage(id);
+  await db.kvSet(LANGUAGE_KEY, clean);
+  return clean;
 }
 
 export async function getTheme() {
