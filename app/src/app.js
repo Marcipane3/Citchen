@@ -17,6 +17,7 @@ import { renderAssistant } from "./features/assistant/assistant.js";
 import { renderSettings } from "./features/settings/settings.js";
 import { renderAiSettings } from "./features/settings/aiSettings.js";
 import { renderCapture } from "./features/capture/capture.js";
+import { takeShared } from "./features/capture/photoInbox.js";
 import { renderLager } from "./features/lager/lager.js";
 import { renderGuide } from "./features/guide/guide.js";
 import { initTheme } from "./data/settings.js";
@@ -41,7 +42,7 @@ function mount(name, renderFn) {
 }
 
 async function boot() {
-  console.log("Koch v2 — Build", BUILD);
+  console.log("Citchen — Build", BUILD);
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register(new URL("../sw.js", import.meta.url)).catch(() => {});
@@ -65,6 +66,9 @@ async function boot() {
     })
     .catch((e) => console.warn("Zutaten-Stamm nicht ladbar:", e));
 
+  // Geteilte Fotos, die nie geöffnet wurden (App vorher geschlossen), nicht liegen lassen.
+  if (location.hash !== "#/capture/shared") takeShared();
+
   // 2. Routen (+ J2: feste Tab-Leiste unten, außerhalb von #app)
   mountTabBar();
   router.register("cookbook", () => mount("cookbook", renderCookbook));
@@ -73,6 +77,7 @@ async function boot() {
   router.register("planner", () => mount("planner", renderPlanner));
   router.register("assistant", () => mount("assistant", renderAssistant));
   router.register("capture", () => mount("capture", renderCapture));
+  router.register("capture/shared", () => mount("capture", (c) => renderCapture(c, { shared: true }))); // Teilen-Menü (sw.js)
   router.register("lager", () => mount("lager", renderLager));
   router.register("guide", () => mount("guide", renderGuide));
   router.register("settings", () => mount("settings", renderSettings));

@@ -159,12 +159,14 @@ export function dropConfirmedMinted(base) {
  * gerade zusammengeführten Drive-Stand (z. B. Claudes neues Rezept) nicht kennt. Danach ein ABGLEICH:
  * erst Drive lesen, zusammenführen, dann schreiben — nie mehr blind überschreiben (T1, DG-01).
  * Gibt {meta, recipes, changed?, error?} zurück; recipes = maßgeblicher lokaler Stand danach.
+ * onStored() läuft, sobald die Änderung lokal liegt und als „dirty“ vermerkt ist, vor dem Abgleich (darf selbst nicht speichern); ein Fehler darin hält das Speichern nicht auf.
  */
-export function saveChange(change) {
+export function saveChange(change, { onStored } = {}) {
   return engine.run(async ({ sync: syncNow, getMeta, patchMeta, setStatus }) => {
     const next = change(await db.getAll("recipes"));
     await db.replaceAll("recipes", next);
     const meta = await patchMeta({ updated: new Date().toISOString(), dirty: true });
+    if (onStored) try { await onStored(); } catch (e) { console.warn("Nach dem lokalen Speichern:", e); }
 
     if (!(drive.isSignedIn() && engine.isOnline())) {
       setStatus(RECIPE_STATUS.savedLocal);

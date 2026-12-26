@@ -138,6 +138,7 @@ export const DICT = {
   sync: { confirmDrop: "{n} of {total} recipes are missing on Google Drive. Is the file damaged? OK = apply the deletions · Cancel = keep your local recipes." },
   form: {
     apply: "Apply",
+    photoNote: "The AI reads the photo and fills in the recipe. Or type it in below.", photoLeave: "Continue with the photo? What you typed here is lost.",
     newRecipe: "New recipe", editRecipe: "Edit recipe", reviewDraft: "Review recipe draft",
     similar: "Already in your cookbook: “{name}”",
     name: "Name", namePlaceholder: "e.g. Lentil soup", category: "Category",
@@ -234,7 +235,8 @@ export const DICT = {
   },
   capture: {
     photos: {
-      photosPick: "📷 Choose photos",
+      camera: "📷 Take photo", gallery: "🖼️ From gallery", clear: "Remove photos",
+      shareFailed: "The shared photo didn’t arrive. Please choose it here from your gallery.",
       bookLabel: "From a cookbook? Title (optional)",
       bookPh: "e.g. Ottolenghi – Simple",
       bookNote: "With a title, the AI keeps ingredients and amounts exact, writes the steps briefly in its own words, and notes the book and page. Search for the book title to find them again. For your own kitchen only, not for publishing.",
@@ -247,7 +249,7 @@ export const DICT = {
       doneN: "✓ Read {n} recipe(s). Check and save them below.",
       leftN: "{n} photo(s) not read. They stay selected, so you can try again.",
       loading: "Loading photos… {i} / {n}",
-      max: "At most {n} photos at a time. The first {n} are selected.",
+      max: "At most {n} photos at a time. The rest were left out.",
       keepOpen: "Keep the app open. Finished recipes are kept even if you stop halfway.",
       discard: "Discard the rest",
       discardConfirm: "Discard the drafts you have not saved?",
@@ -396,11 +398,11 @@ export const DICT = {
     },
   },
   guide: {
-    title: "Features & versions", version: "Koch v{v}", updated: "Updated: {d}",
+    title: "Features & versions", version: "Citchen v{v}", updated: "Updated: {d}",
     changelogHeading: "🆕 What's new",
     feats: {
       cookbookT: "📖 Cookbook", cookbookB: "See what you can cook now, browse, search, filter by category/cuisine/season, favorites & ratings.",
-      captureT: "✏️ Capture recipes", captureB: "Manual, photo scan (AI) or URL import (AI) — always reviewed before saving.",
+      captureT: "✏️ Capture recipes", captureB: "Manual, photo scan (AI) or URL import (AI) — always reviewed before saving. On Android, you can also share a photo from your gallery to the installed app.",
       cookingT: "👨‍🍳 Cooking mode", cookingB: "Full screen, portion scaler, step timers, screen stays on.",
       plannerT: "🗓️ Meal plan", plannerB: "Automatic weekly plan: everyday/weekend, lock days, reroll, leftover days.",
       shoppingT: "🛒 Shopping list", shoppingB: "Generated from the plan; in-stock items subtracted automatically.",
@@ -416,7 +418,7 @@ export const DICT = {
     lagerT: "Your stock", lagerB: "Tap what you always have at home. These ingredients stay off your shopping list, and the start page shows what you can cook with them.",
     shoppingT: "Shopping list", shoppingB: "Sorted by aisle. Share the list with your household here, or send friends a link so they can suggest items.",
     plannerT: "Meal plan", plannerB: "Get a suggested week, lock the days you like, and turn the plan into a shopping list.",
-    captureT: "Add recipes", captureB: "Photograph a cookbook or paste a link, and the AI turns it into a recipe. Without AI, you type it in yourself. You’ll find this in the ☰ menu.",
+    captureT: "Add recipes", captureB: "Photograph a cookbook or paste a link, and the AI turns it into a recipe. Without AI, you type it in yourself. Tap + on the start page, or find it in the ☰ menu.",
     assistantT: "AI assistant", assistantB: "Ask for ideas, have recipes adjusted or new ones written. It’s optional: everything else works without AI.",
     aiT: "Set up AI (optional)", aiB: "You need your own key, a kind of password for the AI. A question usually costs less than a cent, a photo a few cents. You can change how the assistant answers in the AI settings.",
     googleT: "Back up and share", googleB: "You can connect Google Drive in the ☰ menu. Your recipes are then backed up and the same on all your devices. You can also find this tour there again.",

@@ -5,9 +5,11 @@ import { CATEGORIES, DIFFICULTY_VALUES, changedFields, repairedFields } from "..
 import { addRecipe, updateRecipe, state, getItemIndex } from "../../store.js";
 import { itemsForSave } from "../../data/items.js";
 import { similarRecipe } from "./filter.js";
-import { esc, makeListEditor } from "../../ui/helpers.js";
+import { esc, makeListEditor, pickPhotos } from "../../ui/helpers.js";
 import { makeIngredientEditor } from "../../ui/ingredientRows.js";
 import { openSheet } from "../../ui/sheet.js";
+import { handOver } from "../capture/photoInbox.js";
+import { navigate } from "../../router.js";
 import { openDetail } from "./detail.js";
 import { t, tCat, tCuisine, tSeason, tDifficulty, canonicalCuisine, canonicalSeason } from "../../i18n.js";
 
@@ -26,14 +28,20 @@ export function similarNoteHtml(name) {
  * z.B. aus der Erfassung) — gespeichert wird als NEUES Rezept via addRecipe.
  * onSubmit(fields): statt zu speichern nur die Felder zurückgeben (C2: Bearbeiten in der
  * Sammel-Erfassung — gespeichert wird dort erst mit „Ausgewählte speichern“, kein Duplikat).
- * onSaved(rezept): nach dem Speichern eines neuen Rezepts (Foto-Entwurf aus der Warteliste nehmen).
+ * onSaving(läuft): Speichern hat begonnen / ist gescheitert (der Entwurf ist solange für die Liste gesperrt).
+ * onStored(): das neue Rezept liegt lokal, Drive steht noch aus (Foto-Entwurf aus der Warteliste nehmen, #275).
  */
-export function openForm(existing, { draft = false, onSubmit = null, onSaved = null } = {}) {
+export function openForm(existing, { draft = false, onSubmit = null, onSaving = () => {}, onStored } = {}) {
   const prefill = existing || null;       // füllt die Felder
   const ed = draft ? null : prefill;      // nur echte Rezepte werden aktualisiert
 
   const html = `
     <div class="sheet-head"><span class="cat-label">${draft ? t("form.reviewDraft") : ed ? t("form.editRecipe") : t("form.newRecipe")}</span><button class="icon-btn close" aria-label="${t("common.close")}">✕</button></div>
+    ${prefill ? "" : `<div class="photo-from">
+      <button type="button" class="photo-add" id="f-camera">${t("capture.photos.camera")}</button>
+      <button type="button" class="photo-add" id="f-gallery">${t("capture.photos.gallery")}</button>
+    </div>
+    <p class="set-note" style="margin-top:6px">${t("form.photoNote")}</p>`}
     <label>${t("form.name")}</label><input class="f" id="f-name" placeholder="${t("form.namePlaceholder")}" />
     <label>${t("form.category")}</label>
     <select class="f" id="f-cat">${CATEGORIES.map((c) => `<option value="${esc(c)}" ${prefill && prefill.category === c ? "selected" : ""}>${esc(tCat(c))}</option>`).join("")}</select>
@@ -115,6 +123,18 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaved = n
   // an anderen Feldern mitgebracht hat, bleibt, und ohne Änderung entsteht keine eigene Version.
   const opened = readForm().fields;
 
+  if (!prefill) {
+    // US-09: Foto in zwei Tipps von der Startseite. Gelesen und geprüft wird in der Erfassung.
+    const toCapture = (files) => {
+      if (Object.keys(changedFields(opened, readForm().fields)).length && !confirm(t("form.photoLeave"))) return;
+      handOver(files);
+      close();
+      navigate("capture");
+    };
+    el.querySelector("#f-camera").onclick = () => pickPhotos(toCapture, { camera: true });
+    el.querySelector("#f-gallery").onclick = () => pickPhotos(toCapture);
+  }
+
   let submitting = false;
   const saveBtn = el.querySelector(".save-btn");
   saveBtn.onclick = async () => {
@@ -130,6 +150,7 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaved = n
     if (onSubmit) { close(); onSubmit(fields); return; }
     const index = getItemIndex();
 
+    onSaving(true);
     try {
       if (ed) {
         const changed = changedFields(opened, fields);
@@ -142,12 +163,12 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaved = n
         openDetail(ed.id); // v1-Verhalten: zurück zur Rezeptansicht
       } else {
         const items = itemsForSave(fields, index, picks);
-        const saved = await addRecipe(items ? { ...fields, items } : fields);
-        if (onSaved) await onSaved(saved);
+        const saved = await addRecipe(items ? { ...fields, items } : fields, { onStored });
         close();
         if (draft) openDetail(saved.id); // Review-Flow: das Ergebnis direkt zeigen
       }
     } catch (err) {
+      onSaving(false);
       submitting = false;
       saveBtn.disabled = false;
       saveBtn.textContent = t("common.save");

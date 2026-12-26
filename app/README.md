@@ -6,7 +6,7 @@ Lives in the `app/` folder of this repo and is served at `https://citchen.de/app
 
 ## Features
 - 📖 **Recipe browser** with search (name/ingredient), category/cuisine/season filters, favorites & ratings
-- ✏️ **Recipe capture**: manual entry, photo scan incl. stacks of cookbook pages (AI vision), URL import (AI via web_fetch)
+- ✏️ **Recipe capture**: manual entry, photo scan (camera, gallery or shared from another app) incl. stacks of cookbook pages (AI vision), URL import (AI via web_fetch)
 - 👨‍🍳 **Cooking mode**: full-screen steps, live portion scaler, per-step timers, screen wake-lock
 - 🗓️ **Weekly meal planner**: deterministic generator (everyday/weekend slots, rotation, lock a day,
   reroll, pick from cookbook, leftover days) — plus an optional AI tweak

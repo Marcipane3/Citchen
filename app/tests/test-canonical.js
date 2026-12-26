@@ -21,7 +21,7 @@ test("Kanonik: store.js persistiert nur Änderungen am kanonischen Stand, nie di
   const here = dirname(fileURLToPath(import.meta.url));
   const src = readFileSync(join(here, "..", "src", "store.js"), "utf8");
   // v2.15.1: Persistenz = sync.saveChange(change) — die Änderung läuft auf dem IndexedDB-Stand.
-  assert(/sync\.saveChange\(change\)/.test(src), "persist() ruft nicht sync.saveChange(change) — store.js refaktoriert?");
+  assert(/sync\.saveChange\(change\b/.test(src), "persist() ruft nicht sync.saveChange(change) — store.js refaktoriert?");
   assert(!/saveCollection\(/.test(src), "alter Voll-Speicherpfad (saveCollection) wieder da");
   // Die Anzeige-Sicht darf NIE an die Persistenz gehen.
   assert(!/save\w*\([^)]*state\.recipes/.test(src), "state.recipes (Anzeige-Sicht) wird persistiert — Kanonik verletzt!");

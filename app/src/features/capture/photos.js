@@ -6,9 +6,10 @@ import * as db from "../../data/db.js";
 import { getStaples } from "../../data/settings.js";
 import { parsePhotos } from "./parse.js";
 import { groupPhotos, remainingPhotos, estimateCost, stopsQueue, MAX_PHOTOS } from "./photoQueue.js";
-import { createReview } from "./review.js";
+import { takeHandedOver, takeShared } from "./photoInbox.js";
+import { createReview, held } from "./review.js";
 import { openForm } from "../cookbook/form.js";
-import { compressImage, esc } from "../../ui/helpers.js";
+import { compressImage, pickPhotos, esc } from "../../ui/helpers.js";
 import { t } from "../../i18n.js";
 
 const DRAFTS_KEY = "captureDrafts";
@@ -16,6 +17,7 @@ const DRAFTS_KEY = "captureDrafts";
 // Modulweit, damit ein Aufruf, der nach dem Verlassen der Ansicht fertig wird, seinen Entwurf noch ablegt.
 let drafts = null;
 let activeReview = null;
+let kept = []; // noch nicht gelesene Fotos beim Verlassen der Ansicht (z. B. um den KI-Schlüssel einzutragen)
 
 async function loadDrafts() {
   if (!drafts) {
@@ -30,8 +32,12 @@ export function photoCardHtml() {
   return `
       <div class="card set-card" id="card-photo">
         <h3>${t("capture.photoHeading")}</h3>
-        <button class="photo-add ai-run" id="cap-photo">${t("capture.photos.photosPick")}</button>
+        <div class="photo-from">
+          <button class="photo-add ai-run" id="cap-camera">${t("capture.photos.camera")}</button>
+          <button class="photo-add ai-run" id="cap-photo">${t("capture.photos.gallery")}</button>
+        </div>
         <div id="cap-preview"></div>
+        <button class="btn-sec ai-run" id="cap-photo-clear" style="width:100%;margin-top:10px;display:none">${t("capture.photos.clear")}</button>
         <label for="cap-book" class="set-label">${t("capture.photos.bookLabel")}</label>
         <input class="f" id="cap-book" maxlength="120" autocomplete="off" placeholder="${esc(t("capture.photos.bookPh"))}" />
         <p class="set-note" style="margin-top:6px">${t("capture.photos.bookNote")}</p>
@@ -46,14 +52,15 @@ export function photoCardHtml() {
  * ui: { say(slot, html), showBusy(slot, text), requireKey(slot), lock(on), isRunning(), errorHtml(e) } aus capture.js.
  * Gibt eine Aufräum-Funktion zurück (Ansicht verlassen → Lauf hält nach dem aktuellen Foto an).
  */
-export function wirePhotos(container, ui) {
+export function wirePhotos(container, ui, { shared = false } = {}) {
   const card = container.querySelector("#card-photo");
   const slot = card.querySelector(".cap-slot");
   const preview = card.querySelector("#cap-preview");
   const bookInput = card.querySelector("#cap-book");
   const runBtn = card.querySelector("#cap-photo-analyze");
   const stopBtn = card.querySelector("#cap-photo-stop");
-  let photos = [];      // { file, thumb (Object-URL), joined }
+  const clearBtn = card.querySelector("#cap-photo-clear");
+  let photos = kept;    // { file, thumb (Object-URL), joined, failed? }
   let stopped = false;
   let gone = false;
 
@@ -70,7 +77,7 @@ export function wirePhotos(container, ui) {
   }
 
   function paint() {
-    runBtn.style.display = photos.length ? "" : "none";
+    runBtn.style.display = clearBtn.style.display = photos.length ? "" : "none";
     if (!photos.length) { preview.innerHTML = ""; return; }
     if (photos.length === 1) {
       preview.innerHTML = `<img class="cap-thumb" src="${photos[0].thumb}" alt="">`;
@@ -94,9 +101,13 @@ export function wirePhotos(container, ui) {
     runBtn.textContent = t("capture.photos.run", { n: photos.length, usd: estimateCost(groups).toFixed(2) });
   }
 
-  /** Vorschaubilder klein rechnen: 80 Fotos in voller Größe sprengen den Speicher eines Handys. */
+  /** Neue Fotos hinten anhängen: die Kamera liefert immer nur eines, ein Rezept hat oft mehrere Seiten.
+   *  Vorschaubilder klein rechnen: 80 Fotos in voller Größe sprengen den Speicher eines Handys. */
   async function pick(files) {
-    const list = files.slice(0, MAX_PHOTOS);
+    // Was die KI nicht lesen konnte, ersetzt die neue Auswahl: sonst bezahlt man es beim nächsten Versuch mit.
+    const keep = () => photos.filter((p) => !p.failed);
+    const room = MAX_PHOTOS - keep().length;
+    const list = files.slice(0, room);
     const next = [];
     let unreadable = 0;
     ui.lock(true);
@@ -108,24 +119,31 @@ export function wirePhotos(container, ui) {
     }
     ui.lock(false);
     if (gone) { next.forEach((p) => URL.revokeObjectURL(p.thumb)); return; }
-    setPhotos(next);
+    setPhotos([...keep(), ...next]);
     ui.say(slot, unreadable ? "⚠️ " + esc(t("capture.err.badPhoto"))
-      : files.length > MAX_PHOTOS ? esc(t("capture.photos.max", { n: MAX_PHOTOS })) : "");
+      : files.length > room ? esc(t("capture.photos.max", { n: MAX_PHOTOS })) : "");
   }
 
-  card.querySelector("#cap-photo").onclick = () => {
-    const inp = document.createElement("input");
-    inp.type = "file"; inp.accept = "image/*"; inp.multiple = true;
-    inp.style.cssText = "position:fixed;left:-9999px;opacity:0";
-    document.body.appendChild(inp);
-    inp.onchange = () => {
-      const files = [...(inp.files || [])];
-      inp.remove();
-      if (files.length) pick(files);
-    };
-    inp.addEventListener("cancel", () => inp.remove());
-    inp.click();
-  };
+  card.querySelector("#cap-camera").onclick = () => pickPhotos(pick, { camera: true });
+  card.querySelector("#cap-photo").onclick = () => pickPhotos(pick);
+  clearBtn.onclick = () => { setPhotos([]); ui.say(slot, ""); };
+
+  /** Fotos vom „+“-Formular oder aus dem Teilen-Menü: gleich gewählt zeigen, gelesen wird erst auf Knopfdruck. */
+  async function receive() {
+    const files = takeHandedOver();
+    if (shared) {
+      history.replaceState(null, "", "#/capture"); // Neuladen fragt nicht noch einmal nach geteilten Fotos
+      files.push(...await takeShared());
+      if (gone) return;
+      if (!files.length) { ui.say(slot, "⚠️ " + esc(t("capture.photos.shareFailed"))); return; }
+    }
+    if (!files.length) return;
+    await pick(files);
+    if (!gone) card.scrollIntoView({ block: "start" });
+  }
+  kept = [];
+  paint();
+  receive();
 
   stopBtn.onclick = () => {
     stopped = true;
@@ -163,7 +181,7 @@ export function wirePhotos(container, ui) {
         } catch (e) {
           lastError = e;
           if (stopsQueue(e)) break; // Rest bleibt gewählt
-          failed.push(group);
+          failed.push(group.map((p) => ({ ...p, failed: true })));
           done++;
         }
       }
@@ -182,7 +200,8 @@ export function wirePhotos(container, ui) {
     // Ein Foto, ein Rezept: direkt ins Prüf-Formular. Bis zum Speichern bleibt es auch als Entwurf liegen.
     if (single) openForm(single, {
       draft: true,
-      onSaved: () => {
+      onSaving: (on) => { held[on ? "add" : "delete"](single); if (activeReview) activeReview.refresh(); },
+      onStored: () => {
         const at = drafts.indexOf(single);
         if (at >= 0) drafts.splice(at, 1);
         if (activeReview) activeReview.refresh();
@@ -195,6 +214,8 @@ export function wirePhotos(container, ui) {
     gone = true;
     stopped = true;
     if (activeReview === review) activeReview = null;
-    photos.forEach((p) => URL.revokeObjectURL(p.thumb));
+    // Kamerafotos liegen oft nicht in der Galerie. Während eines Laufs nicht: der ist noch dran.
+    if (ui.isRunning()) photos.forEach((p) => URL.revokeObjectURL(p.thumb));
+    else kept = photos;
   };
 }
