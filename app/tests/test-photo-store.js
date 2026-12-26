@@ -66,3 +66,39 @@ test("#281 photo store: full while a stack is read: read pages never come back, 
 test("#281 photo store: the service worker's update cleanup does not touch it", () => {
   assert(!PICKED_CACHE.startsWith("koch-v2"));
 });
+
+const ids = (s) => s.photos.map((x) => x.id);
+const none = async () => new Set();
+
+test("#282 photo store: two open windows never touch each other's photos", async () => {
+  const store = fakeStore();
+  await savePicked({ book: "A", photos: [p("a1"), p("a2")] }, store, "A");
+  assertDeepEqual(ids(await loadPicked(store, "B", async () => new Set(["A"]))), [], "A ist noch offen");
+  await savePicked({ photos: [p("b1")] }, store, "B");
+  await savePicked({ photos: [] }, store, "B");
+  const next = await loadPicked(store, "C", none); // beide geschlossen
+  assertDeepEqual(ids(next), ["a1", "a2"]);
+  assertEqual(next.book, "A");
+});
+
+test("#282 photo store: a closed window's photos go to one window only, and then belong to it", async () => {
+  const store = fakeStore();
+  await savePicked({ photos: [p("a1")] }, store, "A");
+  await savePicked({ photos: [p("b1")] }, store, "B");
+  const c = await loadPicked(store, "C", none);
+  assertDeepEqual(ids(c).sort(), ["a1", "b1"]);
+  assertDeepEqual(ids(await loadPicked(store, "D", async () => new Set(["C"]))), []);
+  await savePicked({ photos: c.photos.filter((x) => x.id === "b1") }, store, "C");
+  assertDeepEqual(ids(await loadPicked(store, "E", none)), ["b1"]);
+});
+
+test("#282 photo store: the single list of the version before is still read; leftovers without a list go", async () => {
+  const store = fakeStore();
+  const cache = await store.open(PICKED_CACHE);
+  await cache.put("./picked-photo/x", new Response("x"));
+  await cache.put("./picked-photo/orphan", new Response("o"));
+  await cache.put("./picked-photo/list", new Response(JSON.stringify({ book: "Alt", photos: [{ id: "x", joined: false, failed: false }] })));
+  assertDeepEqual(ids(await loadPicked(store, "A", none)), ["x"]);
+  assertEqual(await cache.match("./picked-photo/orphan"), undefined);
+  assertEqual(await cache.match("./picked-photo/list"), undefined);
+});

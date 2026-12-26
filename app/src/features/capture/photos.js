@@ -2,21 +2,19 @@
 // Jede Rezept-Gruppe ist ein eigener KI-Aufruf, nacheinander. Gelesene Entwürfe liegen sofort in
 // IndexedDB (kv "captureDrafts"): abbrechen, Ansicht wechseln oder App schließen verliert nichts Bezahltes.
 
-import * as db from "../../data/db.js";
+import { exclusive } from "../../data/windows.js";
 import { getStaples } from "../../data/settings.js";
 import { parsePhotos } from "./parse.js";
 import { groupPhotos, remainingPhotos, estimateCost, stopsQueue, MAX_PHOTOS } from "./photoQueue.js";
 import { handOver, takeHandedOver, takeShared } from "./photoInbox.js";
+import { createDraftStore } from "./draftStore.js";
 import { savePicked, loadPicked } from "./photoStore.js";
 import { createReview, held } from "./review.js";
 import { openForm } from "../cookbook/form.js";
 import { compressImage, pickPhotos, esc } from "../../ui/helpers.js";
 import { t } from "../../i18n.js";
 
-const DRAFTS_KEY = "captureDrafts";
-
 // Modulweit, damit ein Aufruf, der nach dem Verlassen der Ansicht fertig wird, seinen Entwurf noch ablegt.
-let drafts = null;
 let activeReview = null;
 let kept = { book: "", photos: [] }; // noch nicht gelesene Fotos beim Verlassen der Ansicht (z. B. um den KI-Schlüssel einzutragen)
 let restored = false;  // gesicherte Fotos von vor dem Neuladen schon geholt? (#281)
@@ -29,14 +27,23 @@ const saveAll = () => savePicked({
   photos: [...[...runs].flatMap((r) => r.rest), ...(activeView ? activeView.unread() : kept.photos)],
 });
 
-async function loadDrafts() {
-  if (!drafts) {
-    const stored = await db.kvGet(DRAFTS_KEY, []).catch(() => []);
-    if (!drafts) drafts = (Array.isArray(stored) ? stored : []).filter((r) => r && r.name && Array.isArray(r.ingredients) && Array.isArray(r.steps));
-  }
-  return drafts;
-}
-const saveDrafts = () => db.kvSet(DRAFTS_KEY, drafts).catch((e) => console.warn("Entwürfe nicht gesichert:", e));
+// Andere offene Fenster (#282): Bescheid geben, wenn sich die Entwürfe hier ändern, und nachladen, wenn sie es dort tun.
+const channel = typeof document !== "undefined" && "BroadcastChannel" in globalThis ? new BroadcastChannel("citchen-drafts") : null;
+const { list: drafts, sync: saveDrafts } = createDraftStore({
+  onRemote: () => { if (activeReview) activeReview.refresh(); },
+  tell: () => channel && channel.postMessage("changed"),
+});
+if (channel) channel.onmessage = () => saveDrafts();
+const loadDrafts = () => saveDrafts().then(() => drafts);
+
+/** Einen Entwurf speichern, ein Fenster nach dem anderen (#282). Die Sperre gilt nur bis zum lokalen Speichern, nicht für den Drive-Abgleich. */
+const claimDraft = (r, start) => new Promise((ok, fail) => {
+  exclusive("drafts", async () => {
+    await saveDrafts();
+    if (!drafts.includes(r)) { ok(false); return; }
+    await new Promise((stored) => { start(stored).then(() => ok(true), fail).finally(stored); });
+  }).catch(fail);
+});
 
 /** Hooks fürs Formular, solange `draft` noch in der Liste liegt: beim Speichern sperren, danach herausnehmen. */
 function hooksFor(draft) {
@@ -97,6 +104,7 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
 
   const review = createReview(card.querySelector("#cap-photo-review"), {
     prefix: "photo", keepRest: true, say: (html) => ui.say(slot, html), onChange: saveDrafts,
+    claim: claimDraft,
   });
   activeReview = review;
   loadDrafts().then((d) => { if (!gone) review.show(d); });

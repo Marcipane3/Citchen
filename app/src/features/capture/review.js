@@ -20,9 +20,11 @@ const shown = new Map(); // prefix → paint der zuletzt angelegten Liste
  * mount: Element · prefix: ID-Präfix ("bulk" → #bulk-list, #bulk-save) · say(html): Meldung in der Karte.
  * keepRest: nicht Gespeichertes bleibt in der Liste (bezahlte Foto-Entwürfe) statt zu verfallen.
  * onChange(recipes): Liste geändert (bearbeitet, verworfen, je gespeichertem Rezept; wird abgewartet) · onSaved(): nach dem Speichern.
+ * claim(rezept, start): Speichern nur, wenn es noch in die Liste gehört; false = ein anderes Fenster war schneller (#282).
+ *   start(stored) speichert und ruft stored(), sobald das Rezept lokal liegt und aus der Liste ist.
  * show(recipes) arbeitet auf dem übergebenen Array, damit Aufrufer weitere Entwürfe anhängen können.
  */
-export function createReview(mount, { prefix, say, keepRest = false, onChange = () => {}, onSaved = () => {} }) {
+export function createReview(mount, { prefix, say, keepRest = false, claim = (r, start) => start(() => {}).then(() => true), onChange = () => {}, onSaved = () => {} }) {
   let recipes = [];
   let off = new Set(); // Rezepte ohne Haken
   shown.set(prefix, () => paint());
@@ -104,13 +106,13 @@ export function createReview(mount, { prefix, say, keepRest = false, onChange = 
       for (const r of picked) {
         // Aus der Liste, sobald das Rezept lokal liegt, nicht erst nach dem Drive-Abgleich (#275): schließt die
         // App dazwischen, kommt beim nächsten Öffnen nur zurück, was noch nicht im Kochbuch ist.
-        const onStored = () => {
+        const start = (stored) => addRecipe(r, { onStored: async () => {
           const at = list.indexOf(r);
           if (at >= 0) list.splice(at, 1);
-          return onChange(list);
-        };
-        try { await addRecipe(r, { onStored }); } catch (_) { failed++; continue; }
-        saved++;
+          await onChange(list);
+          stored();
+        } });
+        try { if (await claim(r, start)) saved++; } catch (_) { failed++; }
       }
     } finally { saving.delete(prefix); }
     if (!keepRest && recipes === list) recipes = [];
