@@ -42,9 +42,11 @@ test("goal and cook profile reach the weekly-plan AI, with the numbers of the re
   await tab(page, "planner");
   await page.locator("#genBtn").click();
   await expect(page.locator("#plan-days .plan-day")).toHaveCount(7);
-  await page.evaluate(() => { window.prompt = () => "More protein"; });
   ai.reply(JSON.stringify({ type: "plan", days: {}, note: "" }));
   await page.locator("#aiBtn").click();
+  const wish = await sheet(page);
+  await wish.locator(".dlg-input").fill("More protein");
+  await wish.locator(".dlg-ok").click();
   await expect.poll(() => ai.requests.length).toBe(1);
   const sys = JSON.stringify(ai.requests[0].body.system);
   expect(sys).toContain("Vegan.");
