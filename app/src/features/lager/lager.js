@@ -12,12 +12,18 @@ import * as store from "../../data/lager.js";
 import { CATALOG, ingMatchCat, itemIcon, catName, catTiles, sectionLabel } from "../../data/catalog.js";
 import {
   togglePantry, addPantryItem, removePantryItem, groupPantry,
-  addFridgeItem, mergeFridge, PANTRY_CATEGORIES, pantryLabel, pantryCatLabel, fridgeLabel, sameFridgeName,
+  addFridgeItem, removeFridgeItem, mergeFridge, PANTRY_CATEGORIES, pantryLabel, pantryCatLabel, fridgeLabel, sameFridgeName,
 } from "./logic.js";
 
 let pantry = [];
 let fridge = [];
 let openCatSection = null; // D1: aufgeklappter Katalog-Gang im Kühlschrank
+
+/** Kühlschrank ändern: sofort hier, gespeichert wird auf dem aktuellen Stand (ein zweites Fenster kann inzwischen eingeräumt haben). */
+function changeFridge(fn) {
+  fridge = fn(fridge);
+  store.updateFridge(fn);
+}
 
 /** Icon für einen Frischware-Namen: gespeichert → Katalog-Treffer → Default. */
 function fridgeIcon(f) {
@@ -87,8 +93,7 @@ export function renderLager(container) {
     const qty = container.querySelector("#fridge-qty").value.trim();
     if (!name) return;
     const m = ingMatchCat(name); // D1: passendes Symbol aus dem Katalog raten
-    fridge = addFridgeItem(fridge, name, qty, (m && m.icon) || "");
-    store.setFridge(fridge);
+    changeFridge((f) => addFridgeItem(f, name, qty, (m && m.icon) || ""));
     container.querySelector("#fridge-name").value = "";
     container.querySelector("#fridge-qty").value = "";
     paintFridge(container);
@@ -134,13 +139,13 @@ function paintFridge(container) {
   if (!fridge.length) { el.innerHTML = `<p class="empty" style="margin:14px 0">${t("lager.fridgeEmpty")}</p>`; return; }
   el.innerHTML = fridge.map((f, i) => `
     <div class="fridge-item">
-      <span class="fi-ic">${fridgeIcon(f)}</span>
+      <span class="fi-ic">${esc(fridgeIcon(f))}</span>
       <span class="fi-name">${esc(fridgeLabel(f.name))}</span>
       <span class="fi-qty">${esc(f.menge || "")}</span>
       <button class="fi-used" data-used="${i}">${t("lager.usedUp")}</button>
       <button class="fi-del" data-del="${i}" aria-label="${t("common.remove")}">✕</button>
     </div>`).join("");
-  const remove = (i) => { fridge = fridge.filter((_, j) => j !== i); store.setFridge(fridge); paintFridge(container); paintCatalog(container); };
+  const remove = (i) => { const { name } = fridge[i]; changeFridge((f) => removeFridgeItem(f, name)); paintFridge(container); paintCatalog(container); };
   el.querySelectorAll("[data-used]").forEach((b) => { b.onclick = () => remove(+b.dataset.used); });
   el.querySelectorAll("[data-del]").forEach((b) => { b.onclick = () => remove(+b.dataset.del); });
 }
@@ -176,8 +181,7 @@ function paintCatalog(container) {
   });
   el.querySelectorAll(".cat-item").forEach((b) => {
     b.onclick = () => {
-      fridge = addFridgeItem(fridge, b.dataset.name, "", b.dataset.icon);
-      store.setFridge(fridge);
+      changeFridge((f) => addFridgeItem(f, b.dataset.name, "", b.dataset.icon));
       // Die Kühlschrank-Liste darüber wächst — die Kachel bleibt unter dem Finger.
       const tile = keepInPlace(() => el.querySelector(`.cat-item[data-name="${CSS.escape(b.dataset.name)}"]`), () => {
         paintFridge(container);
@@ -264,8 +268,7 @@ function showStaging(container, items) {
       const menge = row.querySelector("[data-sq]").value.trim();
       if (name) picked.push({ name, menge });
     });
-    fridge = mergeFridge(fridge, picked);
-    store.setFridge(fridge);
+    changeFridge((f) => mergeFridge(f, picked));
     area.innerHTML = "";
     paintFridge(container);
   };
