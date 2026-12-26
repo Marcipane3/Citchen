@@ -1,7 +1,7 @@
 // Tests: shopping/logic.js + catalog.js — Vorrats-Abzug (🛒-Konvention + Fallback),
 // Aggregation mit Mengensummen, Katalog-Zuordnung, Merge-Verhalten.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { needsBuying, aggregateIngredients, mergeItems, addOne, itemKey, itemLabel, formatListAsText, DEFAULT_STAPLES, inStockMatch, stripNote, sameKey, splitIngredients } from "../src/features/shopping/logic.js";
+import { needsBuying, aggregateIngredients, mergeItems, addOne, itemKey, itemLabel, formatListAsText, DEFAULT_STAPLES, inStockMatch, stripNote, sameKey, splitIngredients, dropStaleIng } from "../src/features/shopping/logic.js";
 import { ingMatchCat, itemIcon, ingredientIcons, enForms, CATALOG, SECTION_ORDER } from "../src/data/catalog.js";
 import { DEFAULT_PANTRY, getInStockNames } from "../src/features/lager/logic.js";
 import { buildIndex, bilingualIndex, matchLine } from "../src/data/ingredientMatch.js";
@@ -525,4 +525,39 @@ test("#265: a tile and a recipe line for the same ingredient are one row, differ
   };
   for (const c of [["Cream", "Sahne", "200ml heavy cream"], ["Cumin", "Kreuzkümmel", "1 tsp ground cumin"], ["Mushrooms", "Champignons", "200g button mushrooms"]]) assertDeepEqual(both(...c), [1, 1], c[2]);
   for (const c of [["Almonds", "Mandeln", "100g ground almonds"], ["Penne", "Penne", "300g spaghetti"], ["Cheese", "Käse", "100g cheddar"], ["Grated cheese", "Reibekäse", "100g gouda"], ["Rice", "Reis", "200g basmati rice"]]) assertDeepEqual(both(...c), [2, 2], c[2]);
+});
+
+test("#265: a 🛒 at the end counts for every ingredient; only salt, pepper, oil and water may fall away", () => {
+  const rows = (line, off = []) => rows265(line, { inStock: [], staples: DEFAULT_STAPLES.filter((s) => !off.includes(s)) });
+  assertDeepEqual(rows("Tomaten, Gurke, Feta 🛒"), ["Tomaten", "Gurke", "Feta"]);
+  assertDeepEqual(rows("milk, eggs, bacon 🛒"), ["milk", "eggs", "bacon"]);
+  assertDeepEqual(rows("Salz, Pfeffer, Öl, Parmesan 🛒"), ["Parmesan"]);
+  assertDeepEqual(rows("Salz, Parmesan 🛒", ["Salz"]), ["Salz", "Parmesan"]);
+});
+
+test("#265: amounts in two parts, shared nouns, notes and examples do not become rows", () => {
+  for (const line of ["1 cup + 2 tbsp flour", "2 EL + 1 TL Tahin", "100 g + 50 g Tofu", "2 rote und gelbe Paprika", "red and yellow bell peppers", "2 red and 1 green bell pepper", "Kürbis- und Sonnenblumenkerne", "Weiß- und Rotkohl",
+    "juice and zest of 1 lemon", "Saft und Schale von 1 Zitrone", "1 lb boneless, skinless chicken thighs", "1 large, ripe avocado", "peas, frozen", "cucumber, English", "Eier, Freiland", "Eier, M", "bread, crusty, torn", "corn, fresh or frozen",
+    "shrimp, tails on", "fresh herbs, such as basil and parsley", "200 g Gemüse, z.B. Brokkoli, Karotten und Erbsen", "1 cup nuts, walnuts or pecans"]) {
+    assertDeepEqual(splitIngredients(line, INDEX266), [line]);
+  }
+  assertDeepEqual(rows265("salt, pepper, and parsley"), ["parsley"]);
+});
+
+test("#258: a metric weight in brackets after ounces does not hide the ingredient", () => {
+  for (const [line, ing, g] of [["8 oz (225g) pasta", "pasta", 226.8], ["1 lb (450 g) ground beef", "beef-mince", 453.6]]) assertDeepEqual([matchLine(line, INDEX266)[0].ing, matchLine(line, INDEX266)[0].g], [ing, g], line);
+  assertDeepEqual(rows265("8 oz (225g) pasta"), ["8 oz pasta"]);
+});
+
+test("#265: rows from older versions: a tile never lands on another kind, an unrelated recipe does not restamp them", () => {
+  const old = { id: "s", name: "Spaghetti", nameDe: "Spaghetti", ing: "pasta", amount: 300, unit: "g", qty: 1, done: true, deleted: false, updated: "2026-01-01T00:00:00.000Z" };
+  const items = [{ ...old }];
+  addOne(items, { name: "Pasta", nameDe: "Pasta" }, { id: "t", index: INDEX266 });
+  assertEqual(items.length, 2);
+  assertDeepEqual(items[0], old);
+  assertEqual(dropStaleIng([old], INDEX266, "2026-02-02T00:00:00.000Z", new Set(["onion"]))[0], old);
+  assertEqual(dropStaleIng([old], INDEX266, "2026-02-02T00:00:00.000Z", new Set(["pasta"]))[0].ing, undefined);
+  const cans = [{ id: "c", name: "diced tomatoes", nameDe: "diced tomatoes", ing: "tomato", amount: 1, unit: "can", qty: 1, done: false, deleted: false }];
+  addOne(cans, { name: "Tomatoes", nameDe: "Tomaten" }, { id: "t", index: INDEX266 });
+  assertEqual(cans.length, 2, "Dosen sind keine frischen Tomaten");
 });

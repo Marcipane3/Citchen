@@ -130,7 +130,7 @@ export function shopAdd(name, cat, icon, nameDe) {
  */
 export async function addItemsToList(newItems) {
   await load();
-  ITEMS = dropStaleIng(ITEMS, getItemIndex());
+  ITEMS = dropStaleIng(ITEMS, getItemIndex(), undefined, new Set(newItems.map((x) => x.ing).filter(Boolean)));
   const before = snapshotItems(ITEMS);
   ITEMS = ensureItemMeta(mergeItems(ITEMS, newItems, undefined, { index: getItemIndex() }));
   const ids = changedIds(before, ITEMS);

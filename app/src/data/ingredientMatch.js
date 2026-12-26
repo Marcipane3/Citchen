@@ -211,8 +211,9 @@ function readPart(part, index) {
   // Regel 2: Gewicht in Klammern neben einer anderen Einheit („1 Päckchen Trockenhefe (7g)“)
   let bracketG = null;
   const bw = rest.match(BRACKET_WEIGHT_RE);
-  if (bw && p.amount !== null && UNITS[unit]?.kind !== "mass") {
-    bracketG = parseFloat(plainThousands(bw[1], bw[2]).replace(",", ".")) * UNITS[unitFromText(bw[2])].factor;
+  if (bw && p.amount !== null) {
+    // „8 oz (225g) pasta“: das Gewicht steht schon vorn, die Klammer fällt nur weg.
+    if (UNITS[unit]?.kind !== "mass") bracketG = parseFloat(plainThousands(bw[1], bw[2]).replace(",", ".")) * UNITS[unitFromText(bw[2])].factor;
     rest = rest.replace(bw[0], " ");
   }
 
