@@ -80,10 +80,19 @@ export function createSyncEngine(cfg) {
   }
 
   let timer = null;
+  const syncedListeners = new Set();
+  /** Ergebnis jedes Abgleichs, den schedule() angestoßen hat: auf ihn wartet sonst niemand (#293). */
+  const onScheduled = (fn) => { syncedListeners.add(fn); return () => syncedListeners.delete(fn); };
+  async function syncScheduled() {
+    const res = await sync();
+    for (const fn of syncedListeners) {
+      try { fn(res); } catch (e) { console.warn(`Sync[${name}]: Listener warf`, e); }
+    }
+  }
   /** Gebündelter Abgleich (schnelle Taps → ein Drive-Schreibvorgang). */
   function schedule(delay) {
     if (timer) clearTimeout(timer);
-    timer = setTimeout(() => { timer = null; sync(); }, delay);
+    timer = setTimeout(() => { timer = null; syncScheduled(); }, delay);
   }
 
   /* ---------- Der eine Ablauf ---------- */
@@ -143,5 +152,5 @@ export function createSyncEngine(cfg) {
    */
   const retarget = (patch) => run(async () => { await patchMeta(patch); return doSync(); });
 
-  return { sync, run, schedule, retarget, getMeta, patchMeta, getStatus, setStatus, onStatus, isOnline };
+  return { sync, run, schedule, retarget, getMeta, patchMeta, getStatus, setStatus, onStatus, onScheduled, isOnline };
 }
