@@ -18,6 +18,10 @@ export async function getFridge() {
   return Array.isArray(f) ? f : [];
 }
 export async function setFridge(fridge) { await db.kvSet(FRIDGE_KEY, fridge); }
+/** Kühlschrank atomar ändern: fn(aktuelle Liste) → neue Liste. */
+export async function updateFridge(fn) {
+  await db.kvUpdate(FRIDGE_KEY, (f) => fn(Array.isArray(f) ? f : []), null);
+}
 
 /** Vorhandene Namen (Vorrat on + Kühlschrank) — für die Einkaufslisten-Subtraktion. */
 export async function getInStock() {

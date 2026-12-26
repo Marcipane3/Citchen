@@ -479,6 +479,7 @@ body.no-tabbar .tabbar { display: none; }
 /* UX-13: ✕ weg vom + (vorher 6px Abstand) */
 .sl-rm { margin-left: 14px; }
 /* UX-13: Kopf-Aktionen mit 44px-Tippfläche */
+.sl-stock { margin: 16px 0 4px; }
 .sl-clear, .sl-clear-all, .sl-share { min-height: 44px; padding: 0 4px; }
 .sl-actions { gap: 8px; }
 .snack {
