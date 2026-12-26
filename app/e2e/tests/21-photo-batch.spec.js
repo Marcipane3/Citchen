@@ -290,6 +290,7 @@ test("#291: drafts saved to the cookbook or discarded on a full phone no longer 
     await page.locator("#cap-photo-analyze").click();
     await expect(page.locator("#cap-unstored")).toContainText("could not be stored");
     await page.locator(button).click();
+    if (button === "#photo-discard") await answerDialog(page, "Discard the drafts");
     await expect(page.locator("#photo-list")).toHaveCount(0);
     await expect(page.locator("#cap-unstored")).toHaveText("");
     await expect.poll(() => keptPhotos(page)).toBe(0);
