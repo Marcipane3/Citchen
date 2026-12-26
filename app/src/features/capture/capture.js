@@ -11,7 +11,7 @@ import { parseCapture, draftFromInput, parseBulk, CaptureParseError } from "./pa
 import { photoCardHtml, wirePhotos, draftHooks } from "./photos.js";
 import { createReview } from "./review.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
-import { getProfile, getStaples } from "../../data/settings.js";
+import { getProfile, getStaples, getAiLanguage } from "../../data/settings.js";
 import { openForm } from "../cookbook/form.js";
 import { listAbandoned, putUnfinished, dropUnfinished } from "../cookbook/unfinished.js";
 import { getStoredRecipe } from "../../store.js";
@@ -148,8 +148,8 @@ ${photoCardHtml()}
     // Nach kurzer Zeit auf „baue zusammen“ wechseln — beides passiert im selben KI-Aufruf.
     buildTimer = setTimeout(() => showBusy(slot, t("capture.building")), 1600);
     try {
-      const staples = await getStaples().catch(() => []);
-      const draft = await parseCapture({ ...input, staples });
+      const [staples, language] = await Promise.all([getStaples().catch(() => []), getAiLanguage().catch(() => undefined)]);
+      const draft = await parseCapture({ ...input, staples, language });
       stopBusyTimer();
       urlInput.value = ""; // A1: nach erfolgreicher Analyse ein sauberes Blatt
       say(slot, "✓ " + t("capture.gotRecipe"));
@@ -191,8 +191,8 @@ ${photoCardHtml()}
     lock(true);
     showBusy(bulkSlot, generate ? t("capture.building") : t("capture.reading"));
     try {
-      const [profile, staples] = await Promise.all([getProfile().catch(() => null), getStaples().catch(() => [])]);
-      const recipes = await parseBulk({ text, generate, wish: generate ? text : "", count: 6, profile, staples });
+      const [profile, staples, language] = await Promise.all([getProfile().catch(() => null), getStaples().catch(() => []), getAiLanguage().catch(() => undefined)]);
+      const recipes = await parseBulk({ text, generate, wish: generate ? text : "", count: 6, profile, staples, language });
       say(bulkSlot, "");
       bulkReview.show(recipes);
     } catch (e) {

@@ -188,13 +188,13 @@ export function renderPlanner(container) {
       aiBtn.disabled = true;
       aiBtn.textContent = t("planner.aiThinking");
       try {
-        const [{ complete }, { buildSystemPrompt, planUserPrompt }, { extractJson, coercePlanDays }, { getStaples }] = await Promise.all([
+        const [{ complete }, { buildSystemPrompt, planUserPrompt }, { extractJson, coercePlanDays }, { getStaples, getAiLanguage }] = await Promise.all([
           import("../../ai/client.js"), import("../../ai/prompts.js"), import("../../ai/parse.js"), import("../../data/settings.js"),
         ]);
-        const staples = await getStaples();
+        const [staples, language] = await Promise.all([getStaples(), getAiLanguage()]);
         const lockedDays = PLAN.days.filter((d) => d.locked).map((d) => d.day);
         const { text } = await complete({
-          system: buildSystemPrompt({ recipes: state.recipes, staples }),
+          system: buildSystemPrompt({ recipes: state.recipes, staples, language }),
           messages: [{ role: "user", content: planUserPrompt({ wish, plan: PLAN, lockedDays }) }],
           action: "planner",
         });

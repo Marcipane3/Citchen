@@ -1,4 +1,5 @@
-// prompts.js — Prompt-Vorlagen für den Assistenten. Prompts, Antworten und neue Rezepte sind Englisch (E2, #196);
+// prompts.js — Prompt-Vorlagen für den Assistenten. Prompts sind Englisch (E2, #196); Antworten und neue Rezepte auch,
+// außer der Nutzer wählt in den KI-Einstellungen eine andere Sprache (languages.js);
 // feste Werte (category, effort, difficulty, Tages-Kürzel) bleiben die deutschen Enums. Das Modell antwortet mit genau EINEM JSON-Objekt,
 // damit die App Vorschläge/Rezepte strukturiert rendern kann (parse.js).
 
@@ -7,6 +8,8 @@ import { getTotalMinutes } from "../data/derive.js";
 import { CONTENT_FIELDS } from "./parse.js";
 import { cleanGoal, DEFAULT_PRESET } from "../data/nutritionGoal.js";
 import { pantryLabel, fridgeLabel } from "../features/lager/logic.js";
+import { DEFAULT_AI_LANGUAGE, cleanLanguage, languageName, LANGUAGE_EXCEPTIONS } from "./languages.js";
+import { cleanOptions, optionsBlock } from "./promptOptions.js";
 
 // A3: Koch-Profil — früher im System-Prompt hartkodiert, jetzt nutzereditierbar
 // (Settings → data/settings.js). Diese Defaults sind Marcels Ausgangswerte; sie
@@ -46,6 +49,7 @@ export function buildCollectionContext(recipes) {
     const bits = [r.id, r.name, r.category];
     if (mins) bits.push(mins + "min");
     if (r.effort) bits.push(r.effort);
+    if (r.difficulty) bits.push(r.difficulty);
     if (r.cuisine) bits.push(r.cuisine);
     if (r.mealPrep) bits.push("mealprep");
     if (r.toTry) bits.push("new");
@@ -105,7 +109,7 @@ export const DEFAULT_INSTRUCTIONS = `You are the cooking assistant in a personal
 {recipes}
 
 RULES:
-1. ALWAYS answer in {language}, short and clear. Write recipe content ("recipe": name, ingredients, steps, tips, cuisine, season) in English too. Some recipes in the cookbook are in German: use their names exactly as they are.`;
+1. ALWAYS answer in {language}, short and clear. Write recipe content ("recipe": name, ingredients, steps, tips, cuisine, season) in {language} too. Some recipes in the cookbook are in German: use their names exactly as they are.`;
 
 // Fester Ausgabe-Vertrag (Regeln 2–4): parse.js verlässt sich darauf, darum nicht editierbar.
 const OUTPUT_CONTRACT = `
@@ -128,6 +132,12 @@ const OUTPUT_CONTRACT = `
 const ENGLISH_CONTENT_RULE = `
 5. Write new recipe content (name, ingredients, steps, tips, cuisine, season) ALWAYS in English, whatever the text above says.`;
 
+/** Andere Sprache gewählt: diese Regel gilt mit und ohne eigene Vorlage (alte Vorlagen verlangen noch fest „English“). */
+const otherLanguageRule = (name) => `
+5. Write everything the user reads in ${name}, whatever the text above says: "intro", "reason", "text", names of new ideas, and all content of new recipes. Exceptions: names of cookbook recipes stay exactly as they are, and a changed ATTACHED RECIPE keeps its own language. ${LANGUAGE_EXCEPTIONS}`;
+
+const isEnglish = (language) => cleanLanguage(language) === DEFAULT_AI_LANGUAGE;
+
 const VARIABLE_RE = new RegExp("\\{(" + TEMPLATE_VARIABLES.join("|") + ")\\}", "g");
 
 /** Welche der fünf Variablen kommen in der Vorlage nicht vor? (feste Reihenfolge; für die Warnung in Q4.2) */
@@ -137,9 +147,9 @@ export function missingVariables(template) {
 }
 
 /** Q4.2 (#70): Der Text, den buildSystemPrompt hinter EIGENE Anweisungen hängt (fester Vertrag +
- *  Englisch-Regel) — für die Read-only-Ansicht in den Einstellungen; eine Quelle, keine Kopie. */
-export function appendedFixedPart() {
-  return OUTPUT_CONTRACT + ENGLISH_CONTENT_RULE;
+ *  Sprach-Regel) — für die Read-only-Ansicht in den Einstellungen; eine Quelle, keine Kopie. */
+export function appendedFixedPart(language = DEFAULT_AI_LANGUAGE) {
+  return OUTPUT_CONTRACT + (isEnglish(language) ? ENGLISH_CONTENT_RULE : otherLanguageRule(languageName(language)));
 }
 
 /** Q4.2: „Wieder einfügen“ — fehlende Variablen ans Textende, jede in einer eigenen Zeile. */
@@ -149,7 +159,7 @@ export function addBackVariables(text, missing) {
   return base + (base === "" || base.endsWith("\n") ? "" : "\n") + missing.map((v) => "{" + v + "}").join("\n");
 }
 
-export function buildSystemPrompt({ recipes, staples, fridge = [], profile = DEFAULT_PROFILE, goal = null, template = null }) {
+export function buildSystemPrompt({ recipes, staples, fridge = [], profile = DEFAULT_PROFILE, goal = null, template = null, language = DEFAULT_AI_LANGUAGE }) {
   const p = { ...DEFAULT_PROFILE, ...(profile || {}) };
   const goalText = goalBlock(goal);
   const custom = typeof template === "string" && template.trim() !== "" && template !== DEFAULT_INSTRUCTIONS;
@@ -164,7 +174,7 @@ ${fridge.map((f) => (f.menge ? `${fridgeLabel(f.name)} (${f.menge})` : fridgeLab
       : "",
     recipes: `COOKBOOK (id|name|category|minutes|effort|cuisine|…):
 ${buildCollectionContext(recipes)}`,
-    language: "English",
+    language: languageName(language),
   };
   let text = custom ? template : DEFAULT_INSTRUCTIONS;
   if (!blocks.fridge) {
@@ -174,11 +184,19 @@ ${buildCollectionContext(recipes)}`,
       .replace(/\n+[ \t]*\{fridge\}[ \t]*(?=\n|$)/g, "");
   }
   // Ein Durchgang: Platzhalter in eingesetzten Daten (Rezeptname, Profil-Notiz) bleiben Text.
-  return text.replace(VARIABLE_RE, (_, name) => blocks[name]) + (custom ? appendedFixedPart() : OUTPUT_CONTRACT);
+  return text.replace(VARIABLE_RE, (_, name) => blocks[name]) + (custom || !isEnglish(language) ? appendedFixedPart(language) : OUTPUT_CONTRACT);
 }
 
-export function suggestUserPrompt({ isWeekend, extra }) {
-  const ctx = isWeekend
+/** Vorgaben (promptOptions.js) hinter eine Nachricht hängen; ohne Auswahl bleibt sie, wie sie ist. */
+export function withOptions(message, options) {
+  const block = optionsBlock(options);
+  return block ? `${message}\n\n${block}` : message;
+}
+
+export function suggestUserPrompt({ isWeekend, extra, options }) {
+  const o = cleanOptions(options);
+  // Selbst gewählte Zeit oder Schwierigkeit: der Satz zum Wochentag würde ihr widersprechen.
+  const ctx = o.time || o.difficulty ? `It is a ${isWeekend ? "weekend day" : "weekday"}.` : isWeekend
     ? "It is the weekend — something more elaborate or an experiment is fine."
     : "It is a weekday — quick and simple (20–30 min).";
   return `What should I cook today? ${ctx}${extra ? " Wish: " + extra : ""} Give 3–5 suggestions as suggestions JSON.`;

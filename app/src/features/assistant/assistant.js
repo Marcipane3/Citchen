@@ -1,6 +1,6 @@
 // assistant.js — KI-Assistent (#/assistant, Premium/BYOK).
 // Drei Werkzeuge: "Was koche ich heute?", Reste-Verwerter, Rezept erfinden —
-// plus Freitext. Antworten auf Deutsch; Vorschläge verlinken ins Kochbuch,
+// plus Freitext, dazu Vorgaben für die nächste Anfrage (ai/promptOptions.js). Sprache der Antworten: KI-Einstellungen; Vorschläge verlinken ins Kochbuch,
 // generierte Rezepte gehen über eine Vorschau in die Sammlung (addRecipe).
 // Ohne Key: freundlicher Hinweis Richtung Einstellungen — Free-Tier bleibt voll nutzbar.
 
@@ -8,9 +8,10 @@ import { state, addRecipe, getStoredRecipe, updateRecipe } from "../../store.js"
 import * as gate from "../../ai/gate.js";
 import { complete } from "../../ai/client.js";
 import { aiErrorHtml } from "../../ai/errorText.js";
-import { buildSystemPrompt, suggestUserPrompt, leftoverUserPrompt, fromStockUserPrompt, generateUserPrompt, elaborateUserPrompt, changeUserPrompt } from "../../ai/prompts.js";
+import { buildSystemPrompt, suggestUserPrompt, leftoverUserPrompt, fromStockUserPrompt, generateUserPrompt, elaborateUserPrompt, changeUserPrompt, withOptions } from "../../ai/prompts.js";
+import { OPTION_GROUPS, toggleOption, optionList, optionMisses } from "../../ai/promptOptions.js";
 import { extractJson, coerceRecipe, coerceSuggestions, coerceUpdate, coerceChange, coerceDelete, recipeChanges, makeUpdatePatch, applyUpdatePatch } from "../../ai/parse.js";
-import { getStaples, getProfile, getInstructions, getNutritionGoal } from "../../data/settings.js";
+import { getStaples, getProfile, getInstructions, getNutritionGoal, getAiLanguage } from "../../data/settings.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { openSheet, closeAllSheets } from "../../ui/sheet.js";
 import { openDetail, removeRecipe } from "../cookbook/detail.js";
@@ -20,6 +21,8 @@ import { t, tCat, tCuisine, tSeason, tDifficulty } from "../../i18n.js";
 let history = [];   // [{role, content}] — API-Verlauf (Session, nicht persistiert)
 let chatLog = [];   // gerenderte Einträge {who:"user"|"ai", html}
 let busy = false;
+let options = {};       // Vorgaben für die nächsten Anfragen (Session), siehe promptOptions.js
+let optionsOpen = false;
 let attachedId = null; // G3.2 (#73): Rezept, das die nächste Nachricht im Wortlaut mitschickt
 
 /** G3.2: „✨ Mit Assistent ändern“ — dieses Rezept anhängen und den Assistenten öffnen. */
@@ -82,6 +85,7 @@ export function renderAssistant(container) {
     </main>
     <div class="ai-inputbar">
       ${attachedHTML()}
+      <div class="ai-options" id="ai-options"></div>
       <input id="ai-input" placeholder="${attachedId ? t("assistant.changePlaceholder") : t("assistant.inputPlaceholder")}" />
       <button class="btn-primary" id="ai-send">➤</button>
     </div>
@@ -89,6 +93,7 @@ export function renderAssistant(container) {
 
   wireHeader(container, "assistant");
   paintChat(container);
+  paintOptions(container);
 
   const input = container.querySelector("#ai-input");
   const send = () => {
@@ -101,7 +106,7 @@ export function renderAssistant(container) {
       attachedId = null;
       renderAssistant(container);
       ask(container, `📎 ${target.name}: ${v}`, changeUserPrompt(target, v));
-    } else ask(container, v, v);
+    } else ask(container, v, v, options);
   };
   container.querySelector("#ai-send").onclick = send;
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } });
@@ -114,21 +119,69 @@ export function renderAssistant(container) {
       const tool = b.dataset.tool;
       if (tool === "suggest") {
         const wd = new Date().getDay();
-        ask(container, "Was koche ich heute?", suggestUserPrompt({ isWeekend: wd === 0 || wd === 6 }));
+        ask(container, t("assistant.toolSuggest"), suggestUserPrompt({ isWeekend: wd === 0 || wd === 6, options }), options);
       } else if (tool === "fromStock") {
         import("../../data/lager.js").then(async ({ getFridge }) => {
           const fridge = await getFridge();
-          ask(container, t("assistant.toolFromStock"), fromStockUserPrompt({ fridge }));
+          ask(container, t("assistant.toolFromStock"), fromStockUserPrompt({ fridge }), options);
         });
       } else if (tool === "leftover") {
         const ing = prompt(t("assistant.leftoverPrompt"));
-        if (ing) ask(container, `${t("assistant.toolLeftover")}: ${ing}`, leftoverUserPrompt(ing));
+        if (ing) ask(container, `${t("assistant.toolLeftover")}: ${ing}`, leftoverUserPrompt(ing), options);
       } else if (tool === "generate") {
         const wish = prompt(t("assistant.generatePrompt"));
-        if (wish) ask(container, `${t("assistant.toolGenerate")}: ${wish}`, generateUserPrompt(wish));
+        if (wish) ask(container, `${t("assistant.toolGenerate")}: ${wish}`, generateUserPrompt(wish), options);
       }
     };
   });
+}
+
+const optionLabel = ([group, value]) => t(`assistant.opt.${group}.${value}`);
+const optionsText = (o) => optionList(o).map(optionLabel).join(" · ");
+
+/** Zeile über dem Eingabefeld: Knopf + gewählte Vorgaben, aufgeklappt die Auswahl. Beim Ändern eines Rezepts gelten sie nicht. */
+function paintOptions(container, focus = "") {
+  const el = container.querySelector("#ai-options");
+  if (!el) return;
+  el.hidden = !!attachedId;
+  if (attachedId) return;
+  const scroll = el.querySelector("#ai-opt-panel")?.scrollTop || 0;
+  const picked = new Set(optionList(options).map((o) => o.join(".")));
+  el.innerHTML = `
+    <div class="filter-panel" id="ai-opt-panel" ${optionsOpen ? "" : "hidden"}>
+      ${OPTION_GROUPS.map((g) => `
+      <div class="filter-group" role="group" aria-label="${esc(t("assistant.optGroup." + g.id))}"><span class="fg-label">${t("assistant.optGroup." + g.id)}</span>
+        <div class="fg-chips">${g.values.map((v) => {
+          const on = picked.has(`${g.id}.${v}`);
+          return `<button class="chip mini${on ? " active" : ""}" data-opt="${g.id}.${v}" aria-pressed="${on}">${optionLabel([g.id, v])}</button>`;
+        }).join("")}</div>
+      </div>`).join("")}
+    </div>
+    <div class="ai-opt-row">
+      <button class="chip mini more-toggle" id="ai-opt-toggle" aria-expanded="${optionsOpen}" aria-controls="ai-opt-panel">${t("assistant.options")}</button>
+      <span class="ai-opt-sum" id="ai-opt-sum">${picked.size ? esc(optionsText(options)) : t("assistant.optionsNone")}</span>
+      ${picked.size ? `<button class="icon-btn" id="ai-opt-clear" aria-label="${t("assistant.optionsClear")}">✕</button>` : ""}
+    </div>`;
+  el.querySelector("#ai-opt-panel").scrollTop = scroll;
+  el.querySelector("#ai-opt-toggle").onclick = () => { optionsOpen = !optionsOpen; paintOptions(container, "#ai-opt-toggle"); };
+  const clear = el.querySelector("#ai-opt-clear");
+  if (clear) clear.onclick = () => { options = {}; paintOptions(container, "#ai-opt-toggle"); };
+  el.querySelectorAll("[data-opt]").forEach((b) => {
+    b.onclick = () => {
+      const [group, value] = b.dataset.opt.split(".");
+      options = toggleOption(options, group, value);
+      paintOptions(container, `[data-opt="${b.dataset.opt}"]`);
+    };
+  });
+  if (focus) el.querySelector(focus)?.focus({ preventScroll: true });
+}
+
+/** Hinweis an der Karte, wenn ein Vorschlag eine nachrechenbare Vorgabe verfehlt. */
+function missesHTML(used, recipe, isNew) {
+  const misses = optionMisses(used, recipe, { isNew });
+  if (!misses.length) return "";
+  const list = misses.map((m) => t("assistant.optMiss." + m.option, { v: m.option === "difficulty" ? tDifficulty(m.value) : m.value }));
+  return `<div class="ai-miss">${esc(t("assistant.optMissIntro", { list: list.join(", ") }))}</div>`;
 }
 
 function attachedHTML() {
@@ -152,24 +205,28 @@ function paintChat(container) {
   window.scrollTo(0, document.body.scrollHeight);
 }
 
-async function ask(container, displayText, apiPrompt) {
+/** `used`: Vorgaben, die für diese Anfrage gelten (beim Ändern eines Rezepts keine). */
+async function ask(container, displayText, apiPrompt, used = {}) {
   if (busy) return;
   busy = true;
-  chatLog.push({ who: "user", html: esc(displayText) });
+  const usedText = optionsText(used);
+  chatLog.push({ who: "user", html: esc(displayText) + (usedText ? `<div class="ai-opt-used">${esc(usedText)}</div>` : "") });
+  optionsOpen = false;
+  paintOptions(container);
   paintChat(container);
   container.querySelector("#ai-busy").style.display = "";
 
   try {
-    const [staples, profile, goal, template, { getFridge }] = await Promise.all([getStaples(), getProfile(), getNutritionGoal(), getInstructions(), import("../../data/lager.js")]);
+    const [staples, profile, goal, template, language, { getFridge }] = await Promise.all([getStaples(), getProfile(), getNutritionGoal(), getInstructions(), getAiLanguage(), import("../../data/lager.js")]);
     const fridge = await getFridge();
     // Q4.2: eigene Anweisungen aus den Einstellungen (Default = unverändert); der Planner nutzt sie nicht.
-    const system = buildSystemPrompt({ recipes: state.recipes, staples, fridge, profile, goal, template });
-    history.push({ role: "user", content: apiPrompt });
+    const system = buildSystemPrompt({ recipes: state.recipes, staples, fridge, profile, goal, template, language });
+    history.push({ role: "user", content: withOptions(apiPrompt, used) });
     if (history.length > 12) history = history.slice(-12); // Verlauf begrenzen
     // Q2: System-Prompt (Profil + Vorrat + Kochbuch) bleibt im Gespräch gleich → aus dem Cache.
     const { text } = await complete({ system, messages: history, cacheSystem: true, action: "assistant" });
     history.push({ role: "assistant", content: text });
-    chatLog.push({ who: "ai", html: renderAnswer(text) });
+    chatLog.push({ who: "ai", html: renderAnswer(text, used), used });
   } catch (e) {
     chatLog.push({ who: "ai", html: `<span style="color:var(--danger)">${aiErrorHtml(e)}</span>` });
   }
@@ -180,7 +237,7 @@ async function ask(container, displayText, apiPrompt) {
 }
 
 /** Antwort-JSON → hübsches HTML (Vorschlags-Karten / Rezept-Vorschau / Text). */
-function renderAnswer(text) {
+function renderAnswer(text, used = {}) {
   const json = extractJson(text);
   const knownIds = new Set(state.recipes.map((r) => r.id));
 
@@ -193,6 +250,7 @@ function renderAnswer(text) {
           <div class="ai-sug">
             <div class="sug-name">${esc(it.name)}${it.id ? "" : ` <span class="badge totry">${t("assistant.newIdea")}</span>`}</div>
             <div class="sug-reason">${esc(it.reason)}</div>
+            ${it.id ? missesHTML(used, state.recipes.find((r) => r.id === it.id)) : ""}
             ${it.id
               ? `<button class="btn-sec" data-open-recipe="${esc(it.id)}">${t("assistant.openInCookbook")}</button>`
               : `<button class="btn-sec" data-elaborate="${esc(it.name)}">${t("assistant.elaborate")}</button>`}
@@ -211,6 +269,7 @@ function renderAnswer(text) {
           <div class="sug-name" style="font-size:19px">${esc(recipe.name)}</div>
           <div class="rmeta">${recipe.time ? `⏱ ${esc(recipe.time)}` : ""} · 🍽 ${esc(recipe.servings)}${recipe.cuisine ? ` · ${esc(tCuisine(recipe.cuisine))}` : ""}</div>
           <p class="sug-reason" style="margin-top:6px">${t("assistant.recipeCounts", { i: recipe.ingredients.length, s: recipe.steps.length })}${recipe.tips ? ` · ${t("assistant.withTips")}` : ""}</p>
+          ${missesHTML(used, recipe, true)}
           <button class="btn-primary" data-save-recipe="${payload}">${t("assistant.saveToCookbook")}</button>
           <button class="btn-sec" data-preview-recipe="${payload}">${t("assistant.lookFirst")}</button>
         </div>`;
@@ -371,7 +430,7 @@ function wireChat(container) {
     b.onclick = () => openDetail(b.dataset.openRecipe);
   });
   container.querySelectorAll("[data-elaborate]").forEach((b) => {
-    b.onclick = () => ask(container, `${t("assistant.elaborate")}: ${b.dataset.elaborate}`, elaborateUserPrompt(b.dataset.elaborate));
+    b.onclick = () => ask(container, `${t("assistant.elaborate")}: ${b.dataset.elaborate}`, elaborateUserPrompt(b.dataset.elaborate), chatLog[Number(b.closest(".ai-msg")?.dataset.i)]?.used);
   });
   container.querySelectorAll("[data-save-recipe]").forEach((b) => {
     b.onclick = async () => {

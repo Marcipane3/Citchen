@@ -8,6 +8,7 @@ import { complete, visionMessage, blobToBase64, WEB_FETCH_TOOL } from "../../ai/
 import { extractJson, coerceRecipe } from "../../ai/parse.js";
 import { compressImage, esc } from "../../ui/helpers.js";
 import { CATEGORIES } from "../../data/schema.js";
+import { cleanLanguage, languageName, DEFAULT_AI_LANGUAGE, LANGUAGE_EXCEPTIONS } from "../../ai/languages.js";
 import { profileBlock, shopMarkerRule } from "../../ai/prompts.js";
 
 // C2: Fehler tragen einen CODE — die UI übersetzt ihn via t("capture.err.<code>"); Details optional.
@@ -77,7 +78,8 @@ export function withBookSource(recipe, book, page) {
   return { ...recipe, tips: tips ? `${/[.!?]$/.test(tips) ? tips : tips + "."} ${source}` : source };
 }
 
-// Für beide Prompts gleich: das flache Schema und die Regeln dazu. Die Texte werden englisch gespeichert (E2, #196).
+// Für beide Prompts gleich: das flache Schema und die Regeln dazu. Die Texte werden englisch gespeichert (E2, #196),
+// außer der Nutzer hat eine andere KI-Sprache gewählt.
 const SCHEMA_LINE = `{"name":string,"category":string,"time":"25 min","servings":"~4","effort":"alltag"|"besonders"|"","difficulty":"einfach"|"mittel"|"aufwändig"|"","cuisine":string,"prepTime":int,"cookTime":int,"totalTime":int,"mealPrep":bool,"toTry":true,"season":string,"tags":[string],"ingredients":[string],"steps":[string],"tips":string}`;
 const SCHEMA_RULES = `Rules:
 - The German values of "category", "effort" (alltag = everyday, besonders = special) and "difficulty" (einfach = easy, mittel = medium, aufwändig = challenging) are fixed codes: use them exactly as written.
@@ -85,20 +87,23 @@ const SCHEMA_RULES = `Rules:
 - "ingredients": one ingredient per entry, with amount ("400g chickpeas (canned)"). Metric units (g, ml), tsp and tbsp.
 - "steps": short steps that can be numbered; write times as "X min".
 - "tips": one string (form "Topping: … Swap: … Everyday upgrade: …"), may be empty.`;
-const ENGLISH_RULE = "- Write everything in English, also when the source is in another language.";
+function languageRule(language) {
+  const rule = `- Write everything in ${languageName(language)}, also when the source is in another language.`;
+  return cleanLanguage(language) === DEFAULT_AI_LANGUAGE ? rule : `${rule} ${LANGUAGE_EXCEPTIONS}`;
+}
 
 /**
  * Pur & testbar: der Extraktions-Prompt (flaches v3-Schema, 16 Kategorien).
  * C3: Mit `staples` (Vorrat) markiert die KI fehlende Zutaten mit 🛒 — inhaltlich bleibt das
  * Rezept der Quelle treu (beim Abschreiben wird nichts ans Profil angepasst).
  */
-export function buildCapturePrompt(sourceHint = "", { staples = [] } = {}) {
+export function buildCapturePrompt(sourceHint = "", { staples = [], language } = {}) {
   return `Extract ONE recipe ${sourceHint} and return it as EXACTLY ONE JSON object (no markdown fence, no text before or after), exactly in this flat schema:
 ${SCHEMA_LINE}
 ${SCHEMA_RULES}
 - Keep the recipe true to the source (amounts, servings, ingredients) — invent or change nothing.${staples.length ? "\n- " + shopMarkerRule(staples) : ""}
 - If no recipe can be recognised, return {"error":"no recipe found"}.
-${ENGLISH_RULE}`;
+${languageRule(language)}`;
 }
 
 /**
@@ -106,7 +111,7 @@ ${ENGLISH_RULE}`;
  * C3: Beim Erfinden richtet sich die KI nach dem Koch-Profil (Ernährung, Portionen, Zeit,
  * Ausstattung, Gewürze); beim Auslesen bleibt der Text maßgeblich. Beide markieren mit 🛒.
  */
-export function buildBulkPrompt({ generate = false, wish = "", count = 5, profile = null, staples = [], pages = 0, book = "" } = {}) {
+export function buildBulkPrompt({ generate = false, wish = "", count = 5, profile = null, staples = [], pages = 0, book = "", language } = {}) {
   const head = pages
     ? `Extract ALL recipes from ${pages > 1 ? `these ${pages} photos (consecutive pages; one recipe can run over several pages — then make it ONE recipe)` : "this photo"}. Keep amounts, servings and ingredients true to the source, invent nothing. Leave out a recipe of which only a rest without ingredients is visible.`
     : generate
@@ -119,7 +124,7 @@ Each <recipe> exactly in this flat schema:
 ${SCHEMA_LINE}
 ${SCHEMA_RULES}${staples.length ? "\n- " + shopMarkerRule(staples) : ""}${book ? bookRules(book) : ""}
 - If no recipes can be recognised, return {"recipes":[]}.
-${ENGLISH_RULE}`;
+${languageRule(language)}`;
 }
 
 /**
@@ -139,9 +144,9 @@ function rawRecipes(text) {
  * input = { text?, generate?, wish?, count? } → Promise<Rezept-Entwürfe[]>.
  * Liefert nur schema-konforme Rezepte; ungültige werden verworfen.
  */
-export async function parseBulk({ text = "", generate = false, wish = "", count = 5, profile = null, staples = [] } = {}) {
+export async function parseBulk({ text = "", generate = false, wish = "", count = 5, profile = null, staples = [], language } = {}) {
   if (!generate && !text.trim()) throw new CaptureParseError("noText");
-  const prompt = buildBulkPrompt({ generate, wish, count, profile, staples });
+  const prompt = buildBulkPrompt({ generate, wish, count, profile, staples, language });
   const content = generate ? prompt : `${prompt}\n\nTEXT:\n${text}`;
   const { text: out } = await complete({ messages: [{ role: "user", content }], maxTokens: 4000, action: generate ? "capture.ideas" : "capture.text" });
   const recipes = [];
@@ -166,7 +171,7 @@ async function runAndCoerce(messages, { tools = null, action }) {
  * Fotos EINER Rezept-Gruppe (1–n aufeinanderfolgende Seiten) → Rezept-Entwürfe (mind. einer).
  * Eine Buchseite kann mehrere Rezepte enthalten; mit `book` gelten bookRules + Quellenangabe.
  */
-export async function parsePhotos({ blobs = [], book = "", staples = [] } = {}) {
+export async function parsePhotos({ blobs = [], book = "", staples = [], language } = {}) {
   if (!blobs.length) throw new CaptureParseError("noInput");
   const title = cleanBook(book);
   const images = [];
@@ -175,7 +180,7 @@ export async function parsePhotos({ blobs = [], book = "", staples = [] } = {}) 
     try { small = await compressImage(b, 1568, 0.8); } catch (e) { throw new CaptureParseError("badPhoto"); }
     images.push(await blobToBase64(small));
   }
-  const prompt = buildBulkPrompt({ pages: blobs.length, book: title, staples });
+  const prompt = buildBulkPrompt({ pages: blobs.length, book: title, staples, language });
   const { text } = await complete({ messages: [visionMessage(images, prompt)], task: "capture", action: "capture.photo" });
   const recipes = [];
   for (const raw of rawRecipes(text)) {
@@ -193,7 +198,7 @@ export async function parsePhotos({ blobs = [], book = "", staples = [] } = {}) 
 export async function parseCapture(input = {}) {
 
   if (input.url) {
-    const prompt = `${buildCapturePrompt("from this URL", { staples: input.staples || [] })}\nURL: ${input.url}\nUse the web_fetch tool to read the page.`;
+    const prompt = `${buildCapturePrompt("from this URL", { staples: input.staples || [], language: input.language })}\nURL: ${input.url}\nUse the web_fetch tool to read the page.`;
     return runAndCoerce([{ role: "user", content: prompt }], { tools: [WEB_FETCH_TOOL], action: "capture.url" });
   }
   throw new CaptureParseError("noInput");
