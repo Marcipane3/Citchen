@@ -215,3 +215,125 @@ test("a damaged stored draft is left out, the good ones are still offered", asyn
   await menu(page, "capture");
   await expect(page.locator("#photo-list .bulk-name")).toHaveText(["Heiler Entwurf"]);
 });
+
+// #291: Handy voll — ein gelesener Entwurf lässt sich nicht speichern. window.full = false schafft wieder Platz.
+const fillPhone = (page) => page.evaluate(() => {
+  window.full = true;
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (value, ...rest) {
+    const req = put.call(this, value, ...rest);
+    if (window.full && value && value.key === "captureDrafts") this.transaction.abort(); // so endet ein Schreiben ohne Platz
+    return req;
+  };
+});
+const keptPhotos = (page) => page.evaluate(async () => {
+  if (!await caches.has("citchen-picked-photos")) return 0;
+  return (await (await caches.open("citchen-picked-photos")).keys()).filter((r) => !/\/list(-|$)/.test(r.url)).length;
+});
+
+test("#291: storage full: the photo stays until its draft is stored, the app says so and pays for no more", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page, KEY);
+  await menu(page, "capture");
+  await pick(page, 3);
+  await expect.poll(() => keptPhotos(page)).toBe(3);
+  await fillPhone(page);
+  ai.reply(answer(recipe("Nur auf dem Schirm")));
+  await page.locator("#cap-photo-analyze").click();
+  const warning = page.locator("#cap-unstored");
+  await expect(warning).toContainText("could not be stored");
+  await expect(page.locator("#photo-list .bulk-name")).toHaveText("Nur auf dem Schirm");
+  await expect(page.locator(".cap-page")).toHaveCount(2); // das gelesene ist nicht noch einmal gewählt
+  expect(await keptPhotos(page)).toBe(3);
+  await page.locator("#cap-photo-analyze").click(); // immer noch voll: nichts Neues bezahlen
+  await expect(page.locator("#cap-photo-analyze")).toBeEnabled();
+  expect(ai.requests).toHaveLength(1);
+
+  await page.evaluate(() => { location.hash = "#/shopping"; });
+  await page.evaluate(() => { location.hash = "#/capture"; });
+  await expect(warning).toContainText("could not be stored");
+
+  await page.evaluate(() => { window.full = false; document.dispatchEvent(new Event("visibilitychange")); }); // Platz geschaffen, zurück in der App
+  await expect(warning).toHaveText("");
+  await expect.poll(() => keptPhotos(page)).toBe(2);
+  expect(await drafts(page)).toEqual(["Nur auf dem Schirm"]);
+  await page.reload();
+  await expect(page.locator("#photo-list .bulk-name")).toHaveText("Nur auf dem Schirm");
+  await expect(page.locator(".cap-page")).toHaveCount(2);
+});
+
+test("#291: storage full and the app closes: the photo is back, so nothing is lost", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page, KEY);
+  await menu(page, "capture");
+  await pick(page, 1);
+  await expect.poll(() => keptPhotos(page)).toBe(1);
+  await fillPhone(page);
+  ai.reply(answer(recipe("Nur auf dem Schirm")));
+  await page.locator("#cap-photo-analyze").click();
+  await expect(page.locator("#cap-unstored")).toContainText("could not be stored"); // nicht vom Formular verdeckt
+  await expect(page.locator(".overlay")).toHaveCount(0);
+  await expect(page.locator("#cap-preview img")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("#cap-preview img")).toHaveCount(1);
+  await expect(page.locator("#photo-list")).toHaveCount(0);
+});
+
+test("#291: drafts saved to the cookbook or discarded on a full phone no longer hold their photo", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page, KEY);
+  await menu(page, "capture");
+  for (const button of ["#photo-save", "#photo-discard"]) {
+    await pick(page, 1);
+    if (button === "#photo-save") await fillPhone(page); else await page.evaluate(() => { window.full = true; });
+    ai.reply(answer(recipe("Stapel " + button)));
+    await page.locator("#cap-photo-analyze").click();
+    await expect(page.locator("#cap-unstored")).toContainText("could not be stored");
+    await page.locator(button).click();
+    await expect(page.locator("#photo-list")).toHaveCount(0);
+    await expect(page.locator("#cap-unstored")).toHaveText("");
+    await expect.poll(() => keptPhotos(page)).toBe(0);
+    await page.evaluate(() => { window.full = false; });
+  }
+  expect(await names(page)).toEqual(["Stapel #photo-save"]);
+});
+
+test("#291: with older drafts left in the list, saving the unstored one still releases its photo", async ({ page, ai }) => {
+  await manyDrafts(page, ai, 2);
+  await pick(page, 1);
+  await fillPhone(page);
+  ai.reply(answer(recipe("Neu")));
+  await page.locator("#cap-photo-analyze").click();
+  await expect(page.locator("#cap-unstored")).toContainText("could not be stored");
+  const row = page.locator("#photo-list .bulk-row", { hasText: "Neu" });
+  await row.locator(".bulk-edit").click(); // bearbeitet ist es immer noch derselbe Entwurf
+  const form = await sheet(page);
+  await form.locator("#f-name").fill("Neu bearbeitet");
+  await form.locator(".save-btn").click();
+  await expect(page.locator("#photo-list")).toContainText("Neu bearbeitet");
+  await expect(page.locator("#cap-unstored")).toContainText("could not be stored");
+  expect(await keptPhotos(page)).toBe(1);
+  for (const name of ["Stapel 1", "Stapel 2"]) await page.locator("#photo-list .bulk-row", { hasText: name }).locator(".bulk-cb").uncheck();
+  await page.locator("#photo-save").click();
+  await expect(page.locator("#photo-list .bulk-row")).toHaveCount(2);
+  await expect(page.locator("#cap-unstored")).toHaveText("");
+  await expect.poll(() => keptPhotos(page)).toBe(0);
+});
+
+test("#291: a photo that failed once and came back is not dropped by the next pick", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page, KEY);
+  await menu(page, "capture");
+  await pick(page, 1);
+  ai.reply('{"recipes":[]}');
+  await page.locator("#cap-photo-analyze").click();
+  await expect(page.locator("#card-photo .cap-slot")).toContainText("No recipe found");
+  await fillPhone(page);
+  ai.reply(answer(recipe("Beim zweiten Mal")));
+  await page.locator("#cap-photo-analyze").click();
+  await expect(page.locator("#cap-unstored")).toContainText("could not be stored");
+  await page.reload();
+  await expect(page.locator("#cap-preview img")).toHaveCount(1);
+  await pick(page, 1);
+  await expect(page.locator(".cap-page")).toHaveCount(2);
+});

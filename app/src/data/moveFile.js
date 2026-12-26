@@ -107,7 +107,11 @@ function shoppingLink(v) {
   const ownFileId = isStr(v.ownFileId) && DRIVE_ID.test(v.ownFileId) ? v.ownFileId : null;
   if (!fileId && !ownFileId) return undefined;
   if (v.linked && !fileId) return undefined;
-  return { fileId, ownFileId, linked: v.linked };
+  const out = { fileId, ownFileId, linked: v.linked };
+  // DG-23: „mit genau dieser Datei schon abgeglichen“ — sonst holt der erste Abgleich längst Gelöschtes zurück (T7).
+  // Nicht bei offenen Änderungen: ein Artikel, der Drive nie erreicht hat, sähe sonst wie ein gelöschter aus.
+  if (fileId && v.syncedFile === fileId && v.dirty !== true) out.syncedFile = fileId;
+  return out;
 }
 
 function friendsLink(v) {
@@ -165,6 +169,21 @@ function mergeUsage(current, incoming) {
   return all.slice(-MAX_USAGE);
 }
 
+/** Dieselbe Verknüpfung? Ob schon abgeglichen wurde, ist kein Unterschied, nach dem man fragen müsste. */
+const sameLink = (a, b) => a.fileId === b.fileId && a.ownFileId === b.ownFileId && a.linked === b.linked;
+
+/**
+ * DG-23: `syncedFile` lässt den nächsten Abgleich alte Artikel, die der Datei fehlen, als gelöscht verwerfen. Das stimmt nur
+ * für Artikel von der alten Adresse. Hat die neue eigene, die nicht aus der Umzugs-Datei kommen, reist es nicht mit.
+ */
+function safeLink(link, incoming, current) {
+  const moved = new Set((incoming.shoppingList || []).map((it) => it.id));
+  const own = (shoppingList(current.shoppingList) || []).some((it) => !it.deleted && !moved.has(it.id));
+  if (!own) return link;
+  const { syncedFile, ...rest } = link;
+  return rest;
+}
+
 /* ---------- Die Erlaubnisliste ---------- */
 
 /**
@@ -173,6 +192,8 @@ function mergeUsage(current, incoming) {
  * src     — woher: { kv } (IndexedDB kv) · { ls, json? } (localStorage) · { store, id } (IndexedDB-Store)
  * check   — Prüfer für Export UND Import (dieselbe Regel in beide Richtungen)
  * merge   — statt Rückfrage zusammenführen: (aktuell, Datei) → Ergebnis
+ * same    — gleich trotz kleiner Unterschiede: (aktuell, Datei) → bool (ohne: exakt gleich)
+ * adapt   — vor dem Schreiben anpassen: (Wert, Datei-Daten, aktuelle Werte) → Wert
  * fillOnly — ein vorhandener Wert der neuen Adresse gewinnt immer (kein Ersetzen, keine Rückfrage)
  */
 export const ENTRIES = Object.freeze([
@@ -185,7 +206,7 @@ export const ENTRIES = Object.freeze([
   { name: "plannerRecent", section: "planner", src: { kv: "plannerRecent" }, check: strList(50, 100) },
   { name: "plannerLeftovers", section: "planner", src: { kv: "plannerLeftovers" }, check: (v) => (typeof v === "boolean" ? v : undefined) },
   { name: "shoppingList", section: "shopping", src: { store: "lists", id: "current" }, check: shoppingList, merge: mergeShopping },
-  { name: "shoppingLink", section: "shoppingLink", src: { kv: "listMeta" }, check: shoppingLink },
+  { name: "shoppingLink", section: "shoppingLink", src: { kv: "listMeta" }, check: shoppingLink, same: sameLink, adapt: safeLink },
   { name: "friendsLink", section: "friends", src: { kv: "friendInbox" }, check: friendsLink },
   { name: "deviceId", section: "prefs", src: { kv: "deviceId" }, check: deviceId, fillOnly: true },
   { name: "theme", section: "prefs", src: { kv: "theme" }, check: oneOf(["system", "light", "dark"]) },
@@ -321,10 +342,10 @@ export function planMoveImport(incoming, current = {}) {
   const conflicts = [];
   for (const e of ENTRIES) {
     if (!(e.name in incoming)) continue;
-    const inc = incoming[e.name];
+    const inc = e.adapt ? e.adapt(incoming[e.name], incoming, current) : incoming[e.name];
     const cur = e.name in current ? e.check(current[e.name]) : undefined;
     if (cur === undefined) { fill[e.name] = inc; continue; }
-    if (e.fillOnly || same(cur, inc)) { unchanged.push(e.name); continue; }
+    if (e.fillOnly || (e.same || same)(cur, inc)) { unchanged.push(e.name); continue; }
     if (e.merge) {
       const m = e.merge(cur, inc);
       if (same(m, cur)) unchanged.push(e.name); else merge[e.name] = m;

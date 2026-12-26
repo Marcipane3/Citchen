@@ -264,6 +264,25 @@ test("English forms: singular and plural, and pepper is not peppers", () => {
   assertEqual(sameKey("pepper"), sameKey("Pfeffer"));
 });
 
+// #229 (TW-36): Steht ein englischer Name für zwei Katalog-Artikel, gewinnt der erste. Kommt hier eine Zeile dazu,
+// landen zwei verschiedene Artikel unter einem englischen Namen auf der Einkaufsliste — erst prüfen, dann eintragen.
+test("#229: English names shared by two catalog items: this list and no more, and the first one wins", () => {
+  const owners = new Map(); // englische Form → deutsche Katalognamen
+  for (const sec of CATALOG) for (const it of sec.items) {
+    for (const f of [it.en, ...it.enAlso].flatMap(enForms)) owners.set(f, (owners.get(f) || new Set()).add(it.name));
+  }
+  const shared = [...owners].map(([f, names]) => [f, sameKey(f), [...names].filter((n) => sameKey(n) !== sameKey(f))])
+    .filter(([, , losers]) => losers.length).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  assertDeepEqual(shared, [
+    ["apple", "äpfel", ["Apfel"]],
+    ["apples", "äpfel", ["Apfel"]],
+    ["pasta", "pasta", ["Nudeln (Fusilli)"]],
+    ["pastas", "nudeln", ["Pasta"]],
+    ["soy sauce", "sojasauce", ["Sojasoße"]],
+    ["soy sauces", "sojasauce", ["Sojasoße"]],
+  ]);
+});
+
 test("names: notes go, brackets stay closed, two products stay two", () => {
   assertEqual(stripNote("chickpeas (canned, drained)"), "chickpeas (canned)");
   assertEqual(stripNote("Kichererbsen (Dose, abgetropft)"), "Kichererbsen (Dose)");
