@@ -394,8 +394,9 @@ export function sameKey(name) {
  * AR-16: mit `ing` (Zutaten-Stamm-Id) zählt zuerst die gleiche id, dann der Name (Zeilen ohne ing).
  * #243: `typed` = getippt oder von einem Freund, also ohne deutschen Namen — dann zählt zuletzt auch der
  * angezeigte Name einer übersetzten Zeile („sweet potatoes“). Kacheln kennen ihren deutschen Namen (#228).
+ * `incoming`: die Zeile, die dazukommen soll; ihre Einheit trennt Dose und frisch.
  */
-export function findSame(items, name, ing, { typed = false, index = null } = {}) {
+export function findSame(items, name, ing, { typed = false, index = null, incoming = null } = {}) {
   const k = sameKey(name);
   // #265: Kachel „Cream“ und Rezeptzeile „heavy cream“ sind dieselbe Zutat, auch wenn nur eine Zeile eine Id trägt.
   const id = ing || itemIng(name, index);
@@ -407,8 +408,9 @@ export function findSame(items, name, ing, { typed = false, index = null } = {})
   // Eine gespeicherte Id zählt hier nur, wenn dieser Stamm sie nicht kennt: „Spaghetti“ trägt aus älteren Versionen noch `pasta`.
   // Dosen-Tomaten sind keine frischen: „1 can diced tomatoes“ ist nicht die Kachel „Tomaten“.
   const idOfRow = (x) => (x.ing && !index?.byId.has(x.ing) ? x.ing : itemIng(x.nameDe || x.name, index));
-  const canned = (x) => unitKind(x.unit) === "can" && /^(?:vegetables|fruit)$/.test(index?.byId.get(id)?.aisle || "");
-  const byDerived = (x) => !!id && !x.deleted && !canned(x) && idOfRow(x) === id;
+  const fresh = /^(?:vegetables|fruit|frozen)$/.test(index?.byId.get(id)?.aisle || "");
+  const canned = (x) => !!x && partsOf(x).some((p) => /^(?:can|jar)$/.test(unitKind(p.unit)));
+  const byDerived = (x) => !!id && !x.deleted && !(fresh && canned(x) !== canned(incoming)) && idOfRow(x) === id;
   for (const pool of [items.filter((x) => !x.deleted), items]) {
     for (const rule of [byIng, byName, byShown, byDerived]) { const hit = pool.find(rule); if (hit) return hit; }
   }
@@ -451,7 +453,8 @@ export function itemIng(name, index) {
   if (id && (BROAD.has(id) || id === "berries-frozen")) {
     const rec = index.byId.get(id), key = words(baseName(name));
     const own = [rec.names?.de, rec.names?.en, rec.plural?.de, rec.plural?.en, ...(id === "pasta" ? ["Nudeln"] : [])];
-    if (!own.some((n) => n && words(n) === key)) id = undefined;
+    // „Nudeln (Fusilli)“ nennt die Sorte in der Klammer.
+    if (/\(\s*\p{L}/u.test(name) || !own.some((n) => n && words(n) === key)) id = undefined;
   }
   if (cache.size > 1000) cache.clear(); // freier Text
   cache.set(name, id);
@@ -554,8 +557,8 @@ export function addOne(items, { name, nameDe, cat, icon }, { now = new Date().to
 /** Artikelname aus einer (ggf. skalierten) Zutatenzeile. */
 function nameOf(raw) {
   const p = parseIngredient(clearPaprika(raw));
-  // „8 oz (225g) pasta“ → „pasta“
-  const item = p.unit ? p.item.replace(/^\([^)]*\)\s*(?=\p{L})/u, "") : p.item;
+  // „8 oz (225g) pasta“ → „pasta“; „200 g (vegane) Butter“ behält die Klammer.
+  const item = p.unit ? p.item.replace(/^\((?:ca\.?|about|approx\.?)?\s*[\d½¼¾⅓⅔][^)%]*\)\s*(?=\p{L})/iu, "") : p.item;
   return (item || p.raw.replace(/🛒/g, "").trim()).replace(/\s+/g, " ").trim();
 }
 
@@ -576,9 +579,11 @@ export function splitLine(raw) {
 
 const LIST_SEP = /(,\s+(?:(?:und|and)\s+)?|,(?=\p{L})|\s+(?:und|and)\s+|\s*[+&]\s*)(?![^(]*\))/iu;
 // Großgeschriebene Zusätze: „Eier, Größe M“, „Zitrone, Saft und Abrieb“, „Butter, Zimmertemperatur“.
-const NOTE_NOUN_DE = /^(?:Größe|Gr|Zimmertemperatur|Raumtemperatur|Saft|Abrieb|Schale|Scheiben?|Stücke?n?|Würfeln?|Streifen|Ringen?|Spalten?|Stiften?|Halbmonden?|Dosen?|Glas|Packung|Bio|Sorte|Art|Type?|Wahl|Geschmack|Belieben|Bedarf|Deko|Dekoration|Garnitur|Topping|Form|Servieren|Braten|Garnieren|Bestreuen|Vollfett|Fett|Hälfte|Rest|Blätter|Blättchen|Stiele|Zweige|Röschen|Kerne|Haut|Knochen|Teile?|Portion(?:en)?|Gewicht|Abtropfgewicht|Körner|Pulver|Flocken|Stangen?|Block|Kugeln?|Menge|Prise|Instant|Freiland|Bodenhaltung|Bio-.*|XS|S|M|L|XL)$/;
+const NOTE_NOUN_DE = /^(?:Größe|Gr|Zimmertemperatur|Raumtemperatur|Saft|Abrieb|Schale|Scheiben?|Stücke?n?|Würfeln?|Streifen|Ringen?|Spalten?|Stiften?|Halbmonden?|Dosen?|Glas|Packung|Bio|Sorte|Art|Type?|Wahl|Geschmack|Belieben|Bedarf|Deko|Dekoration|Garnitur|Topping|Form|Servieren|Braten|Garnieren|Bestreuen|Vollfett|Fett|Hälfte|Rest|Blätter|Blättchen|Stiele|Zweige|Röschen|Kerne|Haut|Knochen|Teile?|Portion(?:en)?|Gewicht|Abtropfgewicht|Körner|Pulver|Flocken|Stangen?|Block|Kugeln?|Menge|Prise|Instant|Freiland|Bodenhaltung|Bio-(?:Qualität|Ware)|XS|S|M|L|XL)$/;
+// „Dose Jackfruit“, „Glas Kapern“: nach dem Gebinde steht das Produkt.
+const CONTAINER_DE = /^(?:Dosen?|Glas|Packung|Scheiben?|Stücke?n?|Stangen?|Block|Kugeln?|Portion(?:en)?|Prise|Bio)$/;
 const NOTE_START = /^(?:in|im|mit|für|zum|zur|zu|nur|davon|ohne|nach|aus|am|als|bei|bis|je|falls|optional|sowie etwas|with|without|for|from|on|plus|preferably|about|such)\s|^(?:optional|z\.\s?b)/iu;
-const NOTE_WORD_EN = /^(?:leaves|stems?|sprigs?|bunch|skin|skin-on|bone|bone-in|kosher|flaky|needed|taste|serving|garnish|separated|etc|white|parts?|tender|hard|soft|strong|sharp|boiled|light|dark|full-fat|low-fat|low-sodium|european-style|english|persian|baby|cherry|plum|spring|frozen|fresh|raw|uncooked|stale|day-old|crusty|homemade|store-bought|instant|quick-cooking|thick-cut|whole|heads?|tails?|both|or|as|to|on|off|in|with|if|you|like|not|too)$/i;
+const NOTE_WORD_EN = /^(?:leaves|stems?|sprigs?|bunch|skin|skin-on|bone|bone-in|kosher|flaky|needed|taste|serving|garnish|separated|etc|white|parts?|tender|hard|soft|strong|sharp|boiled|light|dark|full-fat|low-fat|low-sodium|european-style|english|persian|baby|cherry|plum|spring|frozen|fresh|raw|uncooked|stale|day-old|crusty|homemade|store-bought|instant|quick-cooking|thick-cut|whole|heads?|tails?|both|or|as|to|on|off|in|with|if|you|like|not|too|\p{L}+-free)$/iu;
 
 const bare = (x) => noBrackets(x.replace(/🛒/g, " ")).replace(/\s+/g, " ").trim();
 /** Beginnt dieses Stück mit einer Zutat aus dem Stamm („reichlich Öl“, „200g chicken“)? → Id oder null */
@@ -616,12 +621,20 @@ function isEnglishPiece({ text, ing }, index) {
   return has("en") && (!has("de") || !/\p{Lu}/u.test(bare(text)));
 }
 /** Sieht dieses Stück wie ein Produkt aus, das der Stamm nicht kennt („Bärlauch“, „ramps“), und nicht wie ein Zusatz? */
-function looksLikeProduct(piece, german) {
+function looksLikeProduct(piece, german, inList = false) {
   const text = bare(piece);
   if (!text || /[\d:]/.test(text) || NOTE_START.test(text) || NOTE_EN.test(text)) return false;
   const all = text.split(/\s+/);
   if (all.length > 5) return false;
-  if (german) { const noun = all.find((w) => /^\p{Lu}/u.test(w)); return !!noun && !NOTE_NOUN_DE.test(noun.replace(/\P{L}+$/u, "")); }
+  if (german) {
+    const [noun, next] = all.filter((w) => /^\p{Lu}/u.test(w)).map((w) => w.replace(/\P{L}+$/u, ""));
+    if (!noun) return false;
+    if (next && CONTAINER_DE.test(noun)) return !NOTE_NOUN_DE.test(next);
+    // „Salz, Körner, Quark“: in einer Aufzählung ein Produkt, hinter einer einzelnen Zutat ein Zusatz.
+    return !NOTE_NOUN_DE.test(noun) || (inList && /^(?:Körner|Kerne|Knochen)$/.test(noun));
+  }
+  // „2 eggs, beaten with milk“
+  if (/\s(?:with|in|into)\s/i.test(text) && [EN_STATE, EN_PREPARED].some((re) => re.test(all[0]))) return false;
   return all.some((w) => ![HARMLESS_ING_EN, EN_STATE, EN_PREPARED, NOTE_WORD_EN].some((re) => re.test(w)) && !HARMLESS_EN.has(w.toLowerCase()));
 }
 
@@ -666,7 +679,7 @@ export function splitIngredients(raw, index) {
     // „200g cheese, cheddar“ nennt die Sorte, „Brühe, Gemüsebrühe“ dasselbe noch einmal.
     const variety = (!!prev && !prev.ing && !!s.ing && hasQty && known.length === 1 && s.sep.startsWith(",")) || !!prev?.ing && !!s.ing && s.sep.startsWith(",") && (s.ing === prev.ing || (hasQty && segs.length === 2 && BROAD.has(prev.ing) && index.byId.get(s.ing)?.aisle === index.byId.get(prev.ing)?.aisle));
     examples = examples || (!!prev && EXAMPLES.test(bare(s.text))) || EXAMPLES.test(bare(prev?.text || ""));
-    const own = !variety && !examples && (s.ing || ((list || word) && !(word && note) && looksLikeProduct(s.text, german)));
+    const own = !variety && !examples && (s.ing || ((list || word) && !(word && note) && looksLikeProduct(s.text, german, known.length > 1)));
     if (!prev || own) { pieces.push({ text: s.text, ing: s.ing }); note = false; }
     else { prev.text += s.sep + s.text; note = true; }
   }
@@ -680,7 +693,11 @@ function missingPieces(raw, opts) {
   const pieces = splitIngredients(raw, opts.index);
   if (pieces.length < 2) return needsBuying(raw, opts) ? [raw] : [];
   const marked = pieces.map((x) => /🛒/.test(x));
-  if (!marked[marked.length - 1] || marked.slice(0, -1).some(Boolean)) return pieces.filter((x) => needsBuying(x, opts));
+  if (!marked[marked.length - 1] || marked.slice(0, -1).some(Boolean)) {
+    // „Feta 🛒 und Petersilie“: ohne Marker heißt „ist da“. Weiß die App nichts davon, wird es gekauft.
+    const mark = (x) => (/🛒/.test(x) ? x : x + " 🛒");
+    return pieces.filter((x) => needsBuying(x, opts) || (marked.some(Boolean) && needsBuying(mark(x), opts) && !coveredBy(x, opts.staples, opts.index, true)));
+  }
   // „Zitrone, Wasser, Salz 🛒“: der Marker am Ende gilt der Zeile. Basics stehen nicht im Lager; sie fallen weg, solange sie
   // in den Einstellungen an sind und sonst noch etwas zu kaufen ist. Alles andere („Tomaten, Gurke, Feta 🛒“) wird gekauft.
   const wanted = pieces.map((x) => (/🛒/.test(x) ? x : x + " 🛒")).filter((x) => needsBuying(x, opts));
@@ -760,7 +777,7 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
 export function mergeItems(existing, incoming, now = new Date().toISOString(), { index = null } = {}) {
   const out = existing.map((x) => ({ ...x }));
   for (const inc of incoming) {
-    const hit = findSame(out, inc.nameDe || inc.name, inc.ing, { index });
+    const hit = findSame(out, inc.nameDe || inc.name, inc.ing, { index, incoming: inc });
     if (hit && hit.deleted) {
       Object.assign(hit, { ...inc, id: hit.id, author: hit.author, deleted: false, done: false });
       if (!inc.more) delete hit.more;
@@ -884,10 +901,10 @@ export function addSummary(before = [], after = [], incoming = [], { index = nul
   const out = [];
   for (const inc of incoming) {
     const name = inc.nameDe || inc.name;
-    const row = findSame(nowLive, name, inc.ing, { index });
+    const row = findSame(nowLive, name, inc.ing, { index, incoming: inc });
     if (!row || seen.has(row)) continue;
     seen.add(row);
-    out.push({ label: itemLabel(row), merged: !!findSame(wasLive, name, inc.ing, { index }) });
+    out.push({ label: itemLabel(row), merged: !!findSame(wasLive, name, inc.ing, { index, incoming: inc }) });
   }
   return out;
 }

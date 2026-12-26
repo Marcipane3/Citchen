@@ -561,3 +561,24 @@ test("#265: rows from older versions: a tile never lands on another kind, an unr
   addOne(cans, { name: "Tomatoes", nameDe: "Tomaten" }, { id: "t", index: INDEX266 });
   assertEqual(cans.length, 2, "Dosen sind keine frischen Tomaten");
 });
+
+test("#265: what the review of the fixes found: brackets, organic products, containers and cans keep their product", () => {
+  for (const [line, name] of [["200 g (vegane) Butter", "200g (vegane) Butter"], ["2 cups (gluten-free) flour", "2 cups (gluten-free) flour"], ["1 cup (2%) milk", "1 cup (2%) milk"]]) assertDeepEqual(rows265(line, { inStock: [], staples: [] }), [name]);
+  const home = { staples: DEFAULT_STAPLES, inStock: ["Butter", "Salz", "Zwiebeln"] };
+  assertDeepEqual(rows265("Butter, Bio-Gemüsebrühe, Lachs", home), ["Bio-Gemüsebrühe", "Lachs"]);
+  assertDeepEqual(rows265("Salz, Bio-Bärlauch, Feta", home), ["Bio-Bärlauch", "Feta"]);
+  assertDeepEqual(rows265("Zwiebel, Dose Jackfruit, Limette", home), ["Dose Jackfruit", "Limette"]);
+  assertDeepEqual(rows265("Salz, Körner, Quark", home), ["Körner", "Quark"]);
+  assertDeepEqual(rows265("Feta 🛒 und Petersilie", home), ["Feta", "Petersilie"]);
+  assertDeepEqual(rows265("Feta 🛒, Salz", home), ["Feta"]);
+  assertDeepEqual(rows265("milk, dairy-free, eggs", { staples: [], inStock: ["Milch", "Eier"] }), ["milk"]); // Milch da, aber nicht die pflanzliche
+  const recipe = (line) => aggregateIngredients([{ id: "r", ingredients: [line] }], { staples: [], inStock: [], index: INDEX266 }).items;
+  for (const [tile, line] of [[{ name: "Tomatoes", nameDe: "Tomaten" }, "1 can diced tomatoes"], [{ name: "Tomatoes", nameDe: "Tomaten" }, "1 jar diced tomatoes"], [{ name: "Frozen peas", nameDe: "TK-Erbsen" }, "1 can peas"], [{ name: "Pasta", nameDe: "Pasta" }, "500 g Nudeln (Fusilli)"]]) {
+    const tileFirst = [];
+    addOne(tileFirst, tile, { id: "t", index: INDEX266 });
+    assertEqual(mergeItems(tileFirst, recipe(line), undefined, { index: INDEX266 }).length, 2, line + ": Kachel zuerst");
+    const recipeFirst = mergeItems([], recipe(line), undefined, { index: INDEX266 });
+    addOne(recipeFirst, tile, { id: "t", index: INDEX266 });
+    assertEqual(recipeFirst.length, 2, line + ": Rezept zuerst");
+  }
+});
