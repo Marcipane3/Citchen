@@ -162,3 +162,42 @@ test("cooked: when the phone can’t store it, the day goes back to not cooked a
   await expect(cooked).toBeEnabled();
   expect((await idb(page, "plans", "current")).days[0].cooked).toBeUndefined();
 });
+
+test("cooked: tapped while a sync is running, then leaving and coming back counts once", async ({ page }) => {
+  await openApp(page, "planner");
+  await page.locator("#genBtn").click();
+  await expect(days(page)).toHaveCount(7);
+  const cooked = page.locator('.plan-day[data-day="Mo"] .pd-cooked');
+  const id = await page.locator('.plan-day[data-day="Mo"] .pd-recipe').getAttribute("data-open");
+  const before = (await idb(page, "recipes", id)).cookedCount || 0;
+  await page.evaluate(async () => { // die echte Warteschlange anhalten, wie ein hängender Abgleich
+    const { saveChange } = await import("/app/src/data/sync.js");
+    await new Promise((started) => {
+      saveChange((l) => l, { onStored: () => { started(); return new Promise((r) => { window.__release = r; }); } });
+    });
+  });
+  await cooked.click();
+  await tab(page, "cookbook");
+  await tab(page, "planner");
+  await expect(cooked).toBeDisabled();
+  await page.locator('.plan-day[data-day="Fr"] .pd-lock').click(); // speichert den Plan: noch ohne „gekocht“
+  await expect.poll(async () => (await idb(page, "plans", "current")).days[4].locked).toBe(true);
+  expect((await idb(page, "plans", "current")).days[0].cooked).toBeUndefined();
+  await page.evaluate(() => window.__release());
+  await expect.poll(async () => (await idb(page, "plans", "current")).days[0].cooked).toBe(true);
+  await page.reload();
+  await expect(cooked).toBeDisabled();
+  expect((await idb(page, "recipes", id)).cookedCount).toBe(before + 1);
+});
+
+test("cooked: “Cooked today” in a recipe opened from the plan also marks the day", async ({ page }) => {
+  await openApp(page, "planner");
+  await page.locator("#genBtn").click();
+  await expect(days(page)).toHaveCount(7);
+  const day = page.locator('.plan-day[data-day="Mo"]');
+  await day.locator(".pd-recipe").click();
+  await (await sheet(page)).locator(".cooked").click();
+  await page.keyboard.press("Escape");
+  await expect(day.locator(".pd-cooked")).toBeDisabled();
+  await expect.poll(async () => (await idb(page, "plans", "current")).days[0].cooked).toBe(true);
+});

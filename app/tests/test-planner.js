@@ -122,16 +122,15 @@ test("generatePlan: Locks bleiben unangetastet", () => {
   assertEqual(p.days.filter((d) => d.recipeId === "r01").length, 1);
 });
 
-test("carryLocks: „gekocht“ bleibt in derselben Woche, ein festgehaltenes Gericht startet die neue Woche ungekocht", () => {
+test("carryLocks: ein festgehaltenes Gericht bleibt und startet die neue Woche ungekocht", () => {
   const plan = { weekOf: WEEK, days: [
     { day: "Mo", recipeId: "r01", slot: "alltag", locked: true, cooked: true },
     { day: "Di", recipeId: "r01", slot: "alltag", locked: true, leftoverOf: "Mo" },
     { day: "Mi", recipeId: "r02", slot: "alltag", locked: false, cooked: true },
   ] };
-  assertDeepEqual(carryLocks(plan, WEEK), { Mo: plan.days[0] });
-  assertDeepEqual(carryLocks(plan, "2026-06-22"), { Mo: { day: "Mo", recipeId: "r01", slot: "alltag", locked: true } });
+  assertDeepEqual(carryLocks(plan), { Mo: { day: "Mo", recipeId: "r01", slot: "alltag", locked: true } });
   assertEqual(plan.days[0].cooked, true, "der alte Plan bleibt unverändert");
-  assertDeepEqual(carryLocks(null, WEEK), {});
+  assertDeepEqual(carryLocks(null), {});
 });
 
 test("generatePlan: Reste-Tage — Di erbt Mo, Do erbt Mi (Meal-Prep)", () => {

@@ -55,7 +55,8 @@ async function showGoalShare(el, r) {
   line.after(p);
 }
 
-export function openDetail(id) {
+/** cook(id): was „Heute gekocht“ tut; der Wochenplan merkt sich dabei auch den Tag. */
+export function openDetail(id, { cook = markCooked } = {}) {
   const r = getRecipe(id);
   if (!r) return;
 
@@ -227,7 +228,7 @@ export function openDetail(id) {
     btn.disabled = true;
     btn.textContent = t("detail.cookedDone");
     try {
-      await markCooked(r.id);
+      await cook(r.id);
     } catch (err) { alert(err.message); }
     setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.textContent = t("detail.cookedToday"); } }, 1600);
   };

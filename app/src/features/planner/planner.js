@@ -21,6 +21,7 @@ const RECENT_KEY = "plannerRecent";
 
 let PLAN = null;
 let leftovers = false;
+const cooking = new Set(); // „Gekocht“ getippt, Rezept noch nicht gespeichert (cookKey)
 let unsentWish = ""; // Wunsch einer gescheiterten KI-Anfrage: steht beim nächsten Versuch wieder im Feld
 
 async function loadPlan() {
@@ -30,6 +31,9 @@ async function loadPlan() {
 function savePlan() {
   if (PLAN) db.put("plans", { ...PLAN, id: PLAN_ID }).catch(() => {});
 }
+
+const cookKey = (d) => `${PLAN.weekOf}|${d.day}|${d.recipeId}`;
+const isCooked = (d) => !!d.cooked || cooking.has(cookKey(d));
 
 /** Rotation: kürzlich gekocht (lastCooked = aktueller/voriger Monat) + letzte Pläne. */
 async function buildAvoidSet() {
@@ -53,11 +57,10 @@ async function rememberPlan(plan) {
 
 async function regenerate({ keepLocks = true } = {}) {
   const avoid = await buildAvoidSet();
-  const weekOf = mondayOf(new Date());
   PLAN = generatePlan(state.recipes, {
-    weekOf,
+    weekOf: mondayOf(new Date()),
     avoidIds: avoid,
-    locked: keepLocks ? carryLocks(PLAN, weekOf) : {},
+    locked: keepLocks ? carryLocks(PLAN) : {},
     leftovers,
     seed: Date.now() & 0xffffffff,
   });
@@ -114,7 +117,7 @@ function dayCardHTML(entry, idx) {
         <button class="icon-btn pd-lock" title="${entry.locked ? t("planner.unlock") : t("planner.lock")}">${entry.locked ? "🔒" : "🔓"}</button>
         <button class="icon-btn pd-reroll" title="${t("planner.reroll")}">🔄</button>
         <button class="icon-btn pd-pick" title="${t("planner.pick")}">📖</button>
-        ${r ? `<button class="btn-sec pd-cooked" ${entry.cooked ? "disabled" : ""}>${t(entry.cooked ? "planner.cookedDone" : "planner.cooked")}</button>` : ""}
+        ${r ? `<button class="btn-sec pd-cooked" ${isCooked(entry) ? "disabled" : ""}>${t(isCooked(entry) ? "planner.cookedDone" : "planner.cooked")}</button>` : ""}
       </div>`}
     </div>`;
 }
@@ -199,7 +202,7 @@ export function renderPlanner(container) {
           import("../../ai/client.js"), import("../../ai/prompts.js"), import("../../ai/parse.js"), import("../../data/settings.js"),
         ]);
         const [staples, profile, goal] = await Promise.all([getStaples(), getProfile(), getNutritionGoal()]);
-        const lockedDays = PLAN.days.filter((d) => d.locked || d.cooked).map((d) => d.day);
+        const lockedDays = PLAN.days.filter((d) => d.locked || isCooked(d)).map((d) => d.day);
         const { text } = await complete({
           system: buildSystemPrompt({ recipes: state.recipes, staples, profile, goal, nutritionOf: (r) => estimateNutrition(r, getItemIndex()) }),
           messages: [{ role: "user", content: planUserPrompt({ wish, plan: PLAN, lockedDays }) }],
@@ -208,7 +211,7 @@ export function renderPlanner(container) {
         const parsed = coercePlanDays(extractJson(text), new Set(state.recipes.map((r) => r.id)));
         if (!parsed) { showNotice(t("planner.aiBad")); return; }
         for (const d of PLAN.days) {
-          if (d.locked || d.cooked || !parsed.days[d.day]) continue;
+          if (d.locked || isCooked(d) || !parsed.days[d.day]) continue;
           d.recipeId = parsed.days[d.day];
           delete d.leftoverOf;
         }
@@ -235,7 +238,13 @@ function paintDays(container) {
   }
   el.innerHTML = PLAN.days.map((d, i) => dayCardHTML(d, i)).join("");
 
-  el.querySelectorAll(".pd-recipe").forEach((b) => { b.onclick = () => openDetail(b.dataset.open); });
+  el.querySelectorAll(".pd-recipe").forEach((b) => {
+    b.onclick = () => {
+      const entry = PLAN.days.find((d) => d.day === b.closest(".plan-day").dataset.day);
+      // „Heute gekocht“ im Rezept ist dasselbe Kochen wie „Gekocht“ am Tag; Reste-Tage und schon gekochte zählen wie im Kochbuch.
+      openDetail(b.dataset.open, { cook: (id) => (entry.leftoverOf || isCooked(entry) ? markCooked(id) : cookDay(entry)) });
+    };
+  });
   el.querySelectorAll(".pd-lock").forEach((b) => {
     b.onclick = () => {
       const day = b.closest(".plan-day").dataset.day;
@@ -253,7 +262,8 @@ function paintDays(container) {
     };
   });
   el.querySelectorAll(".pd-cooked").forEach((b) => {
-    b.onclick = () => cookDay(PLAN.days.find((d) => d.day === b.closest(".plan-day").dataset.day), b, container);
+    b.onclick = () => cookDay(PLAN.days.find((d) => d.day === b.closest(".plan-day").dataset.day))
+      .catch((e) => showNotice(t("planner.cookedFailed", { e: e.message })));
   });
   el.querySelectorAll(".pd-pick").forEach((b) => {
     b.onclick = () => {
@@ -263,25 +273,36 @@ function paintDays(container) {
   });
 }
 
+/** Alle „Gekocht“-Knöpfe auf den aktuellen Stand; sucht im Dokument, weil die Ansicht inzwischen neu aufgebaut sein kann. */
+function paintCooked() {
+  document.querySelectorAll("#plan-days .pd-cooked").forEach((b) => {
+    const entry = PLAN && PLAN.days.find((d) => d.day === b.closest(".plan-day").dataset.day);
+    if (!entry) return;
+    b.disabled = isCooked(entry);
+    b.textContent = t(b.disabled ? "planner.cookedDone" : "planner.cooked");
+  });
+}
+
 /**
- * „Gekocht“ am geplanten Tag: wie „Heute gekocht“ im Rezept, einmal pro Tag. Der Knopf reagiert sofort; gemerkt wird
- * der Tag, sobald das Rezept lokal gespeichert ist. Scheitert nur der Drive-Abgleich, zählt es trotzdem.
+ * „Gekocht“ am geplanten Tag: wie „Heute gekocht“ im Rezept, einmal pro Tag. Der Knopf reagiert sofort. Im Plan steht
+ * der Tag erst, wenn das Rezept lokal gespeichert ist; das kann hinter einem laufenden Drive-Abgleich warten, und PLAN
+ * kann bis dahin ein anderes Objekt sein. Deshalb wird der Tag über seinen Schlüssel gesucht.
  */
-async function cookDay(entry, btn, container) {
-  if (entry.cooked) return;
-  entry.cooked = true;
-  btn.disabled = true;
-  btn.textContent = t("planner.cookedDone");
-  let stored = false;
+async function cookDay(entry) {
+  if (isCooked(entry)) return;
+  const key = cookKey(entry);
+  cooking.add(key);
+  paintCooked();
   try {
-    await markCooked(entry.recipeId, { onStored: () => { stored = true; savePlan(); } });
-  } catch (e) {
-    if (!stored) {
-      delete entry.cooked;
-      savePlan();
-      paintDays(container);
-    }
-    showNotice(t("planner.cookedFailed", { e: e.message }));
+    await markCooked(entry.recipeId, {
+      onStored: () => {
+        const day = PLAN && PLAN.days.find((d) => cookKey(d) === key);
+        if (day) { day.cooked = true; savePlan(); }
+      },
+    });
+  } finally {
+    cooking.delete(key);
+    paintCooked();
   }
 }
 
