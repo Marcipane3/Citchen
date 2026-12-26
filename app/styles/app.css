@@ -107,6 +107,16 @@
 .sheet-head .hd-r { display: flex; gap: 8px; align-items: center; }
 .icon-btn.close { color: #c0392b; border-color: rgba(192, 57, 43, .35); font-size: 17px; font-weight: 700; }
 
+/* Rückfrage, Eingabe, Hinweis (ui/dialog.js): über Kochmodus (60) und Tour (80) */
+.overlay.dlg { z-index: 90; }
+.dlg-msg { font-size: 16px; line-height: 1.5; margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.dlg-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.dlg-examples .chip { min-height: 44px; }
+.dlg-note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+.dlg-btns { display: flex; gap: 10px; margin-top: 18px; }
+.dlg-btns > * { flex: 1; min-height: 48px; }
+.dlg-ok:disabled { opacity: .5; }
+
 /* ---------- Detail ---------- */
 .hero { width: 100%; height: 210px; border-radius: 18px; background: var(--line-soft) center/cover no-repeat; margin: 8px 0 6px; display: none; }
 .hero.has-img { display: block; }
