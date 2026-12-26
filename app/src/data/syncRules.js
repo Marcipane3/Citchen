@@ -7,6 +7,7 @@
 //                v2.15.2: Datei prüfen (T10), Altbestand ohne id (T4), Aufräum-Horizont (T7))
 
 import { toFileString } from "./migrate.js";
+import { makeIdFactory } from "./schema.js";
 import { decideSync } from "./decideSync.js";
 import { inspectRemote, mergeRecipes, sameCollection, suspiciousDrop, RemoteRejected } from "./recipeMerge.js";
 import { toEnglish, toEnglishAll, alignBase } from "./englishStarters.js";
@@ -124,8 +125,9 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
         } : undefined,
         apply: async () => {
           // Ohne Basis ist nicht zu erkennen, ob ein Rezept, das Drive fehlt, neu ist. Hat ein zweites Fenster
-          // seit dem Start dieses Abgleichs gespeichert (#290), lokal nichts ersetzen, gleich nochmal.
-          if (!hadBase && !sameStamp(await currentMeta(), meta)) {
+          // kurz vor dem Lesen gespeichert (#290: nur sein Zeitstempel kam danach), lokal nichts ersetzen, gleich nochmal.
+          // Was es erst nach dem Lesen geändert hat, ist genau bekannt und wird unten zusammengeführt.
+          if (!hadBase && !sameStamp(await currentMeta(), meta) && sameCollection(await store.readAll(), stored)) {
             return { meta: settle(meta, now, {}, true), status: S.savedPending, after: onRetry };
           }
           if (!sameCollection(merged, stored)) await store.backup(stored); // T2: eine Sicherung des vorherigen Stands
@@ -138,7 +140,10 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
               // Beide Seiten so weit bringen, wie `merged` schon ist: neue ids (#49) und englische Starter (#197).
               const to = new Map(forked.map((f) => [f.from, f.to]));
               const renamed = (list) => list.map((r) => (to.has(r.id) ? { ...r, id: to.get(r.id) } : r));
-              const before = renamed(local), mine = renamed(toEnglishAll(cur, map));
+              // Hat das andere Fenster eine dieser neuen ids gerade selbst vergeben, bekommt sein Rezept eine freie.
+              const taken = new Set(to.values()), nextId = makeIdFactory([...cur, ...stored, ...merged].map((r) => r.id));
+              const free = cur.map((r) => (taken.has(r.id) ? { ...r, id: nextId() } : r));
+              const before = renamed(local), mine = renamed(toEnglishAll(free, map));
               return mergeRecipes({ base: alignBase(before, mine, merged, map), local: mine, remote: merged }).merged;
             }
             return sameCollection(merged, cur) ? cur : merged;

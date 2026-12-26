@@ -404,3 +404,21 @@ test("#290: a recipe that cannot be stored (full storage) leaves every recipe in
     assertDeepEqual(await local(), ["Curry", "Suppe"]);
   });
 });
+
+for (const source of ["drive", undefined]) {
+  test(`#290: no known base (source ${source}), the other window deletes while Drive is being read → it stays deleted`, async () => {
+    const at = {};
+    const s = syncing([{ ...START[0], name: "Partner-Curry" }, START[1]], at, { base: null, source });
+    at.read = () => s.other.save((l) => l.filter((r) => r.id !== "r2"));
+    await s.engine.sync(); await s.engine.sync();
+    for (const names of [s.names(), s.driveNames()]) assertDeepEqual(names, ["Partner-Curry"]);
+  });
+}
+
+test("#290: the other window just used the new id that our twin (#49) gets → no recipe is lost", async () => {
+  const at = {};
+  const s = syncing([...START, TWINS.partner], at, { local: [TWINS.mine, ...START], base: START });
+  at.update = () => s.other.save(add(recipe(s.file.recipes.find((r) => r.name === "Meins").id, "Import")));
+  await s.engine.sync(); await s.engine.sync();
+  for (const names of [s.names(), s.driveNames()]) assertDeepEqual(names, ["Curry", "Import", "Meins", "Partner", "Suppe"]);
+});
