@@ -134,19 +134,19 @@ select tests.expect_error($q$select public.fl_create(repeat('f', 64))$q$, 'capac
 reset role;
 delete from public.friend_lists;
 
-/* ---------- 7. Rechte nach allen Migrationen: nur die fl_*-Funktionen sind für anon offen ---------- */
+/* ---------- 7. Rechte nach allen Migrationen: nur die fl_*-Funktionen und fb_send sind für anon offen ---------- */
 select tests.ok(
   (select array_agg(p.proname::text order by p.proname)
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute'))
-  = array['fl_ack', 'fl_add', 'fl_create', 'fl_delete', 'fl_publish', 'fl_pull', 'fl_rotate', 'fl_set_name', 'fl_view'],
-  'anon darf genau die 9 fl_*-Funktionen ausführen');
+  = array['fb_send', 'fl_ack', 'fl_add', 'fl_create', 'fl_delete', 'fl_publish', 'fl_pull', 'fl_rotate', 'fl_set_name', 'fl_view'],
+  'anon darf genau die 9 fl_*-Funktionen und fb_send ausführen');
 select tests.ok(
   (select array_agg(p.proname::text order by p.proname)
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute'))
-  = array['fl_ack', 'fl_add', 'fl_create', 'fl_delete', 'fl_publish', 'fl_pull', 'fl_rotate', 'fl_set_name', 'fl_view'],
-  'authenticated darf dieselben 9 — genau die 18 erwarteten Advisor-Warnungen (0028 + 0029)');
+  = array['fb_send', 'fl_ack', 'fl_add', 'fl_create', 'fl_delete', 'fl_publish', 'fl_pull', 'fl_rotate', 'fl_set_name', 'fl_view'],
+  'authenticated darf dieselben 10 — genau die 20 erwarteten Advisor-Warnungen (0028 + 0029)');
 select tests.ok(
   not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
                where n.nspname = 'public' and c.relkind = 'r'
