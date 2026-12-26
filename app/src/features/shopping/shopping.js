@@ -6,7 +6,7 @@ import * as db from "../../data/db.js";
 import * as drive from "../../data/drive.js";
 import * as listSync from "../../data/listSync.js";
 import * as friendInbox from "../../data/friendInbox.js";
-import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine, keepInPlace } from "../../ui/helpers.js";
 import { isTourRunning } from "../../ui/tour.js";
 import { openSheet } from "../../ui/sheet.js";
 import { touch, newItemId, ensureItemMeta, adoptLegacy } from "./listMerge.js";
@@ -583,24 +583,25 @@ function paintCatalog(container) {
   }
   // Sektion auf-/zuklappen
   el.querySelectorAll(".cat-head").forEach((b) => {
-    b.onclick = () => { const s = b.dataset.sec; openSection = (openSection === s) ? null : s; paintCatalog(container); };
+    b.onclick = () => {
+      const s = b.dataset.sec;
+      openSection = (openSection === s) ? null : s;
+      // Die vorher offene Sektion darüber klappt zu → die angetippte sonst aus dem Bild geschoben.
+      keepInPlace(() => el.querySelector(`.cat-head[data-sec="${CSS.escape(s)}"]`), () => paintCatalog(container));
+    };
   });
   // Artikel +1 (Badge in place, Sektion bleibt offen — v1-Verhalten)
   el.querySelectorAll(".cat-item").forEach((b) => {
     b.onclick = () => {
       // T9 (UX-12): die Liste über dem Katalog wächst beim Hinzufügen — danach so scrollen, dass die
       // angetippte Kachel an derselben Stelle unter dem Finger bleibt (kein Fehl-Tipp auf den Nachbarn).
-      const top = b.getBoundingClientRect().top;
       let row = null;
-      act(container, () => {
+      const tile = keepInPlace(() => el.querySelector(`.cat-item[data-name="${CSS.escape(b.dataset.name)}"]`), () => act(container, () => {
         const was = !!findSame(live(), b.dataset.nameDe || b.dataset.name, undefined, { index: getItemIndex() });
         row = shopAdd(b.dataset.name, b.dataset.cat, b.dataset.icon, b.dataset.nameDe);
         return row ? addedText(row, was) : "";
-      });
-      const tile = container.querySelector(`#shop-catalog .cat-item[data-name="${CSS.escape(b.dataset.name)}"]`) || b;
-      const shift = tile.getBoundingClientRect().top - top;
-      if (shift) window.scrollBy(0, shift);
-      if (!row) return;
+      }));
+      if (!row || !tile) return;
       tile.classList.add("just-added");
       setTimeout(() => tile.classList.remove("just-added"), 220);
     };
