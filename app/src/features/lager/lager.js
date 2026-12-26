@@ -6,7 +6,7 @@ import * as gate from "../../ai/gate.js";
 import { aiErrorHtml } from "../../ai/errorText.js";
 import { complete, visionMessage, blobToBase64 } from "../../ai/client.js";
 import { extractJson } from "../../ai/parse.js";
-import { compressImage, esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
+import { compressImage, esc, appHeader, wireHeader, buildLine, keepInPlace } from "../../ui/helpers.js";
 import { t } from "../../i18n.js";
 import * as store from "../../data/lager.js";
 import { CATALOG, ingMatchCat, itemIcon, catName, catTiles, sectionLabel } from "../../data/catalog.js";
@@ -167,16 +167,25 @@ function paintCatalog(container) {
   }).join("");
 
   el.querySelectorAll(".cat-head").forEach((b) => {
-    b.onclick = () => { const s = b.dataset.sec; openCatSection = (openCatSection === s) ? null : s; paintCatalog(container); };
+    b.onclick = () => {
+      const s = b.dataset.sec;
+      openCatSection = (openCatSection === s) ? null : s;
+      // Wie in der Einkaufsliste: die angetippte Überschrift bleibt stehen, wenn darüber eine zuklappt.
+      keepInPlace(() => el.querySelector(`.cat-head[data-sec="${CSS.escape(s)}"]`), () => paintCatalog(container));
+    };
   });
   el.querySelectorAll(".cat-item").forEach((b) => {
     b.onclick = () => {
       fridge = addFridgeItem(fridge, b.dataset.name, "", b.dataset.icon);
       store.setFridge(fridge);
-      b.classList.add("just-added");
-      setTimeout(() => b.classList.remove("just-added"), 220);
-      paintFridge(container);
-      paintCatalog(container);
+      // Die Kühlschrank-Liste darüber wächst — die Kachel bleibt unter dem Finger.
+      const tile = keepInPlace(() => el.querySelector(`.cat-item[data-name="${CSS.escape(b.dataset.name)}"]`), () => {
+        paintFridge(container);
+        paintCatalog(container);
+      });
+      if (!tile) return;
+      tile.classList.add("just-added");
+      setTimeout(() => tile.classList.remove("just-added"), 220);
     };
   });
 }
