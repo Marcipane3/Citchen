@@ -50,6 +50,7 @@ import "./test-csp.js";
 import "./test-site.js";
 import "./test-feedback.js";
 import "./test-nutrition-goal.js";
+import "./test-ai-guide.js";
 import "./test-nutrition-view.js";
 import "./test-nutrition.js";
 import "./test-nutrition-tool.js";

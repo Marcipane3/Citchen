@@ -5,6 +5,8 @@ import { gramsOf, buildIndex } from "./ingredientMatch.js";
 const KEYS = ["kcal", "protein", "carbs", "fat"];
 export const MATCHED_NONE_BELOW = 0.75;
 export const MATCHED_EXACT_FROM = 0.9;
+/** Grenzen pro Portion für „viel Protein“, „leicht“, „wenig Kohlenhydrate“ (Filter im Kochbuch und Ernährungsziel im Prompt). */
+export const MACRO_LIMITS = Object.freeze({ proteinMin: 25, kcalBelow: 500, carbsMax: 20 });
 const round1 = (n) => Math.round(n * 10) / 10;
 
 // Nur eindeutige Angaben: „4“, „~4“, „ca. 4“, „2–3“ (Untergrenze), „4 Portionen“, „4 Personen“,

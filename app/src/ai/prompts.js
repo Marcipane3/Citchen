@@ -5,7 +5,8 @@
 import { CATEGORIES } from "../data/schema.js";
 import { getTotalMinutes } from "../data/derive.js";
 import { CONTENT_FIELDS } from "./parse.js";
-import { cleanGoal, DEFAULT_PRESET } from "../data/nutritionGoal.js";
+import { cleanGoal, DEFAULT_PRESET, MEALS_PER_DAY } from "../data/nutritionGoal.js";
+import { MACRO_LIMITS } from "../data/nutrition.js";
 import { pantryLabel, fridgeLabel } from "../features/lager/logic.js";
 
 // A3: Koch-Profil — früher im System-Prompt hartkodiert, jetzt nutzereditierbar
@@ -39,8 +40,18 @@ export const OLD_DEFAULT_PROFILE = {
 const EXTRA_STAPLES_EN = { "Olivenöl": "Olive oil", "Wasser": "Water" };
 const stapleEn = (name) => EXTRA_STAPLES_EN[name] || pantryLabel(name);
 
-/** Kompakte Sammlung-Übersicht: eine Zeile pro Rezept (id|Name|Kategorie|…). */
-export function buildCollectionContext(recipes) {
+/** Nährwerte einer Portion für die Kochbuch-Zeile, z. B. "520kcal P18 C60 F20"; ohne Schätzung "". */
+function nutritionBit(est) {
+  if (!est || est.none || !est.perServing) return "";
+  const { kcal, protein, carbs, fat } = est.perServing;
+  return `${Math.round(kcal)}kcal P${Math.round(protein)} C${Math.round(carbs)} F${Math.round(fat)}${est.per === "piece" ? " per piece" : ""}`;
+}
+
+/**
+ * Kompakte Sammlung-Übersicht: eine Zeile pro Rezept (id|Name|Kategorie|…).
+ * `nutritionOf(recipe)` → Schätzung aus data/nutrition.js; nur übergeben, wenn ein Ernährungsziel gesetzt ist.
+ */
+export function buildCollectionContext(recipes, nutritionOf = null) {
   return recipes.map((r) => {
     const mins = getTotalMinutes(r);
     const bits = [r.id, r.name, r.category];
@@ -50,6 +61,8 @@ export function buildCollectionContext(recipes) {
     if (r.mealPrep) bits.push("mealprep");
     if (r.toTry) bits.push("new");
     if (r.rating >= 4) bits.push("★" + r.rating);
+    const nut = nutritionOf ? nutritionBit(nutritionOf(r)) : "";
+    if (nut) bits.push(nut);
     return bits.join("|");
   }).join("\n");
 }
@@ -60,24 +73,42 @@ export function buildCollectionContext(recipes) {
  */
 export function profileBlock(profile = DEFAULT_PROFILE) {
   const p = { ...DEFAULT_PROFILE, ...(profile || {}) };
-  return `COOKING PROFILE:
-- ${p.level}. ${p.diet}.
-- Always ${p.servings} servings (leftovers are eaten over several days).
-- Weekdays: ${p.weekday}. Weekend: ${p.weekend}.
-${p.shopping ? `- Shopping: ${p.shopping}.\n` : ""}- Equipment: ${p.equipment}. Do not assume special equipment.
-${p.notes ? `- ${p.notes}\n` : ""}`;
+  // Geleerte Felder fallen ganz weg, statt als "Weekdays: ." im Prompt zu stehen.
+  const line = (...parts) => { const s = parts.filter(Boolean).join(" "); return s ? `- ${s}\n` : ""; };
+  return "COOKING PROFILE:\n"
+    + line(p.level && `${p.level}.`, p.diet && `${p.diet}.`)
+    + line(p.servings && `Always ${p.servings} servings (leftovers are eaten over several days).`)
+    + line(p.weekday && `Weekdays: ${p.weekday}.`, p.weekend && `Weekend: ${p.weekend}.`)
+    + line(p.shopping && `Shopping: ${p.shopping}.`)
+    + line(p.equipment && `Equipment: ${p.equipment}.`, "Do not assume special equipment.")
+    + line(p.notes);
 }
 
 // M3 (#156): Ernährungsziel als Prompt-Text. Nur Orientierung für Vorschläge, kein Plan (Leitplanke Epic M).
-const GOAL_PRESETS = { balanced: "balanced", highProtein: "high protein", lowCarb: "low carb", lowFat: "low fat", keto: "keto", calorieAware: "calorie aware" };
+// Zahlen, wo es sie gibt: dieselben Grenzen wie die Filter im Kochbuch, damit beide dasselbe meinen.
+const GOAL_PRESETS = {
+  balanced: "balanced",
+  highProtein: `high protein (from ${MACRO_LIMITS.proteinMin} g per serving)`,
+  lowCarb: `low carb (up to ${MACRO_LIMITS.carbsMax} g carbs per serving)`,
+  lowFat: "low fat (little oil, butter, cream and cheese)",
+  keto: "keto (very few carbs, most energy from fat)",
+  calorieAware: `calorie aware (under ${MACRO_LIMITS.kcalBelow} kcal per serving)`,
+};
+
+/** Ist ein Ziel gesetzt? Das Standardziel (balanced, ohne kcal/Protein) zählt nicht. */
+export function hasGoal(goal) {
+  const g = cleanGoal(goal);
+  return g.preset !== DEFAULT_PRESET || g.dailyKcal !== null || g.dailyProtein !== null;
+}
 
 /** M3 (#156): Ziel-Block für den Profil-Slot. Standardziel (balanced, ohne kcal/Protein) → "". */
 export function goalBlock(goal) {
   const g = cleanGoal(goal);
-  if (g.preset === DEFAULT_PRESET && g.dailyKcal === null && g.dailyProtein === null) return "";
+  if (!hasGoal(g)) return "";
   const lines = ["NUTRITION GOAL (guidance):", `- Focus: ${GOAL_PRESETS[g.preset]}`];
-  if (g.dailyKcal !== null) lines.push(`- Daily calories: ${g.dailyKcal} kcal`);
-  if (g.dailyProtein !== null) lines.push(`- Daily protein: ${g.dailyProtein} g`);
+  const meal = (n) => Math.round(n / MEALS_PER_DAY);
+  if (g.dailyKcal !== null) lines.push(`- Daily calories: ${g.dailyKcal} kcal, so about ${meal(g.dailyKcal)} kcal for one main meal`);
+  if (g.dailyProtein !== null) lines.push(`- Daily protein: ${g.dailyProtein} g, so about ${meal(g.dailyProtein)} g for one main meal`);
   lines.push("Use the goal only as a preference for suggestions: no medical claims, no diet or weight-loss plans.");
   return lines.join("\n");
 }
@@ -149,21 +180,22 @@ export function addBackVariables(text, missing) {
   return base + (base === "" || base.endsWith("\n") ? "" : "\n") + missing.map((v) => "{" + v + "}").join("\n");
 }
 
-export function buildSystemPrompt({ recipes, staples, fridge = [], profile = DEFAULT_PROFILE, goal = null, template = null }) {
+export function buildSystemPrompt({ recipes, staples, fridge = [], profile = DEFAULT_PROFILE, goal = null, nutritionOf = null, template = null }) {
   const p = { ...DEFAULT_PROFILE, ...(profile || {}) };
   const goalText = goalBlock(goal);
+  const nutrition = goalText && nutritionOf ? nutritionOf : null; // ohne Ziel bleibt die Liste so kurz wie bisher
   const custom = typeof template === "string" && template.trim() !== "" && template !== DEFAULT_INSTRUCTIONS;
   const blocks = {
     profile: profileBlock(p) + (goalText ? goalText + "\n" : ""),
     stock: `PANTRY (always at home — everything else has to be bought):
-${(staples || []).map(stapleEn).join(", ")}
-Spices only: ${p.spices}. Other spices count as to be bought.`,
+${(staples || []).map(stapleEn).join(", ")}${p.spices ? `
+Spices only: ${p.spices}. Other spices count as to be bought.` : ""}`,
     fridge: (fridge || []).length
       ? `FRESH IN THE FRIDGE (available now — use up first):
 ${fridge.map((f) => (f.menge ? `${fridgeLabel(f.name)} (${f.menge})` : fridgeLabel(f.name))).join(", ")}`
       : "",
     recipes: `COOKBOOK (id|name|category|minutes|effort|cuisine|…):
-${buildCollectionContext(recipes)}`,
+${nutrition ? "At the end of a line: estimated kcal, protein (P), carbs (C) and fat (F) in g per serving. Compare these numbers with the nutrition goal and name them in the reason. A recipe without numbers has no estimate: do not invent one.\n" : ""}${buildCollectionContext(recipes, nutrition)}`,
     language: "English",
   };
   let text = custom ? template : DEFAULT_INSTRUCTIONS;

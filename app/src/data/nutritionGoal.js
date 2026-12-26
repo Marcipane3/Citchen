@@ -7,6 +7,8 @@ export const GOAL_PRESETS = ["balanced", "highProtein", "lowCarb", "lowFat", "ke
 export const DEFAULT_PRESET = "balanced";
 export const KCAL_RANGE = [800, 6000];
 export const PROTEIN_RANGE = [10, 400];
+/** Faustregel für den Prompt: eine Hauptmahlzeit ist etwa ein Drittel des Tages. */
+export const MEALS_PER_DAY = 3;
 
 function intIn(v, [min, max]) {
   if (typeof v === "string") { if (!/^\s*\d+\s*$/.test(v)) return null; v = Number(v); }
@@ -29,4 +31,16 @@ export function goalRangeErrors(input) {
   const blank = (v) => v == null || (typeof v === "string" && v.trim() === "");
   const bad = (v, range) => !blank(v) && intIn(v, range) === null;
   return { dailyKcal: bad(g.dailyKcal, KCAL_RANGE), dailyProtein: bad(g.dailyProtein, PROTEIN_RANGE) };
+}
+
+/**
+ * Anteil einer Portion (oder eines Stücks) am Tagesziel in Prozent: { kcal, protein }, je null ohne Zielwert.
+ * `est` kommt aus estimateNutrition. null, wenn es nichts zu zeigen gibt.
+ */
+export function goalShare(est, goal) {
+  if (!est || est.none || !est.perServing) return null;
+  const g = cleanGoal(goal);
+  const pct = (v, target) => (target !== null && Number.isFinite(v) ? Math.round((v / target) * 100) : null);
+  const share = { kcal: pct(est.perServing.kcal, g.dailyKcal), protein: pct(est.perServing.protein, g.dailyProtein) };
+  return share.kcal === null && share.protein === null ? null : share;
 }

@@ -13,6 +13,7 @@ test("L2.2: Karte zeigt kcal, Detail kcal + Eiweiß/Kohlenhydrate/Fett; nichts w
   await card(page, curry.name).click();
   const d = await sheet(page);
   await expect(d.locator(".nutrition")).toContainText(/kcal.*protein.*carbs.*fat.*per serving/s);
+  await expect(d.locator(".nutrition")).not.toContainText("kcal kcal");
   await page.keyboard.press("Escape");
   expect(await idb(page, "recipes", curry.id)).toEqual(before);
   expect(JSON.stringify(before)).not.toMatch(/kcal/);
