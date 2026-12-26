@@ -455,7 +455,7 @@ test("#244: a word that changes the product keeps its own row", () => {
 });
 
 test("#244: a second ingredient in the line is never swallowed", () => {
-  assertDeepEqual(names("50 g Puderzucker 🛒", "2 EL Puderzucker + Zitronensaft 🛒"), ["Puderzucker", "Puderzucker + Zitronensaft"]);
+  assertDeepEqual(names("50 g Puderzucker 🛒", "2 EL Puderzucker + Zitronensaft 🛒"), ["Puderzucker", "Zitronensaft"]); // #265: je Zutat eine Zeile
   assertDeepEqual(names("50 g Puderzucker 🛒", "2 EL Puderzucker oder Honig 🛒"), ["Puderzucker", "Puderzucker oder Honig"]);
 });
 

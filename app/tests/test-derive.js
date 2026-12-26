@@ -310,3 +310,13 @@ test("#237: English units are read, a spice called cloves is not a unit", () => 
   assertEqual(scaleIngredient("1 pinch of salt", 2), "2 pinch of salt");
   assertEqual(scaleIngredient("1 cup flour 🛒", 0.5), "½ cup flour 🛒");
 });
+
+test("#258: ounces and pounds are units, shown as written", () => {
+  for (const [line, amount, unit, item] of [["8 oz pasta", 8, "oz", "pasta"], ["8oz pasta", 8, "oz", "pasta"], ["8 oz. pasta", 8, "oz", "pasta"], ["1 ounce Parmesan", 1, "ounce", "Parmesan"], ["4 ounces of feta", 4, "ounces", "feta"],
+    ["1 lb ground beef", 1, "lb", "ground beef"], ["2 lbs. potatoes", 2, "lbs", "potatoes"], ["1 1/2 pounds carrots", 1.5, "pounds", "carrots"], ["1 pound of butter", 1, "pound", "butter"]]) {
+    const p = parseIngredient(line);
+    assertEqual(JSON.stringify([p.amount, p.unit, p.item]), JSON.stringify([amount, unit, item]), line);
+  }
+  assertEqual(parseIngredient("1 pound cake").item, "pound cake", "ein Kuchen, kein Pfund");
+  assertEqual(scaleIngredient("1 lb potatoes", 1.5), "1 ½ lb potatoes");
+});

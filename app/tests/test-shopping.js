@@ -1,7 +1,7 @@
 // Tests: shopping/logic.js + catalog.js — Vorrats-Abzug (🛒-Konvention + Fallback),
 // Aggregation mit Mengensummen, Katalog-Zuordnung, Merge-Verhalten.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { needsBuying, aggregateIngredients, mergeItems, itemKey, itemLabel, formatListAsText, DEFAULT_STAPLES, inStockMatch, stripNote, sameKey } from "../src/features/shopping/logic.js";
+import { needsBuying, aggregateIngredients, mergeItems, addOne, itemKey, itemLabel, formatListAsText, DEFAULT_STAPLES, inStockMatch, stripNote, sameKey, splitIngredients } from "../src/features/shopping/logic.js";
 import { ingMatchCat, itemIcon, ingredientIcons, enForms, CATALOG, SECTION_ORDER } from "../src/data/catalog.js";
 import { DEFAULT_PANTRY, getInStockNames } from "../src/features/lager/logic.js";
 import { buildIndex, bilingualIndex, matchLine } from "../src/data/ingredientMatch.js";
@@ -467,4 +467,62 @@ test("#279: varieties, packing and an own variant in stock stay at home", () => 
     ["1 Salat-Gurke", "Gurke"], ["Eier-Nudeln", "Nudeln"], ["salt and pepper (black)", "Salz", "Pfeffer"], ["100 g Butter (vegan)", "Butter (vegan)"], ["100 g vegane Butter", "Butter (vegan)"],
     ["250 g glutenfreie Pasta", "Pasta (glutenfrei)"], ["200 ml Milch (laktosefrei)", "Milch (laktosefrei)"]];
   assertDeepEqual(cases.filter((c) => !home(...c)), []);
+});
+
+/* ---------- #258: Unzen und Pfund ---------- */
+test("#258: 8 oz pasta is pasta: skipped when at home, adds up, shown as written", () => {
+  const list = (lines, opts = {}) => aggregateIngredients(lines.map((l, i) => ({ id: "x" + i, ingredients: [l] })), { staples: [], index: INDEX266, ...opts }).items.map(itemLabel);
+  assertDeepEqual(list(["8 oz pasta", "1 lb butter"], { staples: ["Pasta", "Butter"] }), []);
+  assertDeepEqual(list(["8 oz pasta", "4 ounces pasta"]), ["12 oz pasta"]);
+  assertDeepEqual(list(["1 lb potatoes", "2 pounds potatoes"]), ["3 lb potatoes"]);
+  assertDeepEqual(list(["8 oz pasta", "200g pasta"]), ["8 oz + 200g pasta"]);
+  assertEqual(matchLine("8 oz pasta", INDEX266)[0].g, 226.8);
+  assertEqual(matchLine("1 can chickpeas (15 oz)", INDEX266)[0].g, 425.25);
+});
+
+/* ---------- #265: eine Zeile mit mehreren Zutaten ---------- */
+const HOME265 = ["Salz", "Pfeffer", "Öl", "Wasser", "Butter"];
+const rows265 = (line, { inStock = HOME265, staples = HOME265 } = {}) => aggregateIngredients([{ id: "x", ingredients: [line] }], { staples, inStock, index: INDEX266 }).items.map(itemLabel);
+
+test("#265: only the missing ingredients of a line are added, each as its own row", () => {
+  for (const [line, want] of [["Petersilie, Salz, Pfeffer", ["Petersilie"]], ["parsley, salt, pepper", ["parsley"]], ["Zitrone, Wasser, Salz", ["Zitrone"]], ["Salz, Pfeffer, Öl, Parmesan 🛒", ["Parmesan"]],
+    ["200 g Mehl, Butter und Puderzucker", ["200g Mehl", "Puderzucker"]], ["feta and parsley", ["feta", "parsley"]], ["Belag: Tomaten, Käse", ["Tomaten", "Käse"]], ["Salz und Pfeffer", []], ["salt and pepper", []]]) {
+    assertDeepEqual(rows265(line), want, line);
+  }
+  // Basics stehen nicht im Lager: der 🛒 am Ende gilt trotzdem nur für das, was fehlt.
+  assertDeepEqual(rows265("Zitrone, Wasser, Salz 🛒", { inStock: [] }), ["Zitrone"]);
+  assertDeepEqual(aggregateIngredients([{ id: "a", ingredients: ["Zitrone, Salz"] }, { id: "b", ingredients: ["2 Zitronen"] }], { staples: HOME265, index: INDEX266 }).items.map(itemLabel), ["2 Zitrone"]);
+});
+
+test("#265: one ingredient with a note stays one row", () => {
+  for (const line of ["Zwiebel, gewürfelt", "3 Eier, Größe M", "1 Zitrone, Saft und Abrieb", "Feta, Zimmertemperatur", "200 ml Sahne, Vollfett", "Erbsen & Karotten", "peas and carrots", "1 onion, diced", "2 onions, white part only",
+    "4 carrots, peeled and cut into sticks", "1 lemon, zest and juice", "garlic, minced and mashed with salt", "200g cheese, cheddar", "300 g Nudeln, Penne", "Kartoffeln, in Butter geschwenkt", "Mandeln, gehackt (optional)"]) {
+    assertEqual(rows265(line).length, 1, line);
+  }
+});
+
+test("#265: an ingredient the app does not know is never dropped", () => {
+  for (const [line, want] of [["Salz, Pfeffer, Bärlauch", ["Bärlauch"]], ["Salz, Bärlauch", ["Bärlauch"]], ["Salz und Bärlauch", ["Bärlauch"]], ["salt, pepper, ramps", ["ramps"]], ["salt, ramps", ["ramps"]], ["salt and ramps", ["ramps"]]]) {
+    assertDeepEqual(rows265(line), want, line);
+  }
+});
+
+test("#265: English and German starter recipes give the same rows for lines with several ingredients", () => {
+  const off = [];
+  for (const r of R) {
+    const en = enOf(r);
+    r.ingredients.forEach((l, i) => { const n = (x) => aggregateIngredients([{ id: "x", ingredients: [x] }], { staples: HOME265, inStock: [], index: INDEX266 }).items.length; if ([l, en.ingredients[i]].some((x) => splitIngredients(x, INDEX266).length > 1) && n(l) !== n(en.ingredients[i])) off.push(l + " | " + en.ingredients[i]); });
+  }
+  assertDeepEqual(off, []);
+});
+
+test("#265: a tile and a recipe line for the same ingredient are one row, different kinds are not", () => {
+  const both = (tile, nameDe, line) => {
+    const inc = aggregateIngredients([{ id: "x", ingredients: [line] }], { staples: [], index: INDEX266 }).items;
+    const a = []; addOne(a, { name: tile, nameDe }, { id: "t", index: INDEX266 });
+    const b = inc.map((x) => ({ ...x, id: "r" })); addOne(b, { name: tile, nameDe }, { id: "t", index: INDEX266 });
+    return [mergeItems(a, inc, undefined, { index: INDEX266 }).length, b.length];
+  };
+  for (const c of [["Cream", "Sahne", "200ml heavy cream"], ["Cumin", "Kreuzkümmel", "1 tsp ground cumin"], ["Mushrooms", "Champignons", "200g button mushrooms"]]) assertDeepEqual(both(...c), [1, 1], c[2]);
+  for (const c of [["Almonds", "Mandeln", "100g ground almonds"], ["Penne", "Penne", "300g spaghetti"], ["Cheese", "Käse", "100g cheddar"], ["Grated cheese", "Reibekäse", "100g gouda"], ["Rice", "Reis", "200g basmati rice"]]) assertDeepEqual(both(...c), [2, 2], c[2]);
 });

@@ -7,20 +7,20 @@ import { splitLine } from "../src/features/shopping/logic.js";
 
 const LANGS = ["de", "en"];
 
-test("units: genau die 18 Einheiten-ids aus ADR §4", () => {
-  assertDeepEqual(UNIT_IDS, ["g", "kg", "ml", "l", "tsp", "tbsp", "cup", "piece", "clove", "slice",
+test("units: genau die 20 Einheiten-ids aus ADR §4 (oz und lb seit #258)", () => {
+  assertDeepEqual(UNIT_IDS, ["g", "kg", "oz", "lb", "ml", "l", "tsp", "tbsp", "cup", "piece", "clove", "slice",
     "bunch", "can", "packet", "jar", "tub", "cube", "cm", "pinch"]);
   assertDeepEqual(Object.keys(UNITS), UNIT_IDS);
 });
 
 test("units: kind je Einheit (mass | volume | count | vague)", () => {
-  const kinds = { mass: ["g", "kg"], volume: ["ml", "l", "tsp", "tbsp", "cup"],
+  const kinds = { mass: ["g", "kg", "oz", "lb"], volume: ["ml", "l", "tsp", "tbsp", "cup"],
     count: ["piece", "clove", "slice", "bunch", "can", "packet", "jar", "tub", "cube", "cm"], vague: ["pinch"] };
   for (const [kind, ids] of Object.entries(kinds)) for (const id of ids) assertEqual(UNITS[id].kind, kind, id);
 });
 
 test("units: feste Faktoren — Masse in g, Volumen in ml, Prise 0,5 g; Zähl-Einheiten ohne Faktor", () => {
-  const fixed = { g: ["g", 1], kg: ["g", 1000], ml: ["ml", 1], l: ["ml", 1000], tsp: ["ml", 5], tbsp: ["ml", 15],
+  const fixed = { g: ["g", 1], kg: ["g", 1000], oz: ["g", 28.35], lb: ["g", 453.6], ml: ["ml", 1], l: ["ml", 1000], tsp: ["ml", 5], tbsp: ["ml", 15],
     cup: ["ml", 250], pinch: ["g", 0.5] };
   for (const id of UNIT_IDS) {
     const u = UNITS[id];

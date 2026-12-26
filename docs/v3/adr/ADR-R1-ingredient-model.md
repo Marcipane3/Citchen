@@ -107,7 +107,7 @@ One global table with neutral ids and display names per language:
 
 | Kind | Units (id → German display) | Conversion |
 |------|------------------------------|------------|
-| Mass | `g`, `kg` | fixed: 1, 1000 |
+| Mass | `g`, `kg`, `oz`, `lb` (US recipes, #258; shown as written) | fixed: 1, 1000, 28.35, 453.6 |
 | Volume | `ml`, `l` (also "Liter"), `tsp` → TL, `tbsp` → EL, `cup` → Tasse | fixed in ml: 1, 1000, 5, 15, 250 |
 | Count | `piece` → Stück (also "no unit"), `clove` → Zehe, `slice` → Scheibe, `bunch` → Bund, `can` → Dose, `packet` → Päckchen, `jar` → Glas, `tub` → Becher, `cube` → Würfel, `cm` (ginger) | **per ingredient only** (`units`) |
 | Vague | `pinch` → Prise | fixed 0.5 g, shown as stated |
