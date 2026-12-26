@@ -44,8 +44,9 @@ test("goal and cook profile reach the weekly-plan AI, with the numbers of the re
   await expect(page.locator("#plan-days .plan-day")).toHaveCount(7);
   ai.reply(JSON.stringify({ type: "plan", days: {}, note: "" }));
   await page.locator("#aiBtn").click();
-  await page.locator(".dlg-input").fill("More protein");
-  await page.locator(".dlg-ok").click();
+  const wish = await sheet(page);
+  await wish.locator(".dlg-input").fill("More protein");
+  await wish.locator(".dlg-ok").click();
   await expect.poll(() => ai.requests.length).toBe(1);
   const sys = JSON.stringify(ai.requests[0].body.system);
   expect(sys).toContain("Vegan.");
@@ -75,7 +76,7 @@ test("profile: copy it, paste the improved one, check and save", async ({ page }
   await page.locator("#prof-apply").click();
   await expect(page.locator("#prof-ai-status")).toContainText("Filled in: Diet, Servings.");
   await expect(page.locator("#prof-diet")).toHaveValue("Vegetarian, no mushrooms <b>x</b>");
-  await expect(page.locator("#prof-level")).not.toHaveValue(""); // nicht genannt: bleibt
+  await expect(page.locator("#prof-equipment")).toHaveValue("Stove, oven"); // nicht genannt: bleibt
 
   await page.reload(); // erst Speichern übernimmt
   await aiSettings(page);
@@ -117,4 +118,18 @@ test("AI ideas in Capture follow the nutrition goal", async ({ page, ai }) => {
   await page.locator("#cap-bulk-gen").click();
   await expect.poll(() => ai.requests.length).toBe(1);
   expect(JSON.stringify(ai.requests[0].body.messages)).toContain("Daily protein: 100 g");
+});
+
+test("start profile: a new user starts neutral; a phone that had the app before keeps the earlier values", async ({ page }) => {
+  await openApp(page);
+  await aiSettings(page);
+  await expect(page.locator("#prof-weekday")).toHaveValue("Quick, about 30 min");
+  await expect(page.locator("#prof-diet")).toHaveValue("");
+  await expect(page.locator("#prof-shopping")).toHaveValue("");
+
+  // So sieht ein Gerät von davor aus: Rezepte da, kein Vermerk. Ein weiterer Start setzt ihn nicht.
+  await page.evaluate(async () => { const db = await import("/app/src/data/db.js"); await db.kvDel("cookProfileStart"); });
+  await page.reload();
+  await aiSettings(page);
+  await expect(page.locator("#prof-shopping")).toHaveValue("Danish supermarkets + Middle Eastern bazaars");
 });

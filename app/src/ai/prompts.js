@@ -27,6 +27,15 @@ export const DEFAULT_PROFILE = {
   notes: "",
 };
 
+/**
+ * Startprofil für neue Nutzer: nichts Persönliches. DEFAULT_PROFILE bleibt für Geräte, die die App schon vorher
+ * hatten (data/settings.js, startNewProfile). Leere Felder fehlen im Prompt.
+ */
+export const START_PROFILE = {
+  level: "", diet: "", servings: "~4", weekday: "Quick, about 30 min", weekend: "", shopping: "",
+  equipment: "Stove, oven", spices: "salt, pepper, paprika, curry", notes: "",
+};
+
 /** Die deutschen Ausgangswerte bis v3.0-a1. Ein gespeichertes Feld, das noch so lautet, hat niemand geschrieben. */
 export const OLD_DEFAULT_PROFILE = {
   level: "Anfänger bis Mittelstufe, pragmatisch",
