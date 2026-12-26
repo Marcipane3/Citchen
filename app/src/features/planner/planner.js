@@ -8,6 +8,7 @@ import { getTotalMinutes } from "../../data/derive.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { aiErrorText } from "../../ai/errorText.js";
 import { openSheet } from "../../ui/sheet.js";
+import { askText, showNotice } from "../../ui/dialog.js";
 import { openDetail } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
 import { generatePlan, planRecipeIds, mondayOf, MEAL_CATEGORIES } from "./logic.js";
@@ -19,6 +20,7 @@ const RECENT_KEY = "plannerRecent";
 
 let PLAN = null;
 let leftovers = false;
+let unsentWish = ""; // Wunsch einer gescheiterten KI-Anfrage: steht beim nächsten Versuch wieder im Feld
 
 async function loadPlan() {
   PLAN = await db.get("plans", PLAN_ID) || null;
@@ -159,7 +161,7 @@ export function renderPlanner(container) {
   };
 
   container.querySelector("#shopBtn").onclick = async (e) => {
-    if (!PLAN) { alert(t("planner.needPlan")); return; }
+    if (!PLAN) { showNotice(t("planner.needPlan")); return; }
     const btn = e.currentTarget;
     if (btn.disabled) return;
     btn.disabled = true;
@@ -171,7 +173,7 @@ export function renderPlanner(container) {
       btn.disabled = false;
     }
     const { items, skipped } = res;
-    if (!items.length) { alert(skipped ? t("detail.allInStock") : t("detail.nothingToAdd")); return; }
+    if (!items.length) { showNotice(skipped ? t("detail.allInStock") : t("detail.nothingToAdd")); return; }
     showAddedSheet(res, { onToList: () => navigate("shopping") }); // T9 (UX-14): statt confirm()
   };
 
@@ -182,9 +184,14 @@ export function renderPlanner(container) {
     if (!aiBtn) return;
     aiBtn.style.display = "";
     aiBtn.onclick = async () => {
-      if (!PLAN) { alert(t("planner.needPlan")); return; }
-      const wish = prompt(t("planner.aiWishPrompt"));
+      if (!PLAN) { showNotice(t("planner.needPlan")); return; }
+      const wish = await askText({
+        title: t("planner.aiWishTitle"), label: t("planner.aiWishLabel"), placeholder: t("planner.aiWishPlaceholder"),
+        value: unsentWish, examples: [t("planner.aiWishEx1"), t("planner.aiWishEx2"), t("planner.aiWishEx3")],
+        note: t("planner.aiWishLocked"), ok: t("planner.aiWishGo"),
+      });
       if (!wish) return;
+      unsentWish = wish;
       aiBtn.disabled = true;
       aiBtn.textContent = t("planner.aiThinking");
       try {
@@ -199,17 +206,18 @@ export function renderPlanner(container) {
           action: "planner",
         });
         const parsed = coercePlanDays(extractJson(text), new Set(state.recipes.map((r) => r.id)));
-        if (!parsed) { alert(t("planner.aiBad")); return; }
+        if (!parsed) { showNotice(t("planner.aiBad")); return; }
         for (const d of PLAN.days) {
           if (d.locked || !parsed.days[d.day]) continue;
           d.recipeId = parsed.days[d.day];
           delete d.leftoverOf;
         }
         savePlan();
+        unsentWish = "";
         paintDays(container);
-        if (parsed.note) alert("✨ " + parsed.note);
+        if (parsed.note) showNotice("✨ " + parsed.note);
       } catch (e) {
-        alert(t("planner.aiFailed", { e: aiErrorText(e) }));
+        showNotice(t("planner.aiFailed", { e: aiErrorText(e) }));
       } finally {
         aiBtn.disabled = false;
         aiBtn.textContent = t("planner.aiWish");

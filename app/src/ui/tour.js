@@ -161,6 +161,7 @@ export function startTour(steps, { onEnd } = {}) {
   function onHash() { if (routeOf() !== route) end({ stay: true }); }
 
   function onKey(e) {
+    if (document.querySelector(".overlay.dlg")) return; // eine Rückfrage liegt darüber und hat die Tasten
     if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); end(); return; }
     if (e.key !== "Tab") return;
     const f = [...bubble.querySelectorAll("button, a[href], input")].filter((el) => !el.disabled && el.getClientRects().length);
