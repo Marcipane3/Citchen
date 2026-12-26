@@ -10,7 +10,7 @@ import { createSyncEngine } from "../src/data/syncCore.js";
 import { withDefaults } from "../src/data/schema.js";
 import { sameCollection } from "../src/data/recipeMerge.js";
 import { buildStarterMap } from "../src/data/englishStarters.js";
-import { addRecipe, getRecipe, setRecipes, setSaveChangeForTest } from "../src/store.js";
+import { addRecipe, applySynced, getRecipe, onState, setRecipes, setSaveChangeForTest, state } from "../src/store.js";
 
 const recipe = (id, name, extra = {}) => withDefaults({ id, name, category: "Vegetarische Hauptgerichte", ingredients: ["1 Zutat"], steps: ["Kochen."], ...extra });
 const add = (r) => (list) => [r, ...list];
@@ -42,20 +42,21 @@ const openWindow = () => import("../src/data/sync.js?window=" + ++windows);
 /** Zwei Fenster, angemeldet oder nicht. box.file: rezepte.json · box.delay(method): Anfrage aufhalten (Promise) · box.answer(): Antwort auf ein Schreiben aufhalten. */
 async function withWindows({ signedIn = false, locks = fakeLocks() } = {}, fn) {
   const box = { file: { version: 3, updated: "2026-12-01T10:00:00Z", recipes: clone(START) }, delay: async () => {}, answer: async () => {}, log: [] };
-  const res = (body) => ({ ok: true, status: 200, json: async () => clone(body) });
+  const res = (body) => new Response(JSON.stringify(body));
   const storage = new Map(signedIn ? [["kochv2_token", JSON.stringify({ t: "test", e: Date.now() + 1e6 })]] : []);
+  const answer = async (input, opts) => {
+    const url = new URL(input);
+    if (url.protocol === "file:") return res({ version: 3, recipes: [] }); // Starter: hier ohne Bedeutung
+    assertEqual(url.host, "www.googleapis.com");
+    const method = opts.method || "GET";
+    box.log.push(method);
+    if (method === "PATCH") { await box.delay(method); box.file = JSON.parse(opts.body); await box.answer(); return res({}); }
+    const seen = clone(box.file);
+    await box.delay(method);
+    return res(seen);
+  };
   const fakes = {
-    fetch: async (input, opts = {}) => {
-      const url = new URL(input);
-      if (url.protocol === "file:") return res({ version: 3, recipes: [] }); // Starter: hier ohne Bedeutung
-      assertEqual(url.host, "www.googleapis.com");
-      const method = opts.method || "GET";
-      box.log.push(method);
-      if (method === "PATCH") { await box.delay(method); box.file = JSON.parse(opts.body); await box.answer(); return res({}); }
-      const seen = clone(box.file);
-      await box.delay(method);
-      return res(seen);
-    },
+    fetch: (input, opts = {}) => Promise.race([answer(input, opts), new Promise((_, no) => opts.signal?.addEventListener("abort", () => no(opts.signal.reason)))]),
     google: { accounts: { oauth2: { initTokenClient: () => ({}) } } },
     localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) },
     navigator: { onLine: true, locks },
@@ -237,8 +238,8 @@ function syncing(remote, at = {}, { local = START, base = local, source = "drive
     rule: recipeSync({
       store: {
         readAll: async () => { await step("local"); return clone(st.recipes); },
-        update: async (fn) => { await step("update"); st.recipes = clone(fn(clone(st.recipes))); return clone(st.recipes); },
-        getBase: async () => clone(st.base), setBase: async (r) => { await step("base"); st.base = clone(r); st.pending = null; },
+        settle: async (fn, base) => { await step("update"); st.recipes = clone(fn(clone(st.recipes))); st.base = clone(base); st.pending = null; return clone(st.recipes); },
+        getBase: async () => clone(st.base),
         getPendingBase: async () => clone(st.pending), setPendingBase: async (r) => { st.pending = clone(r); },
         backup: async (r) => { st.backup = clone(r); },
       },
@@ -249,7 +250,7 @@ function syncing(remote, at = {}, { local = START, base = local, source = "drive
   return { st, file, other, engine, meta: () => meta, retries: () => retries, names: () => namesOf(st.recipes), driveNames: () => namesOf(file.recipes) };
 }
 
-for (const [when, how] of [["read", "save"], ["update", "save"], ["update", "store"], ["base", "save"], ["meta", "save"]]) {
+for (const [when, how] of [["read", "save"], ["update", "save"], ["update", "store"], ["meta", "save"]]) {
   test(`#290: the other window saves while a sync brings a recipe from Drive (before “${when}”, ${how}) → both stay, here and on Drive`, async () => {
     const at = {};
     const s = syncing([...START, recipe("d1", "Partner-Pizza")], at);
@@ -298,19 +299,143 @@ test("#290: nothing changed in this sync, the other window saves → its mark fo
   assertDeepEqual(s.names(), ["Curry", "Lasagne", "Suppe"]);
 });
 
-test("#290: the app is closed between the two local writes of a sync → Drive's new recipe is not deleted by the next sync", async () => {
-  const at = {};
-  const s = syncing([...START, recipe("d1", "Partner-Pizza")], at);
-  // Es gibt zwei lokale Schreibvorgänge; nur der erste kommt noch an, egal welcher das ist.
-  let done = 0;
-  at.update = at.base = () => { if (++done === 2) throw new Error("App geschlossen"); };
-  await s.engine.sync();
-  assertEqual(done, 2);
-  await s.engine.sync();
-  const want = ["Curry", "Partner-Pizza", "Suppe"];
-  assertDeepEqual(s.names(), want);
-  assertDeepEqual(s.driveNames(), want);
-  assert(sameCollection(s.st.recipes, s.st.base));
+for (const [store, isLast] of [["kv", (row) => row.key === "recipesBase"], ["recipes", (r) => r.id === "r2"]]) {
+  test(`#290/#293: the app is closed while a sync stores what Drive brought (at “${store}”) → the partner's next edit wins, and the new recipe stays`, async () => {
+    await withWindows({ signedIn: true }, async ({ one, box }) => {
+      const partner = (tips) => { box.file = { ...box.file, recipes: [{ ...START[0], tips }, START[1], recipe("d1", "Partner-Pizza")] }; };
+      partner("älter");
+      stores.get(store).onPut = (row) => { if (isLast(row)) throw new Error("App geschlossen"); };
+      assert((await one.syncWithDrive()).error, "abgebrochen");
+      delete stores.get(store).onPut;
+      partner("neuer");
+      await one.syncWithDrive();
+      for (const list of [await db.getAll("recipes"), box.file.recipes, await db.kvGet("recipesBase")]) {
+        assertDeepEqual(namesOf(list), ["Curry", "Partner-Pizza", "Suppe"]);
+        assertEqual(list.find((r) => r.id === "r1").tips, "neuer");
+      }
+    });
+  });
+}
+
+/* ---------- 3. Hängende Anfragen, und was das andere Fenster geholt hat (#293) ---------- */
+
+const later = (ms) => new Promise((r) => setTimeout(r, ms));
+async function withStall(ms, fn) {
+  drive.setStallForTest(ms);
+  try { await fn(); } finally { drive.setStallForTest(60_000); }
+}
+
+for (const method of ["GET", "PATCH"]) {
+  test(`#293: a Drive request hangs (${method}) → it is given up, and the other window's save reaches Drive`, async () => {
+    await withWindows({ signedIn: true }, async ({ one, two, box }) => withStall(30, async () => {
+      let hung = false;
+      box.delay = async (m) => { if (m === method && !hung) { hung = true; await new Promise(() => {}); } };
+      const stuck = one.saveChange(add(recipe("r3", "Lasagne")));
+      while (!hung) await tick();
+      await Promise.race([two.saveChange(add(recipe("r4", "Ramen"))), later(1000)]);
+      assertEqual(two.getStatus(), RECIPE_STATUS.synced);
+      assertDeepEqual(namesOf(box.file.recipes), ["Curry", "Lasagne", "Ramen", "Suppe"]);
+      await stuck;
+      assertEqual(one.getStatus(), RECIPE_STATUS.savedPending);
+    }));
+  });
+}
+
+test("#293: the download stops halfway → given up; a slow one that keeps moving is not", async () => {
+  await withWindows({ signedIn: true }, async () => withStall(60, async () => {
+    const parts = ['{"a":', "1,", '"b":', '"ü"', "}"].map((x) => new TextEncoder().encode(x));
+    const download = (stopAfter) => {
+      globalThis.fetch = async (_url, { signal }) => new Response(new ReadableStream({
+        async start(c) {
+          signal.addEventListener("abort", () => c.error(signal.reason));
+          for (const p of parts.slice(0, stopAfter)) { await later(25); c.enqueue(p); }
+          if (stopAfter === undefined) c.close();
+        },
+      }));
+      return drive.readFile("f1");
+    };
+    assertDeepEqual(await download(), { a: 1, b: "ü" }, "zusammen länger als die Frist");
+    for (const parts of [0, 2]) {
+      const e = await Promise.race([download(parts).catch((x) => x), later(1000)]);
+      assertEqual(e?.status, 0, `nach ${parts} Teilen`);
+    }
+  }));
+});
+
+test("#293: a large upload gets more time than a small one", async () => {
+  await withWindows({ signedIn: true }, async () => withStall(20, async () => {
+    globalThis.fetch = (_url, { signal }) => new Promise((ok, no) => { signal.addEventListener("abort", () => no(signal.reason)); setTimeout(() => ok(new Response("{}")), 120); });
+    const tried = (size) => drive.updateFile("f1", "x".repeat(size)).then(() => "ok", () => "aufgegeben");
+    assertEqual(await tried(10), "aufgegeben");
+    assertEqual(await tried(5000), "ok");
+  }));
+});
+
+test("#293: looking up the recipe file hangs → no second file is created", async () => {
+  await withWindows({ signedIn: true }, async ({ one, box }) => withStall(20, async () => {
+    await db.kvUpdate("collection", (m) => ({ ...m, fileId: null }));
+    const answer = globalThis.fetch;
+    globalThis.fetch = (url, opts) => (String(url).includes(drive.KNOWN_FILE_ID)
+      ? new Promise((_, no) => opts.signal.addEventListener("abort", () => no(opts.signal.reason)))
+      : String(url).includes("?q=") ? Promise.resolve(new Response('{"files":[]}')) : answer(url, opts));
+    assert((await one.syncWithDrive()).error);
+    assert(!box.log.includes("POST"), "nichts angelegt");
+  }));
+});
+
+test("#293: both windows sync at once → both show what Drive brought", async () => {
+  await withWindows({ signedIn: true }, async ({ one, two, box }) => {
+    box.file.recipes.push(recipe("d1", "Partner-Pizza"));
+    setRecipes(clone(START)); // so sieht jedes Fenster vorher aus
+    const [first, second] = await Promise.all([one.syncWithDrive(), two.syncWithDrive()]);
+    assertEqual(first.changed, true); assertEqual(second.changed, false);
+    applySynced(second);
+    assertDeepEqual(namesOf(state.recipes), ["Curry", "Partner-Pizza", "Suppe"]);
+    setRecipes([]);
+  });
+});
+
+test("#293: a sync the app starts by itself after a conflict passes its result on", async () => {
+  await withWindows({ signedIn: true }, async ({ one, two, box }) => {
+    let once = true, got;
+    const passed = new Promise((r) => one.onScheduled((res) => { got = res; r(); }));
+    // Fenster 2 speichert (ohne eigenen Abgleich), während Fenster 1 liest.
+    box.delay = async () => {
+      if (!once) return;
+      once = false;
+      await db.updateAll("recipes", add(recipe("r4", "Ramen")));
+      await db.kvUpdate("collection", (m) => ({ ...m, updated: new Date().toISOString(), dirty: true }));
+    };
+    await one.syncWithDrive();
+    await Promise.race([passed, later(2000)]);
+    assertDeepEqual(namesOf(got.recipes), ["Curry", "Ramen", "Suppe"]);
+    assertEqual(two.getStatus(), "", "nur im Fenster, das abgeglichen hat");
+  });
+});
+
+test("#293: a sync result that shows nothing new does not redraw, whatever its order", () => {
+  setRecipes(clone(START));
+  let drawn = 0;
+  const off = onState(() => { drawn++; });
+  applySynced({ changed: false, recipes: clone(START).reverse(), meta: {} });
+  assertEqual(drawn, 0);
+  applySynced({ changed: false, recipes: [{ ...START[1], tips: "neu" }, START[0]], meta: {} });
+  assertEqual(drawn, 1);
+  off(); setRecipes([]);
+});
+
+test("#293: a sync ends just as a new recipe is being added → the recipe does not vanish from the screen", async () => {
+  await withWindows({}, async ({ one }) => {
+    setRecipes(clone(START));
+    setSaveChangeForTest((change, opts) => one.saveChange(change, opts));
+    try {
+      const adding = addRecipe({ name: "Lasagne", category: "Vegetarische Hauptgerichte", ingredients: ["1 Zutat"], steps: ["Kochen."] });
+      applySynced({ changed: false, recipes: clone(START), meta: {} });
+      assertDeepEqual(namesOf(state.recipes), ["Curry", "Lasagne", "Suppe"]);
+      await adding;
+      assertDeepEqual(namesOf(state.recipes), ["Curry", "Lasagne", "Suppe"]);
+    } finally { setSaveChangeForTest(null); setRecipes([]); }
+  });
 });
 
 /* ---------- Funde der Prüfung ---------- */

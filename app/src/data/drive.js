@@ -117,16 +117,45 @@ export async function login() {
 
 /* ---------- Drive REST ---------- */
 
-async function driveFetch(url, opts = {}) {
+let stallMs = 60_000;
+/** Nur für Tests: nach so vielen ms ohne Antwort gilt eine Anfrage als hängend. */
+export function setStallForTest(ms) { stallMs = ms; }
+const SLOWEST_UPLOAD = 10; // Bytes je ms (10 KB/s): so viel länger darf ein großer Upload dauern, der Browser meldet keinen Fortschritt
+const uploadSize = (body) => (body instanceof FormData ? [...body.values()].reduce((n, v) => n + (v.size ?? v.length), 0) : body ? body.length : 0);
+
+/**
+ * Eine Drive-Anfrage; read(antwort, weiter) liest den Inhalt, solange die Anfrage noch überwacht wird.
+ * #293: hängt sie (keine Antwort, oder mitten im Laden kommt nichts mehr), wird sie abgebrochen — sonst hielte sie den
+ * Abgleich fest, auch den der anderen Fenster. Langsam ist nicht hängend: weiter() startet die Frist neu.
+ */
+async function driveFetch(url, opts = {}, read = () => undefined) {
   if (!TOKEN) throw new DriveError("Nicht angemeldet", 401);
-  const r = await fetch(url, {
-    ...opts,
-    headers: { Authorization: "Bearer " + TOKEN, ...(opts.headers || {}) },
-  });
-  if (r.status === 401) { clearToken(); throw new DriveError("Token abgelaufen", 401); }
-  if (!r.ok) throw new DriveError(`Drive ${r.status}: ${url.split("?")[0]}`, r.status);
-  return r;
+  const stop = new AbortController();
+  let timer;
+  const watch = (ms = stallMs) => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), ms); };
+  watch(stallMs + uploadSize(opts.body) / SLOWEST_UPLOAD);
+  try {
+    const r = await fetch(url, {
+      ...opts,
+      signal: stop.signal,
+      headers: { Authorization: "Bearer " + TOKEN, ...(opts.headers || {}) },
+    });
+    if (r.status === 401) { clearToken(); throw new DriveError("Token abgelaufen", 401); }
+    if (!r.ok) throw new DriveError(`Drive ${r.status}: ${url.split("?")[0]}`, r.status);
+    watch();
+    return await read(r, watch);
+  } catch (e) {
+    if (stop.signal.aborted) throw new DriveError("Drive antwortet nicht", 0); // 0 = wie ein Netzfehler
+    throw e;
+  } finally { clearTimeout(timer); }
 }
+
+async function readBlob(r, more) {
+  const reader = r.body.getReader(), parts = [];
+  for (let c = await reader.read(); !c.done; c = await reader.read()) { more(); parts.push(c.value); }
+  return new Blob(parts, { type: r.headers.get("content-type") || "" });
+}
+const readJson = async (r, more) => JSON.parse(await (await readBlob(r, more)).text());
 
 export class DriveError extends Error {
   constructor(msg, status) { super(msg); this.status = status; }
@@ -135,30 +164,26 @@ export class DriveError extends Error {
 /** Datei-ID ermitteln: bekannte ID prüfen, sonst Namenssuche. null = existiert nicht. */
 export async function findFile() {
   try {
-    const r = await driveFetch(`https://www.googleapis.com/drive/v3/files/${KNOWN_FILE_ID}?fields=id,name,trashed`);
-    const j = await r.json();
+    const j = await driveFetch(`https://www.googleapis.com/drive/v3/files/${KNOWN_FILE_ID}?fields=id,name,trashed`, {}, readJson);
     if (j && j.id && !j.trashed) return j.id;
   } catch (e) {
-    if (e.status === 401) throw e; // Auth-Problem nicht als "Datei fehlt" werten
-    // 404/403 → Fallback Namenssuche
+    // Nur 404/403 heißt „gibt es hier nicht“ → Namenssuche. Anmeldung, Netz, Hänger (#293) sind keine fehlende Datei.
+    if (e.status !== 404 && e.status !== 403) throw e;
   }
   const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
-  const r = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name)`);
-  const j = await r.json();
+  const j = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name)`, {}, readJson);
   return j.files && j.files.length ? j.files[0].id : null;
 }
 
 /** Eigene (von diesem Konto angelegte) Datei per Name finden — NICHT die geteilte eines Partners. */
 export async function findOwnFileByName(name) {
   const q = encodeURIComponent(`name='${name}' and trashed=false and 'me' in owners`);
-  const r = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name)&orderBy=createdTime`);
-  const j = await r.json();
+  const j = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name)&orderBy=createdTime`, {}, readJson);
   return j.files && j.files.length ? j.files[0].id : null;
 }
 
 export async function readFile(id) {
-  const r = await driveFetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`);
-  return r.json();
+  return driveFetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`, {}, readJson);
 }
 
 /** IN-PLACE-Update — gleiche Datei-ID, niemals neue Datei. */
@@ -177,10 +202,10 @@ export async function createFile(contentString, fileName = FILE_NAME) {
   const body = new FormData();
   body.append("metadata", new Blob([JSON.stringify(meta)], { type: "application/json" }));
   body.append("file", new Blob([contentString], { type: "application/json" }));
-  const r = await driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+  const j = await driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
     method: "POST", body,
-  });
-  return (await r.json()).id;
+  }, readJson);
+  return j.id;
 }
 
 /* ---------- Bilddateien (eigene Fotos — Phase 1 nutzt das) ---------- */
@@ -192,10 +217,10 @@ export async function uploadImage(blob, name) {
   const body = new FormData();
   body.append("metadata", new Blob([JSON.stringify(meta)], { type: "application/json" }));
   body.append("file", blob);
-  const r = await driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+  const j = await driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
     method: "POST", body,
-  });
-  return (await r.json()).id;
+  }, readJson);
+  return j.id;
 }
 
 export async function deleteFile(id) {
@@ -207,8 +232,7 @@ export async function deleteFile(id) {
 
 export async function imageUrl(fileId) {
   if (imgCache.has(fileId)) return imgCache.get(fileId);
-  const r = await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`);
-  const url = URL.createObjectURL(await r.blob());
+  const url = URL.createObjectURL(await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {}, readBlob));
   imgCache.set(fileId, url);
   return url;
 }
