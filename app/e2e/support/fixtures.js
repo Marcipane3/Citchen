@@ -67,11 +67,12 @@ export const test = base.extend({
     /**
      * Neues Gerät. user = Google-Konto beim Anmelden (null = Anmelden schlägt fehl),
      * fresh = echter Erststart (die Tour startet von selbst; sonst gilt sie als gesehen),
-     * server = eigener Server aus `startServer()` (Service-Worker-Tests: echtes Offline, Deploys).
+     * server = eigener Server aus `startServer()` (Service-Worker-Tests: echtes Offline, Deploys),
+     * touch = Handy-Verhalten (Tippen statt Mausklick).
      */
-    async function device({ user = "marcel", fresh = false, server = null } = {}) {
+    async function device({ user = "marcel", fresh = false, server = null, touch = false } = {}) {
       if (server) local.push(server.url);
-      const context = await browser.newContext({ baseURL: server ? server.url : baseURL, serviceWorkers, viewport });
+      const context = await browser.newContext({ baseURL: server ? server.url : baseURL, serviceWorkers, viewport, hasTouch: touch, isMobile: touch });
       await wireNetwork(context, { drive, ai, local, server });
       await context.addInitScript(({ user, fresh }) => {
         window.__E2E_USER = user;
