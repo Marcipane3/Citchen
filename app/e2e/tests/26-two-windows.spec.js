@@ -65,6 +65,8 @@ test("#282: selected photos and an open form stay with their window until it is 
   await expect(b.locator("#cap-unfinished")).toBeHidden();
   await pick(b, 1);
   await b.locator("#cap-photo-clear").click();
+  // Erst neu laden, wenn B seine Auswahl auch im Speicher gelöscht hat: übrig sind die Liste und die zwei Fotos von A.
+  await expect.poll(() => b.evaluate(async () => (await (await caches.open("citchen-picked-photos")).keys()).length)).toBe(3);
   await a.close();
   await b.reload();
   await expect(b.locator(".cap-page")).toHaveCount(2);
