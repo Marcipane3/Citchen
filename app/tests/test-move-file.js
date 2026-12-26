@@ -9,6 +9,7 @@ import {
   planMoveImport, writesFor, exportWarning,
 } from "../src/data/moveFile.js";
 import { MAX_ENTRIES } from "../src/ai/usage.js";
+import { itemMerge } from "../src/data/syncRules.js";
 
 const TOKEN = "a".repeat(64);
 const SECRET_KEY = "sk-ant-api03-GEHEIM-nicht-in-die-datei";
@@ -312,5 +313,53 @@ test("#174 moveFile: every storage key is carried or declared excluded", () => {
   for (const [k, why] of Object.entries(EXCLUDED)) {
     assert(["secret", "sync", "transient"].includes(why), `${k}: Grund „${why}“ unbekannt`);
     assert(!carried.has(k), `${k} ist gleichzeitig getragen und ausgeschlossen`);
+  }
+});
+
+// ---- DG-23: „mit dieser Datei schon abgeglichen“ reist mit ----
+const FILE_ID = "partnerFile_1234567890";
+const ago = (days) => new Date(Date.UTC(2026, 11, 5) - days * 86400000).toISOString();
+const link = (more = {}) => ({ fileId: FILE_ID, ownFileId: null, linked: true, ...more });
+
+/** Umzug und danach der erste Listen-Abgleich der neuen Adresse → Namen, die danach auf der Liste stehen. */
+async function moveThenSync({ old, target = {}, remote }) {
+  const o = fakeOrigin(old), n = fakeOrigin(target);
+  const { data } = parseMoveFile(JSON.stringify(buildMoveFile(await collectValues(o.io))));
+  await writeValues(writesFor(planMoveImport(data, await collectValues(n.io)), true), n.io);
+  const items = () => n.S.get("lists").get("current").items;
+  const rule = itemMerge({ store: { readAll: async () => items(), write: async (next) => { n.S.get("lists").set("current", { id: "current", items: next }); } } });
+  const step = await rule.merge({ local: items(), remote, meta: n.K.get("listMeta"), now: ago(0) });
+  await step.apply(FILE_ID);
+  return items().filter((x) => !x.deleted).map((x) => x.name).sort();
+}
+const listStore = (...items) => ({ lists: [{ id: "current", items }] });
+const pruned = { version: 1, prunedBefore: ago(31), items: [item("b", "Brot", ago(2))] }; // „Ingwer“ wurde längst gelöscht und aufgeräumt
+
+test("DG-23 moveFile: an item deleted long ago does not come back with the first sync on the new address", async () => {
+  const old = { kv: { listMeta: link({ syncedFile: FILE_ID }) }, stores: listStore(item("x", "Ingwer", ago(50)), item("n", "Nudeln", ago(1))) };
+  assertDeepEqual(await moveThenSync({ old, remote: pruned }), ["Brot", "Nudeln"]);
+});
+
+test("DG-23 moveFile: old items the new address wrote itself are not taken for deleted ones", async () => {
+  const old = { kv: { listMeta: link({ syncedFile: FILE_ID }) }, stores: listStore(item("n", "Nudeln", ago(1))) };
+  const own = listStore(item("own", "Reis", ago(40)));
+  assertDeepEqual(await moveThenSync({ old, target: { stores: own }, remote: pruned }), ["Brot", "Nudeln", "Reis"], "new address without a list link");
+  const other = { kv: { listMeta: { fileId: "otherFile_1234567890", ownFileId: null, linked: true, syncedFile: "otherFile_1234567890" } }, stores: own };
+  assertDeepEqual(await moveThenSync({ old, target: other, remote: pruned }), ["Brot", "Nudeln", "Reis"], "link replaced");
+});
+
+test("DG-23 moveFile: with changes that never reached Drive the marker stays behind, so no live item is lost", async () => {
+  const old = { kv: { listMeta: link({ syncedFile: FILE_ID, dirty: true }) }, stores: listStore(item("n", "Nudeln", ago(40))) };
+  assertDeepEqual(await moveThenSync({ old, remote: pruned }), ["Brot", "Nudeln"]);
+});
+
+test("DG-23 moveFile: only the marker of the linked file travels, and it is no reason to ask", () => {
+  const out = (v) => buildMoveFile({ shoppingLink: v }).data.shoppingLink;
+  assertDeepEqual(out(link({ syncedFile: FILE_ID })), link({ syncedFile: FILE_ID }));
+  assertDeepEqual(out(link({ syncedFile: "otherFile_1234567890" })), link());
+  assertDeepEqual(out({ fileId: null, ownFileId: FILE_ID, linked: false, syncedFile: FILE_ID }), { fileId: null, ownFileId: FILE_ID, linked: false });
+  for (const [a, b] of [[link(), link({ syncedFile: FILE_ID })], [link({ syncedFile: FILE_ID }), link()]]) {
+    const plan = planMoveImport({ shoppingLink: a }, { shoppingLink: b });
+    assertDeepEqual([plan.conflicts, plan.unchanged], [[], ["shoppingLink"]]);
   }
 });

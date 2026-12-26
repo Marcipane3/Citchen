@@ -39,7 +39,17 @@ function isHttpsUrl(v) {
   try { return new URL(v).protocol === "https:"; } catch { return false; }
 }
 
-/** items[] einer Import-Datei (#111): nur Einträge zu echten Zutatenzeilen, Strings in Grenzen, kein Markup, höchstens `lines`. */
+const isAmount = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0;
+const isText = (v) => typeof v === "string";
+const isFlag = (v) => typeof v === "boolean";
+/** Felder eines Items laut SCHEMA.md und ihr Typ; alles andere fällt weg. */
+const ITEM_FIELDS = Object.entries({ text: isText, ing: isText, amount: isAmount, amountMax: isAmount, unit: isText, g: isAmount, group: isText, prep: isText, buy: isFlag, optional: isFlag });
+
+/**
+ * items[] einer Import-Datei (#111): nur Einträge zu echten Zutatenzeilen, Strings in Grenzen, kein Markup, höchstens `lines`.
+ * DG-20: Ist ein Feld vom falschen Typ (Menge als Text, negativ, Infinity), bleibt nur `text` — die App liest die Zeile dann
+ * neu (relinkItems), statt mit einer kaputten Menge zu rechnen.
+ */
 function cleanItems(items, ingredients) {
   const lines = new Set(ingredients);
   const out = [];
@@ -50,9 +60,8 @@ function cleanItems(items, ingredients) {
     const entries = Object.entries(it);
     if (entries.some(([, v]) => typeof v === "string" && v.length > IMPORT_LIMITS.line)) continue;
     if (typeof it.ing === "string" && /[<>]/.test(it.ing)) continue;
-    const item = { ...it };
-    if (item.ing !== undefined && typeof item.ing !== "string") delete item.ing;
-    out.push(item);
+    const known = ITEM_FIELDS.filter(([f]) => it[f] !== undefined && it[f] !== null);
+    out.push(known.every(([f, ok]) => ok(it[f])) ? Object.fromEntries(known.map(([f]) => [f, it[f]])) : { text: it.text });
   }
   return out;
 }
