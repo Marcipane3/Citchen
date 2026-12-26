@@ -130,7 +130,7 @@ const UNITS = [
 ];
 const UNIT_RE = new RegExp(`^(${UNITS.join("|")})\\b\\.?`, "i");
 // #237: englische Einheiten. Nur wenn danach noch ein Name kommt: „3 cloves“ sind Nelken, „3 cloves garlic“ Zehen.
-const UNIT_EN_RE = /^(tsps?|teaspoons?|tbsps?|tablespoons?|cups?|pinch(?:es)?|packets?|cans?|cloves?|slices?|bunch(?:es)?|pieces?|jars?|tubs?|cubes?|lit(?:er|re)s?)\b\.?(\s+of)?(?=\s+(?:\([^)]*\)\s*)?\p{L})/iu;
+const UNIT_EN_RE = /^(tsps?|teaspoons?|tbsps?|tablespoons?|cups?|pinch(?:es)?|packets?|cans?|cloves?|slices?|bunch(?:es)?|pieces?|jars?|tubs?|cubes?|lit(?:er|re)s?|oz|ounces?|lbs?|pounds?(?!\s+cakes?\b))\b\.?(\s+of)?(?=\s+(?:\([^)]*\)\s*)?\p{L})/iu;
 /** Hat die Zeile ihre Einheit auf Englisch? */
 export const isEnglishUnit = (unit) => UNIT_EN_RE.test(`${unit} x`);
 

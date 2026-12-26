@@ -119,7 +119,7 @@ async function shareList(container) {
 export function shopAdd(name, cat, icon, nameDe) {
   name = (name || "").trim();
   if (!name) return null;
-  const row = addOne(ITEMS, { name, nameDe: (nameDe || "").trim() || undefined, cat, icon }, { id: newItemId() });
+  const row = addOne(ITEMS, { name, nameDe: (nameDe || "").trim() || undefined, cat, icon }, { id: newItemId(), index: getItemIndex() });
   save();
   return row;
 }
@@ -130,11 +130,11 @@ export function shopAdd(name, cat, icon, nameDe) {
  */
 export async function addItemsToList(newItems) {
   await load();
-  ITEMS = dropStaleIng(ITEMS, getItemIndex());
+  ITEMS = dropStaleIng(ITEMS, getItemIndex(), undefined, new Set(newItems.map((x) => x.ing).filter(Boolean)));
   const before = snapshotItems(ITEMS);
-  ITEMS = ensureItemMeta(mergeItems(ITEMS, newItems));
+  ITEMS = ensureItemMeta(mergeItems(ITEMS, newItems, undefined, { index: getItemIndex() }));
   const ids = changedIds(before, ITEMS);
-  const lines = addSummary(before, ITEMS, newItems);
+  const lines = addSummary(before, ITEMS, newItems, { index: getItemIndex() });
   save();
   return {
     lines,
@@ -213,7 +213,7 @@ export function renderShopping(container) {
     const v = custom.value.trim();
     if (!v) return;
     act(container, () => {
-      const was = !!findSame(live(), v, undefined, { typed: true });
+      const was = !!findSame(live(), v, undefined, { typed: true, index: getItemIndex() });
       const row = shopAdd(v, "Sonstiges", "📝");
       return row ? addedText(row, was) : "";
     });
@@ -530,7 +530,7 @@ function paintList(container) {
 }
 
 export function catItemHTML(name, cat, icon, nameDe) {
-  const inList = findSame(live(), nameDe || name); // dieselbe Regel wie shopAdd (T5) → Badge = die Zeile, die ein Tipp ändert
+  const inList = findSame(live(), nameDe || name, undefined, { index: getItemIndex() }); // dieselbe Regel wie shopAdd (T5) → Badge = die Zeile, die ein Tipp ändert
   return `<button class="cat-item" data-name="${esc(name)}" data-name-de="${esc(nameDe || name)}" data-cat="${esc(cat)}" data-icon="${esc(icon || "🛒")}">
     <span class="ci-ic">${esc(icon || "🛒")}</span><span class="ci-nm">${esc(name)}</span>
     ${inList ? `<span class="ci-badge">${esc(badgeOf(inList))}</span>` : ""}
@@ -570,7 +570,7 @@ function paintCatalog(container) {
       const top = b.getBoundingClientRect().top;
       let row = null;
       act(container, () => {
-        const was = !!findSame(live(), b.dataset.nameDe || b.dataset.name);
+        const was = !!findSame(live(), b.dataset.nameDe || b.dataset.name, undefined, { index: getItemIndex() });
         row = shopAdd(b.dataset.name, b.dataset.cat, b.dataset.icon, b.dataset.nameDe);
         return row ? addedText(row, was) : "";
       });

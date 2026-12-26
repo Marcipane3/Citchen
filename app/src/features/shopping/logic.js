@@ -394,17 +394,25 @@ export function sameKey(name) {
  * AR-16: mit `ing` (Zutaten-Stamm-Id) zählt zuerst die gleiche id, dann der Name (Zeilen ohne ing).
  * #243: `typed` = getippt oder von einem Freund, also ohne deutschen Namen — dann zählt zuletzt auch der
  * angezeigte Name einer übersetzten Zeile („sweet potatoes“). Kacheln kennen ihren deutschen Namen (#228).
+ * `incoming`: die Zeile, die dazukommen soll; ihre Einheit trennt Dose und frisch.
  */
-export function findSame(items, name, ing, { typed = false } = {}) {
+export function findSame(items, name, ing, { typed = false, index = null, incoming = null } = {}) {
   const k = sameKey(name);
+  // #265: Kachel „Cream“ und Rezeptzeile „heavy cream“ sind dieselbe Zutat, auch wenn nur eine Zeile eine Id trägt.
+  const id = ing || itemIng(name, index);
   if (!k && !ing) return null;
   const byIng = (x) => !!ing && x.ing === ing;
   const byName = (x) => !!k && (x.nameDe ? sameKey(x.nameDe) === k : sameKey(x.name) === k); // #228: nameDe ist die Identität; name nur bei Altzeilen
   // „Paprika“ ist auf Deutsch das Gemüse, auch wenn eine englische Zeile „paprika“ (Paprikapulver) heißt.
   const byShown = (x) => typed && !!k && !GERMAN.has(baseName(name).toLowerCase()) && !!x.nameDe && sameKey(x.name) === k;
-  const rules = [byIng, byName, byShown];
+  // Eine gespeicherte Id zählt hier nur, wenn dieser Stamm sie nicht kennt: „Spaghetti“ trägt aus älteren Versionen noch `pasta`.
+  // Dosen-Tomaten sind keine frischen: „1 can diced tomatoes“ ist nicht die Kachel „Tomaten“.
+  const idOfRow = (x) => (x.ing && !index?.byId.has(x.ing) ? x.ing : itemIng(x.nameDe || x.name, index));
+  const fresh = /^(?:vegetables|fruit|frozen)$/.test(index?.byId.get(id)?.aisle || "");
+  const canned = (x) => !!x && partsOf(x).some((p) => /^(?:can|jar)$/.test(unitKind(p.unit)));
+  const byDerived = (x) => !!id && !x.deleted && !(fresh && canned(x) !== canned(incoming)) && idOfRow(x) === id;
   for (const pool of [items.filter((x) => !x.deleted), items]) {
-    for (const rule of rules) { const hit = pool.find(rule); if (hit) return hit; }
+    for (const rule of [byIng, byName, byShown, byDerived]) { const hit = pool.find(rule); if (hit) return hit; }
   }
   return null;
 }
@@ -431,17 +439,39 @@ export function ingOf(name, index) {
   return extra.every((w) => HARMLESS.test(w) || HARMLESS_ING_EN.test(w)) ? hits[0].ing : undefined;
 }
 
+const ownNames = new WeakMap(); // Stamm-Index → Map(Text → Id oder null)
+/**
+ * Id für eine Listen-Zeile: wie ingOf, aber bei Sammel-Einträgen nur für deren eigenen Namen. „Penne“ und „Spaghetti“
+ * oder „Beeren“ und „TK-Beeren“ sind im Stamm dieselbe Zutat, auf der Liste zwei Zeilen.
+ */
+export function itemIng(name, index) {
+  if (!index || !name) return undefined;
+  if (!ownNames.has(index)) ownNames.set(index, new Map());
+  const cache = ownNames.get(index);
+  if (cache.has(name)) return cache.get(name);
+  let id = ingOf(name, index);
+  if (id && (BROAD.has(id) || id === "berries-frozen")) {
+    const rec = index.byId.get(id), key = words(baseName(name));
+    const own = [rec.names?.de, rec.names?.en, rec.plural?.de, rec.plural?.en, ...(id === "pasta" ? ["Nudeln"] : [])];
+    // „Nudeln (Fusilli)“ nennt die Sorte in der Klammer.
+    if (/\(\s*\p{L}/u.test(name) || !own.some((n) => n && words(n) === key)) id = undefined;
+  }
+  if (cache.size > 1000) cache.clear(); // freier Text
+  cache.set(name, id);
+  return id;
+}
+
 /**
  * #244: Zeilen aus älteren Versionen tragen noch eine Id, die ihr Name nicht hergibt („passierte Tomaten“ → tomato),
  * und zögen „Tomaten“ weiter an sich. Vor dem Einmischen fällt sie weg. Gelöschte Zeilen behalten ihre Marke:
  * eine neue könnte eine noch nicht abgeglichene Wiederbelebung des Partners überstimmen. Ohne Index: unverändert.
  * Eine Id, die dieser Stamm nicht kennt, kommt von einem neueren Gerät und bleibt; sonst überstimmte die neue Marke
- * dessen Änderungen (z. B. das Abhaken).
+ * dessen Änderungen (z. B. das Abhaken). Aus demselben Grund `only`: nur Zeilen, deren Id gleich gebraucht wird.
  */
-export function dropStaleIng(items, index, now = new Date().toISOString()) {
+export function dropStaleIng(items, index, now = new Date().toISOString(), only = null) {
   if (!index?.byName?.size) return items;
   return items.map((x) => {
-    if (!x.ing || !index.byId.has(x.ing) || ingOf(x.nameDe || x.name, index) === x.ing) return x;
+    if (!x.ing || (only && !only.has(x.ing)) || !index.byId.has(x.ing) || itemIng(x.nameDe || x.name, index) === x.ing) return x;
     const { ing, ...rest } = x;
     return rest.deleted ? rest : { ...rest, updated: now };
   });
@@ -508,8 +538,8 @@ export function badgeOf(row) {
  * Ein Tipp auf eine Katalog-Kachel / Freitext / Freundes-Vorschlag: +1 auf DIE Zeile dieses
  * Artikels (offene vor gelöschter), sonst eine neue. Mutiert `items`, gibt die Zeile zurück.
  */
-export function addOne(items, { name, nameDe, cat, icon }, { now = new Date().toISOString(), id, author = "local" } = {}) {
-  const it = findSame(items, nameDe || name, undefined, { typed: !nameDe }); // #228: Identität = deutscher Katalogname, Anzeige = name
+export function addOne(items, { name, nameDe, cat, icon }, { now = new Date().toISOString(), id, author = "local", index = null } = {}) {
+  const it = findSame(items, nameDe || name, undefined, { typed: !nameDe, index }); // #228: Identität = deutscher Katalogname, Anzeige = name
   if (it && it.deleted) {
     Object.assign(it, { deleted: false, done: false, qty: 1, amount: null, unit: null });
     delete it.more;
@@ -527,7 +557,9 @@ export function addOne(items, { name, nameDe, cat, icon }, { now = new Date().to
 /** Artikelname aus einer (ggf. skalierten) Zutatenzeile. */
 function nameOf(raw) {
   const p = parseIngredient(clearPaprika(raw));
-  return (p.item || p.raw.replace(/🛒/g, "").trim()).replace(/\s+/g, " ").trim();
+  // „8 oz (225g) pasta“ → „pasta“; „200 g (vegane) Butter“ behält die Klammer.
+  const item = p.unit ? p.item.replace(/^\((?:ca\.?|about|approx\.?)?\s*[\d½¼¾⅓⅔][^)%]*\)\s*(?=\p{L})/iu, "") : p.item;
+  return (item || p.raw.replace(/🛒/g, "").trim()).replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -541,6 +573,136 @@ export function splitLine(raw) {
   const marked = (x) => /🛒/.test(x);
   if (marked(pieces[pieces.length - 1]) && !pieces.slice(0, -1).some(marked)) return pieces.map((x) => (marked(x) ? x : x + " 🛒"));
   return pieces;
+}
+
+/* ---------- #265: eine Zeile mit mehreren Zutaten → je Zutat eine Zeile ---------- */
+
+const LIST_SEP = /(,\s+(?:(?:und|and)\s+)?|,(?=\p{L})|\s+(?:und|and)\s+|\s*[+&]\s*)(?![^(]*\))/iu;
+// Großgeschriebene Zusätze: „Eier, Größe M“, „Zitrone, Saft und Abrieb“, „Butter, Zimmertemperatur“.
+const NOTE_NOUN_DE = /^(?:Größe|Gr|Zimmertemperatur|Raumtemperatur|Saft|Abrieb|Schale|Scheiben?|Stücke?n?|Würfeln?|Streifen|Ringen?|Spalten?|Stiften?|Halbmonden?|Dosen?|Glas|Packung|Bio|Sorte|Art|Type?|Wahl|Geschmack|Belieben|Bedarf|Deko|Dekoration|Garnitur|Topping|Form|Servieren|Braten|Garnieren|Bestreuen|Vollfett|Fett|Hälfte|Rest|Blätter|Blättchen|Stiele|Zweige|Röschen|Kerne|Haut|Knochen|Teile?|Portion(?:en)?|Gewicht|Abtropfgewicht|Körner|Pulver|Flocken|Stangen?|Block|Kugeln?|Menge|Prise|Instant|Freiland|Bodenhaltung|Bio-(?:Qualität|Ware)|XS|S|M|L|XL)$/;
+// „Dose Jackfruit“, „Glas Kapern“: nach dem Gebinde steht das Produkt.
+const CONTAINER_DE = /^(?:Dosen?|Glas|Packung|Scheiben?|Stücke?n?|Stangen?|Block|Kugeln?|Portion(?:en)?|Prise|Bio)$/;
+const NOTE_START = /^(?:in|im|mit|für|zum|zur|zu|nur|davon|ohne|nach|aus|am|als|bei|bis|je|falls|optional|sowie etwas|with|without|for|from|on|plus|preferably|about|such)\s|^(?:optional|z\.\s?b)/iu;
+const NOTE_WORD_EN = /^(?:leaves|stems?|sprigs?|bunch|skin|skin-on|bone|bone-in|kosher|flaky|needed|taste|serving|garnish|separated|etc|white|parts?|tender|hard|soft|strong|sharp|boiled|light|dark|full-fat|low-fat|low-sodium|european-style|english|persian|baby|cherry|plum|spring|frozen|fresh|raw|uncooked|stale|day-old|crusty|homemade|store-bought|instant|quick-cooking|thick-cut|whole|heads?|tails?|both|or|as|to|on|off|in|with|if|you|like|not|too|\p{L}+-free)$/iu;
+
+const bare = (x) => noBrackets(x.replace(/🛒/g, " ")).replace(/\s+/g, " ").trim();
+/** Beginnt dieses Stück mit einer Zutat aus dem Stamm („reichlich Öl“, „200g chicken“)? → Id oder null */
+function listedIng(piece, index) {
+  const text = bare(piece);
+  if (!text || NOTE_START.test(text) || NOTE_EN.test(text) || /:/.test(text) || /\bsaft$/i.test(text)) return null;
+  if (/\s(?:with|in|into|mit)\s/i.test(text)) return null; // „mashed with salt“
+  const hits = matchLine(text, index);
+  const name = parseIngredient(text).item.split(/\s+/);
+  const at = hits[0].ing ? name.findIndex((_, i) => (matchLine(name.slice(0, i + 1).join(" "), index)[0].ing)) : -1;
+  return hits.length === 1 && at >= 0 && at <= 3 ? hits[0].ing : null;
+}
+// „red and yellow bell peppers“, „boneless, skinless chicken“, „Kürbis- und Sonnenblumenkerne“, „juice and zest of 1 lemon“:
+// links vom Trenner fehlt das Hauptwort, die Stücke gehören zusammen.
+const COLOR_EN = /^(?:red|yellow|green|orange|white|black|brown|purple|pink|blue|golden|dark|light|sweet|sour|bitter|salty|spicy|dry|dried|smoked|roasted|toasted|ground|minced)$/i;
+function lacksNoun({ text, ing }, german) {
+  const t = bare(text);
+  if (/-$/.test(t)) return true; // „Kürbis-“ trifft den Kürbis, gemeint sind Kerne
+  if (ing) return false;
+  if (/^(?:[\d\s.,/–-]*)(?:the\s)?(?:juice|zest|saft|schale|abrieb)$/i.test(t)) return true;
+  const all = parseIngredient(t).item.split(/\s+/).filter(Boolean);
+  return all.length > 0 && (german ? !all.some((w) => /^\p{Lu}/u.test(w)) : all.every((w) => HARMLESS_EN.has(w.toLowerCase()) || [COLOR_EN, HARMLESS_ING_EN, EN_STATE, EN_PREPARED].some((re) => re.test(w))));
+}
+/** „1 cup + 2 tbsp flour“: Menge ohne Namen, also eine Mengenangabe in zwei Teilen. */
+const onlyAmount = (text) => { const p = parseIngredient(bare(text)); return p.amount !== null && (!p.item || !!unitFromText(p.item)); };
+// „fresh herbs, such as basil and parsley“: ab hier nur noch Beispiele.
+const EXAMPLES = /(?:^|\s|\()(?:such as|e\.\s?g\.|like|for example|z\.\s?B\.|zum Beispiel|wie)(?:\s|$)/i;
+
+/** Steht die bekannte Zutat hier auf Englisch? Gleiche Namen („butter“, „Feta“) zählen klein geschrieben als Englisch. */
+function isEnglishPiece({ text, ing }, index) {
+  const rec = ing && index.byId.get(ing);
+  if (!rec) return false;
+  const hay = ` ${words(bare(text))} `;
+  const has = (lang) => [rec.names?.[lang], rec.plural?.[lang], ...(rec.aliases?.[lang] || []), ...(rec.near?.[lang] || [])].some((n) => n && (hay.includes(` ${words(n)} `) || (lang === "en" && hay.includes(` ${words(n)}s `))));
+  return has("en") && (!has("de") || !/\p{Lu}/u.test(bare(text)));
+}
+/** Sieht dieses Stück wie ein Produkt aus, das der Stamm nicht kennt („Bärlauch“, „ramps“), und nicht wie ein Zusatz? */
+function looksLikeProduct(piece, german, inList = false) {
+  const text = bare(piece);
+  if (!text || /[\d:]/.test(text) || NOTE_START.test(text) || NOTE_EN.test(text)) return false;
+  const all = text.split(/\s+/);
+  if (all.length > 5) return false;
+  if (german) {
+    const [noun, next] = all.filter((w) => /^\p{Lu}/u.test(w)).map((w) => w.replace(/\P{L}+$/u, ""));
+    if (!noun) return false;
+    if (next && CONTAINER_DE.test(noun)) return !NOTE_NOUN_DE.test(next);
+    // „Salz, Körner, Quark“: in einer Aufzählung ein Produkt, hinter einer einzelnen Zutat ein Zusatz.
+    return !NOTE_NOUN_DE.test(noun) || (inList && /^(?:Körner|Kerne|Knochen)$/.test(noun));
+  }
+  // „2 eggs, beaten with milk“
+  if (/\s(?:with|in|into)\s/i.test(text) && [EN_STATE, EN_PREPARED].some((re) => re.test(all[0]))) return false;
+  return all.some((w) => ![HARMLESS_ING_EN, EN_STATE, EN_PREPARED, NOTE_WORD_EN].some((re) => re.test(w)) && !HARMLESS_EN.has(w.toLowerCase()));
+}
+
+/**
+ * „Petersilie, Salz, Pfeffer“ → drei Stücke; „Zwiebel, gewürfelt“ und „Erbsen & Karotten“ bleiben eins. Ein Zusatz
+ * bleibt an seiner Zutat. Unbekanntes ist ein eigenes Stück, wenn die Zeile erkennbar eine Aufzählung ist
+ * („Salz, Pfeffer, Bärlauch“); steht nur EINE bekannte Zutat mit Menge da („200 ml Sahne, Vollfett“), gilt es als Zusatz.
+ */
+export function splitIngredients(raw, index) {
+  if (!index) return [raw];
+  const [first, ...rest] = String(raw).split(LIST_SEP);
+  if (!rest.length || /\s(?:oder|or)\s/i.test(bare(raw)) && /\s(?:und|and)\s/i.test(bare(raw)) || /^(?:je|each)\s/i.test(first)) return [raw];
+  const segs = [{ sep: "", text: first }];
+  for (let i = 0; i < rest.length; i += 2) segs.push({ sep: rest[i], text: rest[i + 1] });
+  // „Erbsen & Karotten“, „peas and carrots“: ein Name im Stamm, der das Bindewort enthält.
+  for (let i = segs.length - 1; i > 0; i--) {
+    if (!/und|and|&/i.test(segs[i].sep)) continue;
+    const both = bare(segs[i - 1].text + segs[i].sep + segs[i].text), hits = matchLine(both, index);
+    if (hits.length === 1 && hits[0].ing && !/(?:^|\s)(?:und|and|&)(?:\s|$)/i.test(hits[0].prep || "")) segs.splice(i - 1, 2, { sep: segs[i - 1].sep, text: segs[i - 1].text + segs[i].sep + segs[i].text });
+  }
+  if (segs.some((s) => onlyAmount(s.text.replace(/^[^:]*:\s+/, "")))) return [raw];
+  const ingOfSeg = (s, i) => listedIng(i ? s.text : s.text.replace(/^[^:]*:\s+/, ""), index);
+  segs.forEach((s, i) => { s.ing = ingOfSeg(s, i); });
+  let known = segs.filter((s) => s.ing);
+  if (!known.length) return [raw];
+  const german = !known.some((s) => isEnglishPiece(s, index));
+  for (let i = segs.length - 2; i >= 0; i--) {
+    // Hinten zählt es nur vor einer Zutat: „garlic, minced and mashed with salt“ bleibt ein Zusatz.
+    if ((i > 0 && (segs[i + 1].sep.trim() === "," || !segs[i + 1].ing)) || !lacksNoun({ ...segs[i], text: i ? segs[i].text : segs[i].text.replace(/^[^:]*:\s+/, "") }, german)) continue;
+    const both = { sep: segs[i].sep, text: segs[i].text + segs[i + 1].sep + segs[i + 1].text };
+    both.ing = segs[i + 1].ing;
+    segs.splice(i, 2, both);
+  }
+  known = segs.filter((s) => s.ing);
+  const hasQty = parseIngredient(first).amount !== null;
+  const list = known.length > 1 || !hasQty;
+  const pieces = [];
+  let note = false, examples = false;
+  for (const s of segs) {
+    const prev = pieces[pieces.length - 1];
+    const word = /und|and|[+&]/i.test(s.sep);
+    // „200g cheese, cheddar“ nennt die Sorte, „Brühe, Gemüsebrühe“ dasselbe noch einmal.
+    const variety = (!!prev && !prev.ing && !!s.ing && hasQty && known.length === 1 && s.sep.startsWith(",")) || !!prev?.ing && !!s.ing && s.sep.startsWith(",") && (s.ing === prev.ing || (hasQty && segs.length === 2 && BROAD.has(prev.ing) && index.byId.get(s.ing)?.aisle === index.byId.get(prev.ing)?.aisle));
+    examples = examples || (!!prev && EXAMPLES.test(bare(s.text))) || EXAMPLES.test(bare(prev?.text || ""));
+    const own = !variety && !examples && (s.ing || ((list || word) && !(word && note) && looksLikeProduct(s.text, german, known.length > 1)));
+    if (!prev || own) { pieces.push({ text: s.text, ing: s.ing }); note = false; }
+    else { prev.text += s.sep + s.text; note = true; }
+  }
+  // Nur ein 🛒 am Ende gilt für alle.
+  return pieces.map((p) => p.text.trim()).filter((x) => bare(x));
+}
+
+const BASICS = new Set(["salt", "pepper", "oil", "olive-oil", "water"]);
+/** Die Stücke einer Zeile, die gekauft werden müssen. */
+function missingPieces(raw, opts) {
+  const pieces = splitIngredients(raw, opts.index);
+  if (pieces.length < 2) return needsBuying(raw, opts) ? [raw] : [];
+  const marked = pieces.map((x) => /🛒/.test(x));
+  if (!marked[marked.length - 1] || marked.slice(0, -1).some(Boolean)) {
+    // „Feta 🛒 und Petersilie“: ohne Marker heißt „ist da“. Weiß die App nichts davon, wird es gekauft.
+    const mark = (x) => (/🛒/.test(x) ? x : x + " 🛒");
+    return pieces.filter((x) => needsBuying(x, opts) || (marked.some(Boolean) && needsBuying(mark(x), opts) && !coveredBy(x, opts.staples, opts.index, true)));
+  }
+  // „Zitrone, Wasser, Salz 🛒“: der Marker am Ende gilt der Zeile. Basics stehen nicht im Lager; sie fallen weg, solange sie
+  // in den Einstellungen an sind und sonst noch etwas zu kaufen ist. Alles andere („Tomaten, Gurke, Feta 🛒“) wird gekauft.
+  const wanted = pieces.map((x) => (/🛒/.test(x) ? x : x + " 🛒")).filter((x) => needsBuying(x, opts));
+  const missing = wanted.filter((x) => !(BASICS.has(listedIng(x, opts.index)) && coveredBy(x, opts.staples, opts.index, true)));
+  return missing.length ? missing : wanted;
 }
 
 /**
@@ -564,13 +726,17 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
     const factor = factorById[r.id] || 1;
 
     for (const line of list) {
-      for (const raw of splitLine(line)) {
-        if (!needsBuying(raw, { recipeUsesMarkers: usesMarkers, staples, inStock, index })) { skipped++; continue; }
+      const pieces = splitLine(line).flatMap((x) => {
+        const missing = missingPieces(x, { recipeUsesMarkers: usesMarkers, staples, inStock, index });
+        if (!missing.length) skipped++;
+        return missing;
+      });
+      for (const raw of pieces) {
         const scaled = factor !== 1 ? scaleIngredient(raw, factor) : raw;
         const p = parseIngredient(scaled);
         const full = nameOf(scaled);
         const name = stripNote(full) || full;
-        const ing = ingOf(name, index);
+        const ing = itemIng(name, index);
         const key = ing ? "ing:" + ing : sameKey(name);
         const existing = map.get(key);
         if (existing) {
@@ -608,10 +774,10 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
  * eine gelöschte Zeile gibt, wird sie wiederbelebt (gleiche id → der Partner sieht es).
  * Jede Änderung setzt `updated`, damit der Partner-Sync sie übernimmt.
  */
-export function mergeItems(existing, incoming, now = new Date().toISOString()) {
+export function mergeItems(existing, incoming, now = new Date().toISOString(), { index = null } = {}) {
   const out = existing.map((x) => ({ ...x }));
   for (const inc of incoming) {
-    const hit = findSame(out, inc.nameDe || inc.name, inc.ing);
+    const hit = findSame(out, inc.nameDe || inc.name, inc.ing, { index, incoming: inc });
     if (hit && hit.deleted) {
       Object.assign(hit, { ...inc, id: hit.id, author: hit.author, deleted: false, done: false });
       if (!inc.more) delete hit.more;
@@ -728,17 +894,17 @@ export function undoChange(items, before, ids, now = new Date().toISOString()) {
  * und ob sie neu ist oder auf eine schon vorhandene aufaddiert wurde.
  * → [{ label, merged }]
  */
-export function addSummary(before = [], after = [], incoming = []) {
+export function addSummary(before = [], after = [], incoming = [], { index = null } = {}) {
   const wasLive = before.filter((x) => !x.deleted);
   const nowLive = after.filter((x) => !x.deleted);
   const seen = new Set();
   const out = [];
   for (const inc of incoming) {
     const name = inc.nameDe || inc.name;
-    const row = findSame(nowLive, name, inc.ing);
+    const row = findSame(nowLive, name, inc.ing, { index, incoming: inc });
     if (!row || seen.has(row)) continue;
     seen.add(row);
-    out.push({ label: itemLabel(row), merged: !!findSame(wasLive, name, inc.ing) });
+    out.push({ label: itemLabel(row), merged: !!findSame(wasLive, name, inc.ing, { index, incoming: inc }) });
   }
   return out;
 }

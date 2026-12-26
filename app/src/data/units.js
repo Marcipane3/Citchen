@@ -10,6 +10,8 @@ const count = (de, en) => ({ kind: "count", base: null, factor: null, names: { d
 export const UNITS = {
   g: mass(1, "g"),
   kg: mass(1000, "kg"),
+  oz: mass(28.35, "oz"), // #258: US-Rezepte; angezeigt wie geschrieben, gerechnet in g
+  lb: mass(453.6, "lb"),
   ml: volume(1, "ml", "ml"),
   l: volume(1000, "l", "l"),
   tsp: volume(5, "TL", "tsp"),
@@ -39,6 +41,7 @@ const FROM_TEXT = {
   cups: "cup", cloves: "clove", cans: "can", pinches: "pinch", slices: "slice", bunches: "bunch",
   packets: "packet", pieces: "piece", jars: "jar", tubs: "tub", cubes: "cube", tsps: "tsp", tbsps: "tbsp",
   teaspoon: "tsp", teaspoons: "tsp", tablespoon: "tbsp", tablespoons: "tbsp",
+  ounce: "oz", ounces: "oz", lbs: "lb", pound: "lb", pounds: "lb",
 };
 
 /** Einheit aus einer Rezeptzeile ("EL", "Pck.", "Dosen", "g") → Einheiten-id, unbekannt → null. */

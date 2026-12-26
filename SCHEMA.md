@@ -359,6 +359,9 @@ Google-Freigabe in **dieselbe** Datei. Claude muss sie normalerweise nicht anfas
   kleineren `id` bleibt, Mengen werden summiert, die andere wird Tombstone. Trägt eine Zeile `ing`
   (nur wenn der Zutaten-Matcher eine Stamm-Zutat fand), zählt gleiche `ing` ebenfalls als derselbe
   Artikel („Knoblauchzehe“ = „Knoblauchzehen“); Zeilen ohne `ing` falten weiter nur über den Namen.
+  Beim Hinzufügen (Kachel, freier Text, Rezept) gilt zusätzlich die Id, die der Name einer offenen Zeile ergibt,
+  auch wenn sie kein `ing` trägt. Eine Rezeptzeile mit mehreren Zutaten („Petersilie, Salz, Pfeffer“) kann
+  mehrere Artikel ergeben, je fehlender Zutat einen. Am Format ändert das nichts.
 - **Aufräumen:** Tombstones älter als 30 Tage entfernt die App und trägt die Grenze als
   `prunedBefore` ein. Ein Gerät, das diese Datei schon kennt, verwirft danach lokale Artikel, die in
   der Datei fehlen und älter als `prunedBefore` sind (sie waren gelöscht) — so holt ein Gerät nach

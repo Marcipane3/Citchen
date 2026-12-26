@@ -10,7 +10,7 @@ import { searchNorm } from "../features/cookbook/filter.js";
 
 const GROUP_RE = /^(\p{Lu}[\p{L}\d-]{1,20}):\s+(.*)$/su;
 // „(7g)“, „(400 g)“, „(ca. 1,5 kg)“ — die ganze Klammer ist ein Gewicht
-const BRACKET_WEIGHT_RE = /\(\s*(?:ca\.?|etwa|à|je|~)?\s*(\d+(?:[.,]\d+)?)\s*(kg|g)\s*\)/i;
+const BRACKET_WEIGHT_RE = /\(\s*(?:ca\.?|etwa|à|je|~)?\s*(\d+(?:[.,]\d+)?)\s*-?\s*(kg|g|oz|ounces?|lbs?|pounds?)\.?\s*\)/i;
 const OPTIONAL_BRACKET_RE = /\(\s*optional\s*\)/gi;
 const CLOVE_RE = /^(.{3,})zehen?$/;
 const PLURAL_ENDINGS = ["en", "n", "e", "s"];
@@ -211,8 +211,9 @@ function readPart(part, index) {
   // Regel 2: Gewicht in Klammern neben einer anderen Einheit („1 Päckchen Trockenhefe (7g)“)
   let bracketG = null;
   const bw = rest.match(BRACKET_WEIGHT_RE);
-  if (bw && p.amount !== null && UNITS[unit]?.kind !== "mass") {
-    bracketG = parseFloat(plainThousands(bw[1], bw[2]).replace(",", ".")) * UNITS[bw[2].toLowerCase()].factor;
+  if (bw && p.amount !== null) {
+    // „8 oz (225g) pasta“: das Gewicht steht schon vorn, die Klammer fällt nur weg.
+    if (UNITS[unit]?.kind !== "mass") bracketG = parseFloat(plainThousands(bw[1], bw[2]).replace(",", ".")) * UNITS[unitFromText(bw[2])].factor;
     rest = rest.replace(bw[0], " ");
   }
 
