@@ -4,7 +4,8 @@
 // generierte Rezepte gehen über eine Vorschau in die Sammlung (addRecipe).
 // Ohne Key: freundlicher Hinweis Richtung Einstellungen — Free-Tier bleibt voll nutzbar.
 
-import { state, addRecipe, getStoredRecipe, updateRecipe } from "../../store.js";
+import { state, addRecipe, getStoredRecipe, updateRecipe, getItemIndex } from "../../store.js";
+import { estimateNutrition } from "../../data/nutrition.js";
 import * as gate from "../../ai/gate.js";
 import { complete } from "../../ai/client.js";
 import { aiErrorHtml } from "../../ai/errorText.js";
@@ -163,7 +164,7 @@ async function ask(container, displayText, apiPrompt) {
     const [staples, profile, goal, template, { getFridge }] = await Promise.all([getStaples(), getProfile(), getNutritionGoal(), getInstructions(), import("../../data/lager.js")]);
     const fridge = await getFridge();
     // Q4.2: eigene Anweisungen aus den Einstellungen (Default = unverändert); der Planner nutzt sie nicht.
-    const system = buildSystemPrompt({ recipes: state.recipes, staples, fridge, profile, goal, template });
+    const system = buildSystemPrompt({ recipes: state.recipes, staples, fridge, profile, goal, template, nutritionOf: (r) => estimateNutrition(r, getItemIndex()) });
     history.push({ role: "user", content: apiPrompt });
     if (history.length > 12) history = history.slice(-12); // Verlauf begrenzen
     // Q2: System-Prompt (Profil + Vorrat + Kochbuch) bleibt im Gespräch gleich → aus dem Cache.

@@ -39,6 +39,7 @@ const SHELL = [
   "./src/ai/models.js",
   "./src/ai/parse.js",
   "./src/ai/prompts.js",
+  "./src/ai/shareText.js",
   "./src/ai/usage.js",
   "./src/app.js",
   "./src/data/catalog.js",

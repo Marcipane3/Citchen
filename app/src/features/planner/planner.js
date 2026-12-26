@@ -2,9 +2,10 @@
 // Tag sperren / neu würfeln / manuell wählen, Reste-Tage, "Einkaufsliste erstellen".
 // Persistenz: 'plans' (id "current") + kv 'plannerRecent' (Rotation über Wochen).
 
-import { state, getRecipe, getStoredRecipe } from "../../store.js";
+import { state, getRecipe, getStoredRecipe, getItemIndex } from "../../store.js";
 import * as db from "../../data/db.js";
 import { getTotalMinutes } from "../../data/derive.js";
+import { estimateNutrition } from "../../data/nutrition.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { aiErrorText } from "../../ai/errorText.js";
 import { openSheet } from "../../ui/sheet.js";
@@ -188,13 +189,13 @@ export function renderPlanner(container) {
       aiBtn.disabled = true;
       aiBtn.textContent = t("planner.aiThinking");
       try {
-        const [{ complete }, { buildSystemPrompt, planUserPrompt }, { extractJson, coercePlanDays }, { getStaples }] = await Promise.all([
+        const [{ complete }, { buildSystemPrompt, planUserPrompt }, { extractJson, coercePlanDays }, { getStaples, getProfile, getNutritionGoal }] = await Promise.all([
           import("../../ai/client.js"), import("../../ai/prompts.js"), import("../../ai/parse.js"), import("../../data/settings.js"),
         ]);
-        const staples = await getStaples();
+        const [staples, profile, goal] = await Promise.all([getStaples(), getProfile(), getNutritionGoal()]);
         const lockedDays = PLAN.days.filter((d) => d.locked).map((d) => d.day);
         const { text } = await complete({
-          system: buildSystemPrompt({ recipes: state.recipes, staples }),
+          system: buildSystemPrompt({ recipes: state.recipes, staples, profile, goal, nutritionOf: (r) => estimateNutrition(r, getItemIndex()) }),
           messages: [{ role: "user", content: planUserPrompt({ wish, plan: PLAN, lockedDays }) }],
           action: "planner",
         });
