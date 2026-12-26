@@ -1,0 +1,459 @@
+{
+ "checked": "2026-12-26",
+ "topics": [
+  {
+   "id": "healthier",
+   "icon": "🏆",
+   "title": "What is healthier in general?",
+   "teaser": "The short version of this whole page",
+   "body": "Eat more vegetables, fruit, whole grains, beans and lentils, nuts and fish. Eat less processed meat and red meat, and drink fewer sugary drinks. That is where the large studies agree most. No single food does it alone, and nothing here is forbidden.",
+   "kitchen": "Look at your week, not at one meal. A good first goal is one meal with beans or lentils and one with fish or tofu, plus vegetables every day.",
+   "recipes": [
+    "r1749400034000",
+    "r1749400026000",
+    "r1749400030000"
+   ],
+   "claims": [
+    {
+     "text": "More nuts, whole grains, fruit, vegetables and fish go with a lower risk of dying",
+     "rating": "strong",
+     "source": "Umbrella review of food groups, 2025",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11931306/",
+     "note": "Between 4% and 24% lower per daily portion. It sums up many large studies, which show links, not proof."
+    },
+    {
+     "text": "More processed meat, red meat and sugary drinks go with a higher risk",
+     "rating": "strong",
+     "source": "Umbrella review of food groups, 2025",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11931306/",
+     "note": "Per day: 22% higher per 50 g of processed meat, 10% per 100 g of red meat, 8% per 250 ml of sugary drinks."
+    },
+    {
+     "text": "The biggest gains come from more legumes, whole grains and nuts, and less red and processed meat",
+     "rating": "mixed",
+     "source": "Modelling study on food and life expectancy, 2022",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8824353",
+     "note": "A calculation based on other studies, not a trial. It estimates averages for a whole population, not your own future."
+    }
+   ]
+  },
+  {
+   "id": "salads",
+   "icon": "🥗",
+   "title": "Salads and vegetables",
+   "teaser": "Hard to overdo, better with a little oil",
+   "body": "Every 200 g of vegetables and fruit a day goes with about a 10% lower risk of dying during the studies, up to around 800 g. The WHO recommends at least 400 g a day. Don’t fear the dressing: with some oil, your body takes up more of the carotenoids, the yellow, orange and red plant colours.",
+   "kitchen": "Turn a side salad into dinner with beans, egg, nuts or a little cheese. Mix your own dressing from oil and vinegar.",
+   "recipes": [
+    "r1749400033000",
+    "r1749400032000",
+    "r1749400057000",
+    "r1749400099000"
+   ],
+   "claims": [
+    {
+     "text": "10% lower risk of dying per 200 g a day, up to about 800 g",
+     "rating": "strong",
+     "source": "Meta-analysis on fruit and vegetables, 2017",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5837313",
+     "note": "Based on 15 studies for this result. The studies differ a lot in size of effect, but point the same way."
+    },
+    {
+     "text": "At least 400 g of vegetables and fruit a day",
+     "rating": "guideline",
+     "source": "WHO on fats and carbohydrates, 2023",
+     "url": "https://www.who.int/news/item//17-07-2023-who-updates-guidelines-on-fats-and-carbohydrates",
+     "note": "Official advice, stated directly."
+    },
+    {
+     "text": "Oil in the dressing helps you absorb carotenoids",
+     "rating": "mixed",
+     "source": "Purdue University trial, 2012",
+     "url": "https://www.purdue.edu/newsroom/research/2012/120619FerruzziSalad.html",
+     "note": "A real experiment, but only 29 people and one meal at a time. It measured absorption, not health."
+    }
+   ]
+  },
+  {
+   "id": "legumes",
+   "icon": "🫘",
+   "title": "Beans, lentils and chickpeas",
+   "teaser": "Small effect, great swap for processed meat",
+   "body": "People who eat more legumes tend to live slightly longer. The effect is small, and clearer when beans replace processed meat. Denmark recommends about 100 g a day, Germany at least 125 g (cooked) a week.",
+   "kitchen": "Start with one legume dinner a week. Soak dried beans for at least 5 hours, pour the water away, then boil them in fresh water for 30 minutes. Steaming or gentle cooking is not enough. Canned beans are already cooked.",
+   "recipes": [
+    "r1749400026000",
+    "r1749400048000",
+    "r1749400055000",
+    "r1749400044000"
+   ],
+   "claims": [
+    {
+     "text": "More legumes, slightly lower risk of dying",
+     "rating": "mixed",
+     "source": "Meta-analysis of 32 studies, 2023",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/36811595/",
+     "note": "6% lower risk per 50 g a day. The authors rate the certainty low to moderate, and a 2025 review finds a smaller effect that could be chance."
+    },
+    {
+     "text": "Clearer when legumes replace processed meat",
+     "rating": "mixed",
+     "source": "Meta-analysis of food swaps, 2023",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10652524/",
+     "note": "9% lower risk of dying, moderate certainty. Paid for by the Alpro Foundation, which is linked to a soy drink brand."
+    },
+    {
+     "text": "Denmark: about 100 g a day",
+     "rating": "guideline",
+     "source": "Danish dietary guidelines, 2021",
+     "url": "https://cdn2.gopublic.dk/fvst/Media/638194807769097944/Danish_Official_Dietary_Guidelines_Good_for_Health_and_climate_2021_PRINT_ENG__webtil.pdf",
+     "note": "Official advice, stated directly."
+    },
+    {
+     "text": "Germany: at least 125 g a week",
+     "rating": "guideline",
+     "source": "DGE nutrition circle",
+     "url": "https://www.dge.de/gesunde-ernaehrung/gut-essen-und-trinken/dge-ernaehrungskreis/",
+     "note": "Official advice: one portion a week, ready to eat. That is about 60 to 70 g dried."
+    },
+    {
+     "text": "Soak for 5 hours, boil for 30 minutes",
+     "rating": "guideline",
+     "source": "German risk institute BfR on lectins",
+     "url": "https://www.bfr.bund.de/assets/01_Ver%C3%B6ffentlichungen/Stellungnahmen_englisch/lectins-in-plant-based-foods-is-there-a-health-risk.pdf",
+     "note": "Raw beans contain lectins, which can make you ill. Boiling destroys them."
+    }
+   ]
+  },
+  {
+   "id": "fibre",
+   "icon": "🌾",
+   "title": "Fibre and whole grains",
+   "teaser": "Some of the best evidence on this page",
+   "body": "People who eat the most fibre have a 15 to 30% lower risk of dying early, heart disease, type 2 diabetes and bowel cancer than those who eat the least. The benefit was greatest at 25 to 29 g a day. The German target is 30 g, but the average is only 18 to 19 g.",
+   "kitchen": "Use bulgur or oats, and leave the skin on vegetables. Increase slowly and drink enough, or your stomach will complain.",
+   "recipes": [
+    "r1749400010000",
+    "r1749400001000",
+    "r1749400021000"
+   ],
+   "claims": [
+    {
+     "text": "15 to 30% lower risk, greatest at 25 to 29 g a day",
+     "rating": "strong",
+     "source": "The Lancet, commissioned by the WHO, 2019",
+     "url": "https://discovery.dundee.ac.uk/ws/files/30375889/Final_Lancet_for_John.pdf",
+     "note": "Very large studies, plus 58 trials that showed lower weight, blood pressure and cholesterol. Moderate certainty for fibre, low to moderate for whole grains."
+    },
+    {
+     "text": "Target 30 g; the average is 18 g for women and 19 g for men",
+     "rating": "guideline",
+     "source": "DGE on fibre, 2021",
+     "url": "https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Ballaststoffe-2021.pdf",
+     "note": "Official advice. The averages come from an older national survey."
+    },
+    {
+     "text": "Increase slowly and drink enough",
+     "rating": "guideline",
+     "source": "DGE on fibre, 2021",
+     "url": "https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Ballaststoffe-2021.pdf",
+     "note": "Official advice, stated directly."
+    }
+   ]
+  },
+  {
+   "id": "oil-nuts",
+   "icon": "🥜",
+   "title": "Olive oil and nuts",
+   "teaser": "A small handful is enough",
+   "body": "A small handful of nuts a day goes with about a 20% lower risk of dying during the studies. Most of the benefit is reached at 15 to 20 g. Olive oil looks good too, up to about 20 g a day, or roughly one and a half tablespoons. More does not seem to help more.",
+   "kitchen": "Use olive oil in place of butter. Scatter unsalted nuts over salads and bowls.",
+   "recipes": [
+    "r1749400097000",
+    "r1749400055000",
+    "r1749400063000"
+   ],
+   "claims": [
+    {
+     "text": "Nuts: about 20% lower risk of dying, most of it by 15 to 20 g",
+     "rating": "strong",
+     "source": "Meta-analysis on nuts, 2016",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5137221/",
+     "note": "22% lower risk at 28 g a day, from 15 studies. A 2025 review finds much the same."
+    },
+    {
+     "text": "Olive oil: lower risk, no more benefit above 20 g",
+     "rating": "mixed",
+     "source": "Meta-analysis on olive oil, 2022",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9623257/",
+     "note": "17% lower risk for the highest intake, but the studies differ strongly."
+    },
+    {
+     "text": "Oil in place of butter, unsalted nuts",
+     "rating": "guideline",
+     "source": "Danish dietary guidelines, 2021",
+     "url": "https://cdn2.gopublic.dk/fvst/Media/638194807769097944/Danish_Official_Dietary_Guidelines_Good_for_Health_and_climate_2021_PRINT_ENG__webtil.pdf",
+     "note": "Official advice. Denmark suggests about 30 g of nuts a day."
+    }
+   ]
+  },
+  {
+   "id": "protein",
+   "icon": "💪",
+   "title": "Protein and muscle as you age",
+   "teaser": "Train first, then eat enough",
+   "body": "Muscle helps you stay independent in old age. Experts suggest strength training two to three times a week, and enough protein adds a little on top. Germany recommends 0.8 g per kilo of body weight a day for adults, and 1.0 g from age 65. An international expert group suggests 1.0 to 1.2 g from 65. If you have kidney disease, ask your doctor first.",
+   "kitchen": "Combine grains and legumes, such as lentils with rice. Eggs, quark, tofu and fish help too.",
+   "recipes": [
+    "r1749400024000",
+    "r1749400065000",
+    "r1749400050000"
+   ],
+   "claims": [
+    {
+     "text": "0.8 g per kilo, 1.0 g from age 65",
+     "rating": "guideline",
+     "source": "DGE on protein, 2021",
+     "url": "https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Protein-2021.pdf",
+     "note": "Official advice. The figure from 65 is an estimate for healthy people of normal weight."
+    },
+    {
+     "text": "1.0 to 1.2 g per kilo over 65; caution with severe kidney disease",
+     "rating": "guideline",
+     "source": "PROT-AGE expert group, 2013",
+     "url": "https://www.pubmed.gov/23867520/",
+     "note": "Expert opinion, stated directly."
+    },
+    {
+     "text": "Strength training two to three times a week",
+     "rating": "guideline",
+     "source": "PROT-AGE expert group, full paper",
+     "url": "https://www.sciencedirect.com/science/article/pii/S1525861013003265",
+     "note": "Expert opinion for older adults: 10 to 15 minutes or more per session."
+    },
+    {
+     "text": "Protein adds a little to strength training",
+     "rating": "mixed",
+     "source": "Meta-analysis of 74 trials, 2022",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8978023",
+     "note": "Small gain in muscle with training, no clear gain without it. From 65 the gain is uncertain. Funded through an industry body."
+    },
+    {
+     "text": "Combine grains and legumes",
+     "rating": "guideline",
+     "source": "DGE on protein, 2021",
+     "url": "https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Protein-2021.pdf",
+     "note": "Official advice, with lentils and rice as the example."
+    }
+   ]
+  },
+  {
+   "id": "carbs",
+   "icon": "🍝",
+   "title": "Too many carbs?",
+   "teaser": "The kind counts more than the amount",
+   "body": "Carbs are not the enemy. In a large analysis, the risk of dying was lowest when about half of all energy came from carbs, and higher both below 40% and above 70%. What matters is where they come from: whole grains, vegetables, fruit and beans rather than white flour and sugar.",
+   "kitchen": "Swap half of the rice or potatoes for lentils. In a small trial, the blood sugar rise after the meal was about 20% lower with rice and 35% lower with potatoes.",
+   "recipes": [
+    "r1749400024000",
+    "r1749400021000",
+    "r1749400047000"
+   ],
+   "claims": [
+    {
+     "text": "Lowest risk at 50 to 55% of energy from carbs",
+     "rating": "mixed",
+     "source": "The Lancet Public Health, 2018",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6339822",
+     "note": "432,000 people in eight studies, about 20% higher risk at both ends. Eating habits were only asked about twice in 25 years in the main study."
+    },
+    {
+     "text": "Get carbs mainly from whole grains, vegetables, fruit and beans",
+     "rating": "guideline",
+     "source": "WHO on fats and carbohydrates, 2023",
+     "url": "https://www.who.int/news/item//17-07-2023-who-updates-guidelines-on-fats-and-carbohydrates",
+     "note": "Official advice, stated directly."
+    },
+    {
+     "text": "Half lentils, lower blood sugar after the meal",
+     "rating": "mixed",
+     "source": "Lentil trial, University of Guelph, 2018",
+     "url": "https://www.pubmed.gov/29659967/",
+     "note": "A real experiment, but with 24 healthy adults per group and single meals. It does not show a long-term effect."
+    }
+   ]
+  },
+  {
+   "id": "sugar",
+   "icon": "🍬",
+   "title": "Sugar",
+   "teaser": "Fruit is fine, drinks are the problem",
+   "body": "The WHO recommends getting less than 10% of your energy from added sugar, which is about 50 g a day at 2,000 kcal. Below 5%, about 25 g, is better still for your teeth. Honey, syrup and fruit juice count too. The sugar in whole fruit, vegetables and milk does not. One can of soft drink can hold up to 40 g.",
+   "kitchen": "Start with drinks: water, tea, or a splash of juice in sparkling water. Then try a little less sugar in porridge, cakes and muffins, and let ripe fruit do the work.",
+   "recipes": [
+    "r1749400001000",
+    "r1749400084000",
+    "r1749400002000"
+   ],
+   "claims": [
+    {
+     "text": "Less than 10% of energy, better below 5%",
+     "rating": "guideline",
+     "source": "WHO on sugar, 2015",
+     "url": "https://who.int/news/item/04-03-2015-who-calls-on-countries-to-reduce-sugars-intake-among-adults-and-children",
+     "note": "The 10% is a strong recommendation, based on body weight and tooth decay. The 5% rests on few studies."
+    },
+    {
+     "text": "Honey and juice count, whole fruit and milk don’t",
+     "rating": "guideline",
+     "source": "WHO on sugar, 2015",
+     "url": "https://who.int/news/item/04-03-2015-who-calls-on-countries-to-reduce-sugars-intake-among-adults-and-children",
+     "note": "Official definition, stated directly."
+    },
+    {
+     "text": "Sugary drinks go with a higher risk of dying",
+     "rating": "strong",
+     "source": "Umbrella review of food groups, 2025",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11931306/",
+     "note": "8% higher per 250 ml a day, from 14 studies."
+    }
+   ]
+  },
+  {
+   "id": "upf",
+   "icon": "🏭",
+   "title": "Ultra-processed food",
+   "teaser": "Not every product is equal",
+   "body": "People who eat the most ultra-processed food have about a 15% higher risk of dying during the studies. In a small trial, people ate about 500 kcal more a day when their food was ultra-processed. Processed meat and sugary drinks look worst.",
+   "kitchen": "You don’t need to ban anything. Cooking one more meal a week from basic ingredients is a good start.",
+   "recipes": [
+    "r1749400095000",
+    "r1749400030000",
+    "r1749400068000"
+   ],
+   "claims": [
+    {
+     "text": "About 15% higher risk of dying",
+     "rating": "mixed",
+     "source": "Meta-analysis of 18 studies, 2025",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11874696/",
+     "note": "The studies differ a lot from each other, and people who eat this food often live differently in other ways too."
+    },
+    {
+     "text": "The effect may be much smaller",
+     "rating": "mixed",
+     "source": "US study with 114,000 people, 2024",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/38719536/",
+     "note": "Only 4% higher risk, with no consistent link once the overall diet was considered."
+    },
+    {
+     "text": "About 500 kcal more a day",
+     "rating": "mixed",
+     "source": "NIH trial, 2019",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7946062",
+     "note": "A real experiment with a clear result, but only 20 people for two weeks on each diet."
+    },
+    {
+     "text": "Processed meat and sugary drinks look worst",
+     "rating": "strong",
+     "source": "Umbrella review of food groups, 2025",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11931306/",
+     "note": "22% higher risk per 50 g of processed meat a day, 8% per 250 ml of sugary drinks."
+    }
+   ]
+  },
+  {
+   "id": "mediterranean",
+   "icon": "🫒",
+   "title": "Mediterranean and Nordic eating",
+   "teaser": "Two styles, one idea",
+   "body": "Both build on vegetables, whole grains, legumes, fish and plant oils. In a large Spanish trial, a Mediterranean diet with olive oil or nuts led to about 30% fewer heart attacks, strokes and heart deaths. It did not show that people lived longer overall. The Nordic version uses rapeseed oil, rye, cabbage and berries, and lowered blood pressure and weight a little in small trials.",
+   "kitchen": "Pick the version that suits your shop and season.",
+   "recipes": [
+    "r1749400030000",
+    "r1749400033000",
+    "r1749400059000"
+   ],
+   "claims": [
+    {
+     "text": "About 30% fewer heart attacks, strokes and heart deaths",
+     "rating": "mixed",
+     "source": "PREDIMED trial, republished 2018",
+     "url": "https://diposit.ub.edu/dspace/handle/2445/157477",
+     "note": "7,447 people at high heart risk. The first version was withdrawn over errors in assigning people to groups; the corrected result is similar."
+    },
+    {
+     "text": "No proof of a longer life overall",
+     "rating": "mixed",
+     "source": "Cochrane review, 2019",
+     "url": "https://www.cochrane.org/CD009825/VASC_mediterranean-style-diet-prevention-cardiovascular-disease",
+     "note": "Total deaths were the same in both groups over almost five years. There were fewer strokes."
+    },
+    {
+     "text": "Nordic eating lowers blood pressure and weight a little",
+     "rating": "mixed",
+     "source": "Meta-analysis on Nordic diets, 2022",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9630197/",
+     "note": "Six trials with 717 people. Several authors have ties to the food industry."
+    }
+   ]
+  },
+  {
+   "id": "fermented",
+   "icon": "🥬",
+   "title": "Fermented food",
+   "teaser": "Promising, but the hype runs ahead",
+   "body": "Yogurt, kefir, sauerkraut and kimchi are promising. In one small study, people who ate about six portions a day had more diverse gut bacteria and lower signs of inflammation after ten weeks. We found no study showing that this makes you live longer. For yogurt alone, large studies show a slightly lower risk of dying.",
+   "kitchen": "Add a spoonful of plain yogurt to a curry or bowl, or serve sauerkraut as a side. Eat it because you like it.",
+   "recipes": [
+    "r1749400031000",
+    "r1749400024000",
+    "r1749400036000"
+   ],
+   "claims": [
+    {
+     "text": "More diverse gut bacteria, lower signs of inflammation",
+     "rating": "weak",
+     "source": "Stanford trial, 2021",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/9020749/",
+     "note": "18 people ate the fermented food. The main result the study set out to measure did not change, and three authors founded companies in this field."
+    },
+    {
+     "text": "Yogurt: slightly lower risk of dying",
+     "rating": "mixed",
+     "source": "Meta-analysis of 17 studies, 2023",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10346031/",
+     "note": "7% lower risk, with no extra benefit above about 120 g a day. Yogurt eaters may simply live healthier lives."
+    }
+   ]
+  },
+  {
+   "id": "blue-zones",
+   "icon": "🗺️",
+   "title": "Blue Zones: myth and data",
+   "teaser": "A good story with open questions",
+   "body": "Blue Zones are places said to have unusually many people over 100, such as Sardinia and Okinawa. The idea is popular, but disputed. One researcher argues that many of the extreme ages come from poor records and pension fraud. Researchers who study the zones say the ages were carefully checked. Even they say Okinawa no longer qualifies. A place with many old people also can’t prove which food made them old.",
+   "kitchen": "Enjoy the recipes, skip the myth. Beans, vegetables and whole grains have better evidence of their own.",
+   "recipes": [
+    "r1749400030000",
+    "r1749400029000"
+   ],
+   "claims": [
+    {
+     "text": "Many extreme ages come from poor records and fraud",
+     "rating": "weak",
+     "source": "UCL on Saul Newman’s work, 2024",
+     "url": "https://www.ucl.ac.uk/ioe/news/2024/sep/ucl-demographers-work-debunking-blue-zone-regions-exceptional-lifespans-wins-ig-nobel-prize",
+     "note": "The main paper had not been checked by other scientists when this was written."
+    },
+    {
+     "text": "The ages were carefully checked, but Okinawa no longer qualifies",
+     "rating": "mixed",
+     "source": "Austad and Pes, 2025",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12709677",
+     "note": "It explains the checks in detail, but one author helped discover the Blue Zones and has a stake in the answer."
+    }
+   ]
+  }
+ ]
+}

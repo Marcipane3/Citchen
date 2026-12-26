@@ -48,6 +48,9 @@ test("Offline-Start: App, Daten und alle Ansichten kommen aus dem Cache", async 
   await page.locator("#open-guide").click();
   await expect(page.locator("main")).toContainText(CURRENT_BUILD.split("-v")[1]);
 
+  await menu(page, "longevity");
+  await expect(page.locator(".lk-topic").first()).toBeVisible();
+
   // Kochmodus offline
   await page.goto("/app/#/cook/r01");
   await expect(page.locator(".cook h2")).toHaveText(snapshot().recipes.find((r) => r.id === "r01").name);

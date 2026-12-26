@@ -447,6 +447,18 @@ label.check input { width: auto; }
 .bulk-row .bulk-unmatched-list { margin: 2px 0 0; padding-left: 18px; }
 .bulk-row .bulk-edit { padding: 5px 10px; font-size: 12px; }
 
+/* ---------- Longevity Kitchen ---------- */
+.lk-topic p, .lk-topic li { font-size: 14px; line-height: 1.55; }
+.lk-topic h3 { margin: 16px 0 6px !important; }
+.lk-icon { font-size: 22px; margin-right: 12px; }
+.lk-title, .lk-teaser { display: block; }
+.lk-teaser { font-size: 13px; font-weight: 400; color: var(--muted-strong); margin-top: 2px; }
+.lk-claims { list-style: none; margin: 0; padding: 0; }
+.lk-claims li { margin-bottom: 12px; font-size: 14px; line-height: 1.55; }
+.lk-claims .set-note { margin: 3px 0 0; }
+.lk-claims .badge { color: var(--ink); }
+.lk-recipe { min-height: 44px; white-space: normal; text-align: left; }
+
 /* ---------- Guide ---------- */
 .guide-feat { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
 .guide-feat .gf-t { font-family: var(--font-display); font-size: 17px; font-weight: 600; margin-bottom: 4px; }

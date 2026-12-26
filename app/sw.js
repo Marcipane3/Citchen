@@ -27,6 +27,7 @@ const CACHE = "koch-v2-v3.0-a2-1";
 const SHELL = [
   "./",
   "./data/ingredients.json",
+  "./data/longevity.json",
   "./data/rezepte.snapshot.en.json",
   "./data/rezepte.snapshot.json",
   "./icon-192.png",
@@ -100,6 +101,8 @@ const SHELL = [
   "./src/features/guide/guide.js",
   "./src/features/lager/lager.js",
   "./src/features/lager/logic.js",
+  "./src/features/longevity/logic.js",
+  "./src/features/longevity/longevity.js",
   "./src/features/menu.js",
   "./src/features/onboarding/tour-steps.js",
   "./src/features/planner/logic.js",

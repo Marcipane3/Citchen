@@ -50,6 +50,7 @@ import "./test-origin-isolation.js";
 import "./test-csp.js";
 import "./test-site.js";
 import "./test-feedback.js";
+import "./test-longevity.js";
 import "./test-nutrition-goal.js";
 import "./test-ai-guide.js";
 import "./test-nutrition-view.js";
