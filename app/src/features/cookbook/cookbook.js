@@ -5,6 +5,7 @@
 // #251: Suche, Filter und + liegen unten in Daumenreichweite; oben steht „Was kann ich jetzt kochen?“.
 
 import { state, getItemIndex } from "../../store.js";
+import { showNotice } from "../../ui/dialog.js";
 import { estimateNutrition, formatKcal } from "../../data/nutrition.js";
 import * as sync from "../../data/sync.js";
 import * as drive from "../../data/drive.js";
@@ -132,7 +133,7 @@ function paintCards(container) {
       if (!r) return;
       const newVal = !r.favorite;
       b.textContent = newVal ? "♥" : "♡";
-      try { await updateRecipe(r.id, (x) => { x.favorite = newVal; }); } catch (err) { alert(err.message); }
+      try { await updateRecipe(r.id, (x) => { x.favorite = newVal; }); } catch (err) { showNotice(err.message); }
     };
   });
   hydrateHeroes(el, state.recipes);

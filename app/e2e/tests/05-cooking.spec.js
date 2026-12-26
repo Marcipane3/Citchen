@@ -1,7 +1,7 @@
 // Flow 5 — Kochmodus: Vollbild ohne Tab-Leiste, Portionen skalieren, Schritte abhaken
 // (überlebt Neustart), Schritt-für-Schritt-Ansicht, Timer läuft ab.
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, openRecipe, idb } from "../support/app.js";
+import { openApp, openRecipe, idb, sheet, answerDialog } from "../support/app.js";
 
 const R = snapshot("en").recipes.find((r) => r.id === "r01"); // Süßkartoffel-Curry, ~4 Portionen, 7 Schritte
 
@@ -51,8 +51,9 @@ test("Kochmodus: aus dem Rezept öffnen, skalieren, abhaken, Seitenansicht, schl
   await page.locator(".pg-check").click();
   await expect(page.locator(".pager-step")).toHaveClass(/done/);
 
-  // Fortschritt zurücksetzen (Bestätigung wird akzeptiert)
+  // Fortschritt zurücksetzen
   await page.locator(".reset-prog").click();
+  await answerDialog(page, "Reset checked-off progress?");
   await expect(page.locator(".pager-step")).not.toHaveClass(/done/);
 
   // Schließen → Kochbuch, Tab-Leiste wieder da.
@@ -381,4 +382,26 @@ test("cooking mode: leaving and returning while the first request is still open 
   await openApp(page, "cook/r01");
   await page.evaluate(() => { window.setHidden(true); window.setHidden(false); window.refuseFirst(); });
   await expect.poll(() => held(page)).toBe(1);
+});
+
+test("a step without a time asks for the minutes in the app", async ({ device }) => {
+  const dev = await device();
+  const { page } = dev;
+  await openApp(page, "cook/r01");
+  const timer = page.locator('.cook-step .step-timer[data-mins=""]').first();
+  await timer.click();
+  const d = await sheet(page);
+  const minutes = d.locator(".dlg-input");
+  await expect(minutes).toHaveValue("5");
+  await minutes.fill("0");
+  await expect(d.locator(".dlg-ok")).toBeDisabled();
+  await d.locator(".dlg-cancel").click();
+  await expect(timer).not.toHaveClass(/running/);
+
+  await timer.click();
+  await (await sheet(page)).locator(".dlg-input").fill("12");
+  await page.locator(".overlay.dlg .dlg-ok").click();
+  await expect(timer).toHaveClass(/running/);
+  await expect(timer).toHaveText(/⏱ 1[12]:\d\d/);
+  expect(dev.dialogs).toEqual([]);
 });

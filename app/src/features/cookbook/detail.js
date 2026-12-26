@@ -7,6 +7,7 @@ import { parseTipps, hasStructuredTipps, formatTime } from "../../data/derive.js
 import { esc, metaBadges, loadHeroInto, compressImage } from "../../ui/helpers.js";
 import { ingredientIcons } from "../../data/catalog.js";
 import { openSheet, closeAllSheets } from "../../ui/sheet.js";
+import { askConfirm, showNotice } from "../../ui/dialog.js";
 import { recipeToMarkdown, shareRecipeText } from "./export.js";
 import { openForm } from "./form.js";
 import { navigate } from "../../router.js";
@@ -119,7 +120,7 @@ export function openDetail(id, { cook = markCooked } = {}) {
       const v = +s.dataset.v;
       const newRating = (r.rating === v) ? v - 1 : v;
       el.querySelectorAll("[data-rate] .star").forEach((x) => x.classList.toggle("on", +x.dataset.v <= newRating));
-      try { await updateRecipe(r.id, (x) => { x.rating = newRating; }); r.rating = newRating; } catch (err) { alert(err.message); }
+      try { await updateRecipe(r.id, (x) => { x.rating = newRating; }); r.rating = newRating; } catch (err) { showNotice(err.message); }
     };
   });
 
@@ -127,12 +128,12 @@ export function openDetail(id, { cook = markCooked } = {}) {
   el.querySelector(".heart").onclick = async (e) => {
     const newVal = !r.favorite;
     e.target.textContent = newVal ? "♥" : "♡";
-    try { await updateRecipe(r.id, (x) => { x.favorite = newVal; }); r.favorite = newVal; } catch (err) { alert(err.message); }
+    try { await updateRecipe(r.id, (x) => { x.favorite = newVal; }); r.favorite = newVal; } catch (err) { showNotice(err.message); }
   };
 
   // Foto aufnehmen/hochladen (frischer Input pro Klick — mobil zuverlässiger)
   el.querySelector(".photo-add").onclick = () => {
-    if (!drive.isSignedIn()) { alert(t("detail.photoNeedsLogin")); return; }
+    if (!drive.isSignedIn()) { showNotice(t("detail.photoNeedsLogin")); return; }
     const inp = document.createElement("input");
     inp.type = "file";
     inp.accept = "image/*";
@@ -148,7 +149,7 @@ export function openDetail(id, { cook = markCooked } = {}) {
         await updateRecipe(r.id, (x) => { x.photos = [{ id: fid, added: new Date().toISOString() }, ...(x.photos || [])]; });
         close();
         openDetail(r.id);
-      } catch (err) { alert(t("detail.photoFail", { msg: err.message })); }
+      } catch (err) { showNotice(t("detail.photoFail", { msg: err.message })); }
     };
     inp.click();
   };
@@ -156,14 +157,14 @@ export function openDetail(id, { cook = markCooked } = {}) {
   // Foto löschen
   el.querySelectorAll("[data-rm]").forEach((b) => {
     b.onclick = async () => {
-      if (!confirm(t("detail.confirmPhotoDelete"))) return;
+      if (!(await askConfirm(t("detail.confirmPhotoDelete"), { ok: t("common.delete"), danger: true }))) return;
       const fid = b.dataset.rm;
       try {
         await updateRecipe(r.id, (x) => { x.photos = (x.photos || []).filter((p) => p.id !== fid); });
         drive.deleteFile(fid);
-        close();
+        closeAllSheets();
         openDetail(r.id);
-      } catch (err) { alert(err.message); }
+      } catch (err) { showNotice(err.message); }
     };
   });
 
@@ -174,7 +175,7 @@ export function openDetail(id, { cook = markCooked } = {}) {
     const val = el.querySelector(".fb").value.trim();
     btn.disabled = true;
     btn.textContent = t("common.saved");
-    try { await updateRecipe(r.id, (x) => { x.feedback = val; }); } catch (err) { alert(err.message); }
+    try { await updateRecipe(r.id, (x) => { x.feedback = val; }); } catch (err) { showNotice(err.message); }
     setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.textContent = t("detail.noteSave"); } }, 1600);
   };
 
@@ -194,7 +195,7 @@ export function openDetail(id, { cook = markCooked } = {}) {
       addIngBtn.disabled = false;
     }
     const { items, skipped } = res;
-    if (!items.length) { alert(skipped ? t("detail.allInStock") : t("detail.nothingToAdd")); return; }
+    if (!items.length) { showNotice(skipped ? t("detail.allInStock") : t("detail.nothingToAdd")); return; }
     // T9 (UX-14): Ergebnis-Blatt statt confirm() — zeigt, was neu ist und was aufaddiert wurde.
     showAddedSheet(res, { onToList: () => { closeAllSheets(); navigate("shopping"); } });
   };
@@ -213,7 +214,7 @@ export function openDetail(id, { cook = markCooked } = {}) {
         setTimeout(() => { btn.textContent = orig; }, 2000);
       }
     } catch (err) {
-      alert(t("detail.shareFail", { msg: err.message }));
+      showNotice(t("detail.shareFail", { msg: err.message }));
     }
   };
   el.querySelector(".act-cook").onclick = () => { closeAllSheets(); navigate(`cook/${r.id}`); };
@@ -229,31 +230,4 @@ export function openDetail(id, { cook = markCooked } = {}) {
     btn.textContent = t("detail.cookedDone");
     try {
       await cook(r.id);
-    } catch (err) { alert(err.message); }
-    setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.textContent = t("detail.cookedToday"); } }, 1600);
-  };
-  el.querySelector(".del").onclick = async () => {
-    if (!confirm(t("detail.confirmDelete"))) return;
-    try { await removeRecipe(r); close(); } catch (err) { alert(err.message); }
-  };
-}
-
-/** „Heute gekocht“: Monat und Zähler am Rezept (auch für den Wochenplan). onStored wie bei updateRecipe. */
-export function markCooked(id, opts) {
-  return updateRecipe(id, (x) => {
-    x.lastCooked = new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" });
-    x.cookedCount = (x.cookedCount || 0) + 1;
-  }, opts);
-}
-
-/** Rezept löschen wie in der Detailansicht: Drive-Fotos aufräumen, dann das Rezept entfernen (auch für den Assistenten, #74). */
-export async function removeRecipe(r) {
-  (r.photos || []).forEach((p) => drive.deleteFile(p.id)); // Drive-Fotos mit aufräumen
-  await deleteRecipe(r.id);
-}
-
-/** D2: Zutaten mit Katalog-Symbol. */
-function ingLines(r) {
-  const icons = ingredientIcons(r.ingredients);
-  return r.ingredients.map((i, n) => `<li><span class="ing-ic" aria-hidden="true">${icons[n] || "·"}</span><span>${esc(i)}</span></li>`).join("");
-}
+    } catch (err) { showNotice(err.message); }

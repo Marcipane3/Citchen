@@ -1,6 +1,6 @@
 // Flow 26 — zwei offene App-Fenster auf einem Gerät (#282): Foto-Entwürfe, gewählte Fotos und offene Formulare.
 import { test, expect } from "../support/fixtures.js";
-import { openApp, menu, sheet, saveKey, idb } from "../support/app.js";
+import { openApp, menu, sheet, saveKey, idb, answerDialog } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -79,12 +79,8 @@ test("#282: a draft open in the form here and saved over there: the app asks bef
   const form = await sheet(a);
   await b.locator("#photo-save").click();
   await expect(rows(b)).toHaveCount(0);
-  const asked = [];
-  a.removeAllListeners("dialog");
-  a.on("dialog", (d) => { asked.push(d.message()); d.dismiss(); });
   await form.locator(".save-btn").click();
-  await expect.poll(() => asked.length).toBe(1);
-  expect(asked[0]).toContain("another Citchen window");
+  await answerDialog(a, "another Citchen window", { ok: false });
   await expect(form.locator(".save-btn")).toBeEnabled(); // das Getippte bleibt
   expect((await idb(a, "recipes")).filter((r) => r.name === "Eins")).toHaveLength(1);
 });
@@ -103,6 +99,7 @@ test("#282: a draft edited over there keeps its tick here, and the form here sti
   await expect(rows(a)).toHaveText(["Eins B", "Zwei"]);
   await expect(a.locator("#photo-list .bulk-cb").first()).not.toBeChecked();
   await a.locator("#photo-discard").click();
+  await answerDialog(a, "Discard the drafts");
   await expect(rows(b)).toHaveCount(0);
 
   await read(a, ai, "Drei");
@@ -137,4 +134,32 @@ test("the app starts in a browser without randomUUID, Web Locks and BroadcastCha
   await pick(page, 1);
   await page.reload();
   await expect(page.locator("#cap-preview img")).toHaveCount(1);
+});
+
+test("a draft that arrives while the app asks about discarding is kept", async ({ device, ai }) => {
+  const [a, b] = await twoWindows(device);
+  await read(a, ai, "Eins", "Zwei");
+  await a.locator("#photo-discard").click();
+  const ask = a.locator(".overlay.dlg .dlg-ok");
+  await expect(ask).toBeVisible();
+  await read(b, ai, "Drei");
+  await expect(rows(a)).toHaveCount(3);
+  await answerDialog(a, "Discard the drafts");
+  await expect(rows(a)).toHaveText(["Drei"]);
+  await expect(rows(b)).toHaveText(["Drei"]);
+});
+
+test("a review form that opens behind a question leaves the question the keys", async ({ device, ai }) => {
+  const [a] = await twoWindows(device);
+  await read(a, ai, "Eins", "Zwei");
+  await expect(rows(a)).toHaveCount(2);
+  await a.locator("#photo-discard").click();
+  await expect(a.locator(".overlay.dlg .dlg-cancel")).toBeFocused();
+  await a.evaluate(async () => { (await import("/app/src/features/cookbook/form.js")).openForm(null); });
+  await expect(a.locator(".overlay")).toHaveCount(2);
+  await expect(a.locator(".overlay.dlg .dlg-cancel")).toBeFocused();
+  await a.keyboard.press("Escape");
+  await expect(a.locator(".overlay.dlg")).toHaveCount(0);
+  await expect(a.locator("#f-name")).toBeVisible();
+  await expect(rows(a)).toHaveCount(2);
 });

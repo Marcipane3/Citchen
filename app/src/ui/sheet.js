@@ -14,12 +14,17 @@ function focusables(root) {
     .filter((el) => !el.disabled && el.offsetParent !== null);
 }
 
-export function openSheet(html, { onClose } = {}) {
+/**
+ * dialog: Rückfrage aus ui/dialog.js. Sie bleibt oben und behält Fokus und Tasten, auch wenn dahinter noch ein Sheet aufgeht.
+ * canDismiss: false → ein Tipp daneben schließt nicht (✕, Escape und Ansichtswechsel schon).
+ */
+export function openSheet(html, { onClose, dialog = false, canDismiss = () => true } = {}) {
+  const asking = dialog ? null : document.querySelector(".overlay.dlg");
   const prevFocus = document.activeElement; // Fokus beim Schließen wiederherstellen.
   const ov = document.createElement("div");
-  ov.className = "overlay";
+  ov.className = dialog ? "overlay dlg" : "overlay";
   ov.innerHTML = `<div class="sheet" tabindex="-1" role="dialog" aria-modal="true">${html}</div>`;
-  document.body.appendChild(ov);
+  document.body.insertBefore(ov, asking);
 
   const sheet = ov.querySelector(".sheet");
   sheet.style.pointerEvents = "none";
@@ -37,7 +42,7 @@ export function openSheet(html, { onClose } = {}) {
   };
   openSheets.add(close);
 
-  ov.addEventListener("click", (e) => { if (armed && e.target === ov) close(); });
+  ov.addEventListener("click", (e) => { if (armed && e.target === ov && canDismiss()) close(); });
   const x = ov.querySelector(".icon-btn.close");
   if (x) x.onclick = close;
 
@@ -46,7 +51,7 @@ export function openSheet(html, { onClose } = {}) {
     if (ov !== document.querySelector(".overlay:last-of-type")) return;
     if (e.key === "Escape") {
       if (e.target && e.target.getAttribute && e.target.getAttribute("aria-expanded") === "true") return; // offene Vorschlagsliste schließt zuerst
-      e.preventDefault(); close(); return;
+      e.preventDefault(); e.stopImmediatePropagation(); close(); return; // nur dieses Sheet, nicht auch das darunter
     }
     if (e.key !== "Tab") return;
     const f = focusables(sheet);
@@ -62,7 +67,7 @@ export function openSheet(html, { onClose } = {}) {
   document.addEventListener("keydown", onKey, true);
 
   // Fokus ins Sheet holen — Schließen-Button bevorzugt (sonst der Container).
-  (x || sheet).focus();
+  if (!asking) (x || sheet).focus();
 
   return { el: sheet, ov, close };
 }

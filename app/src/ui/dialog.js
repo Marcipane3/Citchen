@@ -25,11 +25,10 @@ function keepAboveKeyboard(ov, sheet) {
 }
 
 /** wire(el, finish) verdrahtet den Inhalt; finish(wert) schließt und liefert den Wert, sonst `cancelled`. */
-function dialog(html, cancelled, wire) {
+function dialog(html, cancelled, wire, canDismiss) {
   return new Promise((resolve) => {
     let result = cancelled, release = () => {};
-    const { el, ov, close } = openSheet(html, { onClose: () => { release(); resolve(result); } });
-    ov.classList.add("dlg"); // liegt auch über Kochmodus und Tour
+    const { el, ov, close } = openSheet(html, { dialog: true, canDismiss: () => !canDismiss || canDismiss(el), onClose: () => { release(); resolve(result); } });
     release = keepAboveKeyboard(ov, el);
     wire(el, (value) => { result = value; close(); });
   });
@@ -39,13 +38,26 @@ function dialog(html, cancelled, wire) {
  * Text eingeben → getrimmter Text, oder null bei Abbruch. Leeres wird nicht abgeschickt.
  * examples: Vorschläge zum Antippen, sie landen im Feld. note: kleiner Satz darunter.
  */
-export function askText({ title, label, value = "", placeholder = "", examples = [], note = "", ok = t("common.done") }) {
+export function askText({ value = "", placeholder = "", ...opts }) {
+  return askInput((id) => `<textarea class="f dlg-input" id="${id}" rows="2" enterkeyhint="go" placeholder="${esc(placeholder)}">${esc(value)}</textarea>`, (v) => v || null, opts);
+}
+
+/** Ganze Zahl ab 1 eingeben (Zifferntastatur, Vorgabe markiert) → Zahl oder null bei Abbruch. */
+export function askNumber({ value = "", ...opts }) {
+  return askInput((id) => `<input class="f dlg-input" id="${id}" type="number" inputmode="numeric" enterkeyhint="go" min="1" step="1" value="${esc(value)}" />`, (v) => {
+    const n = parseInt(v, 10);
+    return n > 0 ? n : null;
+  }, opts);
+}
+
+/** Gemeinsamer Aufbau: field(id) liefert das Feld, read(text) den Wert oder null, solange er nicht abschickbar ist. */
+function askInput(field, read, { title, label, examples = [], note = "", ok = t("common.done") }) {
   const id = `dlg-${++nextId}`;
   return dialog(`
     <div class="sheet-head"><span class="cat-label" id="${id}-t">${esc(title)}</span><button class="icon-btn close" aria-label="${esc(t("common.close"))}">✕</button></div>
-    <form class="dlg-form">
+    <form class="dlg-form" novalidate>
       <label for="${id}">${esc(label)}</label>
-      <textarea class="f dlg-input" id="${id}" rows="2" enterkeyhint="go" placeholder="${esc(placeholder)}">${esc(value)}</textarea>
+      ${field(id)}
       ${examples.length ? `<div class="dlg-examples">${examples.map((x) => `<button type="button" class="chip">${esc(x)}</button>`).join("")}</div>` : ""}
       ${note ? `<p class="dlg-note">${esc(note)}</p>` : ""}
       <div class="dlg-btns">
@@ -55,8 +67,8 @@ export function askText({ title, label, value = "", placeholder = "", examples =
     </form>`, null, (el, finish) => {
     el.setAttribute("aria-labelledby", `${id}-t`);
     const input = el.querySelector(".dlg-input"), okBtn = el.querySelector(".dlg-ok");
-    const sync = () => { okBtn.disabled = !input.value.trim(); };
-    const submit = () => { const v = input.value.trim(); if (v) finish(v); };
+    const sync = () => { okBtn.disabled = read(input.value.trim()) === null; };
+    const submit = () => { const v = read(input.value.trim()); if (v !== null) finish(v); };
     input.oninput = sync;
     input.onkeydown = (e) => {
       if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
@@ -75,7 +87,11 @@ export function askText({ title, label, value = "", placeholder = "", examples =
     el.querySelector(".dlg-cancel").onclick = () => finish(null);
     sync();
     input.focus();
-    input.setSelectionRange(input.value.length, input.value.length);
+    if (input.type === "number") input.select();
+    else input.setSelectionRange(input.value.length, input.value.length);
+  }, (el) => { // Getipptes geht nicht durch einen Tipp daneben verloren
+    const input = el.querySelector(".dlg-input");
+    return input.value === input.defaultValue;
   });
 }
 
