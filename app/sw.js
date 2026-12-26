@@ -114,6 +114,7 @@ const SHELL = [
   "./src/i18n.js",
   "./src/router.js",
   "./src/store.js",
+  "./src/ui/dialog.js",
   "./src/ui/helpers.js",
   "./src/ui/ingredientRows.js",
   "./src/ui/sheet.js",
