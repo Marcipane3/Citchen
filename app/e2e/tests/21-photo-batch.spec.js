@@ -203,3 +203,13 @@ test("an invalid key stops the stack: nothing more is sent, finished drafts surv
   await expect(page.locator("#photo-list")).toHaveCount(0);
   await expect.poll(async () => (await idb(page, "kv", "captureDrafts")).value).toEqual([]);
 });
+
+test("a damaged stored draft is left out, the good ones are still offered", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(async (good) => {
+    const db = await import("/app/src/data/db.js");
+    await db.kvSet("captureDrafts", [null, { name: "Ohne Zutaten" }, { ...good, name: "" }, { ...good, name: "Ohne Schritte", steps: "Anbraten." }, good]);
+  }, recipe("Heiler Entwurf"));
+  await menu(page, "capture");
+  await expect(page.locator("#photo-list .bulk-name")).toHaveText(["Heiler Entwurf"]);
+});

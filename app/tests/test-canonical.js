@@ -216,9 +216,8 @@ test("fresh user recipe gets no forkedFrom", async () => {
   });
 });
 
-test("form save without changes never forks a base recipe (all snapshot recipes)", async () => {
+test("form save without changes never forks a base recipe (all snapshot recipes, English and German)", async () => {
   // Wie form.js: Felder aus dem Rezept vorbelegen, getrimmt zurücklesen, per Object.assign speichern.
-  const snap = JSON.parse(readSnap142(new URL("../data/rezepte.snapshot.en.json", import.meta.url), "utf8")).recipes;
   const formFields = (p) => ({
     name: (p.name || "").trim(), category: p.category, time: (p.time || "").trim(), servings: (p.servings || "").trim(),
     image: (p.image || "").trim(), ingredients: (p.ingredients || []).map((s) => s.trim()).filter(Boolean),
@@ -226,11 +225,15 @@ test("form save without changes never forks a base recipe (all snapshot recipes)
     effort: p.effort || "", difficulty: p.difficulty || "", cuisine: canonicalCuisine(tCuisine(p.cuisine || "")), season: canonicalSeason(tSeason(p.season || "")),
     mealPrep: !!p.mealPrep, toTry: !!p.toTry,
   });
-  await withFakeDisk(snap, async (box) => {
-    for (const r of snap) await updateRecipe(r.id, (x) => Object.assign(x, formFields(r)));
-    const forked = box.stored.filter((x) => x.origin === "user" || x.forkedFrom).map((x) => x.id);
-    assertDeepEqual(forked, [], "ohne Änderung gespeichert → bleibt Grundrezept");
-  });
+  // Deutsche Starter liegen noch auf Geräten, wo jemand sie bearbeitet hat (#197).
+  for (const file of ["rezepte.snapshot.en.json", "rezepte.snapshot.json"]) {
+    const snap = JSON.parse(readSnap142(new URL("../data/" + file, import.meta.url), "utf8")).recipes;
+    await withFakeDisk(snap, async (box) => {
+      for (const r of snap) await updateRecipe(r.id, (x) => Object.assign(x, formFields(r)));
+      const forked = box.stored.filter((x) => x.origin === "user" || x.forkedFrom).map((x) => x.id);
+      assertDeepEqual(forked, [], file + ": ohne Änderung gespeichert → bleibt Grundrezept");
+    });
+  }
 });
 
 test("form save with a real change forks the base recipe; whitespace alone does not", async () => {

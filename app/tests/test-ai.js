@@ -480,37 +480,7 @@ test("Q4.1: Planner-Aufruf (nur recipes + staples) unverändert", () => {
 
 /* ---------- Q4.2 (#70): Anweisungen speichern, fester Teil, „wieder einfügen“ ---------- */
 
-// Minimales IndexedDB-Double (nur was db.js für kv get/put/delete braucht) — Node hat kein IndexedDB.
-function installFakeIndexedDB() {
-  const stores = new Map();
-  const later = (fn) => setTimeout(fn, 0);
-  const database = {
-    objectStoreNames: { contains: (n) => stores.has(n) },
-    createObjectStore: (n, { keyPath }) => { stores.set(n, { keyPath, rows: new Map() }); },
-    transaction(name) {
-      const st = stores.get(name);
-      const t = {};
-      const reqs = [];
-      const op = (fn) => { const r = {}; reqs.push(() => { r.result = fn(); r.onsuccess && r.onsuccess(); }); return r; };
-      t.objectStore = () => ({
-        get: (k) => op(() => { const v = st.rows.get(k); return v === undefined ? undefined : structuredClone(v); }),
-        put: (v) => op(() => { st.rows.set(v[st.keyPath], structuredClone(v)); }),
-        delete: (k) => op(() => { st.rows.delete(k); }),
-      });
-      later(() => { while (reqs.length) reqs.shift()(); t.oncomplete && t.oncomplete(); });
-      return t;
-    },
-  };
-  globalThis.indexedDB = {
-    open() {
-      const req = { result: database };
-      later(() => { req.onupgradeneeded && req.onupgradeneeded(); req.onsuccess && req.onsuccess(); });
-      return req;
-    },
-  };
-  return stores;
-}
-const IDB = globalThis.indexedDB ? null : installFakeIndexedDB();
+import { stores as IDB } from "./fake-idb.js";
 const kvRows = () => IDB.get("kv").rows;
 
 test("Q4.2: getInstructions — nichts gespeichert → mitgelieferte Default-Anweisungen", async () => {
