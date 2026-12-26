@@ -13,11 +13,12 @@ import { touch, newItemId, ensureItemMeta, adoptLegacy } from "./listMerge.js";
 import { CATALOG, sectionRank, sectionIcon, sectionLabel, catName, catTiles } from "../../data/catalog.js";
 import {
   itemLabel, formatListAsText, mergeItems, dropStaleIng, aggregateIngredients, addOne, findSame, badgeOf,
-  originOf, snapshotItems, changedIds, undoChange, addSummary, hasAmount,
+  originOf, snapshotItems, changedIds, undoChange, addSummary, hasAmount, boughtFresh,
 } from "./logic.js";
 import { getRecipe, getItemIndex } from "../../store.js";
 import { getStaples } from "../../data/settings.js";
-import { getInStock } from "../../data/lager.js";
+import { getInStock, updateFridge } from "../../data/lager.js";
+import { stockFridge, unstockFridge } from "../lager/logic.js";
 import { friendName } from "./friendMerge.js";
 import { t, tn, LOCALE } from "../../i18n.js";
 
@@ -72,8 +73,9 @@ function showSnack(container, text, undo) {
  * Eine Listen-Aktion ausführen, speichern, neu zeichnen und „Rückgängig“ anbieten.
  * fn() ändert ITEMS und gibt den Snackbar-Text zurück (oder "" = keine Meldung).
  * Rückgängig nimmt NUR die Zeilen dieser Aktion zurück (ein Abgleich dazwischen bleibt).
+ * alsoUndo: was die Aktion außerhalb der Liste geändert hat.
  */
-function act(container, fn) {
+function act(container, fn, alsoUndo) {
   const before = snapshotItems(ITEMS);
   const text = fn();
   ITEMS = ensureItemMeta(ITEMS);
@@ -82,9 +84,25 @@ function act(container, fn) {
   if (!ids.length || !text) return;
   showSnack(container, text, () => {
     undoChange(ITEMS, before, ids);
+    if (alsoUndo) alsoUndo();
     save(); paintList(container); paintCatalog(container);
     showSnack(container, t("shopping.snack.undone"));
   });
+}
+
+/** QW-5: abgehakte Frischware in die Kühlschrankliste räumen und von der Einkaufsliste nehmen. */
+async function moveToFridge(container) {
+  const bought = boughtFresh(ITEMS);
+  let changes = [];
+  try {
+    await updateFridge((f) => { const res = stockFridge(f, bought); changes = res.changes; return res.fridge; });
+  } catch (e) { showSnack(container, t("shopping.toStockFailed")); return; }
+  const ids = new Set(bought.map((x) => x.id));
+  act(container, () => {
+    const now = new Date().toISOString();
+    live().filter((x) => ids.has(x.id)).forEach((x) => remove(x, now));
+    return tn("shopping.snack.stocked", bought.length);
+  }, () => { updateFridge((f) => unstockFridge(f, changes)).catch(() => {}); });
 }
 
 /** Snackbar-Text nach einem Hinzufügen: neue Zeile oder „+1 → 3 Stück Ingwer“. */
@@ -485,6 +503,9 @@ function paintList(container) {
         .map(({ it, i }) => rowHTML(it, i)).join("");
     }
   }
+  // Unter der Liste: beim Abhaken darf nichts über den Zeilen aufgehen und sie verschieben (UX-12).
+  const fresh = boughtFresh(visible);
+  if (fresh.length) html += `<div class="sl-stock"><button class="btn-sec sl-wide sl-to-stock">${tn("shopping.toStock", fresh.length)}</button><p class="set-note">${esc(fresh.map((x) => x.label).join(", "))}</p></div>`;
   el.innerHTML = html;
 
   // Jede Änderung → touch(), sonst übernimmt der Partner-Sync sie nicht.
@@ -530,6 +551,8 @@ function paintList(container) {
     live().forEach((x) => remove(x, now));
     return t("shopping.cleared");
   });
+  const toStock = el.querySelector(".sl-to-stock");
+  if (toStock) toStock.onclick = () => { toStock.disabled = true; moveToFridge(container).finally(() => { toStock.disabled = false; }); };
   const shareBtn = el.querySelector(".sl-share");
   if (shareBtn) shareBtn.onclick = () => shareList(container);
 }

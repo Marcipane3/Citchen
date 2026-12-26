@@ -260,3 +260,70 @@ test("Listen-Aktionen: „Remove done“, „Clear all“ und „Share“ stehen
   // Lange Namen brechen um, statt die Seite seitlich rutschen zu lassen (vorher 6 px bei 320 px).
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test("QW-5: ticked-off fresh food moves to the fridge list with one tap, and Undo brings both lists back", async ({ page }) => {
+  await openApp(page, "lager");
+  await page.locator("#fridge-name").fill("Carrots");
+  await page.locator("#fridge-qty").fill("200g");
+  await page.locator("#fridge-add").click();
+  await tab(page, "shopping");
+  for (const n of ["Carrots", "Milk", "Rice", "Feta"]) {
+    await page.locator("#shop-custom").fill(n);
+    await page.locator("#shop-custom").press("Enter");
+  }
+  await row(page, "Carrots").locator(".sl-inc").click();
+  const toStock = page.locator(".sl-to-stock");
+  await expect(toStock).toHaveCount(0);
+
+  // Abhaken verschiebt keine Zeile: der Knopf erscheint unter der Liste.
+  const firstRow = page.locator("#shop-list .sl-item").first();
+  const before = (await firstRow.boundingBox()).y;
+  await row(page, "Milk").locator(".sl-name").click();
+  await expect(toStock).toHaveText("🧊 Move 1 fresh item to stock");
+  expect((await firstRow.boundingBox()).y).toBe(before);
+  expect((await toStock.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await row(page, "Carrots").locator(".sl-name").click();
+  await row(page, "Rice").locator(".sl-name").click();
+  await toStock.click();
+
+  await expect(page.locator("#shop-snack")).toContainText("2 items moved to your fridge list");
+  await expect.poll(() => shoppingNames(page)).toHaveLength(2); // Reis (Vorrat) und Feta (offen) bleiben
+  await expect(toStock).toHaveCount(0);
+  const fridge = async () => (await idb(page, "kv", "lagerFridge")).value.map((f) => `${f.name} ${f.menge}`.trim());
+  expect(await fridge()).toEqual(["Karotten 200g + 2", "Milch"]);
+  await expect.poll(async () => (await idb(page, "lists", "current")).items.find((x) => x.name === "Milk").deleted).toBe(true);
+
+  await page.locator("#shop-snack .sl-undo-btn").click();
+  await expect(row(page, "Milk")).toHaveClass(/done/);
+  await expect.poll(fridge).toEqual(["Karotten 200g"]);
+
+  await toStock.click();
+  await expect(page.locator("#shop-snack")).toContainText("moved");
+  await tab(page, "lager");
+  await expect(page.locator("#fridge-list .fi-name")).toHaveText(["Carrots", "Milk"]);
+});
+
+test("QW-5: Stock open in a second window keeps what was just moved in; an icon from a shared list is only text", async ({ page }) => {
+  await openApp(page, "lager");
+  await page.locator("#fridge-name").fill("Feta");
+  await page.locator("#fridge-add").click();
+  const other = await page.context().newPage();
+  await openApp(other, "shopping");
+  await other.locator("#shop-custom").fill("Milk");
+  await other.locator("#shop-custom").press("Enter");
+  await expect.poll(async () => (await idb(other, "lists", "current"))?.items.length).toBe(1);
+  await other.evaluate(async () => {
+    const db = await import("/app/src/data/db.js");
+    await db.update("lists", "current", (l) => ({ ...l, items: l.items.map((x) => ({ ...x, icon: "<textarea>" })) }));
+  });
+  await other.reload();
+  await row(other, "Milk").locator(".sl-name").click();
+  await other.locator(".sl-to-stock").click();
+  await expect(other.locator("#shop-snack")).toContainText("1 item moved");
+
+  await page.locator("#fridge-list .fi-used").click(); // dieses Fenster kennt nur Feta
+  await expect.poll(async () => (await idb(page, "kv", "lagerFridge")).value.map((f) => f.name)).toEqual(["Milch"]);
+  await tab(other, "lager");
+  await expect(other.locator("#fridge-list .fi-ic")).toHaveText("<textarea>");
+  await expect(other.locator("#fridge-list .fi-used")).toBeVisible();
+});
