@@ -59,6 +59,7 @@ import "./test-ingredient-rows.js";
 import "./test-english-starters.js";
 import "./test-starter-update.js";
 import "./test-recipe-windows.js";
+import "./test-native-dialogs.js";
 import { run } from "./runner.js";
 
 const { fail } = await run();

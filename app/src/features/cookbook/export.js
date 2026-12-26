@@ -2,6 +2,7 @@
 // exportMarkdown ist pur und unit-getestet; copyExport macht die Zwischenablage.
 
 import { CATEGORIES } from "../../data/schema.js";
+import { showNotice } from "../../ui/dialog.js";
 import { t } from "../../i18n.js";
 import { buildExportFile, exportFileName } from "../../data/recipeExport.js";
 
@@ -77,9 +78,9 @@ export async function copyExport(recipes) {
   const md = exportMarkdown(recipes);
   try {
     await navigator.clipboard.writeText(md);
-    alert(t("export.copied"));
+    showNotice(t("export.copied"));
   } catch (e) {
-    alert(t("export.copyFail", { msg: e.message }));
+    showNotice(t("export.copyFail", { msg: e.message }));
   }
 }
 

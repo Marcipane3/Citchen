@@ -1,7 +1,7 @@
 // Flow 11 (niedrigere Priorität) — Wochenplan → Einkaufsliste: Woche erzeugen, Tag festhalten,
 // Rezept selbst wählen, Plan überlebt Neustart, Zutaten der Woche landen auf der Liste.
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, sheet, shoppingNames, addedSheet, goToList, answer, saveKey, tab } from "../support/app.js";
+import { openApp, sheet, shoppingNames, addedSheet, goToList, answerDialog, saveKey, tab } from "../support/app.js";
 
 const days = (page) => page.locator("#plan-days .plan-day");
 const dayName = (page, d) => page.locator(`.plan-day[data-day="${d}"] .pd-name`);
@@ -15,7 +15,7 @@ test("Wochenplan: erzeugen, festhalten, selbst wählen, Neustart, Einkaufsliste 
 
   // Ohne Plan keine Einkaufsliste.
   await page.locator("#shopBtn").click();
-  await answer(page, "Generate a meal plan first.");
+  await answerDialog(page, "Generate a meal plan first.");
 
   await page.locator("#genBtn").click();
   await expect(days(page)).toHaveCount(7);
@@ -81,9 +81,11 @@ test("AI tweak: the wish is typed in the app, not in a browser pop-up", async ({
   await d.locator(".dlg-examples .chip", { hasText: "Lighter" }).click();
   await expect(wishBox).toHaveValue("Lighter");
   await wishBox.fill("Lighter, no fish");
+  await page.mouse.click(200, 5); // daneben tippen wirft Getipptes nicht weg
+  await expect(wishBox).toHaveValue("Lighter, no fish");
   ai.reply("no plan here");
   await d.locator(".dlg-ok").click();
-  await answer(page, "plan unchanged");
+  await answerDialog(page, "plan unchanged");
   expect(JSON.stringify(ai.requests[0].body.messages)).toContain("Lighter, no fish");
   expect(await page.locator("#plan-days .pd-name").allTextContents()).toEqual(before);
 
@@ -93,7 +95,7 @@ test("AI tweak: the wish is typed in the app, not in a browser pop-up", async ({
   await page.locator("#aiBtn").click();
   await expect(wishBox).toHaveValue("Lighter, no fish");
   await wishBox.press("Enter");
-  await answer(page, "✨ Lighter <b>Monday</b>");
+  await answerDialog(page, "✨ Lighter <b>Monday</b>");
   await expect(dayName(page, "Mo")).toHaveText(r01.name);
   await page.locator("#aiBtn").click();
   await expect(wishBox).toHaveValue("");

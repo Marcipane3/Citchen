@@ -77,7 +77,7 @@ export const DICT = {
     save: "Save", saving: "Saving…", cancel: "Cancel", delete: "Delete",
     edit: "Edit", close: "Close", back: "Back",
     search: "Search…", menu: "Menu", home: "Home", done: "Done",
-    remove: "Remove", saved: "✓ Saved!", ok: "OK",
+    remove: "Remove", saved: "✓ Saved!", ok: "OK", continue: "Continue", discard: "Discard", reset: "Reset",
   },
   nav: {
     cookbook: "Recipes",
@@ -158,7 +158,7 @@ export const DICT = {
     step: "Step {a} / {b}", check: "Check off", checked: "✓ done", finish: "Done — back",
     screenOn: "📱 Screen stays on. Progress is remembered.",
     screenMayTurnOff: "📱 Your phone isn’t letting the screen stay on right now (battery saver can cause this). Progress is remembered.", reset: "reset",
-    resetConfirm: "Reset checked-off progress?", timerPrompt: "Countdown – how many minutes?",
+    resetConfirm: "Reset checked-off progress?", timerTitle: "Timer", timerPrompt: "How many minutes?", timerStart: "⏱ Start",
     timerDone: "✓ done!", countdown: "⏱ Countdown", countdownMin: "{m} min",
     chipJump: "Jump to step {a}",
   },

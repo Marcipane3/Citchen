@@ -8,6 +8,7 @@ import { similarRecipe } from "./filter.js";
 import { esc, makeListEditor, pickPhotos } from "../../ui/helpers.js";
 import { makeIngredientEditor } from "../../ui/ingredientRows.js";
 import { openSheet } from "../../ui/sheet.js";
+import { askConfirm, showNotice } from "../../ui/dialog.js";
 import { newId } from "../../data/windows.js";
 import { handOver } from "../capture/photoInbox.js";
 import { navigate } from "../../router.js";
@@ -150,8 +151,8 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
 
   if (!prefill) {
     // US-09: Foto in zwei Tipps von der Startseite. Gelesen und geprüft wird in der Erfassung.
-    const toCapture = (files) => {
-      if (Object.keys(changedFields(opened, readForm().fields)).length && !confirm(t("form.photoLeave"))) return;
+    const toCapture = async (files) => {
+      if (Object.keys(changedFields(opened, readForm().fields)).length && !(await askConfirm(t("form.photoLeave"), { ok: t("common.continue") }))) return;
       handOver(files);
       close();
       navigate("capture");
@@ -171,7 +172,7 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
   saveBtn.onclick = async () => {
     if (submitting) return;
     const name = el.querySelector("#f-name").value.trim();
-    if (!name) { alert(t("form.nameMissing")); return; }
+    if (!name) { showNotice(t("form.nameMissing")); return; }
     submitting = true;
     saveBtn.disabled = true;
     saveBtn.textContent = t("common.saving");
@@ -202,7 +203,7 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
         };
         if (!claim) await start();
         else if (!(await claim(start))) {
-          if (!confirm(t("form.draftGone"))) { unlock(); return; }
+          if (!(await askConfirm(t("form.draftGone"), { ok: t("common.save") }))) { unlock(); return; }
           await start();
         }
         close();
@@ -210,7 +211,7 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
       }
     } catch (err) {
       unlock();
-      alert(t("form.saveFailed", { e: err.message }));
+      showNotice(t("form.saveFailed", { e: err.message }));
     }
   };
 }
