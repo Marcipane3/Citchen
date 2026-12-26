@@ -7,8 +7,8 @@
 > **Why** each decision was made lives in the preparation package **[docs/v3/](docs/v3/README.md)**;
 > this file is the plan view and wins if the two disagree on *when*.
 >
-> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-24** (v3.0-a2 prepared: slices 2 and 4 and E1/E3 done early · replan round 4: launch pulled
-> forward to **26 Feb 2027**, closed test from **12 Dec 2026**, format 4 + photos + hub → v3.1, accounts → v3.2,
+> Owner: Marcel · Maintained by Claude Code · **Last updated: 2026-12-26** (round 6: more in the next v3.0 release, starter recipe photos dropped · v3.0-a2 live: slices 2 and 4 and E1/E3 done early · replan round 4: launch pulled
+> forward to **26 Feb 2027**, closed test from **12 Dec 2026**, format 4 → v3.1, accounts → v3.2,
 > D10/D11 decided — §6)
 
 ---
@@ -48,7 +48,7 @@ Process: `docs/v3/01-PROCESS.md`. A gate is passed only with its evidence.
 | 0 Intent | G0 | ✅ passed 2026-10-02 | — |
 | 1 Discovery | G1 | 🟡 mostly done | Partner's view: partner joins the closed test (iPhone, web app); 15-min feedback chat in **Jan 2027** closes G1 |
 | 2 Decisions | G2 | 🟢 all decided (D1–D11, 18 Nov) | ADRs D10/D11 + hosting/URL layout in `docs/v3/adr/` — **by 28 Nov** |
-| 3 Spikes | G3 | ⏳ **by 2 Dec 2026** | TWA on `citchen.de/app` (C-1), Google sign-in production + domain verification (C-8), URL layout + github.io redirect (C-20). Photo pipeline (C-21) → v3.1 with slice 7 |
+| 3 Spikes | G3 | ⏳ **by 2 Dec 2026** | TWA on `citchen.de/app` (C-1), Google sign-in production + domain verification (C-8), URL layout + github.io redirect (C-20). |
 | 4 Plan | G4 | 🟡 this file (18 Nov) | Confirm after the spikes; re-date if a spike fails |
 | 5 Build | G5 | ⏳ **Dec 2026 – early Feb 2027** | Slices below |
 | 6 Beta | G6 | ⏳ **12 Dec 2026 – 19 Feb 2027** | Closed test (12 testers × 14 days, then until launch) |
@@ -83,7 +83,7 @@ Android build (a TWA) shows it at once: testers get each web release without a n
 | **v3.0-rc** | Release candidate | Release-captain GO, listing approved | **Sat 20 Feb** | planned |
 | **v3.0** | **Launch** | Production rollout on Play; landing page links the store | **Fri 26 Feb 2027** | planned |
 | — | **Hard cutoff** | Anything unfinished moves to v3.1 | **31 Mar 2027** | — |
-| **v3.1** | Cut items + format 4 | **Format 4: neutral keys, structured items, `my` block** (the English-data part moved to v3.0-a2) · default photos + photo grid · "Gesund & Langlebig" hub · accessibility pass · iPhone as tested target | **Mar – Apr 2027** | planned |
+| **v3.1** | Cut items + format 4 | **Format 4: neutral keys, structured items, `my` block** (the English-data part moved to v3.0-a2) · accessibility pass · iPhone as tested target | **Mar – Apr 2027** | planned |
 | **v3.2** | **Accounts + send/invite sharing** (D10) | Google sign-in via Supabase · send a recipe to a person or household (linked copy, edits fork) · Supabase **Pro** from this release | **May – Jun 2027** | planned |
 | **v3.x** | Public recipes + household | Public publishing + browsing + **ratings/likes** (D11, scheduled after launch feedback — review **Mar/Apr 2027**) · shared household cookbook + weekly plan · §5 | H2 2027 | backlog |
 | **v3.5 / v4** | Money (only if wanted) | Payment screen or sponsored AI via a proxy. No subscription planned. | 2028+ | parked |
@@ -127,9 +127,18 @@ Source: `docs/v3/02-SCOPE.md` (slice order) and `00-INTENT-AND-USER-STORIES.md` 
 | 4 | v3.0-a4 | ✅ *(v3.0-a2, 24 Dec)* **Classic click-through tour** (epic #203): screen dims, the real button is highlighted, a short bubble explains it, Back / Next / Skip, progress "3 / 8"; starts once on first run, reopen from ☰ menu and Features page; ~8–9 steps (cookbook, recipe, cooking mode, shopping list, Lager, plan, capture, assistant, optional Google sign-in); optional AI key step with key test (US-11); English only; built after the home-screen rethink so it points at the final layout. Engine #199, steps #200, key step #201 · **home-screen rethink**: "what can I cook now" card, cookbook search + chips in thumb reach (QA UX-02) | US-03, US-11 | M–L | **Wed 20 Jan** | ✅ V2 Q4 |
 | 6 | v3.0-a6 | Simplification pass + before/after report · cook match removed ✅ (PR #254) · ✅ (v3.0-a2) **E3: German, Spanish, Danish and the translation layer removed (#198)** · **feedback form via the backend** (replaces the e-mail button) · generated SW `SHELL` list (QA AR-04) · QA input: SI-07, SI-08, SI-09, SI-03 | US-22, US-24 | M | **Sat 30 Jan** | Slice 1b · C-25 baseline |
 | — | v3.0-b1 … | Tester bugs · store listing in English, screenshots, data-safety form · Lighthouse ≥ 80 | — | M | **Feb** | Slice 3 |
-| ~~7~~ | — | ~~Default photos~~ → **v3.1** (Marcel, 18 Nov) | — | — | — | — |
+| ~~7~~ | — | ~~Default photos~~ → **dropped** (Marcel, 26 Dec) | — | — | — | — |
 | ~~8~~ | — | ~~Shared weekly plan~~ → v3.x (A10 = b, 2026-10-04) | — | — | — | — |
-| ~~9~~ | — | ~~"Gesund & Langlebig" hub~~ → **v3.1** (Marcel, 18 Nov) | — | — | — | — |
+| 9 | next | **"Gesund & Langlebig" page** (N2), back from v3.1 (Marcel, 26 Dec). Marcel reviews text and sources before it is released | US-20 | M | Next v3.0 release | Marcel's review |
+
+**Added to the next v3.0 release (Marcel, 26 Dec 2026).** These came after the scope freeze; Marcel decided them one by one.
+
+| Item | Notes |
+|------|-------|
+| QW-5 Shopping to stock | Ticked-off fresh food goes into the fridge list in one tap |
+| US-12 AI spend display | Monthly estimate with a warning, never a block. Suggested limit €5 |
+| L5 Weekly calories in the planner | Starts after the nutrition goal work is merged. The "scale with portions" part stays in v3.x |
+| #258 · #265 Shopping lines | ✅ in `next` (PR #295): ounces and pounds; one row per missing ingredient |
 
 **Scope list items, placed 2026-11-18:**
 
@@ -160,8 +169,7 @@ Sonnet 5.5 (Q1).
   English-text part of D8 moved forward to **v3.0-a2** (2026-12-03), so the format-4 migration no
   longer translates anything. One app on one address means no old reader has to understand format 4
   (V2 P6 dropped). The migration keeps a backup file and asks once.
-- Default photos (old slice 7: ~30 own + ~75 AI-generated, ≤ 80 KB each, C-21) + photo grid (F4 a).
-- "Gesund & Langlebig" hub (old slice 9, N2), sources reviewed by Marcel.
+- Photo grid (F4 a): open. It was planned together with the starter recipe photos, which are dropped; decide in the UI building session (#269).
 - Larger steps from the UI building session (#269).
 - Accessibility pass (C-15 + the UX items above) · iPhone as a tested target (C-4).
 - Anything not finished by the cutoff (31 Mar 2027).
@@ -183,9 +191,8 @@ Sonnet 5.5 (Q1).
 | US-L7 | **Sign-in without Google (e-mail login)** *(idea, 27 Nov)* | Marcel | v3.2 stays Google-only. What has to change: (1) today the Google sign-in also opens the user's Drive, where recipes and the shopping list live; e-mail users have no Drive, so their data needs a home on the backend (per-user rows with RLS, same flat-v3 format, the sync engine gets a second storage adapter). This amends D10 "recipes stay in Drive" for those users. (2) The backend becomes the only copy of their recipes: Supabase Pro, backups and a restore drill are mandatory. (3) Privacy policy + Play data-safety name stored recipe content; account deletion also deletes those recipes. (4) Export/import stays the way out. Friends inbox and send/invite are unaffected. Recommended together with US-08b, which needs the same backend storage |
 | US-L8 | **Printable cookbook** *(idea, 27 Nov)* | Marcel | Pick recipes (by hand, or from a filter/collection), then build a nicely designed file to print or share: PDF first, Word/LaTeX as options. Not the same as US-08b. Needs a design pass |
 | US-08 | **Shared weekly plan** | A10 = (b) | Together with the shared cookbook; reuses the sync core + backend |
-| US-12 | AI spend display with default limit, **warning only** | D5 | Data source: V2 Q3 token measurement |
 | L4 | AI calorie estimate for unmatched recipes (marked ✨) | Epic L | Needs V2 L2 |
-| L5 | Calories scale with portions; planner weekly totals *(proposed)* | Epic L | Touches the planner |
+| L5 | Calories scale with portions *(proposed)* | Epic L | Weekly totals in the planner moved to v3.0 (26 Dec) |
 | M4 | Planner respects the nutrition goal + weekly macro summary *(proposed)* | Epic M | Needs V2 M1 |
 | M5 | "Protein boost" tips per recipe *(proposed)* | Epic M | Rule-based first, AI optional |
 | N1 | Ingredient cards ("Zutaten-Wissen"), ~30 to start | Epic N | Bundled JSON, translated like the snapshots |
@@ -193,7 +200,6 @@ Sonnet 5.5 (Q1).
 | N4 | Recipe longevity badges + "Langlebig" filter | Epic N | Derived in memory, no schema change |
 | N5 | Weekly longevity check in the planner *(proposed)* | Epic N | Needs L2 |
 | N6 | "Ask the AI about an ingredient" (BYOK, must cite sources) *(proposed)* | Epic N | — |
-| QW-5 | Bought perishables → Lager fridge in one tap *(proposed)* | old quick win #5 | Closes the shop → stock → cook loop |
 | QW-6 | Planned day → "cooked" *(moved from V2, 18 Nov)* | V2 small wins | Updates `lastCooked` |
 | E3 | Photo-based partial removal from the shopping list *(moved from V2, 18 Nov)* | V2 small wins | Same vision path as the fridge scan |
 | QW-7 | Slimmer shopping header *(moved from V2, 18 Nov)* | QA UX-17 | Needs a live check first |
@@ -213,6 +219,16 @@ Sonnet 5.5 (Q1).
 ---
 
 ## 6. Decisions and open questions
+
+### Answered 2026-12-26 (round 6 — one larger v3.0 release)
+
+| Question | Decision | Effect |
+|----------|----------|--------|
+| Shopping to stock (QW-5) | **In** the next v3.0 release | From v3.x to §4 |
+| AI spend display (US-12) | **In** the next v3.0 release | From v3.x to §4 |
+| "Gesund & Langlebig" page (N2) | **In**, after Marcel has reviewed it | Slice 9 back from v3.1 |
+| Weekly calories in the planner (L5) | **Wait** for the nutrition goal work | §4 |
+| Photos for the starter recipes | **Dropped completely** | Slice 7 and C-21 closed; replaces T-5 and F6 for photos |
 
 ### Answered 2026-12-03 (round 5 — one language)
 

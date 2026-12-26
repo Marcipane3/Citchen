@@ -79,7 +79,7 @@ Marcel testing and deciding).
 |------|--------|--------|------|
 | BYOK stays the default | ✔ | ✔ | — |
 | Cost guardrails (per-call token caps, prompt caching for the system prompt) | ✔ | ✔ | S |
-| ② AI spend display with default limit and warning, no block (US-12) — moved to v3.x | — | ✔ | M |
+| ② AI spend display with default limit and warning, no block (US-12) — moved to v3.x, back in v3.0 (2026-12-26) | ✔ | ✔ | M |
 | ② Guided key setup with key test button — part of the onboarding tour (US-11) | ✔ | ✔ | S |
 | ② Share a photo from the gallery into the app via Android's share menu (US-13, check C-22) | ✔ | ✔ | M |
 | Shared-key proxy (Cloudflare Worker) with quotas + abuse limits — ★ v3.5/v4 | — | ✔ | L |
@@ -97,7 +97,7 @@ Marcel testing and deciding).
 
 | Item | Path A | Path B | Size |
 |------|--------|--------|------|
-| ② Default food photos for the 105 base recipes: ~30 of Marcel's own + ~75 AI-generated, one pipeline (US-19) | ✔ | ✔ | M–L |
+| **Dropped 2026-12-26:** default food photos for the 105 base recipes: ~30 of Marcel's own + ~75 AI-generated, one pipeline (US-19) | ✔ | ✔ | M–L |
 | ★ Nutrition data (Epic L) — ships in v2.x first, carried over | v2.x | ✔ | L |
 | ② "Gesund & Langlebig" hub page (Epic N2), sources reviewed by Marcel — last slice, first cut. N1/N3/N4 are v3.x | ✔ | ✔ | M |
 
@@ -135,7 +135,7 @@ Marcel testing and deciding).
 - Any new screen except "Gesund & Langlebig" (the onboarding tour and landing page are not app
   screens in this sense).
 - New work on the weekly plan, stock or cook match. *Exception pending: shared weekly plan (A10).*
-- AI spend display, AI calorie estimate, shared cookbook (all v3.x).
+- AI calorie estimate, shared cookbook (all v3.x).
 - Grocery delivery integrations.
 
 **Triage rule after the scope freeze:** a new idea goes into `ROADMAP-V3.md` tagged v3.x. It enters
@@ -151,7 +151,7 @@ v3.0 only by replacing something of the same size.
 | 4 | Guided onboarding tour incl. key setup | US-03, US-11 | What a stranger sees first |
 | 5 | Capture: camera/gallery chooser + share a photo into the app | US-09, US-13 | Marcel's most important AI path |
 | 6 | Simplification pass + report; cook match removed; feedback button | US-22, US-24 | Safe once e2e tests from v2.x guard it |
-| 7 | Default photos (~30 own + ~75 AI) | US-19 | Content, no risk to data; also the biggest help for finding recipes |
+| ~~7~~ | ~~Default photos (~30 own + ~75 AI)~~ dropped 2026-12-26 | US-19 | Content, no risk to data; also the biggest help for finding recipes |
 | 8 | Shared weekly plan *(only if A10 = in)* | US-08 | Reuses the sync core |
 | 9 | "Gesund & Langlebig" hub | US-20 | Last; first to move to v3.1 at the cutoff |
 

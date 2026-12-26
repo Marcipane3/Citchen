@@ -86,7 +86,7 @@ iPhone), *stranger* (found it in the Play Store).
 | US-09 | As a **user**, I want to capture a recipe by taking a photo **or** picking one from my gallery, and say "save this for me". ② | Reachable in ≤ 2 taps from the start screen · one chooser: camera / gallery · review screen before saving · quality checked on 10 real photos per model change | M |
 | US-10 | As a **user**, I want to chat with an assistant that knows my recipes and my stock. | Works as in v2 · system prompt cached to cut cost · clear message when no key or no network | M |
 | US-11 | As a **friend who is curious about AI**, I want a step-by-step guide to bring my own key, with general instructions on using the AI. ② | Part of the onboarding tour and reachable later from settings · key test button · key stays on the device only · app fully usable without a key · "prompt adjustments" to clarify (question A11) | M |
-| US-12 | As a **key owner**, I want to see a best guess of what I have spent this month, with a warning at a limit. ② | Estimate from the token usage each API response reports × a price table in one config file · default monthly limit · **warning only, no block** · labelled as an estimate | L (v3.x) ② |
+| US-12 | As a **key owner**, I want to see a best guess of what I have spent this month, with a warning at a limit. ② | Estimate from the token usage each API response reports × a price table in one config file · default monthly limit · **warning only, no block** · labelled as an estimate | L (**v3.0**, Marcel 2026-12-26) ② |
 | US-13 | As a **user**, I want to share a photo from my gallery straight into the app to capture a recipe. ② | The app appears in Android's share menu for images (Play build) · lands on the capture review screen · iPhone falls back to the in-app gallery picker (check C-22) | M |
 | US-14 | As a **user**, I want the fridge scan to keep working. | No regression from v2 | S |
 
@@ -103,7 +103,7 @@ iPhone), *stranger* (found it in the Play Store).
 
 | ID | Story | Acceptance | Pri |
 |----|-------|------------|-----|
-| US-19 | As a **new user**, I want every base recipe to have an appetising photo. | 105 base recipes have a default photo · **about 30 are Marcel's own (dishes he has cooked), the rest AI-generated** ② · one resize pipeline, each ≤ ~80 KB, loaded on demand · licence/source recorded per image | S |
+| ~~US-19~~ | **Dropped (Marcel, 2026-12-26).** ~~As a **new user**, I want every base recipe to have an appetising photo.~~ | 105 base recipes have a default photo · **about 30 are Marcel's own (dishes he has cooked), the rest AI-generated** ② · one resize pipeline, each ≤ ~80 KB, loaded on demand · licence/source recorded per image | S |
 | US-20 | As a **user**, I want a "Gesund & Langlebig" hub page with short, sourced explanations. ② | Hub page (Epic N2) with links onward · every claim has a source and a confidence marker · Marcel has reviewed the sources · badges, reading list and ingredient cards are v3.x | S |
 | US-21 | As a **user**, I want calories and macros on recipes. | Ships in **v2.x** before V3 (Epic L) and carries over | v2.x |
 
@@ -171,6 +171,8 @@ the new address too. Data stored only in the browser does not follow (see `05-RI
 R13).
 
 ### How much space do photos need?
+
+> *2026-12-26: photos for the starter recipes are dropped (US-19). Kept for reference.*
 
 - A phone photo is 3–5 MB. Resized to ~1000 px and saved as WebP it is **~80 KB**.
 - 105 base recipes × 80 KB ≈ **8 MB** in total. GitHub Pages allows about 1 GB per site.
