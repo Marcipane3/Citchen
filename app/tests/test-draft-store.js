@@ -92,3 +92,14 @@ test("#282 drafts: the others are told only about real changes", async () => {
   s.list.splice(0); await s.sync();
   assertEqual(told, 1); assertEqual(remote, 1);
 });
+
+test("#291 drafts: sync says whether the drafts are on the device; the next one tries again", async () => {
+  const d = disk();
+  const s = createDraftStore({ update: d.update });
+  assertEqual(await s.sync(), true);
+  d.fail = true; s.list.push(r("A"));
+  assertEqual(await s.sync(), false);
+  d.fail = false;
+  assertEqual(await s.sync(), true);
+  assertDeepEqual(d.names(), ["A"]);
+});

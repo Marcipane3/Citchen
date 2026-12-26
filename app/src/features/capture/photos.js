@@ -18,22 +18,38 @@ import { t } from "../../i18n.js";
 let activeReview = null;
 let kept = { book: "", photos: [] }; // noch nicht gelesene Fotos beim Verlassen der Ansicht (z. B. um den KI-Schlüssel einzutragen)
 let restored = false;  // gesicherte Fotos von vor dem Neuladen schon geholt? (#281)
-let activeView = null; // offene Ansicht: { book(), unread(), giveBack(photos, book), collect() }
+let activeView = null; // offene Ansicht: { book(), unread(), giveBack(photos, book), collect(), warn() }
 const runs = new Set(); // laufende Lese-Vorgänge: { rest } — was davon noch nicht gelesen ist
 
-/** Alles Ungelesene sichern: laufende Vorgänge (auch aus einer verlassenen Ansicht) und die Auswahl. */
+// Gelesen, aber der Entwurf ließ sich nicht speichern (Handy voll, #291): er steht nur auf dem Bildschirm. Die Fotos bleiben
+// gesichert, aber nicht gewählt (sonst bezahlt man sie zweimal); schließt die App, kommen sie beim nächsten Öffnen zurück.
+let unstored = [];
+
+/** Alles sichern, was noch gebraucht wird: laufende Vorgänge (auch aus einer verlassenen Ansicht), #291 und die Auswahl. */
 const saveAll = () => savePicked({
   book: activeView ? activeView.book() : kept.book,
-  photos: [...[...runs].flatMap((r) => r.rest), ...(activeView ? activeView.unread() : kept.photos)],
+  photos: [...[...runs].flatMap((r) => r.rest), ...unstored, ...(activeView ? activeView.unread() : kept.photos)],
 });
 
 // Andere offene Fenster (#282): Bescheid geben, wenn sich die Entwürfe hier ändern, und nachladen, wenn sie es dort tun.
 const channel = typeof document !== "undefined" && "BroadcastChannel" in globalThis ? new BroadcastChannel("citchen-drafts") : null;
-const { list: drafts, sync: saveDrafts } = createDraftStore({
+const { list: drafts, sync: syncDrafts } = createDraftStore({
   onRemote: () => { if (activeReview) activeReview.refresh(); },
   tell: () => channel && channel.postMessage("changed"),
 });
+/** Entwürfe speichern → true, wenn sie auf dem Gerät liegen. Erst dann (oder wenn keiner mehr da ist) gehen die Fotos aus `unstored`. */
+async function saveDrafts() {
+  const ok = await syncDrafts();
+  if (unstored.length && (ok || !drafts.length)) {
+    unstored = [];
+    if (activeView) activeView.warn();
+    await saveAll();
+  }
+  return ok;
+}
 if (channel) channel.onmessage = () => saveDrafts();
+// Wer in den Einstellungen Platz geschaffen hat und zurückkommt, muss nichts weiter tun.
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (!document.hidden && unstored.length) saveDrafts(); });
 const loadDrafts = () => saveDrafts().then(() => drafts);
 
 /** Einen Entwurf speichern, ein Fenster nach dem anderen (#282). false = er ist nicht mehr da.
@@ -82,6 +98,7 @@ export function photoCardHtml() {
         <button class="btn-primary ai-run" id="cap-photo-analyze" style="width:100%;margin-top:10px;display:none"></button>
         <button class="btn-sec" id="cap-photo-stop" style="width:100%;margin-top:10px;display:none">${t("capture.photos.stop")}</button>
         <div class="cap-slot" aria-live="polite"></div>
+        <p class="set-note cap-msg" id="cap-unstored" role="status"></p>
         <div id="cap-photo-review"></div>
       </div>`;
 }
@@ -216,8 +233,10 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     book: () => bookInput.value,
     unread: () => (reading ? late : photos), // was gerade gelesen wird, steht in `runs`
     collect() { if (!ui.isRunning()) pick(takeHandedOver()); },
+    warn() { card.querySelector("#cap-unstored").textContent = unstored.length ? "⚠️ " + t("capture.photos.notStored") : ""; },
   };
   activeView = view;
+  view.warn();
   paint();
   receive();
 
@@ -247,14 +266,17 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     try {
       const [staples] = await Promise.all([getStaples().catch(() => []), loadDrafts()]);
       for (const group of groups) {
-        if (stopped) break;
+        if (stopped || unstored.length) break; // #291: Handy voll — nichts mehr bezahlen, was nur auf dem Bildschirm läge
         ui.showBusy(slot, many ? t("capture.photos.progress", { i: done + 1, n: groups.length }) : t("capture.reading"), many ? t("capture.photos.keepOpen") : "");
         try {
           const recipes = await parsePhotos({ blobs: group.map((p) => p.file), book, staples });
           read += recipes.length;
           if (!many && recipes.length === 1) single = recipes[0];
           drafts.push(...recipes);
-          await saveDrafts();
+          if (!await saveDrafts() && recipes.some((r) => drafts.includes(r))) {
+            unstored.push(...group);
+            if (activeView) activeView.warn();
+          }
           if (activeReview) activeReview.refresh();
           done++;
         } catch (e) {
@@ -288,7 +310,8 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     if (many && photos.length) msg.push(esc(t("capture.photos.leftN", { n: photos.length })));
     ui.say(slot, msg.join("<br>"));
     // Ein Foto, ein Rezept: direkt ins Prüf-Formular. Bis zum Speichern bleibt es auch als Entwurf liegen.
-    if (single) openForm(single, { draft: true, ...hooksFor(single) });
+    // Nicht gespeichert (#291): Liste und Hinweis zeigen, statt sie mit dem Formular zu verdecken.
+    if (single && !unstored.length) openForm(single, { draft: true, ...hooksFor(single) });
   };
 
   return () => {

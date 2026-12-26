@@ -56,9 +56,10 @@ export function createDraftStore({ update = db.kvUpdate, onRemote = () => {}, te
     if (remote) onRemote();
   }
 
-  /** Eigene Änderungen speichern und die der anderen Fenster übernehmen. Scheitert das Speichern, bleibt die Liste im Speicher. */
+  /** Eigene Änderungen speichern und die der anderen Fenster übernehmen. → true; false = nicht gespeichert (z. B. Handy
+   *  voll), die Liste bleibt dann nur im Speicher und der nächste Aufruf versucht es wieder. */
   function sync() {
-    chain = chain.then(run).catch((e) => console.warn("Entwürfe nicht gesichert:", e));
+    chain = chain.then(run).then(() => true, (e) => { console.warn("Entwürfe nicht gesichert:", e); return false; });
     return chain;
   }
 
