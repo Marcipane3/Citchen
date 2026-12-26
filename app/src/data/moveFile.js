@@ -217,6 +217,7 @@ export const EXCLUDED = Object.freeze({
   kochv2_lang: "transient", // gewählte Sprache bis v3.0-a1, wird beim Start entfernt
   kochv2_tour: "transient", // Tour auf diesem Gerät schon gezeigt?
   captureDrafts: "transient", // gelesene, noch nicht gespeicherte Foto-Entwürfe
+  kochv2_forms: "transient", // angefangene Rezept-Formulare (#281)
   "progress:": "transient", // Kochfortschritt je Rezept (Präfix)
 });
 

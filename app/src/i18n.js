@@ -236,6 +236,7 @@ export const DICT = {
   capture: {
     photos: {
       camera: "📷 Take photo", gallery: "🖼️ From gallery", clear: "Remove photos",
+      resumeHeading: "✍️ Not saved yet", resumeBody: "You were still working on this when the app closed.", resumeUntitled: "Recipe without a name", resume: "Continue", resumeDiscard: "Discard “{name}”",
       shareFailed: "The shared photo didn’t arrive. Please choose it here from your gallery.",
       bookLabel: "From a cookbook? Title (optional)",
       bookPh: "e.g. Ottolenghi – Simple",
