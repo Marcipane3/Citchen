@@ -346,6 +346,11 @@ test("DG-23 moveFile: old items the new address wrote itself are not taken for d
   assertDeepEqual(await moveThenSync({ old, target: other, remote: pruned }), ["Brot", "Nudeln", "Reis"], "link replaced");
 });
 
+test("DG-23 moveFile: with changes that never reached Drive the marker stays behind, so no live item is lost", async () => {
+  const old = { kv: { listMeta: link({ syncedFile: FILE_ID, dirty: true }) }, stores: listStore(item("n", "Nudeln", ago(40))) };
+  assertDeepEqual(await moveThenSync({ old, remote: pruned }), ["Brot", "Nudeln"]);
+});
+
 test("DG-23 moveFile: only the marker of the linked file travels, and it is no reason to ask", () => {
   const out = (v) => buildMoveFile({ shoppingLink: v }).data.shoppingLink;
   assertDeepEqual(out(link({ syncedFile: FILE_ID })), link({ syncedFile: FILE_ID }));

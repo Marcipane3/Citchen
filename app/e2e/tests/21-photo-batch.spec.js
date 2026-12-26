@@ -295,3 +295,43 @@ test("#291: drafts saved to the cookbook or discarded on a full phone no longer 
   }
   expect(await names(page)).toEqual(["Stapel #photo-save"]);
 });
+
+test("#291: with older drafts left in the list, saving the unstored one still releases its photo", async ({ page, ai }) => {
+  await manyDrafts(page, ai, 2);
+  await pick(page, 1);
+  await fillPhone(page);
+  ai.reply(answer(recipe("Neu")));
+  await page.locator("#cap-photo-analyze").click();
+  await expect(page.locator("#cap-unstored")).toContainText("could not be stored");
+  const row = page.locator("#photo-list .bulk-row", { hasText: "Neu" });
+  await row.locator(".bulk-edit").click(); // bearbeitet ist es immer noch derselbe Entwurf
+  const form = await sheet(page);
+  await form.locator("#f-name").fill("Neu bearbeitet");
+  await form.locator(".save-btn").click();
+  await expect(page.locator("#photo-list")).toContainText("Neu bearbeitet");
+  await expect(page.locator("#cap-unstored")).toContainText("could not be stored");
+  expect(await keptPhotos(page)).toBe(1);
+  for (const name of ["Stapel 1", "Stapel 2"]) await page.locator("#photo-list .bulk-row", { hasText: name }).locator(".bulk-cb").uncheck();
+  await page.locator("#photo-save").click();
+  await expect(page.locator("#photo-list .bulk-row")).toHaveCount(2);
+  await expect(page.locator("#cap-unstored")).toHaveText("");
+  await expect.poll(() => keptPhotos(page)).toBe(0);
+});
+
+test("#291: a photo that failed once and came back is not dropped by the next pick", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page, KEY);
+  await menu(page, "capture");
+  await pick(page, 1);
+  ai.reply('{"recipes":[]}');
+  await page.locator("#cap-photo-analyze").click();
+  await expect(page.locator("#card-photo .cap-slot")).toContainText("No recipe found");
+  await fillPhone(page);
+  ai.reply(answer(recipe("Beim zweiten Mal")));
+  await page.locator("#cap-photo-analyze").click();
+  await expect(page.locator("#cap-unstored")).toContainText("could not be stored");
+  await page.reload();
+  await expect(page.locator("#cap-preview img")).toHaveCount(1);
+  await pick(page, 1);
+  await expect(page.locator(".cap-page")).toHaveCount(2);
+});

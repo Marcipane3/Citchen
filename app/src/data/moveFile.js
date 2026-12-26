@@ -109,7 +109,8 @@ function shoppingLink(v) {
   if (v.linked && !fileId) return undefined;
   const out = { fileId, ownFileId, linked: v.linked };
   // DG-23: „mit genau dieser Datei schon abgeglichen“ — sonst holt der erste Abgleich längst Gelöschtes zurück (T7).
-  if (fileId && v.syncedFile === fileId) out.syncedFile = fileId;
+  // Nicht bei offenen Änderungen: ein Artikel, der Drive nie erreicht hat, sähe sonst wie ein gelöschter aus.
+  if (fileId && v.syncedFile === fileId && v.dirty !== true) out.syncedFile = fileId;
   return out;
 }
 

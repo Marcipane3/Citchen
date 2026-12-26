@@ -7,7 +7,7 @@ import { getStaples } from "../../data/settings.js";
 import { parsePhotos } from "./parse.js";
 import { groupPhotos, remainingPhotos, estimateCost, stopsQueue, MAX_PHOTOS } from "./photoQueue.js";
 import { handOver, takeHandedOver, takeShared } from "./photoInbox.js";
-import { createDraftStore } from "./draftStore.js";
+import { createDraftStore, draftId } from "./draftStore.js";
 import { savePicked, loadPicked } from "./photoStore.js";
 import { createReview, held } from "./review.js";
 import { openForm } from "../cookbook/form.js";
@@ -23,12 +23,13 @@ const runs = new Set(); // laufende Lese-Vorgänge: { rest } — was davon noch 
 
 // Gelesen, aber der Entwurf ließ sich nicht speichern (Handy voll, #291): er steht nur auf dem Bildschirm. Die Fotos bleiben
 // gesichert, aber nicht gewählt (sonst bezahlt man sie zweimal); schließt die App, kommen sie beim nächsten Öffnen zurück.
-let unstored = [];
+let unstored = []; // je Lese-Vorgang { photos, ids: Kennungen seiner Entwürfe }
+const unstoredPhotos = () => unstored.flatMap((u) => u.photos);
 
 /** Alles sichern, was noch gebraucht wird: laufende Vorgänge (auch aus einer verlassenen Ansicht), #291 und die Auswahl. */
 const saveAll = () => savePicked({
   book: activeView ? activeView.book() : kept.book,
-  photos: [...[...runs].flatMap((r) => r.rest), ...unstored, ...(activeView ? activeView.unread() : kept.photos)],
+  photos: [...[...runs].flatMap((r) => r.rest), ...unstoredPhotos(), ...(activeView ? activeView.unread() : kept.photos)],
 });
 
 // Andere offene Fenster (#282): Bescheid geben, wenn sich die Entwürfe hier ändern, und nachladen, wenn sie es dort tun.
@@ -37,11 +38,14 @@ const { list: drafts, sync: syncDrafts } = createDraftStore({
   onRemote: () => { if (activeReview) activeReview.refresh(); },
   tell: () => channel && channel.postMessage("changed"),
 });
-/** Entwürfe speichern → true, wenn sie auf dem Gerät liegen. Erst dann (oder wenn keiner mehr da ist) gehen die Fotos aus `unstored`. */
+/** Entwürfe speichern → true, wenn sie auf dem Gerät liegen. Erst dann gehen ihre Fotos aus `unstored`, oder wenn sie
+ *  nicht mehr in der Liste sind (ins Kochbuch gespeichert oder verworfen). */
 async function saveDrafts() {
   const ok = await syncDrafts();
-  if (unstored.length && (ok || !drafts.length)) {
-    unstored = [];
+  const left = new Set(drafts.map(draftId));
+  const keep = ok ? [] : unstored.filter((u) => u.ids.some((id) => left.has(id)));
+  if (keep.length < unstored.length) {
+    unstored = keep;
     if (activeView) activeView.warn();
     await saveAll();
   }
@@ -169,7 +173,7 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
   async function add(files, { restoring = false } = {}) {
     // Was die KI nicht lesen konnte, ersetzt die neue Auswahl: sonst bezahlt man es beim nächsten Versuch mit.
     const keep = () => photos.filter((p) => restoring || !p.failed);
-    const room = MAX_PHOTOS - keep().length;
+    const room = Math.max(0, MAX_PHOTOS - keep().length - unstoredPhotos().length);
     const list = files.slice(0, room);
     const next = [];
     let unreadable = 0;
@@ -274,7 +278,7 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
           if (!many && recipes.length === 1) single = recipes[0];
           drafts.push(...recipes);
           if (!await saveDrafts() && recipes.some((r) => drafts.includes(r))) {
-            unstored.push(...group);
+            unstored.push({ photos: group.map((p) => ({ ...p, failed: false })), ids: recipes.map(draftId) });
             if (activeView) activeView.warn();
           }
           if (activeReview) activeReview.refresh();

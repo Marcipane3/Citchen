@@ -7,6 +7,8 @@ import { newId } from "../../data/windows.js";
 
 const DRAFTS_KEY = "captureDrafts";
 const ID = Symbol("draft"); // wandert bei {...entwurf} mit, landet aber nie in JSON, IndexedDB oder Drive
+/** Kennung eines Entwurfs; bleibt gleich, wenn er bearbeitet wird. Vergeben beim ersten sync(). */
+export const draftId = (r) => r[ID];
 const usable = (r) => r && r.name && Array.isArray(r.ingredients) && Array.isArray(r.steps);
 
 /** kv: { update(key, fn, fallback) } atomar · onRemote(): ein anderes Fenster hat die Liste geändert · tell(): den anderen Bescheid geben. */
