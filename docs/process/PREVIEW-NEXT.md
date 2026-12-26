@@ -118,6 +118,8 @@ the app once; the same "second open" rule as live applies).
 - **Friends link:** the preview talks to the **production** Supabase (there is only one). Creating a
   friends link there creates a real inbox. Only when the checklist asks, and turn it off afterwards
   (turning off deletes it on the server).
+- **Feedback form:** also goes to the production Supabase. Each entry names the address it came from, so
+  tests sent from `next.citchen.de` are easy to spot; delete them in the dashboard afterwards.
 - **AI assistant:** the preview has its own settings, so enter your API key once more there. Calls are
   billed to you as usual.
 - **Your live app is never touched:** different origin, so different database, settings and caches.

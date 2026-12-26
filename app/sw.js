@@ -111,6 +111,8 @@ const SHELL = [
   "./src/features/lager/logic.js",
   "./src/data/lager.js",
   "./src/features/guide/guide.js",
+  "./src/features/feedback/feedback.js",
+  "./src/features/feedback/logic.js",
   "./data/rezepte.snapshot.json",
   "./data/rezepte.snapshot.en.json",
   "./data/ingredients.json",
