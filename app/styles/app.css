@@ -276,7 +276,7 @@ label.check input { width: auto; }
 .sl-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
 .sl-item.done .sl-name { text-decoration: line-through; opacity: .45; }
 .sl-ic { font-size: 20px; flex-shrink: 0; width: 24px; text-align: center; }
-.sl-name { flex: 1; font-size: 16px; cursor: pointer; }
+.sl-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 16px; cursor: pointer; }
 .sl-ctrl { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 /* K3 a11y: 44px Tippziel (WCAG 2.5.5) statt 30px. */
 .sl-dec, .sl-inc { width: 44px; height: 44px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--card); font-weight: 700; font-size: 17px; color: var(--ink); line-height: 1; padding: 0; display: inline-flex; align-items: center; justify-content: center; }

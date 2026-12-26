@@ -257,4 +257,6 @@ test("Listen-Aktionen: „Remove done“, „Clear all“ und „Share“ stehen
     expect(b.line).toBe("none");
     expect(b.border).toBe("solid");
   }
+  // Lange Namen brechen um, statt die Seite seitlich rutschen zu lassen (vorher 6 px bei 320 px).
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
