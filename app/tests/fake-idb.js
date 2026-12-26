@@ -15,7 +15,7 @@ const database = {
     const op = (fn) => { const r = {}; reqs.push(() => { r.result = fn(); r.onsuccess && r.onsuccess(); }); return r; };
     t.objectStore = (name) => { const st = stores.get(name); if (!used.includes(st)) throw new Error("nicht in dieser Transaktion: " + name); return {
       get: (k) => op(() => copy(st.rows.get(k))),
-      getAll: () => op(() => [...st.rows.values()].map(copy)),
+      getAll: () => op(() => [...st.rows].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, v]) => copy(v))), // nach Schlüssel, wie im Browser
       put: (v) => op(() => { if (st.onPut) st.onPut(v); st.rows.set(v[st.keyPath], copy(v)); }),
       delete: (k) => op(() => { st.rows.delete(k); }),
       clear: () => op(() => { st.rows.clear(); }),

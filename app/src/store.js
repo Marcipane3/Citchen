@@ -58,7 +58,7 @@ export function setSignedIn(v) { state.signedIn = v; emit(); }
 export function applySynced(res) {
   if (!res) return;
   if (res.meta) state.meta = res.meta;
-  if (res.recipes && pendingSaves === 0 && (res.changed || !sameRecipes(res.recipes, stored))) setRecipes(res.recipes, res.meta);
+  if (res.recipes && pendingSaves === 0 && !sameRecipes(res.recipes, stored)) setRecipes(res.recipes, res.meta);
 }
 
 /** Anzeige-Rezept (mit abgeleiteten `items`) per id. */

@@ -127,12 +127,13 @@ const uploadSize = (body) => (body instanceof FormData ? [...body.values()].redu
  * Eine Drive-Anfrage; read(antwort, weiter) liest den Inhalt, solange die Anfrage noch überwacht wird.
  * #293: hängt sie (keine Antwort, oder mitten im Laden kommt nichts mehr), wird sie abgebrochen — sonst hielte sie den
  * Abgleich fest, auch den der anderen Fenster. Langsam ist nicht hängend: weiter() startet die Frist neu.
+ * patient: ohne Frist, für Fotos: auf sie wartet kein Abgleich, und viele auf einmal stehen an.
  */
-async function driveFetch(url, opts = {}, read = () => undefined) {
+async function driveFetch(url, { patient = false, ...opts } = {}, read = () => undefined) {
   if (!TOKEN) throw new DriveError("Nicht angemeldet", 401);
   const stop = new AbortController();
   let timer;
-  const watch = (ms = stallMs) => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), ms); };
+  const watch = (ms = stallMs) => { clearTimeout(timer); if (!patient) timer = setTimeout(() => stop.abort(), ms); };
   watch(stallMs + uploadSize(opts.body) / SLOWEST_UPLOAD);
   try {
     const r = await fetch(url, {
@@ -145,7 +146,7 @@ async function driveFetch(url, opts = {}, read = () => undefined) {
     watch();
     return await read(r, watch);
   } catch (e) {
-    if (stop.signal.aborted) throw new DriveError("Drive antwortet nicht", 0); // 0 = wie ein Netzfehler
+    if (stop.signal.aborted) throw new DriveError("Drive is not responding", 0); // 0 = wie ein Netzfehler
     throw e;
   } finally { clearTimeout(timer); }
 }
@@ -218,7 +219,7 @@ export async function uploadImage(blob, name) {
   body.append("metadata", new Blob([JSON.stringify(meta)], { type: "application/json" }));
   body.append("file", blob);
   const j = await driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
-    method: "POST", body,
+    method: "POST", body, patient: true,
   }, readJson);
   return j.id;
 }
@@ -232,7 +233,7 @@ export async function deleteFile(id) {
 
 export async function imageUrl(fileId) {
   if (imgCache.has(fileId)) return imgCache.get(fileId);
-  const url = URL.createObjectURL(await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {}, readBlob));
+  const url = URL.createObjectURL(await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { patient: true }, readBlob));
   imgCache.set(fileId, url);
   return url;
 }

@@ -205,6 +205,6 @@ export function saveChange(change, { onStored } = {}) {
     const res = await syncNow({ label: RECIPE_STATUS.saving });
     // Netzfehler beim Speichern: lokal ist alles da, der nächste Abgleich holt es nach.
     if (res.error && !res.error.rejected && res.error.status !== 401) setStatus(RECIPE_STATUS.savedPending);
-    return { ...res, meta: res.meta || await getMeta(), recipes: res.changed || (res.recipes && !sameRecipes(res.recipes, next)) ? res.recipes : next };
+    return { ...res, meta: res.meta || await getMeta(), recipes: res.recipes && !sameRecipes(res.recipes, next) ? res.recipes : next };
   });
 }

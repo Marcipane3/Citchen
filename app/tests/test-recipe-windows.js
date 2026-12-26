@@ -413,6 +413,26 @@ test("#293: a sync the app starts by itself after a conflict passes its result o
   });
 });
 
+test("#293: a sync that changes nothing, with Drive in another order → no redraw, and the last safety copy stays", async () => {
+  await withWindows({ signedIn: true }, async ({ one, box }) => {
+    box.file.recipes.reverse();
+    await db.kvSet("recipesBackup", { recipes: ["vorher"] });
+    assertEqual((await one.syncWithDrive()).changed, false);
+    assertDeepEqual(await db.kvGet("recipesBackup"), { recipes: ["vorher"] });
+    box.file.recipes[0].tips = "neu";
+    assertEqual((await one.syncWithDrive()).changed, true);
+    assertDeepEqual(namesOf((await db.kvGet("recipesBackup")).recipes), ["Curry", "Suppe"]);
+  });
+});
+
+test("#293: a photo may take as long as it needs", async () => {
+  await withWindows({ signedIn: true }, async () => withStall(10, async () => {
+    globalThis.fetch = (_url, { signal }) => new Promise((ok, no) => { signal.addEventListener("abort", () => no(signal.reason)); setTimeout(() => ok(new Response('{"id":"p1"}')), 60); });
+    assertEqual(await drive.uploadImage(new Blob(["x"]), "foto.jpg"), "p1");
+    assert((await drive.imageUrl("p1")).startsWith("blob:"));
+  }));
+});
+
 test("#293: a sync result that shows nothing new does not redraw, whatever its order", () => {
   setRecipes(clone(START));
   let drawn = 0;

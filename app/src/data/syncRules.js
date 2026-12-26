@@ -9,7 +9,7 @@
 import { toFileString } from "./migrate.js";
 import { makeIdFactory } from "./schema.js";
 import { decideSync } from "./decideSync.js";
-import { inspectRemote, mergeRecipes, sameCollection, suspiciousDrop, RemoteRejected } from "./recipeMerge.js";
+import { inspectRemote, mergeRecipes, sameCollection, sameRecipes, suspiciousDrop, RemoteRejected } from "./recipeMerge.js";
 import { toEnglish, toEnglishAll, alignBase } from "./englishStarters.js";
 import { inspectList } from "./listFile.js";
 import { mergeList, sameItems, syncStep, pruneTombstones, dropBeyondHorizon } from "../features/shopping/listMerge.js";
@@ -132,7 +132,9 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
           if (!hadBase && !sameStamp(await currentMeta(), meta) && sameCollection(await store.readAll(), stored)) {
             return { meta: settle(meta, now, {}, true), status: S.savedPending, after: onRetry };
           }
-          if (!sameCollection(merged, stored)) await store.backup(stored); // T2: eine Sicherung des vorherigen Stands
+          // T2: eine Sicherung des vorherigen Stands. Nur bei echten Änderungen: der Speicher sortiert nach id, Drive nicht,
+          // und die Reihenfolge allein überschriebe sonst bei jedem Abgleich die letzte brauchbare Sicherung (#293).
+          if (!sameRecipes(merged, stored)) await store.backup(stored);
           // #290: Hat ein zweites Fenster seit dem Lesen gespeichert, bleibt seine Änderung: Drei-Wege-Merge
           // gegen den Stand, den dieser Abgleich gelesen hatte.
           // Die Basis (= so steht es jetzt auf Drive) im selben Schritt: stünde sie allein da, läse der nächste Abgleich
@@ -151,13 +153,13 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
               const before = renamed(local), mine = renamed(toEnglishAll(free, map));
               return mergeRecipes({ base: alignBase(before, mine, merged, map), local: mine, remote: merged }).merged;
             }
-            return sameCollection(merged, cur) ? cur : merged;
+            return sameRecipes(merged, cur) ? cur : merged;
           }, merged);
           const again = moved || !sameStamp(await currentMeta(), meta);
           return {
             meta: settle(meta, now, { version: collection.version, updated: write ? now : (collection.updated || now) }, moved),
             status: again ? S.savedPending : S.synced,
-            result: { changed: !sameCollection(final, stored), recipes: final },
+            result: { changed: !sameRecipes(final, stored), recipes: final },
             after: again ? onRetry : undefined,
           };
         },
