@@ -138,7 +138,7 @@ export const DICT = {
   sync: { confirmDrop: "{n} of {total} recipes are missing on Google Drive. Is the file damaged? OK = apply the deletions · Cancel = keep your local recipes." },
   form: {
     apply: "Apply",
-    photoNote: "The AI reads the photo and fills in the recipe. Or type it in below.", photoLeave: "Continue with the photo? What you typed here is lost.",
+    photoNote: "The AI reads the photo and fills in the recipe. Or type it in below.", draftGone: "This recipe was already saved or discarded in another Citchen window. Save it here anyway?", photoLeave: "Continue with the photo? What you typed here is lost.",
     newRecipe: "New recipe", editRecipe: "Edit recipe", reviewDraft: "Review recipe draft",
     similar: "Already in your cookbook: “{name}”",
     name: "Name", namePlaceholder: "e.g. Lentil soup", category: "Category",

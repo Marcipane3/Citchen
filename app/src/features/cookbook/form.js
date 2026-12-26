@@ -8,6 +8,7 @@ import { similarRecipe } from "./filter.js";
 import { esc, makeListEditor, pickPhotos } from "../../ui/helpers.js";
 import { makeIngredientEditor } from "../../ui/ingredientRows.js";
 import { openSheet } from "../../ui/sheet.js";
+import { newId } from "../../data/windows.js";
 import { handOver } from "../capture/photoInbox.js";
 import { navigate } from "../../router.js";
 import { putUnfinished, dropUnfinished } from "./unfinished.js";
@@ -31,9 +32,10 @@ export function similarNoteHtml(name) {
  * Sammel-Erfassung — gespeichert wird dort erst mit „Ausgewählte speichern“, kein Duplikat).
  * onSaving(läuft): Speichern hat begonnen / ist gescheitert (der Entwurf ist solange für die Liste gesperrt).
  * onStored(): das neue Rezept liegt lokal, Drive steht noch aus (Foto-Entwurf aus der Warteliste nehmen, #275).
+ * claim(start): Speichern nur, wenn der Entwurf noch da ist, sonst false (#282, features/capture/photos.js).
  * restored: Eintrag aus unfinished.js — das Formular macht mit dem getippten Stand weiter (#281).
  */
-export function openForm(existing, { draft = false, onSubmit = null, onSaving = () => {}, onStored, restored = null } = {}) {
+export function openForm(existing, { draft = false, onSubmit = null, onSaving = () => {}, onStored, claim = null, restored = null } = {}) {
   const prefill = restored ? { ...existing, ...restored.fields } : existing || null; // füllt die Felder
   const ed = draft ? null : existing || null; // nur echte Rezepte werden aktualisiert
 
@@ -73,7 +75,7 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
     <button class="save-btn">${onSubmit ? t("form.apply") : t("common.save")}</button>
   `;
 
-  const formId = restored ? restored.id : crypto.randomUUID();
+  const formId = restored ? restored.id : newId();
   const { el, close } = openSheet(html, { onClose: () => {
     document.removeEventListener("visibilitychange", keepUnfinished);
     window.removeEventListener("pagehide", keepUnfinished);
@@ -160,6 +162,12 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
 
   let submitting = false;
   const saveBtn = el.querySelector(".save-btn");
+  const unlock = () => {
+    onSaving(false);
+    submitting = false;
+    saveBtn.disabled = false;
+    saveBtn.textContent = t("common.save");
+  };
   saveBtn.onclick = async () => {
     if (submitting) return;
     const name = el.querySelector("#f-name").value.trim();
@@ -186,17 +194,22 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
         openDetail(ed.id); // v1-Verhalten: zurück zur Rezeptansicht
       } else {
         const items = itemsForSave(fields, index, picks);
-        const saved = await addRecipe(items ? { ...fields, items } : fields, {
-          onStored: () => { formStored(); return onStored && onStored(); },
-        });
+        let saved;
+        const start = async (done = () => {}) => {
+          saved = await addRecipe(items ? { ...fields, items } : fields, {
+            onStored: async () => { formStored(); if (onStored) await onStored(); done(); },
+          });
+        };
+        if (!claim) await start();
+        else if (!(await claim(start))) {
+          if (!confirm(t("form.draftGone"))) { unlock(); return; }
+          await start();
+        }
         close();
         if (draft) openDetail(saved.id); // Review-Flow: das Ergebnis direkt zeigen
       }
     } catch (err) {
-      onSaving(false);
-      submitting = false;
-      saveBtn.disabled = false;
-      saveBtn.textContent = t("common.save");
+      unlock();
       alert(t("form.saveFailed", { e: err.message }));
     }
   };
