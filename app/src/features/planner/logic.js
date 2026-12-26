@@ -159,6 +159,20 @@ export function generatePlan(recipes, {
   return { id: "plan_" + weekOf, weekOf, days, createdAt: now() };
 }
 
+/**
+ * Gesperrte Tage für einen neu erzeugten Plan: { "Mo": dayEntry, … }. Reste-Tage sind nie echte Nutzer-Locks.
+ * In einer neuen Woche ist das festgehaltene Gericht noch nicht gekocht, in derselben Woche bleibt „gekocht“ stehen.
+ */
+export function carryLocks(plan, weekOf) {
+  const locked = {};
+  for (const d of (plan && plan.days) || []) {
+    if (!d.locked || d.leftoverOf) continue;
+    const { cooked, ...rest } = d;
+    locked[d.day] = cooked && plan.weekOf === weekOf ? d : rest;
+  }
+  return locked;
+}
+
 /** Rezept-IDs eines Plans (für Rotation/Einkauf; Reste-Tage nicht doppelt). */
 export function planRecipeIds(plan, { unique = true } = {}) {
   const ids = (plan.days || []).filter((d) => d.recipeId && !d.leftoverOf).map((d) => d.recipeId);

@@ -320,6 +320,8 @@ label.check input { width: auto; }
 .pd-meta { display: block; font-size: 13px; color: var(--muted); font-weight: 500; margin-top: 3px; }
 .pd-empty { color: var(--muted); font-style: italic; padding: 4px 0; }
 .pd-actions { display: flex; gap: 8px; margin-top: 8px; }
+.pd-cooked { margin-left: auto; min-height: 44px; padding: 8px 14px; font-size: 14px; }
+.pd-cooked:disabled { color: var(--accent); }
 
 /* ---------- KI-Assistent ---------- */
 .ai-tools { display: flex; gap: 8px; overflow-x: auto; margin-top: 12px; padding-bottom: 4px; }

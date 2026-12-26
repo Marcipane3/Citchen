@@ -1,7 +1,7 @@
 // Tests: planner/logic.js — Determinismus, Wochentags-/Wochenend-Regeln,
 // Rotation, Küchen-Abwechslung, Locks, Reste-Tage. Gegen echte Daten.
 import { test, assert, assertEqual, assertDeepEqual } from "./runner.js";
-import { generatePlan, planRecipeIds, makeRng, seasonOf, mondayOf, DAYS, MEAL_CATEGORIES } from "../src/features/planner/logic.js";
+import { generatePlan, carryLocks, planRecipeIds, makeRng, seasonOf, mondayOf, DAYS, MEAL_CATEGORIES } from "../src/features/planner/logic.js";
 import { getTotalMinutes } from "../src/data/derive.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -120,6 +120,18 @@ test("generatePlan: Locks bleiben unangetastet", () => {
   assert(mi.locked);
   // r01 darf nirgendwo sonst auftauchen
   assertEqual(p.days.filter((d) => d.recipeId === "r01").length, 1);
+});
+
+test("carryLocks: „gekocht“ bleibt in derselben Woche, ein festgehaltenes Gericht startet die neue Woche ungekocht", () => {
+  const plan = { weekOf: WEEK, days: [
+    { day: "Mo", recipeId: "r01", slot: "alltag", locked: true, cooked: true },
+    { day: "Di", recipeId: "r01", slot: "alltag", locked: true, leftoverOf: "Mo" },
+    { day: "Mi", recipeId: "r02", slot: "alltag", locked: false, cooked: true },
+  ] };
+  assertDeepEqual(carryLocks(plan, WEEK), { Mo: plan.days[0] });
+  assertDeepEqual(carryLocks(plan, "2026-06-22"), { Mo: { day: "Mo", recipeId: "r01", slot: "alltag", locked: true } });
+  assertEqual(plan.days[0].cooked, true, "der alte Plan bleibt unverändert");
+  assertDeepEqual(carryLocks(null, WEEK), {});
 });
 
 test("generatePlan: Reste-Tage — Di erbt Mo, Do erbt Mi (Meal-Prep)", () => {

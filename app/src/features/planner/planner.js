@@ -10,9 +10,9 @@ import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { aiErrorText } from "../../ai/errorText.js";
 import { openSheet } from "../../ui/sheet.js";
 import { askText, showNotice } from "../../ui/dialog.js";
-import { openDetail } from "../cookbook/detail.js";
+import { openDetail, markCooked } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
-import { generatePlan, planRecipeIds, mondayOf, MEAL_CATEGORIES } from "./logic.js";
+import { generatePlan, carryLocks, planRecipeIds, mondayOf, MEAL_CATEGORIES } from "./logic.js";
 import { addRecipesToList, showAddedSheet } from "../shopping/shopping.js";
 import { shortDate, t, tCat, tCuisine, tDay } from "../../i18n.js";
 
@@ -53,13 +53,11 @@ async function rememberPlan(plan) {
 
 async function regenerate({ keepLocks = true } = {}) {
   const avoid = await buildAvoidSet();
-  const locked = {};
-  // Reste-Tage sind nie echte Nutzer-Locks (haben auch keinen Lock-Button)
-  if (keepLocks && PLAN) for (const d of PLAN.days) if (d.locked && !d.leftoverOf) locked[d.day] = d;
+  const weekOf = mondayOf(new Date());
   PLAN = generatePlan(state.recipes, {
-    weekOf: mondayOf(new Date()),
+    weekOf,
     avoidIds: avoid,
-    locked,
+    locked: keepLocks ? carryLocks(PLAN, weekOf) : {},
     leftovers,
     seed: Date.now() & 0xffffffff,
   });
@@ -116,6 +114,7 @@ function dayCardHTML(entry, idx) {
         <button class="icon-btn pd-lock" title="${entry.locked ? t("planner.unlock") : t("planner.lock")}">${entry.locked ? "🔒" : "🔓"}</button>
         <button class="icon-btn pd-reroll" title="${t("planner.reroll")}">🔄</button>
         <button class="icon-btn pd-pick" title="${t("planner.pick")}">📖</button>
+        ${r ? `<button class="btn-sec pd-cooked" ${entry.cooked ? "disabled" : ""}>${t(entry.cooked ? "planner.cookedDone" : "planner.cooked")}</button>` : ""}
       </div>`}
     </div>`;
 }
@@ -200,7 +199,7 @@ export function renderPlanner(container) {
           import("../../ai/client.js"), import("../../ai/prompts.js"), import("../../ai/parse.js"), import("../../data/settings.js"),
         ]);
         const [staples, profile, goal] = await Promise.all([getStaples(), getProfile(), getNutritionGoal()]);
-        const lockedDays = PLAN.days.filter((d) => d.locked).map((d) => d.day);
+        const lockedDays = PLAN.days.filter((d) => d.locked || d.cooked).map((d) => d.day);
         const { text } = await complete({
           system: buildSystemPrompt({ recipes: state.recipes, staples, profile, goal, nutritionOf: (r) => estimateNutrition(r, getItemIndex()) }),
           messages: [{ role: "user", content: planUserPrompt({ wish, plan: PLAN, lockedDays }) }],
@@ -209,7 +208,7 @@ export function renderPlanner(container) {
         const parsed = coercePlanDays(extractJson(text), new Set(state.recipes.map((r) => r.id)));
         if (!parsed) { showNotice(t("planner.aiBad")); return; }
         for (const d of PLAN.days) {
-          if (d.locked || !parsed.days[d.day]) continue;
+          if (d.locked || d.cooked || !parsed.days[d.day]) continue;
           d.recipeId = parsed.days[d.day];
           delete d.leftoverOf;
         }
@@ -253,12 +252,37 @@ function paintDays(container) {
       paintDays(container);
     };
   });
+  el.querySelectorAll(".pd-cooked").forEach((b) => {
+    b.onclick = () => cookDay(PLAN.days.find((d) => d.day === b.closest(".plan-day").dataset.day), b, container);
+  });
   el.querySelectorAll(".pd-pick").forEach((b) => {
     b.onclick = () => {
       const day = b.closest(".plan-day").dataset.day;
       openPicker(day, container);
     };
   });
+}
+
+/**
+ * „Gekocht“ am geplanten Tag: wie „Heute gekocht“ im Rezept, einmal pro Tag. Der Knopf reagiert sofort; gemerkt wird
+ * der Tag, sobald das Rezept lokal gespeichert ist. Scheitert nur der Drive-Abgleich, zählt es trotzdem.
+ */
+async function cookDay(entry, btn, container) {
+  if (entry.cooked) return;
+  entry.cooked = true;
+  btn.disabled = true;
+  btn.textContent = t("planner.cookedDone");
+  let stored = false;
+  try {
+    await markCooked(entry.recipeId, { onStored: () => { stored = true; savePlan(); } });
+  } catch (e) {
+    if (!stored) {
+      delete entry.cooked;
+      savePlan();
+      paintDays(container);
+    }
+    showNotice(t("planner.cookedFailed", { e: e.message }));
+  }
 }
 
 /** Rezept-Picker: durchsuchbare Liste der Hauptgerichte. */
@@ -283,6 +307,7 @@ function openPicker(day, container) {
         entry.recipeId = row.dataset.pick;
         entry.locked = true; // manuell gewählt = gesperrt
         delete entry.leftoverOf;
+        delete entry.cooked;
         savePlan();
         close();
         paintDays(container);

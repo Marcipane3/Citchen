@@ -1,7 +1,7 @@
 // Flow 11 (niedrigere Priorität) — Wochenplan → Einkaufsliste: Woche erzeugen, Tag festhalten,
 // Rezept selbst wählen, Plan überlebt Neustart, Zutaten der Woche landen auf der Liste.
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, sheet, shoppingNames, addedSheet, goToList, answer, saveKey, tab } from "../support/app.js";
+import { openApp, sheet, shoppingNames, addedSheet, goToList, answer, saveKey, tab, idb, openRecipe } from "../support/app.js";
 
 const days = (page) => page.locator("#plan-days .plan-day");
 const dayName = (page, d) => page.locator(`.plan-day[data-day="${d}"] .pd-name`);
@@ -98,4 +98,67 @@ test("AI tweak: the wish is typed in the app, not in a browser pop-up", async ({
   await page.locator("#aiBtn").click();
   await expect(wishBox).toHaveValue("");
   expect(dev.dialogs).toEqual([]);
+});
+
+test("cooked: one tap on a planned day counts like “Cooked today”, once, and survives a restart", async ({ device, ai }) => {
+  const dev = await device();
+  const { page } = dev;
+  await openApp(page, "planner");
+  await page.locator("#leftoverChk").check(); // Di und Do sind Reste: dort gibt es nichts zu kochen
+  await page.locator("#genBtn").click();
+  await expect(days(page)).toHaveCount(7);
+  await expect(page.locator('.plan-day[data-day="Di"] .pd-cooked')).toHaveCount(0);
+  const day = page.locator('.plan-day[data-day="Mo"]');
+  const cooked = day.locator(".pd-cooked");
+  const id = await day.locator(".pd-recipe").getAttribute("data-open");
+  const name = await dayName(page, "Mo").textContent();
+  const before = await idb(page, "recipes", id);
+
+  await cooked.evaluate((b) => { b.click(); b.click(); }); // Doppeltipp zählt einmal
+  await expect(cooked).toHaveText("✓ Cooked");
+  await expect(cooked).toBeDisabled();
+  await expect.poll(async () => (await idb(page, "plans", "current")).days[0].cooked).toBe(true);
+  const after = await idb(page, "recipes", id);
+  expect(after.cookedCount).toBe((before.cookedCount || 0) + 1);
+  expect(after.lastCooked).toBe(await page.evaluate(() => new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" })));
+
+  await page.reload();
+  await expect(cooked).toBeDisabled();
+  await tab(page, "cookbook");
+  await expect((await openRecipe(page, name)).locator(".rmeta")).toContainText(`${after.cookedCount}`);
+  await page.keyboard.press("Escape");
+
+  // Die KI ändert einen gekochten Tag nicht mehr; ein selbst gewähltes neues Gericht ist wieder ungekocht.
+  await saveKey(page, "sk-ant-e2e-not-a-real-key");
+  await tab(page, "planner");
+  const other = snapshot("en").recipes.filter((r) => ["r01", "r02"].includes(r.id) && r.id !== id)[0];
+  ai.reply(JSON.stringify({ days: { Mo: other.id, Mi: other.id }, note: "" }));
+  await page.locator("#aiBtn").click();
+  await page.locator(".overlay.dlg .dlg-input").fill("Lighter");
+  await page.locator(".overlay.dlg .dlg-ok").click();
+  await expect(dayName(page, "Mi")).toHaveText(other.name);
+  await expect(dayName(page, "Mo")).toHaveText(name);
+  expect(JSON.stringify(ai.requests[0].body.messages)).toContain("Locked (do NOT change): Mo");
+
+  await day.locator(".pd-pick").click();
+  await (await sheet(page)).locator(`[data-pick="${other.id}"]`).click();
+  await expect(cooked).toHaveText("🍳 Cooked");
+  await expect(cooked).toBeEnabled();
+  expect((await idb(page, "recipes", id)).cookedCount).toBe(after.cookedCount);
+  expect(dev.dialogs).toEqual([]);
+});
+
+test("cooked: when the phone can’t store it, the day goes back to not cooked and says so", async ({ page }) => {
+  await openApp(page, "planner");
+  await page.locator("#genBtn").click();
+  await expect(days(page)).toHaveCount(7);
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...a) { if (this.name === "recipes") throw new Error("disk full"); return put.apply(this, a); };
+  });
+  const cooked = page.locator('.plan-day[data-day="Mo"] .pd-cooked');
+  await cooked.click();
+  await answer(page, "Couldn’t mark it as cooked");
+  await expect(cooked).toBeEnabled();
+  expect((await idb(page, "plans", "current")).days[0].cooked).toBeUndefined();
 });

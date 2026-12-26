@@ -227,10 +227,7 @@ export function openDetail(id) {
     btn.disabled = true;
     btn.textContent = t("detail.cookedDone");
     try {
-      await updateRecipe(r.id, (x) => {
-        x.lastCooked = new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" });
-        x.cookedCount = (x.cookedCount || 0) + 1;
-      });
+      await markCooked(r.id);
     } catch (err) { alert(err.message); }
     setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.textContent = t("detail.cookedToday"); } }, 1600);
   };
@@ -238,6 +235,14 @@ export function openDetail(id) {
     if (!confirm(t("detail.confirmDelete"))) return;
     try { await removeRecipe(r); close(); } catch (err) { alert(err.message); }
   };
+}
+
+/** „Heute gekocht“: Monat und Zähler am Rezept (auch für den Wochenplan). onStored wie bei updateRecipe. */
+export function markCooked(id, opts) {
+  return updateRecipe(id, (x) => {
+    x.lastCooked = new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" });
+    x.cookedCount = (x.cookedCount || 0) + 1;
+  }, opts);
 }
 
 /** Rezept löschen wie in der Detailansicht: Drive-Fotos aufräumen, dann das Rezept entfernen (auch für den Assistenten, #74). */
