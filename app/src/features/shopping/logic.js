@@ -853,6 +853,45 @@ export function originOf(row, { device = "" } = {}) {
   };
 }
 
+/* ---------- QW-5: gekaufte Frischware → Kühlschrankliste ---------- */
+
+const FRESH = new Set(["Gemüse", "Obst", "Milch & Eier", "Käse", "Fleisch & Fisch", "Vegetarisch", "Brot & Backwaren"]);
+// „Thunfisch (Dose)“, „Ingwerpulver“, „frozen spinach“ stehen im selben Gang wie die Frischware, gehören aber nicht in den Kühlschrank.
+const NOT_FRESH = /(?<!\p{L})(?:tk|dosen?|canned|tinned|frozen|dried|powder|getrocknet\p{L}*|tiefgek\p{L}*|gefroren\p{L}*)(?!\p{L})/iu;
+const MADE_OF = /(?:pulver|saft|juice|chips|crumbs|paniermehl|semmelbrösel|sauce|soße|jam|marmelade|cookies|kekse)(?!\p{L})/iu;
+// „lemon (juice)“, „Beeren (frisch oder TK)“, „Parmesan (optional)“: gekauft wird die frische Zutat.
+const PLAIN_NOTE = /\s*\((?:optional|[^)]*(?<!\p{L})(?:juice|zest|saft|abrieb|schale|fresh|frisch)(?!\p{L})[^)]*)\)/giu;
+
+/** Gehört diese Zeile in den Kühlschrank? Getipptes („Sonstiges“) wird am Namen erkannt, Unbekanntes bleibt auf der Liste. */
+function isFresh(row) {
+  const name = row.name.replace(PLAIN_NOTE, "");
+  if (NOT_FRESH.test(name) || MADE_OF.test(noBrackets(name)) || partsOf(row).some((p) => /^(?:can|jar)$/.test(unitKind(p.unit)))) return false;
+  const known = CATALOG.some((sec) => sec.name === row.cat);
+  return FRESH.has(known ? row.cat : ingMatchCat(name)?.cat);
+}
+
+/** Name für den Kühlschrank: „1 onion“ ist der Katalog-Artikel „Zwiebeln“; „Butter (vegan)“ bleibt, wie sie ist. */
+function fridgeName(row) {
+  const name = (row.nameDe || row.name).replace(PLAIN_NOTE, "").trim();
+  if (/\(/.test(name)) return row.name;
+  const key = sameKey(name);
+  for (const sec of CATALOG) for (const it of sec.items) if (sameKey(it.name) === key) return it.name;
+  return row.name.replace(PLAIN_NOTE, "").trim();
+}
+
+/** Menge einer Zeile für die Kühlschrankliste: "500g", "3"; "" bei einem Stück ohne Angabe. */
+function amountText(row) {
+  return hasAmount(row) || row.qty > 1 ? partsOf(row).map(fmtPart).join(" + ") : "";
+}
+
+/** Abgehakte Frischware der Liste → [{ id, label, name, menge, icon }] für stockFridge (lager/logic.js). */
+export function boughtFresh(items = []) {
+  return items.filter((x) => x.done && !x.deleted && isFresh(x)).map((x) => ({
+    id: x.id, label: x.name, name: fridgeName(x), menge: amountText(x),
+    icon: /^(?:📝|🛒|🍳)?$/u.test(x.icon || "") ? "" : x.icon, // allgemeine Symbole: der Kühlschrank sucht selbst eins
+  }));
+}
+
 const rowJson = (x) => JSON.stringify(x);
 
 /** Tiefe Kopie der Liste vor einer Aktion (für Rückgängig). */
