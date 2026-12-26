@@ -56,20 +56,25 @@ async function backupGermanFile(remote, fileId) {
   await db.kvSet(GERMAN_FILE_KEY, fileId);
 }
 
-let syncWait = 20_000;
+let syncWait = 5_000;
+const BUSY_RETRY = 15_000;
 /** Nur für Tests: wie lange (ms) ein Abgleich auf den eines anderen Fensters wartet. */
 export function setSyncWaitForTest(ms) { syncWait = ms; }
 
 /**
  * #290: Fenster gleichen nacheinander ab, nie zugleich — sonst schriebe das eine die Drive-Datei ohne das Rezept,
  * das das andere gerade hochgeladen hat, und der nächste Abgleich läse das als „auf Drive gelöscht“.
- * Hängt das andere Fenster, wird nach syncWait aufgegeben (lokal ist gespeichert, der nächste Abgleich holt es nach).
+ * Hängt das andere Fenster, wird nach syncWait aufgegeben und später nochmal abgeglichen. Kurz, weil das nächste
+ * Speichern in diesem Fenster so lange ansteht.
  */
 async function oneWindowAtATime(fn) {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
   if (!locks) return fn();
   const wait = new AbortController();
-  const timer = setTimeout(() => wait.abort(Object.assign(new Error("Ein anderes Fenster gleicht noch ab"), { busy: true })), syncWait);
+  const timer = setTimeout(() => {
+    wait.abort(Object.assign(new Error("Ein anderes Fenster gleicht noch ab"), { busy: true }));
+    engine.schedule(BUSY_RETRY);
+  }, syncWait);
   try { return await locks.request("citchen-recipe-sync", { signal: wait.signal }, () => { clearTimeout(timer); return fn(); }); }
   finally { clearTimeout(timer); }
 }

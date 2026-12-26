@@ -24,7 +24,7 @@
  *  - rule        Merge-Regel (siehe syncRules.js):
  *                  migrateMeta?(meta) → Patch | null
  *                  readLocal() → lokaler Stand
- *                  create({ local, meta, now }) → { content, apply(fileId) }
+ *                  create({ local, meta, now, currentMeta }) → { content, apply(fileId) }
  *                  merge({ local, remote, meta, now, currentMeta }) → { write: string|null, beforeWrite?(fileId), apply() }
  *                    beforeWrite läuft nur, wenn geschrieben wird; wirft es, wird nichts geschrieben.
  *                  apply… → { meta: Patch | fn(aktuelle Meta) → Patch, status, result, after?() }
@@ -118,7 +118,7 @@ export function createSyncEngine(cfg) {
     let plan, write;
     if (!fileId) {
       // Echter Erstlauf: Datei mit dem lokalen Stand anlegen.
-      plan = rule.create({ local, meta, now });
+      plan = rule.create({ local, meta, now, currentMeta: getMeta });
       fileId = await drive.createFile(plan.content, fileName);
     } else {
       const remote = await drive.readFile(fileId);

@@ -9,6 +9,7 @@ import { recipeSync, RECIPE_STATUS } from "../src/data/syncRules.js";
 import { createSyncEngine } from "../src/data/syncCore.js";
 import { withDefaults } from "../src/data/schema.js";
 import { sameCollection } from "../src/data/recipeMerge.js";
+import { buildStarterMap } from "../src/data/englishStarters.js";
 import { addRecipe, getRecipe, setRecipes, setSaveChangeForTest } from "../src/store.js";
 
 const recipe = (id, name, extra = {}) => withDefaults({ id, name, category: "Vegetarische Hauptgerichte", ingredients: ["1 Zutat"], steps: ["Kochen."], ...extra });
@@ -213,10 +214,10 @@ test("#290: first start in two windows: a recipe saved in one is not replaced by
 /* ---------- 2. Abgleich, während das andere Fenster speichert ---------- */
 
 /** Ein Abgleich mit Haken: `at[Schritt]` läuft einmal kurz vor diesem Zugriff = das andere Fenster. */
-function syncing(remote, at = {}) {
-  const st = { recipes: clone(START), base: clone(START), pending: null, backup: null, order: [] };
+function syncing(remote, at = {}, { local = START, base = local, source = "drive", fileId = "f1", starters } = {}) {
+  const st = { recipes: clone(local), base: clone(base), pending: null, backup: null, order: [] };
   const file = { recipes: clone(remote) };
-  let meta = { updated: "m0", source: "drive", fileId: "f1", dirty: false };
+  let meta = { updated: "m0", source, fileId, dirty: false };
   let retries = 0;
   const step = async (name) => { st.order.push(name); const fn = at[name]; delete at[name]; if (fn) await fn(); };
   const other = {
@@ -229,18 +230,20 @@ function syncing(remote, at = {}) {
     drive: {
       isSignedIn: () => true,
       readFile: async () => { await step("read"); return { version: 3, updated: "d", recipes: clone(file.recipes) }; },
+      createFile: async (s) => { await step("write"); file.recipes = JSON.parse(s).recipes; return "f1"; },
       updateFile: async (_id, s) => { await step("write"); file.recipes = JSON.parse(s).recipes; },
     },
     kv: { get: async () => clone(meta), update: async (_k, fn) => { await step("meta"); meta = fn(clone(meta)); return clone(meta); } },
     rule: recipeSync({
       store: {
-        readAll: async () => clone(st.recipes),
+        readAll: async () => { await step("local"); return clone(st.recipes); },
         update: async (fn) => { await step("update"); st.recipes = clone(fn(clone(st.recipes))); return clone(st.recipes); },
         getBase: async () => clone(st.base), setBase: async (r) => { await step("base"); st.base = clone(r); st.pending = null; },
         getPendingBase: async () => clone(st.pending), setPendingBase: async (r) => { st.pending = clone(r); },
         backup: async (r) => { st.backup = clone(r); },
       },
       onRetry: () => { retries++; },
+      starters: async () => starters,
     }),
   });
   return { st, file, other, engine, meta: () => meta, retries: () => retries, names: () => namesOf(st.recipes), driveNames: () => namesOf(file.recipes) };
@@ -308,4 +311,96 @@ test("#290: the app is closed between the two local writes of a sync → Drive's
   assertDeepEqual(s.names(), want);
   assertDeepEqual(s.driveNames(), want);
   assert(sameCollection(s.st.recipes, s.st.base));
+});
+
+/* ---------- Funde der Prüfung ---------- */
+
+for (const source of ["drive", undefined]) {
+  test(`#290: no known base (source ${source}) and the other window's save lands around the start of the sync → its recipe stays`, async () => {
+    const at = {};
+    const many = [...START, ...["a", "b", "c", "d", "e", "f"].map((x) => recipe("r-" + x, "Rezept " + x))];
+    const s = syncing(many, at, { local: many, base: null, source });
+    at.local = () => s.other.store(add(recipe("r3", "Lasagne")));
+    at.read = () => s.other.mark();
+    await s.engine.sync();
+    assert(s.names().includes("Lasagne"), "auf dem Gerät");
+    assertEqual(s.retries(), 1);
+    await s.engine.sync();
+    for (const names of [s.names(), s.driveNames()]) { assert(names.includes("Lasagne")); assertEqual(names.length, 9); }
+  });
+}
+
+test("#290: the other window saves during the very first upload → synced again soon, nothing is reported as synced", async () => {
+  const at = {};
+  const s = syncing([], at, { source: "snapshot", fileId: null });
+  at.write = () => s.other.save(add(recipe("r3", "Lasagne")));
+  await s.engine.sync();
+  assertEqual(s.engine.getStatus(), RECIPE_STATUS.savedPending);
+  assertEqual(s.retries(), 1);
+  assertEqual(s.meta().dirty, true);
+  await s.engine.sync();
+  assertDeepEqual(s.driveNames(), ["Curry", "Lasagne", "Suppe"]);
+});
+
+const TWINS = { mine: recipe("n", "Meins", { ingredients: ["mein"] }), partner: recipe("n", "Partner", { ingredients: ["partner"] }) };
+test("#290: two different recipes share an id (#49) and the other window edits ours → they are not mixed", async () => {
+  const at = {};
+  const s = syncing([...START, TWINS.partner], at, { local: [TWINS.mine, ...START], base: START });
+  at.update = () => s.other.save(rename("n", "Meins geändert"));
+  await s.engine.sync(); await s.engine.sync();
+  for (const list of [s.st.recipes, s.file.recipes]) {
+    assertDeepEqual(namesOf(list), ["Curry", "Meins geändert", "Partner", "Suppe"]);
+    assertDeepEqual(list.find((r) => r.name === "Partner").ingredients, ["partner"]);
+    assertDeepEqual(list.find((r) => r.name === "Meins geändert").ingredients, ["mein"]);
+  }
+});
+test("#290: … and the other window deletes ours → only the partner's recipe stays", async () => {
+  const at = {};
+  const s = syncing([...START, TWINS.partner], at, { local: [TWINS.mine, ...START], base: START });
+  at.update = () => s.other.save((l) => l.filter((r) => r.id !== "n"));
+  await s.engine.sync(); await s.engine.sync();
+  for (const list of [s.st.recipes, s.file.recipes]) assertDeepEqual(namesOf(list), ["Curry", "Partner", "Suppe"]);
+});
+
+const GERMAN = recipe("r01", "Suppe deutsch", { ingredients: ["1 Zwiebel"], steps: ["Kochen."], tips: "Heiß" });
+const ENGLISH = recipe("r01", "English soup", { ingredients: ["1 onion"], steps: ["Boil."], tips: "Hot" });
+const STARTER = { local: [GERMAN, START[0]], starters: buildStarterMap([GERMAN], [ENGLISH]) };
+test("#290: a German starter turns English (#197) while the other window renames it → it is never half translated", async () => {
+  const at = {};
+  const s = syncing(STARTER.local, at, STARTER);
+  at.update = () => s.other.save(rename("r01", "Meine Suppe"));
+  await s.engine.sync(); await s.engine.sync();
+  for (const list of [s.st.recipes, s.file.recipes]) {
+    const r = list.find((x) => x.id === "r01");
+    assertDeepEqual([r.name, r.ingredients, r.steps, r.tips], ["Meine Suppe", ["1 Zwiebel"], ["Kochen."], "Heiß"]);
+  }
+});
+test("#290: … while the other window deletes it → it stays deleted", async () => {
+  const at = {};
+  const s = syncing(STARTER.local, at, STARTER);
+  at.update = () => s.other.save((l) => l.filter((r) => r.id !== "r01"));
+  await s.engine.sync(); await s.engine.sync();
+  for (const list of [s.st.recipes, s.file.recipes]) assertDeepEqual(namesOf(list), ["Curry"]);
+});
+
+test("#290: the other window imports the recipe that Drive just brought → the partner's ♥ and rating stay", async () => {
+  const at = {};
+  const s = syncing([...START, recipe("d1", "Pizza", { favorite: true, rating: 5 })], at);
+  at.update = () => s.other.save(add(recipe("d1", "Pizza")));
+  await s.engine.sync(); await s.engine.sync();
+  const r = s.st.recipes.filter((x) => x.name === "Pizza");
+  assertEqual(r.length, 1);
+  assertDeepEqual([r[0].favorite, r[0].rating], [true, 5]);
+});
+
+test("#290: a recipe that cannot be stored (full storage) leaves every recipe in place", async () => {
+  await withWindows({}, async ({ one }) => {
+    stores.get("recipes").onPut = (v) => { if (v.id === "r2") throw new Error("quota"); };
+    try {
+      let error = null;
+      await one.saveChange(add(recipe("r3", "Lasagne"))).catch((e) => { error = e; });
+      assert(error, "der Fehler kommt an");
+    } finally { delete stores.get("recipes").onPut; }
+    assertDeepEqual(await local(), ["Curry", "Suppe"]);
+  });
 });
