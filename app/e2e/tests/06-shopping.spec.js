@@ -235,3 +235,26 @@ test("T9 / UX-14: Ergebnis-Blatt „Rückgängig“ → die Liste ist wie vorher
   await expect.poll(() => shoppingNames(page)).toEqual(["Ginger"]);
   await expect(page.locator("#shop-list .sl-name")).toHaveText(/^Ginger$/);
 });
+
+test("Listen-Aktionen: „Remove done“, „Clear all“ und „Share“ stehen als gleich hohe Knöpfe in einer Reihe, auch auf 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await openApp(page, "shopping");
+  for (const n of ["Hafermilch", "Brot"]) {
+    await page.locator("#shop-custom").fill(n);
+    await page.locator("#shop-custom").press("Enter");
+  }
+  await row(page, "Brot").locator(".sl-name").click();
+  await expect(page.locator(".sl-actions button")).toHaveText(["Remove done", "Clear all", "📤 Share"]);
+  const boxes = await page.locator(".sl-actions button").evaluateAll((bs) => bs.map((b) => {
+    const r = b.getBoundingClientRect();
+    return { top: r.top, height: r.height, right: r.right, line: getComputedStyle(b).textDecorationLine, border: getComputedStyle(b).borderTopStyle };
+  }));
+  for (const b of boxes) {
+    expect(b.top).toBe(boxes[0].top);
+    expect(b.height).toBe(boxes[0].height);
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.right).toBeLessThanOrEqual(320);
+    expect(b.line).toBe("none");
+    expect(b.border).toBe("solid");
+  }
+});

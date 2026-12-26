@@ -237,12 +237,8 @@ label.check input { width: auto; }
 .shop-add input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 15px; background: var(--card); color: var(--ink); outline: none; }
 .shop-add input:focus { outline: 2px solid var(--accent); }
 .add-custom { flex-shrink: 0; background: var(--accent-fill); color: var(--on-accent); border: none; border-radius: 12px; padding: 0 14px; font-weight: 700; font-size: 14px; }
-.sl-top { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 2px; }
+.sl-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0 2px; }
 .sl-title { font-family: var(--font-display); font-size: 19px; font-weight: 600; }
-.sl-clear { background: none; border: none; color: var(--accent); font-weight: 700; font-size: 13px; text-decoration: underline; }
-.sl-actions { display: flex; gap: 12px; align-items: center; }
-.sl-clear-all { background: none; border: none; color: var(--muted); font-weight: 700; font-size: 13px; text-decoration: underline; }
-.sl-share { background: none; border: none; color: var(--accent); font-weight: 700; font-size: 13px; text-decoration: underline; }
 /* v2.11: Sync-/Partner-Karte. Alle Knöpfe explizit mit Theme-Farben — vorher erbten sie die
    helle Schrift des Dark-Themes auf weißem Browser-Standard-Hintergrund (unlesbar). */
 .sl-sync { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--radius-m); padding: 12px 14px; margin: 0 0 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -273,7 +269,7 @@ label.check input { width: auto; }
 .sheet .sl-field input { width: 100%; min-height: 44px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 12px; font-size: 15px; background: var(--paper); color: var(--ink); }
 .sl-fine { font-size: 12.5px; margin-top: 12px; }
 .sl-undo-btn { background: var(--accent-fill); color: var(--on-accent); border: none; border-radius: 9px; padding: 7px 14px; font-weight: 700; }
-.sl-sort { display: flex; gap: 6px; margin: 8px 0 4px; }
+.sl-sort { display: flex; gap: 6px; }
 .sl-sortbtn { background: var(--card); border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--muted-strong); }
 .sl-sortbtn.on { border-color: var(--accent); color: var(--accent); background: var(--line-soft); }
 .sl-cat { font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 14px 0 4px; }
@@ -478,9 +474,9 @@ body.no-tabbar .tabbar { display: none; }
 .sl-item.done .sl-origin { opacity: .7; }
 /* UX-13: ✕ weg vom + (vorher 6px Abstand) */
 .sl-rm { margin-left: 14px; }
-/* UX-13: Kopf-Aktionen mit 44px-Tippfläche */
-.sl-clear, .sl-clear-all, .sl-share { min-height: 44px; padding: 0 4px; }
-.sl-actions { gap: 8px; }
+/* Aktionen der Liste: eine Reihe gleicher Knöpfe wie in der Sync-Karte (44px über .sl-btn) */
+.sl-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.sl-actions .sl-btn { flex: 1 1 auto; padding: 0 10px; font-size: 13px; white-space: nowrap; }
 .snack {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 30;
   bottom: calc(12px + var(--tabbar-h) + env(safe-area-inset-bottom));

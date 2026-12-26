@@ -175,7 +175,7 @@ export const DICT = {
     empty: "empty", open: "{n} open", openDone: "{n} open · {d} done",
     emptyList: "List is empty.<br>Tap items below, add your own above —<br>or generate from the <a href=\"#/planner\">meal plan</a>.",
     addHeading: "Add", results: "Search results", nothingFound: "Nothing found.<br>Use “Add your own” above.",
-    share: "📤 As text", shareTitle: "🛒 Shopping list", copied: "✓ Copied",
+    share: "📤 Share", shareTitle: "🛒 Shopping list", copied: "✓ Copied",
     refresh: "Refresh shopping list",
     linkPartner: "👥 Choose shared list", unlinkPartner: "Disconnect",
     partnerBtn: "👥 Share with partner",

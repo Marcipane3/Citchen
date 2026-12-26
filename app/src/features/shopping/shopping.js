@@ -465,7 +465,12 @@ function paintList(container) {
     <button class="sl-sortbtn ${sortMode === "aisle" ? "on" : ""}" data-sort="aisle">${t("shopping.sortAisle")}</button>
     <button class="sl-sortbtn ${sortMode === "alpha" ? "on" : ""}" data-sort="alpha">${t("shopping.sortAlpha")}</button>
   </div>`;
-  let html = `<div class="sl-top"><div class="sl-title">${t("shopping.myList")}</div><div class="sl-actions">${doneCount ? `<button class="sl-clear">${t("shopping.clearDone")}</button>` : ""}<button class="sl-clear-all">${t("shopping.clearAll")}</button><button class="sl-share">${t("shopping.share")}</button></div></div>${sortBar}`;
+  const actions = `<div class="sl-actions">
+    ${doneCount ? `<button class="sl-btn sl-clear">${t("shopping.clearDone")}</button>` : ""}
+    <button class="sl-btn sl-clear-all">${t("shopping.clearAll")}</button>
+    <button class="sl-btn sl-share">${t("shopping.share")}</button>
+  </div>`;
+  let html = `<div class="sl-top"><div class="sl-title">${t("shopping.myList")}</div>${sortBar}</div>${actions}`;
 
   const indexed = ITEMS.map((it, i) => ({ it, i })).filter(({ it }) => !it.deleted);
   if (sortMode === "alpha") {
