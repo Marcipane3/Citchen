@@ -269,6 +269,7 @@ export const DICT = {
       leftN: "{n} photo(s) not read. They stay selected, so you can try again.",
       loading: "Loading photos… {i} / {n}",
       max: "At most {n} photos at a time. The rest were left out.",
+      notStored: "The recipes below could not be stored, probably because this phone is full. They are only on this screen: free up some space, then save them. Until then the photos are kept and no more are read.",
       keepOpen: "Keep the app open. Finished recipes are kept even if you stop halfway.",
       discard: "Discard the rest",
       discardConfirm: "Discard the drafts you have not saved?",
