@@ -110,6 +110,8 @@ export function renderAssistant(container) {
   };
   container.querySelector("#ai-send").onclick = send;
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } });
+  // Beim Tippen rutscht die Leiste, sobald das Feld den Fokus verliert — der Tipp ginge daneben. Also Fokus halten.
+  container.querySelector(".ai-inputbar").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
   const detach = container.querySelector("#ai-detach");
   if (detach) detach.onclick = () => { attachedId = null; renderAssistant(container); };
   if (attachedId) input.focus();
@@ -221,11 +223,11 @@ async function ask(container, displayText, apiPrompt, used = {}) {
     const fridge = await getFridge();
     // Q4.2: eigene Anweisungen aus den Einstellungen (Default = unverändert); der Planner nutzt sie nicht.
     const system = buildSystemPrompt({ recipes: state.recipes, staples, fridge, profile, goal, template, language });
-    history.push({ role: "user", content: withOptions(apiPrompt, used) });
-    if (history.length > 12) history = history.slice(-12); // Verlauf begrenzen
+    // Erst mit der Antwort in den Verlauf: sonst gälten die Vorgaben einer gescheiterten Anfrage in der nächsten weiter.
+    const messages = [...history, { role: "user", content: withOptions(apiPrompt, used) }].slice(-11); // begrenzt; beginnt immer mit "user"
     // Q2: System-Prompt (Profil + Vorrat + Kochbuch) bleibt im Gespräch gleich → aus dem Cache.
-    const { text } = await complete({ system, messages: history, cacheSystem: true, action: "assistant" });
-    history.push({ role: "assistant", content: text });
+    const { text } = await complete({ system, messages, cacheSystem: true, action: "assistant" });
+    history = [...messages, { role: "assistant", content: text }];
     chatLog.push({ who: "ai", html: renderAnswer(text, used), used });
   } catch (e) {
     chatLog.push({ who: "ai", html: `<span style="color:var(--danger)">${aiErrorHtml(e)}</span>` });
@@ -430,7 +432,9 @@ function wireChat(container) {
     b.onclick = () => openDetail(b.dataset.openRecipe);
   });
   container.querySelectorAll("[data-elaborate]").forEach((b) => {
-    b.onclick = () => ask(container, `${t("assistant.elaborate")}: ${b.dataset.elaborate}`, elaborateUserPrompt(b.dataset.elaborate), chatLog[Number(b.closest(".ai-msg")?.dataset.i)]?.used);
+    // Die Vorgaben der Vorschläge gelten weiter; was seitdem gewählt wurde, gewinnt.
+    b.onclick = () => ask(container, `${t("assistant.elaborate")}: ${b.dataset.elaborate}`, elaborateUserPrompt(b.dataset.elaborate),
+      { ...chatLog[Number(b.closest(".ai-msg")?.dataset.i)]?.used, ...options });
   });
   container.querySelectorAll("[data-save-recipe]").forEach((b) => {
     b.onclick = async () => {

@@ -111,3 +111,41 @@ test("language of the AI: chosen in the AI settings, survives a reload, reaches 
   await page.locator("#set-ai-lang").selectOption("en");
   await expect(page.locator("#ai-lang-status")).toContainText("English");
 });
+
+test("a failed question leaves nothing behind; options picked after the ideas count when fleshing one out", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page, KEY);
+  await tab(page, "assistant");
+  await pick(page, "diet.vegan");
+  ai.reply({ status: 400, error: "broken" });
+  await page.locator("#ai-input").fill("dinner?");
+  await page.locator("#ai-send").click();
+  await expect(page.locator(".ai-msg.ai")).toHaveCount(1);
+  await page.locator("#ai-opt-clear").click();
+  ai.reply(answer({ type: "suggestions", intro: "", items: [{ id: null, name: "Feta toast", reason: "y" }] }));
+  await page.locator("#ai-input").fill("lunch?");
+  await page.locator("#ai-send").click();
+  await expect(page.locator("[data-elaborate]")).toBeVisible();
+  expect(ai.requests.at(-1).body.messages).toHaveLength(1);
+  expect(lastMessage(ai)).toBe("lunch?");
+
+  await pick(page, "servings.2");
+  ai.reply(answer({ type: "text", text: "done" }));
+  await page.locator("[data-elaborate]").click();
+  await expect(page.locator(".ai-msg.ai").last()).toHaveText("done");
+  expect(lastMessage(ai)).toContain(`"servings":"2"`);
+});
+
+test("while typing, one tap on Options opens them", async ({ device, ai }) => {
+  const { page } = await device({ hasTouch: true, isMobile: true });
+  await openApp(page);
+  await saveKey(page, KEY);
+  await tab(page, "assistant");
+  await page.locator("#ai-input").tap();
+  await page.locator("#ai-input").fill("feta");
+  await expect(page.locator("body")).toHaveClass(/typing/);
+  const box = await page.locator("#ai-opt-toggle").boundingBox();
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.locator("#ai-opt-panel")).toBeVisible();
+  await expect(page.locator("#ai-input")).toHaveValue("feta");
+});

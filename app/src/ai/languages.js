@@ -23,5 +23,5 @@ export const cleanLanguage = (id) => (AI_LANGUAGES.some((l) => l.id === id) ? id
 
 export const languageName = (id) => AI_LANGUAGES.find((l) => l.id === cleanLanguage(id)).name;
 
-/** Was auch in anderen Sprachen englisch bleibt, weil die App es liest: Küche/Saison (Filter), „X min“ (Timer), Tipps-Labels. */
-export const LANGUAGE_EXCEPTIONS = `Keep these exactly as described, because the app reads them: the fixed codes, "cuisine" and "season" in English, times as "X min", and the labels "Topping:", "Swap:" and "Everyday upgrade:" in "tips".`;
+/** Was auch in anderen Sprachen englisch bleibt, weil die App es liest: Küche/Saison (Filter), „X min“ (Timer), Einheiten (Einkaufsliste), Tipps-Labels. */
+export const LANGUAGE_EXCEPTIONS = `Keep these exactly as described, because the app reads them: the fixed codes, "cuisine" and "season" in English, times as "X min", units only as "g", "kg", "ml", "l", "tsp" and "tbsp", and the labels "Topping:", "Swap:" and "Everyday upgrade:" in "tips".`;

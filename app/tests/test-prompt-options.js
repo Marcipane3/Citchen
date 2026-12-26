@@ -64,6 +64,7 @@ test("optionMisses: meldet zu lang, andere Schwierigkeit, falsche Portionen — 
   assertDeepEqual(optionMisses(o, r).map((m) => m.option), ["time", "difficulty"], "gespeicherte Rezepte rechnet die App um");
   assertDeepEqual(optionMisses(o, { totalTime: 20, difficulty: "einfach", servings: "~2" }, { isNew: true }), []);
   assertDeepEqual(optionMisses(o, { time: "", servings: "" }, { isNew: true }), []);
+  for (const servings of ["1 cake (8 slices)", "2-3", "1–2", "~2"]) assertDeepEqual(optionMisses(o, { servings }, { isNew: true }), [], servings);
   assertDeepEqual(optionMisses({ time: "any" }, { totalTime: 300 }), []);
   assertDeepEqual(optionMisses({}, r, { isNew: true }), []);
 });
@@ -78,7 +79,7 @@ test("Sprache: jede andere gilt für Antworten und neue Rezepte, mit und ohne ei
   for (const { id, name } of AI_LANGUAGES.filter((l) => l.id !== "en")) {
     const sys = buildSystemPrompt({ ...ARGS, language: id });
     assert(sys.includes(`ALWAYS answer in ${name}, short`), name);
-    assert(sys.includes(`cuisine, season) in ${name} too`), name);
+    assert(sys.includes(`ingredients, steps, tips) in ${name} too`), name);
     assert(sys.endsWith(appendedFixedPart(id)) && sys.includes(`5. Write everything the user reads in ${name}`), name);
     // Alte eigene Vorlage mit fest eingetragenem „English“: die Regel dahinter gewinnt.
     const old = buildSystemPrompt({ ...ARGS, language: id, template: DEFAULT_INSTRUCTIONS.replaceAll("{language}", "English") });
@@ -89,7 +90,7 @@ test("Sprache: jede andere gilt für Antworten und neue Rezepte, mit und ohne ei
 test("Sprache: Fotos, Links, Text und Ideen folgen der Wahl; Codes und Timer-Zeiten bleiben lesbar für die App", () => {
   for (const build of [(l) => buildCapturePrompt("x", { language: l }), (l) => buildBulkPrompt({ language: l }), (l) => buildBulkPrompt({ pages: 1, language: l }), (l) => buildBulkPrompt({ generate: true, language: l })]) {
     assert(build(undefined).endsWith("- Write everything in English, also when the source is in another language."));
-    assert(build("da").includes("Write everything in Danish") && build("da").includes(`"X min"`));
+    assert(build("da").includes("Write everything in Danish") && build("da").includes(`"X min"`) && build("da").includes(`"tsp" and "tbsp"`));
   }
   assertEqual(languageName("de"), "German");
 });

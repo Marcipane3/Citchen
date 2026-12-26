@@ -172,11 +172,13 @@ Spices only: ${p.spices}. Other spices count as to be bought.`,
       ? `FRESH IN THE FRIDGE (available now — use up first):
 ${fridge.map((f) => (f.menge ? `${fridgeLabel(f.name)} (${f.menge})` : fridgeLabel(f.name))).join(", ")}`
       : "",
-    recipes: `COOKBOOK (id|name|category|minutes|effort|cuisine|…):
+    recipes: `COOKBOOK (id|name|category|minutes|effort|difficulty|cuisine|…):
 ${buildCollectionContext(recipes)}`,
     language: languageName(language),
   };
   let text = custom ? template : DEFAULT_INSTRUCTIONS;
+  // Küche und Saison bleiben immer englisch (Filter), siehe LANGUAGE_EXCEPTIONS.
+  if (!isEnglish(language)) text = text.replace("tips, cuisine, season) in {language}", "tips) in {language}");
   if (!blocks.fridge) {
     // Leerer Kühlschrank: eine Zeile, die nur aus {fridge} besteht, fällt samt ihrer Leerzeilen weg.
     text = text

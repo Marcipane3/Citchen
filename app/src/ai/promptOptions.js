@@ -100,8 +100,10 @@ export function optionMisses(options, recipe, { isNew = false } = {}) {
   if (o.time && o.time !== "any" && min > Number(o.time)) out.push({ option: "time", value: min });
   if (o.difficulty && recipe.difficulty && recipe.difficulty !== DIFFICULTY_CODE[o.difficulty]) out.push({ option: "difficulty", value: recipe.difficulty });
   if (isNew && o.servings) {
-    const n = String(recipe.servings || "").match(/\d+/);
-    if (n && n[0] !== o.servings) out.push({ option: "servings", value: recipe.servings });
+    // Nur „4“, „~4“ oder „3–4“ lassen sich vergleichen, „1 cake (8 slices)“ nicht.
+    const m = String(recipe.servings || "").match(/^~?\s*(\d+)(?:\s*[-–]\s*(\d+))?$/);
+    const n = Number(o.servings);
+    if (m && (n < Number(m[1]) || n > Number(m[2] || m[1]))) out.push({ option: "servings", value: recipe.servings });
   }
   return out;
 }
