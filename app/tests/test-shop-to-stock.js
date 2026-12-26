@@ -10,7 +10,7 @@ const master = JSON.parse(readFileSync(new URL("../data/ingredients.json", impor
 const index = bilingualIndex(buildIndex(master), buildIndex(master, "en"));
 let n = 0;
 const row = (name, cat, extra = {}) => ({ id: "s" + ++n, name, cat, icon: "🛒", qty: 1, done: true, amount: null, unit: null, deleted: false, ...extra });
-const names = (rows) => boughtFresh(rows).map((x) => x.name).join();
+const names = (rows) => boughtFresh(rows).map((x) => x.label).join();
 
 test("QW-5: only ticked-off fresh food is offered; pantry goods, household items, open and deleted rows are not", () => {
   assertEqual(names([
@@ -74,4 +74,27 @@ test("QW-5: a catalogue tile is stored under its German name and shown in Englis
   assertEqual(fridge[0].name, "Paprika");
   assertEqual(fridgeLabel(fridge[0].name), "Bell pepper");
   assert(fridge[0].icon === "🫑");
+});
+
+test("QW-5: a recipe's wording finds the leftover of the same item; another product keeps its own row", () => {
+  const put = (inFridge, line) => {
+    const items = aggregateIngredients([{ id: "r", ingredients: [line] }], { index }).items.map((x) => ({ ...x, id: "i", done: true }));
+    return stockFridge([{ name: inFridge, menge: "4", icon: "" }], boughtFresh(items)).fridge.map((f) => `${f.name} ${f.menge}`).join(" | ");
+  };
+  assertEqual(put("Zwiebeln", "1 onion 🛒"), "Zwiebeln 4 + 1");
+  assertEqual(put("Karotten", "1 Karotte 🛒"), "Karotten 4 + 1");
+  assertEqual(put("Kartoffeln", "1 potato 🛒"), "Kartoffeln 4 + 1");
+  assertEqual(put("Parmesan", "50 g Parmesan (optional) 🛒"), "Parmesan 4 + 50g");
+  assertEqual(put("Butter", "50 g Butter (vegan) 🛒"), "Butter 4 | Butter (vegan) 50g");
+});
+
+test("QW-5: lemons for juice and berries “fresh or frozen” are fresh food", () => {
+  assertEqual(boughtFresh([
+    row("lemon (juice)", "Obst"), row("lemons (juice & zest)", "Obst"), row("Zitrone (Saft)", "Obst"),
+    row("berries (fresh or frozen)", "Obst"), row("Beeren (frisch oder TK)", "Obst"), row("berries (frozen)", "Obst"),
+  ]).length, 5);
+});
+
+test("QW-5: typed snacks, sauces and jams are not fresh food", () => {
+  assertEqual(names(["potato chips", "Kartoffelchips", "breadcrumbs", "Paniermehl", "apple sauce", "strawberry jam", "butter cookies", "gefrorene Beeren"].map((x) => row(x, "Sonstiges"))), "");
 });

@@ -500,7 +500,7 @@ function paintList(container) {
   }
   // Unter der Liste: beim Abhaken darf nichts über den Zeilen aufgehen und sie verschieben (UX-12).
   const fresh = boughtFresh(visible);
-  if (fresh.length) html += `<div class="sl-stock"><button class="btn-sec sl-wide sl-to-stock">${tn("shopping.toStock", fresh.length)}</button><p class="set-note">${esc(fresh.map((x) => x.name).join(", "))}</p></div>`;
+  if (fresh.length) html += `<div class="sl-stock"><button class="btn-sec sl-wide sl-to-stock">${tn("shopping.toStock", fresh.length)}</button><p class="set-note">${esc(fresh.map((x) => x.label).join(", "))}</p></div>`;
   el.innerHTML = html;
 
   // Jede Änderung → touch(), sonst übernimmt der Partner-Sync sie nicht.

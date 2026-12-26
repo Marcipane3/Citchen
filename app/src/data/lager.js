@@ -17,7 +17,6 @@ export async function getFridge() {
   const f = await db.kvGet(FRIDGE_KEY, null);
   return Array.isArray(f) ? f : [];
 }
-export async function setFridge(fridge) { await db.kvSet(FRIDGE_KEY, fridge); }
 /** Kühlschrank atomar ändern: fn(aktuelle Liste) → neue Liste. */
 export async function updateFridge(fn) {
   await db.kvUpdate(FRIDGE_KEY, (f) => fn(Array.isArray(f) ? f : []), null);

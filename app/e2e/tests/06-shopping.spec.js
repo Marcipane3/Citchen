@@ -277,3 +277,28 @@ test("QW-5: ticked-off fresh food moves to the fridge list with one tap, and Und
   await tab(page, "lager");
   await expect(page.locator("#fridge-list .fi-name")).toHaveText(["Carrots", "Milk"]);
 });
+
+test("QW-5: Stock open in a second window keeps what was just moved in; an icon from a shared list is only text", async ({ page }) => {
+  await openApp(page, "lager");
+  await page.locator("#fridge-name").fill("Feta");
+  await page.locator("#fridge-add").click();
+  const other = await page.context().newPage();
+  await openApp(other, "shopping");
+  await other.locator("#shop-custom").fill("Milk");
+  await other.locator("#shop-custom").press("Enter");
+  await expect.poll(async () => (await idb(other, "lists", "current"))?.items.length).toBe(1);
+  await other.evaluate(async () => {
+    const db = await import("/app/src/data/db.js");
+    await db.update("lists", "current", (l) => ({ ...l, items: l.items.map((x) => ({ ...x, icon: "<textarea>" })) }));
+  });
+  await other.reload();
+  await row(other, "Milk").locator(".sl-name").click();
+  await other.locator(".sl-to-stock").click();
+  await expect(other.locator("#shop-snack")).toContainText("1 item moved");
+
+  await page.locator("#fridge-list .fi-used").click(); // dieses Fenster kennt nur Feta
+  await expect.poll(async () => (await idb(page, "kv", "lagerFridge")).value.map((f) => f.name)).toEqual(["Milch"]);
+  await tab(other, "lager");
+  await expect(other.locator("#fridge-list .fi-ic")).toHaveText("<textarea>");
+  await expect(other.locator("#fridge-list .fi-used")).toBeVisible();
+});
