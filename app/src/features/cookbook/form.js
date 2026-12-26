@@ -107,7 +107,10 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
   const readForm = () => {
     const pairs = getIng();
     const picks = {}; // Zeilentext → gewählte Stamm-ID (#164)
-    for (const p of pairs) if (p.ing) picks[p.line] = p.ing;
+    for (const p of pairs) {
+      const ing = p.ing || restored?.picks?.[p.line]; // vor dem Neuladen gewählt
+      if (ing) picks[p.line] = ing;
+    }
     const fields = {
       name: el.querySelector("#f-name").value.trim(),
       category: el.querySelector("#f-cat").value,
@@ -134,10 +137,12 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
   let stored = false;
   function keepUnfinished(e) {
     if (stored || (e.type === "visibilitychange" && document.visibilityState !== "hidden")) return;
-    const { fields } = readForm();
+    const { fields, picks } = readForm();
     if (!Object.keys(changedFields(opened, fields)).length) { dropUnfinished(formId); return; }
-    putUnfinished({ id: formId, editId: ed ? ed.id : undefined, from: draft && existing ? JSON.stringify(existing) : undefined, opened, fields });
+    putUnfinished({ id: formId, editId: ed ? ed.id : undefined, from: restored ? restored.from : draft && existing ? JSON.stringify(existing) : undefined, opened, fields, picks });
   }
+  /** Lokal gespeichert, auch wenn der Drive-Abgleich noch läuft: nicht mehr zum Weitermachen anbieten. */
+  const formStored = () => { stored = true; dropUnfinished(formId); };
   document.addEventListener("visibilitychange", keepUnfinished);
   window.addEventListener("pagehide", keepUnfinished);
 
@@ -176,13 +181,13 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
           Object.assign(x, repairedFields(x, fields), changed); // Ungültiges ersetzt das Formular immer, sonst scheitert jedes Speichern
           const items = itemsForSave(x, index, picks);
           if (items) x.items = items;
-        });
+        }, { onStored: formStored });
         close();
         openDetail(ed.id); // v1-Verhalten: zurück zur Rezeptansicht
       } else {
         const items = itemsForSave(fields, index, picks);
         const saved = await addRecipe(items ? { ...fields, items } : fields, {
-          onStored: () => { stored = true; dropUnfinished(formId); return onStored && onStored(); },
+          onStored: () => { formStored(); return onStored && onStored(); },
         });
         close();
         if (draft) openDetail(saved.id); // Review-Flow: das Ergebnis direkt zeigen

@@ -20,7 +20,14 @@ let drafts = null;
 let activeReview = null;
 let kept = { book: "", photos: [] }; // noch nicht gelesene Fotos beim Verlassen der Ansicht (z. B. um den KI-Schlüssel einzutragen)
 let restored = false;  // gesicherte Fotos von vor dem Neuladen schon geholt? (#281)
-let activeView = null; // { giveBack(photos) } der offenen Ansicht
+let activeView = null; // offene Ansicht: { book(), unread(), giveBack(photos, book), collect() }
+const runs = new Set(); // laufende Lese-Vorgänge: { rest } — was davon noch nicht gelesen ist
+
+/** Alles Ungelesene sichern: laufende Vorgänge (auch aus einer verlassenen Ansicht) und die Auswahl. */
+const saveAll = () => savePicked({
+  book: activeView ? activeView.book() : kept.book,
+  photos: [...[...runs].flatMap((r) => r.rest), ...(activeView ? activeView.unread() : kept.photos)],
+});
 
 async function loadDrafts() {
   if (!drafts) {
@@ -98,9 +105,8 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     for (const p of photos) if (!next.some((n) => n.thumb === p.thumb)) URL.revokeObjectURL(p.thumb);
     photos = next;
     paint();
-    save();
+    saveAll();
   }
-  const save = (list = photos) => savePicked({ book: bookInput.value, photos: list });
 
   function paint() {
     runBtn.style.display = clearBtn.style.display = photos.length ? "" : "none";
@@ -122,7 +128,7 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
         if (ui.isRunning()) return;
         photos[+b.dataset.i].joined = !photos[+b.dataset.i].joined;
         paint();
-        save();
+        saveAll();
       };
     });
     runBtn.textContent = t("capture.photos.run", { n: photos.length, usd: estimateCost(groups).toFixed(2) });
@@ -158,7 +164,13 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
   card.querySelector("#cap-camera").onclick = () => pickPhotos(pick, { camera: true });
   card.querySelector("#cap-photo").onclick = () => pickPhotos(pick);
   clearBtn.onclick = () => { setPhotos([]); ui.say(slot, ""); };
-  bookInput.oninput = () => { if (photos.length) save(); };
+  bookInput.oninput = () => { if (photos.length) saveAll(); };
+
+  /** Ansicht verlassen, bevor die Fotos da waren: an die offene weitergeben, sonst an die nächste. */
+  function passOn(files) {
+    handOver(files);
+    if (activeView) activeView.collect();
+  }
 
   /** Beim Öffnen: gesicherte Fotos von vor einem Neuladen, dann die vom „+“-Formular oder aus dem Teilen-Menü.
    *  Gleich gewählt zeigen, gelesen wird erst auf Knopfdruck. */
@@ -176,10 +188,10 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
       if (!gone) restored = true;
     }
     if (shared) files.push(...await takeShared());
-    if (gone) { handOver(files); return; }
+    if (gone) { passOn(files); return; }
     if (shared && !files.length) { ui.say(slot, "⚠️ " + esc(t("capture.photos.shareFailed"))); return; }
     if (!files.length) return;
-    if (!await pick(files)) { handOver(files); return; }
+    if (!await pick(files)) { passOn(files); return; }
     // Steht oben „Noch nicht gespeichert“ (#281), soll man auch das sehen.
     if (container.querySelector("#cap-unfinished").hidden) card.scrollIntoView({ block: "start" });
   }
@@ -187,7 +199,13 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
   kept = { book: "", photos: [] };
   const view = {
     /** Rest eines Laufs aus der vorigen Ansicht. */
-    giveBack(list) { if (reading) late.push(...list); else setPhotos([...list, ...photos]); },
+    giveBack(list, book) {
+      if (list.length) bookInput.value ||= book;
+      if (reading) late.push(...list); else setPhotos([...list, ...photos]);
+    },
+    book: () => bookInput.value,
+    unread: () => (reading ? late : photos), // was gerade gelesen wird, steht in `runs`
+    collect() { if (!ui.isRunning()) pick(takeHandedOver()); },
   };
   activeView = view;
   paint();
@@ -208,6 +226,8 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     let done = 0, read = 0, lastError = null, single = null, wake = null;
     stopped = false;
     reading = true;
+    const run = { rest: remainingPhotos(groups, 0) };
+    runs.add(run);
     ui.lock(true);
     if (many) {
       stopBtn.style.display = ""; stopBtn.disabled = false; stopBtn.textContent = t("capture.photos.stop");
@@ -227,13 +247,14 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
           await saveDrafts();
           if (activeReview) activeReview.refresh();
           done++;
-          if (!gone) await save(remainingPhotos(groups, done, failed)); // lädt die App jetzt neu, wird nichts zweimal bezahlt
         } catch (e) {
           lastError = e;
           if (stopsQueue(e)) break; // Rest bleibt gewählt
           failed.push(group.map((p) => ({ ...p, failed: true })));
           done++;
         }
+        run.rest = remainingPhotos(groups, done, failed);
+        await saveAll(); // lädt die App jetzt neu, wird nichts zweimal bezahlt
       }
     } finally {
       try { if (wake) wake.release(); } catch (e) { /* egal */ }
@@ -241,12 +262,13 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
       stopBtn.style.display = "none";
     }
     reading = false;
+    runs.delete(run);
     const rest = [...late, ...remainingPhotos(groups, done, failed)];
     late = [];
     if (gone) {
       for (const p of photos) if (!rest.some((n) => n.thumb === p.thumb)) URL.revokeObjectURL(p.thumb);
-      if (activeView) activeView.giveBack(rest);
-      else { kept = { book, photos: rest }; savePicked(kept); }
+      if (activeView) activeView.giveBack(rest, book);
+      else { kept = { book: kept.book || book, photos: [...rest, ...kept.photos] }; saveAll(); }
       return;
     }
     setPhotos(rest);
@@ -264,6 +286,6 @@ export function wirePhotos(container, ui, { shared = false } = {}) {
     stopped = true;
     if (activeReview === review) activeReview = null;
     if (activeView === view) activeView = null;
-    if (!reading) kept = { book: bookInput.value, photos }; // sonst gibt der Lauf am Ende den Rest zurück
+    kept = { book: bookInput.value, photos: reading ? [] : photos }; // sonst gibt der Lauf am Ende den Rest zurück
   };
 }

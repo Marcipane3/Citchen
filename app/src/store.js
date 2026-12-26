@@ -92,9 +92,9 @@ async function persist(change, opts) {
 
 /**
  * Einzelnes Rezept ändern: fn(recipe) mutiert eine Kopie des GESPEICHERTEN Objekts;
- * danach speichern. Das Bearbeiten-Formular öffnet deshalb getStoredRecipe(id), nie die Anzeige-Sicht.
+ * danach speichern (onStored wie bei addRecipe). Das Bearbeiten-Formular öffnet deshalb getStoredRecipe(id), nie die Anzeige-Sicht.
  */
-export async function updateRecipe(id, fn) {
+export async function updateRecipe(id, fn, { onStored } = {}) {
   const idx = stored.findIndex((r) => r.id === id);
   if (idx < 0) throw new Error("Recipe not found: " + id);
   // origin/forkedFrom setzt nie fn(), nur die Regel (#72, R6.1 #142): Inhalt eines Grundrezepts geändert →
@@ -110,7 +110,7 @@ export async function updateRecipe(id, fn) {
   stored = stored.map((r, i) => (i === idx ? copy : r));
   recomputeView();
   emit();
-  await persist((list) => list.map((r) => (r.id === id ? edit(r) : r)));
+  await persist((list) => list.map((r) => (r.id === id ? edit(r) : r)), { onStored });
   return getRecipe(id) || copy;
 }
 

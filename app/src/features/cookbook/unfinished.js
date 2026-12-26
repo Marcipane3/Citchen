@@ -1,7 +1,7 @@
 // unfinished.js — angefangene Rezept-Formulare (#281). Lädt die App neu, während eines offen ist (Foto geteilt,
 // Handy beendet sie im Hintergrund), wäre das Getippte weg. Das Formular legt seinen Stand hier ab, sobald die App in
 // den Hintergrund geht, und nimmt ihn beim Schließen zurück. Die Erfassung bietet Übriggebliebenes zum Weitermachen an.
-// Eintrag: { id, editId?, from?, opened, fields } — editId: bearbeitetes Rezept · from: Entwurf als JSON · opened: Stand beim Öffnen.
+// Eintrag: { id, editId?, from?, opened, fields, picks } — editId: bearbeitetes Rezept · from: Entwurf als JSON · opened: Stand beim Öffnen.
 
 const FORMS_KEY = "kochv2_forms";
 const MAX = 5;

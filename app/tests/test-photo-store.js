@@ -55,6 +55,14 @@ test("#281 photo store: a full phone keeps the last complete state and later sav
   assertDeepEqual((await loadPicked(store)).photos.map((x) => x.id), ["c"]);
 });
 
+test("#281 photo store: full while a stack is read: read pages never come back, what fits stays", async () => {
+  const store = fakeStore({ failPut: (k) => k.endsWith("/p4") });
+  const [p1, p2, p3, p4] = ["p1", "p2", "p3", "p4"].map((x) => p(x));
+  await savePicked({ photos: [p1, p2, p3, p4] }, store);
+  await savePicked({ photos: [p3, p4] }, store);
+  assertDeepEqual((await loadPicked(store)).photos.map((x) => x.id), ["p3"]);
+});
+
 test("#281 photo store: the service worker's update cleanup does not touch it", () => {
   assert(!PICKED_CACHE.startsWith("koch-v2"));
 });

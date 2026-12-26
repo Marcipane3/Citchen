@@ -1,10 +1,11 @@
 // photoStore.js — gewählte, noch nicht gelesene Fotos auf dem Gerät sichern (#281). Teilt man ein Foto in die App,
 // lädt Android sie neu; auch beim Fotografieren kann das Handy sie beenden. Ein eigener Cache, weil die Fotos groß
-// sind: je Foto ein Eintrag, dazu die Liste (Reihenfolge, Verbindungen, Buchtitel). Die Liste wird zuletzt geschrieben.
+// sind: je Foto ein Eintrag, dazu die Liste (Reihenfolge, Verbindungen, Buchtitel). 
 
 export const PICKED_CACHE = "citchen-picked-photos"; // nicht „koch-v2…“: das löscht der Service Worker beim Update
 const LIST = "./picked-photo/list";
 const pathOf = (id) => `./picked-photo/${encodeURIComponent(id)}`;
+const nameOf = (url) => url.split("/").pop();
 
 let chain = Promise.resolve();
 
@@ -15,10 +16,23 @@ export function savePicked({ book = "", photos }, store = globalThis.caches) {
   chain = chain.then(async () => {
     if (!items.length) { await store.delete(PICKED_CACHE); return; }
     const cache = await store.open(PICKED_CACHE);
-    for (const p of items) if (!(await cache.match(pathOf(p.id)))) await cache.put(pathOf(p.id), new Response(p.file, { headers: { "content-type": p.file.type } }));
-    await cache.put(LIST, new Response(JSON.stringify({ book, photos: items.map(({ file, ...rest }) => rest) })));
-    const wanted = new Set([LIST, ...items.map((p) => pathOf(p.id))].map((p) => p.split("/").pop()));
-    for (const req of await cache.keys()) if (!wanted.has(new URL(req.url).pathname.split("/").pop())) await cache.delete(req);
+    // Erst Platz machen, dann ablegen, zuletzt die Liste: ist der Speicher voll, fehlt höchstens das neue Foto,
+    // und ein schon gelesenes kommt nie zurück (man würde es noch einmal bezahlen).
+    const wanted = new Set(items.map((p) => nameOf(pathOf(p.id))));
+    const have = new Set();
+    for (const req of await cache.keys()) {
+      const name = nameOf(req.url);
+      if (wanted.has(name)) have.add(name);
+      else if (name !== nameOf(LIST)) await cache.delete(req);
+    }
+    const kept = [];
+    for (const { file, ...p } of items) {
+      try {
+        if (!have.has(nameOf(pathOf(p.id)))) await cache.put(pathOf(p.id), new Response(file, { headers: { "content-type": file.type } }));
+        kept.push(p);
+      } catch (e) { console.warn("Foto nicht gesichert:", e); }
+    }
+    await cache.put(LIST, new Response(JSON.stringify({ book, photos: kept })));
   }).catch((e) => console.warn("Fotos nicht gesichert:", e));
   return chain;
 }
