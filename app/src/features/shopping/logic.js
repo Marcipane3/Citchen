@@ -181,6 +181,39 @@ function choicesOf(part) {
   return noun ? all.map((x) => (/\p{Lu}/u.test(x) ? x : `${x} ${noun}`)) : all;
 }
 
+/* #274: „lentil pasta“ ist keine Pasta, „avocado oil“ keine Avocado. Namen, die auf Deutsch und Englisch gleich sind
+   (Pasta, Butter, Chili), stehen in englischen Zeilen als eigenes Wort neben dem, was das Produkt ausmacht. */
+const EN_STATE = /^(?:fine|coarse|dry|short|long|boneless|skinless|salted|extra|more|plus|additional|favou?rite|quality|good|best|your|any|kind|other|choice|half|plain|torn|low|fat|room|temperature|hot|mild|thai|hass|greek|yellow|green|red|chunks?|cubes?|pieces?|slices?|halves|wedges|strips|segments|flesh|shavings|crumbles|balls?|blocks?|knobs?|pats?|curls|shapes|shells|packs?|packages?|packets?|bags?|sticks?|handfuls?|dollops?|lbs?|pounds?|oz|ounces?|x)$/i;
+// „melted“, „freshly“ ändern nichts am Einkauf; „smoked“, „dried“ schon.
+const EN_PREPARED = /^(?!(?:smoked|dried|fried|candied|pickled|roasted|toasted|canned|tinned|preserved|powdered|flavou?red|based|filled|seeded|seasoned|marinated|breaded|fermented|infused|stuffed|red)$|\p{L}*(?:seed|weed)$)\p{L}[\p{L}-]*(?:ed|ly)$/iu;
+const EN_KIND = /^(?:vegan|smoked|protein|silken|(?:plant|soy|oat|nut)-based|(?:dairy|gluten|lactose)-free)$/i;
+const EN_PRODUCT = /^(?:oils?|beans?|milk|cream|flour|chips|crisps|salad|soup|sauce|dressing|dip|spread|seeds?|water|powder|paste|juice|seasoning|bread|cake|ice)$/i;
+
+/** Heißt die Zutat auf Englisch genauso wie dieser Vorrats-Name? */
+const isEnglishName = (rec, form) => [rec?.names?.en, rec?.plural?.en, ...(rec?.aliases?.en || [])].some((n) => n && words(n) === form);
+
+/**
+ * Macht ein weiteres Wort einer englischen Zeile daraus ein anderes Produkt? `extra` = was der Stamm neben der Zutat
+ * übrig lässt. Deutsche Zeilen („weiche Butter“, „Butter zum Braten“) bleiben, wie sie sind.
+ */
+function isOtherEnglishProduct(choice, form, extra, id, index) {
+  const rec = index.byId.get(id);
+  if (!isEnglishName(rec, form)) return false;
+  const text = noBrackets(parseIngredient(choice).item).split(",")[0].replace(TRAILING_EN, " ");
+  const all = text.split(/[^\p{L}\p{N}-]+/u).filter(Boolean);
+  const at = all.findIndex((w) => words(w) === form.split(" ")[0]);
+  if (at < 0) return false;
+  const extras = new Set(words(extra).split(" "));
+  const plain = (w) => HARMLESS_EN.has(w.toLowerCase()) || [HARMLESS, HARMLESS_ING_EN, EN_STATE, EN_PREPARED].some((re) => re.test(w)) || idOf(w, index) === id
+    || (/^cheese$/i.test(w) && rec.aisle === "cheese") || (/^peppers?$/i.test(w) && id === "chili-fresh") || (/^dried$/i.test(w) && rec.aisle === "grains") || (/^wheat$/i.test(w) && id === "bulgur");
+  const known = (w) => !EN_KIND.test(w) && (w.includes("-") ? w.split("-").every(plain) || HARMLESS_EN.has(w.toLowerCase()) : plain(w)); // „extra-firm“ ja, „plant-based“ nein
+  // „lentil“, „chickpea“: eine andere Zutat. Deutsche Mengenwörter („Packung“, „gestr.“) kennt der Stamm nicht.
+  const isKind = (w) => EN_KIND.test(w) || [w, `${w}s`].some((x) => { const other = idOf(x, index); return !!other && other !== id; });
+  const rest = all.map((w, i) => ({ w, i })).filter(({ w, i }) => i !== at && !/\d/.test(w) && words(w).split(" ").some((x) => extras.has(x)) && !known(w));
+  if (/^\p{Ll}/u.test(all[at])) return rest.length > 0; // klein geschrieben: Englisch
+  return rest.some(({ w, i }) => (i < at ? isKind(w) : EN_PRODUCT.test(w))); // „Avocado oil“, „Vegan Butter“, aber „1 Packung Butter“
+}
+
 /**
  * Deckt dieser Vorrats-Name eine einzelne Zutat? Dieselbe Stamm-Id, oder ganzes Wort und laut Stamm nichts anderes.
  * `loose` (Zeile ohne 🛒): auch ein Wort, in dem der Name steckt („rote Paprikaschote“), wenn es dieselbe Id hat.
@@ -188,8 +221,10 @@ function choicesOf(part) {
 function covers({ id, base, forms }, choice, index, loose) {
   if (id && !BROAD.has(id) && idOf(choice, index) === id) return true;
   const hay = ` ${words(noBrackets(choice))} `;
-  if (forms.some((f) => hay.includes(` ${f} `))) {
+  const form = forms.find((f) => hay.includes(` ${f} `));
+  if (form) {
     const hits = id ? matchLine(choice, index) : [];
+    if (hits.some((h) => h.ing === id && h.prep && isOtherEnglishProduct(choice, form, h.prep, id, index))) return false;
     return !hits.length || hits.some((h) => !h.ing || h.ing === id); // „brauner Zucker“ ist nicht „Zucker“, Unbekanntes schon
   }
   return !!loose && !!id && base.length > 1 && hay.split(" ").some((w) => w.includes(base) && idOf(w, index) === id);
