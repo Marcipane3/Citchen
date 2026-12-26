@@ -224,6 +224,7 @@ export const ENTRIES = Object.freeze([
  * Gründe: secret · sync (Sync-Zustand, Drive trägt es) · transient (Cache/Fortschritt, kein Verlust).
  */
 export const EXCLUDED = Object.freeze({
+  cookProfileStart: "transient", // Startprofil dieses Geräts; ein gespeichertes Profil trägt "profile"
   kochv2_apikey: "secret",
   kochv2_token: "secret",
   kochv2_connected: "secret",

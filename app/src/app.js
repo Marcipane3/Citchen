@@ -21,7 +21,7 @@ import { takeShared } from "./features/capture/photoInbox.js";
 import { renderLager } from "./features/lager/lager.js";
 import { renderGuide } from "./features/guide/guide.js";
 import { renderFeedback } from "./features/feedback/feedback.js";
-import { initTheme } from "./data/settings.js";
+import { initTheme, startNewProfile } from "./data/settings.js";
 import { forgetStoredLang } from "./i18n.js";
 import { markFirstRun, maybeShowTour } from "./features/onboarding/tour-steps.js";
 import { closeAllSheets } from "./ui/sheet.js";
@@ -55,6 +55,7 @@ async function boot() {
   initTheme(); // Theme früh anwenden (kein Flackern)
 
   // 1. Lokal laden (instant, offline)
+  if (!usedBefore) await startNewProfile().catch((e) => console.warn("Startprofil nicht vermerkt:", e));
   const { recipes, meta, seeded } = await sync.loadLocal();
   if (seeded && !usedBefore) markFirstRun();
   setRecipes(recipes, meta);

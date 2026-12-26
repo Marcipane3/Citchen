@@ -370,6 +370,7 @@ export const DICT = {
     profileLevel: "Cooking level", profileDiet: "Diet", profileServings: "Servings",
     profileWeekday: "Weekdays", profileWeekend: "Weekend", profileShopping: "Shopping access",
     profileEquipment: "Kitchen equipment", profileSpices: "Spices on hand", profileNotes: "Extra notes (optional)",
+    profileEx: { level: "e.g. beginner, likes clear steps", diet: "e.g. vegetarian, no mushrooms", weekend: "e.g. more time, baking", shopping: "e.g. small supermarket nearby", notes: "e.g. a child of 4 eats along" },
     profileSave: "Save profile", profileReset: "Reset to defaults",
     profileSaved: "✓ Profile saved.", profileResetDone: "✓ Reset to defaults.",
     profAi: {
