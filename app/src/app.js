@@ -102,6 +102,8 @@ async function boot() {
     if (el) el.textContent = sync.getStatus();
   });
 
+  sync.onScheduled(applySynced);
+
   // 4. Auth lautlos, dann Hintergrund-Sync
   drive.onAuthChange(async (signedIn) => {
     setSignedIn(signedIn);

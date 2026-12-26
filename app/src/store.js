@@ -7,7 +7,7 @@
 import * as sync from "./data/sync.js";
 import { makeIdFactory, withDefaults, validateRecipe, withoutBadItems, withOwnership, ORIGIN_USER } from "./data/schema.js";
 import { toEnglishAll } from "./data/englishStarters.js";
-import { sameCollection } from "./data/recipeMerge.js";
+import { sameCollection, sameRecipes } from "./data/recipeMerge.js";
 import { planImport } from "./data/recipeImport.js";
 import { withItems } from "./data/items.js";
 
@@ -52,12 +52,13 @@ export function setSignedIn(v) { state.signedIn = v; emit(); }
 /**
  * Ergebnis eines Hintergrund-Abgleichs übernehmen (Start, Anmelden, zurück in die App, Einstellungen).
  * Steht noch eine eigene Speicherung aus, bringt DIESE den maßgeblichen Stand — dann nichts tun,
- * sonst flackert eine gerade gemachte Änderung kurz weg.
+ * sonst flackert eine gerade gemachte Änderung kurz weg. Verglichen wird auch ohne `changed`: vielleicht hat ein
+ * anderes Fenster geholt, was dieses noch nicht zeigt (#293).
  */
 export function applySynced(res) {
   if (!res) return;
   if (res.meta) state.meta = res.meta;
-  if (res.changed && res.recipes && pendingSaves === 0) setRecipes(res.recipes, res.meta);
+  if (res.recipes && pendingSaves === 0 && !sameRecipes(res.recipes, stored)) setRecipes(res.recipes, res.meta);
 }
 
 /** Anzeige-Rezept (mit abgeleiteten `items`) per id. */
@@ -77,10 +78,13 @@ let pendingSaves = 0;
 let saveChange = (change, opts) => sync.saveChange(change, opts);
 /** Nur für Tests: Speicher-Warteschlange durch einen Fake ersetzen (null = echte). */
 export function setSaveChangeForTest(fn) { saveChange = fn || ((change, opts) => sync.saveChange(change, opts)); }
-async function persist(change, opts) {
+async function persist(change, { before, ...opts } = {}) {
   pendingSaves++;
   let res;
-  try { res = await saveChange(change, opts); }
+  try {
+    if (before) await before(); // zählt schon als ausstehend: der Bildschirm zeigt die Änderung bereits
+    res = await saveChange(change, opts);
+  }
   finally { pendingSaves--; }
   state.meta = { ...(state.meta || {}), ...res.meta };
   if (pendingSaves === 0 && res.recipes && !sameCollection(res.recipes, stored)) {
@@ -129,7 +133,7 @@ export async function addRecipe(fields, { onStored } = {}) {
   recomputeView();
   emit();
   // #176: Herkunft merken (verlorene Drive-Bestätigung). Best effort: ohne IndexedDB nie das Speichern verhindern.
-  await Promise.resolve().then(() => sync.markMinted([recipe.id])).catch(() => {});
+  const before = () => Promise.resolve().then(() => sync.markMinted([recipe.id])).catch(() => {});
   await persist((list) => {
     if (list.some((r) => r.id === recipe.id)) {
       // #290: ein zweites Fenster hat in derselben Millisekunde dieselbe id vergeben → neue id, nie sein Rezept ersetzen.
@@ -139,7 +143,7 @@ export async function addRecipe(fields, { onStored } = {}) {
       emit();
     }
     return [recipe, ...list];
-  }, { onStored });
+  }, { onStored, before });
   return recipe;
 }
 

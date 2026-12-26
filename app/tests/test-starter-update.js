@@ -31,7 +31,7 @@ const start = () => import("../src/data/sync.js?start=" + ++starts);
  */
 async function withDevice(recipes, fn) {
   const box = { missing: new Set(), files: new Map(), log: [], full: false, fetched: 0 };
-  const res = (status, body) => ({ ok: status < 400, status, json: async () => structuredClone(body) });
+  const res = (status, body) => new Response(JSON.stringify(body ?? null), { status });
   async function fakeFetch(input, opts = {}) {
     const url = new URL(input), method = opts.method || "GET";
     if (url.protocol === "file:") {

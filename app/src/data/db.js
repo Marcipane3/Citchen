@@ -99,17 +99,24 @@ export async function clear(store) {
  * Alles oder nichts (DG-03): ein Wert ohne gültigen Schlüssel ließ früher `put` werfen, OHNE die
  * Transaktion abzubrechen — das clear() und die Werte davor wurden trotzdem gespeichert (Kochbuch
  * halbiert). Jetzt wird vorher geprüft und bei jedem Fehler die ganze Transaktion verworfen.
+ * kv = { Schlüssel: Wert } — Werte im kv-Store, die in derselben Transaktion geschrieben werden, also nur zusammen
+ * mit den Einträgen oder gar nicht (#293); undefined löscht den Schlüssel.
  */
-export async function updateAll(store, fn) {
+export async function updateAll(store, fn, kv = {}) {
   const db = await openDB();
   return new Promise((resolve, reject) => {
-    const t = db.transaction(store, "readwrite");
+    const extra = Object.entries(kv);
+    const t = db.transaction(extra.length ? [store, "kv"] : store, "readwrite");
     const s = t.objectStore(store);
     let next;
     const req = s.getAll();
     req.onsuccess = () => {
       try {
         next = fn(req.result);
+        for (const [key, value] of extra) {
+          if (value === undefined) t.objectStore("kv").delete(key);
+          else t.objectStore("kv").put({ key, value });
+        }
         if (next === req.result) return;
         const bad = next.findIndex((v) => !v || typeof v !== "object" || typeof v.id !== "string" || !v.id);
         if (bad >= 0) throw new Error(`updateAll(${store}): Eintrag ${bad} ohne gültige id — nichts ersetzt`);

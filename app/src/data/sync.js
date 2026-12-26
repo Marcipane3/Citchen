@@ -13,6 +13,7 @@ import * as drive from "./drive.js";
 import { loadCollection } from "./migrate.js";
 import { createSyncEngine } from "./syncCore.js";
 import { recipeSync, RECIPE_STATUS } from "./syncRules.js";
+import { sameRecipes } from "./recipeMerge.js";
 import { buildStarterMap, toEnglish, toEnglishAll } from "./englishStarters.js";
 import { t } from "../i18n.js";
 
@@ -91,14 +92,14 @@ const engine = createSyncEngine({
   rule: recipeSync({
     store: {
       readAll: () => db.getAll("recipes"),
-      update: (fn) => db.updateAll("recipes", fn),
       getBase: () => db.kvGet(BASE_KEY, null),
       getPendingBase: () => db.kvGet(PENDING_KEY, null),
       setPendingBase: (r) => db.kvSet(PENDING_KEY, r),
       getMinted: () => db.kvGet(MINTED_KEY, []),
-      setBase: async (r) => {
-        await db.kvSet(BASE_KEY, r); await db.kvDel(PENDING_KEY);
-        await dropConfirmedMinted(r); // bestätigt → Herkunft nicht mehr nötig
+      settle: async (fn, base) => {
+        const recipes = await db.updateAll("recipes", fn, { [BASE_KEY]: base, [PENDING_KEY]: undefined });
+        await dropConfirmedMinted(base); // bestätigt → Herkunft nicht mehr nötig
+        return recipes;
       },
       backup: (r) => db.kvSet(BACKUP_KEY, { at: new Date().toISOString(), recipes: r }),
     },
@@ -112,6 +113,8 @@ const engine = createSyncEngine({
 
 export const onStatus = engine.onStatus;
 export const getStatus = engine.getStatus;
+/** fn(Ergebnis) nach jedem Abgleich, den die App selbst nachgeholt hat (nach einem Konflikt oder Warten, #293). */
+export const onScheduled = engine.onScheduled;
 
 /** Rezepte + Meta aus IndexedDB laden; leere DB wird aus dem Snapshot befüllt (`seeded: true`). */
 export async function loadLocal() {
@@ -162,7 +165,8 @@ async function updateStarters(recipes) {
 }
 
 /**
- * Abgleich mit Drive. Gibt {changed, recipes?, meta, error?} zurück.
+ * Abgleich mit Drive. Gibt {changed, recipes?, meta, error?} zurück; recipes = der gespeicherte Stand danach, auch wenn
+ * DIESER Abgleich nichts geändert hat: ein anderes Fenster kann ihn geändert haben (#293).
  * Prüfen + Drei-Wege-Merge pro Rezept (syncRules.recipeSync, recipeMerge.js), Ablauf im Sync-Kern.
  */
 export function syncWithDrive() {
@@ -201,6 +205,6 @@ export function saveChange(change, { onStored } = {}) {
     const res = await syncNow({ label: RECIPE_STATUS.saving });
     // Netzfehler beim Speichern: lokal ist alles da, der nächste Abgleich holt es nach.
     if (res.error && !res.error.rejected && res.error.status !== 401) setStatus(RECIPE_STATUS.savedPending);
-    return { ...res, meta: res.meta || await getMeta(), recipes: res.changed ? res.recipes : next };
+    return { ...res, meta: res.meta || await getMeta(), recipes: res.recipes && !sameRecipes(res.recipes, next) ? res.recipes : next };
   });
 }
