@@ -190,8 +190,8 @@ function setup(remote) {
       locate: async () => ({ fileId: "f1" }),
       rule: recipeSync({
         store: {
-          readAll: async () => clone(st.recipes), update: async (fn) => { st.recipes = clone(fn(clone(st.recipes))); return clone(st.recipes); },
-          getBase: async () => clone(st.base), setBase: async (r) => { st.base = clone(r); }, backup: async (r) => { st.backup = clone(r); },
+          readAll: async () => clone(st.recipes), settle: async (fn, base) => { st.recipes = clone(fn(clone(st.recipes))); st.base = clone(base); return clone(st.recipes); },
+          getBase: async () => clone(st.base), backup: async (r) => { st.backup = clone(r); },
         },
         starters,
         backupGerman: async (json, id) => { if (failBackup) throw new Error("Drive voll"); drive.backups.push(clone(json)); drive.log.push("backup"); assertEqual(id, "f1"); },

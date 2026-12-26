@@ -9,7 +9,7 @@
 import { toFileString } from "./migrate.js";
 import { makeIdFactory } from "./schema.js";
 import { decideSync } from "./decideSync.js";
-import { inspectRemote, mergeRecipes, sameCollection, suspiciousDrop, RemoteRejected } from "./recipeMerge.js";
+import { inspectRemote, mergeRecipes, sameCollection, sameRecipes, suspiciousDrop, RemoteRejected } from "./recipeMerge.js";
 import { toEnglish, toEnglishAll, alignBase } from "./englishStarters.js";
 import { inspectList } from "./listFile.js";
 import { mergeList, sameItems, syncStep, pruneTombstones, dropBeyondHorizon } from "../features/shopping/listMerge.js";
@@ -33,11 +33,13 @@ export const RECIPE_STATUS = Object.freeze({
 
 /**
  * store = {
- *   readAll() → recipes[] · update(fn) → recipes[] — atomar lesen + fn + ersetzen (#290: zweites Fenster)
+ *   readAll() → recipes[]
  *   getBase() → recipes[] | null — letzter mit Drive geeinigter Stand
- *   getPendingBase?() · setPendingBase?(entries) — #90: Stand VOR dem Drive-Schreiben (setBase räumt ihn weg);
+ *   getPendingBase?() · setPendingBase?(entries) — #90: Stand VOR dem Drive-Schreiben (settle räumt ihn weg);
  *     Einträge { recipe, minted } (#176) · getMinted?() → ids, die auf diesem Gerät vergeben wurden
- *   setBase(recipes) · backup(recipes) — eine Sicherung des lokalen Stands vor dem Ersetzen
+ *   settle(fn, base) → recipes[] — atomar lesen + fn + ersetzen (#290: zweites
+ *     Fenster) und dabei die Basis setzen: beides oder keins (#293)
+ *   backup(recipes) — eine Sicherung des lokalen Stands vor dem Ersetzen
  * }
  * approveDrop({ count, total }) → bool — Rückfrage, bevor auffällig viele Rezepte lokal verschwinden
  * onRetry() — lokal wurde während des Abgleichs gespeichert → gleich nochmal abgleichen
@@ -62,9 +64,9 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
     create: ({ local, meta, now, currentMeta }) => ({
       content: toFileString({ updated: now, recipes: local }),
       apply: async () => {
-        await store.setBase(local);
+        const recipes = await store.settle((cur) => cur, local);
         const again = !sameStamp(await currentMeta(), meta); // #290: ein zweites Fenster hat inzwischen gespeichert
-        return { meta: settle(meta, now, { updated: now }), status: again ? S.savedPending : S.synced, after: again ? onRetry : undefined };
+        return { meta: settle(meta, now, { updated: now }), status: again ? S.savedPending : S.synced, result: { recipes }, after: again ? onRetry : undefined };
       },
     }),
 
@@ -130,11 +132,16 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
           if (!hadBase && !sameStamp(await currentMeta(), meta) && sameCollection(await store.readAll(), stored)) {
             return { meta: settle(meta, now, {}, true), status: S.savedPending, after: onRetry };
           }
-          if (!sameCollection(merged, stored)) await store.backup(stored); // T2: eine Sicherung des vorherigen Stands
+          // T2: eine Sicherung des vorherigen Stands. Nur bei echten Änderungen: der Speicher sortiert nach id, Drive nicht,
+          // und die Reihenfolge allein überschriebe sonst bei jedem Abgleich die letzte brauchbare Sicherung (#293).
+          if (!sameRecipes(merged, stored)) await store.backup(stored);
           // #290: Hat ein zweites Fenster seit dem Lesen gespeichert, bleibt seine Änderung: Drei-Wege-Merge
           // gegen den Stand, den dieser Abgleich gelesen hatte.
+          // Die Basis (= so steht es jetzt auf Drive) im selben Schritt: stünde sie allein da, läse der nächste Abgleich
+          // neue Drive-Rezepte als „lokal gelöscht“; fehlte sie, gälte der übernommene Drive-Stand als eigene Änderung
+          // und schlüge eine spätere des Partners (#293).
           let moved = false;
-          const final = await store.update((cur) => {
+          const final = await store.settle((cur) => {
             moved = !sameCollection(cur, stored);
             if (moved) {
               // Beide Seiten so weit bringen, wie `merged` schon ist: neue ids (#49) und englische Starter (#197).
@@ -146,17 +153,13 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
               const before = renamed(local), mine = renamed(toEnglishAll(free, map));
               return mergeRecipes({ base: alignBase(before, mine, merged, map), local: mine, remote: merged }).merged;
             }
-            return sameCollection(merged, cur) ? cur : merged;
-          });
-          // Die Basis (= so steht es jetzt auf Drive) erst danach: stünde sie allein da, läse der nächste
-          // Abgleich neue Drive-Rezepte als „lokal gelöscht“. Ohne sie greift der gemerkte Stand (#90).
-          await store.setBase(merged);
+            return sameRecipes(merged, cur) ? cur : merged;
+          }, merged);
           const again = moved || !sameStamp(await currentMeta(), meta);
-          const changed = !sameCollection(final, stored);
           return {
             meta: settle(meta, now, { version: collection.version, updated: write ? now : (collection.updated || now) }, moved),
             status: again ? S.savedPending : S.synced,
-            result: changed ? { changed: true, recipes: final } : {},
+            result: { changed: !sameRecipes(final, stored), recipes: final },
             after: again ? onRetry : undefined,
           };
         },

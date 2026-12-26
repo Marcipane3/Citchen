@@ -8,7 +8,7 @@ import { complete, visionMessage, blobToBase64, WEB_FETCH_TOOL } from "../../ai/
 import { extractJson, coerceRecipe } from "../../ai/parse.js";
 import { compressImage, esc } from "../../ui/helpers.js";
 import { CATEGORIES } from "../../data/schema.js";
-import { profileBlock, shopMarkerRule } from "../../ai/prompts.js";
+import { profileBlock, goalBlock, shopMarkerRule } from "../../ai/prompts.js";
 
 // C2: Fehler tragen einen CODE — die UI übersetzt ihn via t("capture.err.<code>"); Details optional.
 export class CaptureParseError extends Error {
@@ -106,11 +106,11 @@ ${ENGLISH_RULE}`;
  * C3: Beim Erfinden richtet sich die KI nach dem Koch-Profil (Ernährung, Portionen, Zeit,
  * Ausstattung, Gewürze); beim Auslesen bleibt der Text maßgeblich. Beide markieren mit 🛒.
  */
-export function buildBulkPrompt({ generate = false, wish = "", count = 5, profile = null, staples = [], pages = 0, book = "" } = {}) {
+export function buildBulkPrompt({ generate = false, wish = "", count = 5, profile = null, goal = null, staples = [], pages = 0, book = "" } = {}) {
   const head = pages
     ? `Extract ALL recipes from ${pages > 1 ? `these ${pages} photos (consecutive pages; one recipe can run over several pages — then make it ONE recipe)` : "this photo"}. Keep amounts, servings and ingredients true to the source, invent nothing. Leave out a recipe of which only a rest without ingredients is visible.`
     : generate
-    ? `Invent ${count} different everyday recipes${wish ? " for this wish: " + wish : ""}. No duplicates among them.${profile ? "\nFollow this profile (diet, servings, time budget, equipment, spices):\n" + profileBlock(profile) : ""}`
+    ? `Invent ${count} different everyday recipes${wish ? " for this wish: " + wish : ""}. No duplicates among them.${profile ? "\nFollow this profile (diet, servings, time budget, equipment, spices):\n" + profileBlock(profile) : ""}${goalBlock(goal) ? "\n" + goalBlock(goal) : ""}`
     : "Extract ALL recipes from the following text (one or several, in any format). Keep them true to the source.";
   return `${head}
 Return EXACTLY ONE JSON object (no markdown fence, no text before or after):
@@ -139,9 +139,9 @@ function rawRecipes(text) {
  * input = { text?, generate?, wish?, count? } → Promise<Rezept-Entwürfe[]>.
  * Liefert nur schema-konforme Rezepte; ungültige werden verworfen.
  */
-export async function parseBulk({ text = "", generate = false, wish = "", count = 5, profile = null, staples = [] } = {}) {
+export async function parseBulk({ text = "", generate = false, wish = "", count = 5, profile = null, goal = null, staples = [] } = {}) {
   if (!generate && !text.trim()) throw new CaptureParseError("noText");
-  const prompt = buildBulkPrompt({ generate, wish, count, profile, staples });
+  const prompt = buildBulkPrompt({ generate, wish, count, profile, goal, staples });
   const content = generate ? prompt : `${prompt}\n\nTEXT:\n${text}`;
   const { text: out } = await complete({ messages: [{ role: "user", content }], maxTokens: 4000, action: generate ? "capture.ideas" : "capture.text" });
   const recipes = [];

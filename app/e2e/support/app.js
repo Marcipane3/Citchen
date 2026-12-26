@@ -71,6 +71,14 @@ export async function sheet(page) {
   return s;
 }
 
+/** Rückfrage oder Hinweis der App (ui/dialog.js): Text prüfen, dann bestätigen bzw. mit ok: false abbrechen. */
+export async function answer(page, message, { ok = true } = {}) {
+  const d = page.locator(".overlay.dlg .sheet");
+  await expect(d.locator(".dlg-msg")).toContainText(message);
+  await d.locator(ok ? ".dlg-ok" : ".dlg-cancel").click();
+  await expect(d).toHaveCount(0);
+}
+
 /** Rezept-Detail per Suche öffnen. */
 export async function openRecipe(page, name) {
   await page.locator("#search").fill(name);
