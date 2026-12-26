@@ -11,27 +11,7 @@ import { dirname, join } from "node:path";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SRC = join(__dirname, "..", "src");
 
-// Eigenes IndexedDB-Double (nur kv), falls noch keines installiert ist.
-if (!globalThis.indexedDB) {
-  const stores = new Map();
-  const later = (fn) => setTimeout(fn, 0);
-  const database = {
-    objectStoreNames: { contains: (n) => stores.has(n) },
-    createObjectStore: (n, { keyPath }) => { stores.set(n, { keyPath, rows: new Map() }); },
-    transaction(name) {
-      const st = stores.get(name); const t = {}; const reqs = [];
-      const op = (fn) => { const r = {}; reqs.push(() => { r.result = fn(); r.onsuccess && r.onsuccess(); }); return r; };
-      t.objectStore = () => ({
-        get: (k) => op(() => { const v = st.rows.get(k); return v === undefined ? undefined : structuredClone(v); }),
-        put: (v) => op(() => { st.rows.set(v[st.keyPath], structuredClone(v)); }),
-        delete: (k) => op(() => { st.rows.delete(k); }),
-      });
-      later(() => { while (reqs.length) reqs.shift()(); t.oncomplete && t.oncomplete(); });
-      return t;
-    },
-  };
-  globalThis.indexedDB = { open() { const req = { result: database }; later(() => { req.onupgradeneeded && req.onupgradeneeded(); req.onsuccess && req.onsuccess(); }); return req; } };
-}
+import "./fake-idb.js";
 
 test("M1: GOAL_PRESETS — genau die sechs Voreinstellungen", () => {
   assertDeepEqual(GOAL_PRESETS, ["balanced", "highProtein", "lowCarb", "lowFat", "keto", "calorieAware"]);

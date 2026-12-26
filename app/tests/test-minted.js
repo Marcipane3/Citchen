@@ -1,6 +1,7 @@
 // Tests (#176, Review Runde 1): Herkunfts-Markierung `recipesMinted` — Verdrahtung in store/sync gegen
-// ein IndexedDB-Double (test-ai.js installiert es beim Import; Node hat kein IndexedDB).
+// ein IndexedDB-Double (fake-idb.js).
 import { test, assert, assertDeepEqual } from "./runner.js";
+import "./fake-idb.js";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";

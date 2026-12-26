@@ -123,6 +123,19 @@ ${ENGLISH_RULE}`;
 }
 
 /**
+ * Rohe Rezepte aus der Antwort: {"recipes":[…]} wie verlangt, sonst eine nackte Liste oder ein einzelnes Rezept.
+ * extractJson liest nur das erste Objekt; aus einer nackten Liste käme sonst bloß das erste Rezept an.
+ */
+function rawRecipes(text) {
+  const json = extractJson(text);
+  if (Array.isArray(json?.recipes)) return json.recipes;
+  if (!json?.name) return [];
+  const from = text.indexOf("[");
+  const list = from >= 0 && from < text.indexOf("{") ? extractJson(`{"recipes":${text.slice(from, text.lastIndexOf("]") + 1)}}`) : null;
+  return list ? list.recipes : [json];
+}
+
+/**
  * input = { text?, generate?, wish?, count? } → Promise<Rezept-Entwürfe[]>.
  * Liefert nur schema-konforme Rezepte; ungültige werden verworfen.
  */
@@ -131,10 +144,8 @@ export async function parseBulk({ text = "", generate = false, wish = "", count 
   const prompt = buildBulkPrompt({ generate, wish, count, profile, staples });
   const content = generate ? prompt : `${prompt}\n\nTEXT:\n${text}`;
   const { text: out } = await complete({ messages: [{ role: "user", content }], maxTokens: 4000, action: generate ? "capture.ideas" : "capture.text" });
-  const json = extractJson(out);
-  const arr = json && Array.isArray(json.recipes) ? json.recipes : (Array.isArray(json) ? json : []);
   const recipes = [];
-  for (const raw of arr) {
+  for (const raw of rawRecipes(out)) {
     const { recipe } = coerceRecipe(raw);
     if (recipe) recipes.push(recipe);
   }
@@ -166,10 +177,8 @@ export async function parsePhotos({ blobs = [], book = "", staples = [] } = {}) 
   }
   const prompt = buildBulkPrompt({ pages: blobs.length, book: title, staples });
   const { text } = await complete({ messages: [visionMessage(images, prompt)], task: "capture", action: "capture.photo" });
-  const json = extractJson(text);
-  const arr = json && Array.isArray(json.recipes) ? json.recipes : (json && json.name ? [json] : []);
   const recipes = [];
-  for (const raw of arr) {
+  for (const raw of rawRecipes(text)) {
     const { recipe } = coerceRecipe(raw);
     if (recipe) recipes.push(withBookSource(recipe, title, raw.page));
   }
