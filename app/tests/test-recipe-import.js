@@ -541,6 +541,22 @@ test("import #111: ing mit < oder > wird nicht übernommen (Item fällt weg)", (
   assertDeepEqual(rec.items, [{ text: "1 Prise Salz", ing: "salz" }]);
 });
 
+test("import DG-20: a wrong field type leaves only the text, so the app reads the line again; good items stay whole", () => {
+  const good = { text: "2 Eier", ing: "ei", amount: 2, amountMax: 3, unit: "Stück", g: 110, group: "Teig", prep: "verquirlt", buy: true, optional: false };
+  assertDeepEqual(withItems([good]).items, [good]);
+  assertDeepEqual(withItems([{ text: "2 Eier", ing: "ei", amount: 0, unit: null }]).items, [{ text: "2 Eier", ing: "ei", amount: 0 }]);
+  for (const bad of [{ amount: "2" }, { amount: -2 }, { amountMax: [3] }, { g: { v: 1 } }, { g: true }, { unit: 5 }, { group: {} }, { prep: 1 }, { buy: "yes" }, { optional: 1 }]) {
+    assertDeepEqual(withItems([{ ...good, ...bad }]).items, [{ text: "2 Eier" }], JSON.stringify(bad));
+  }
+  const text = file([r("i1", "Item-Test", { ingredients: ["2 Eier"], items: [{ text: "2 Eier", ing: "ei", g: 7 }] })]).replace(/"g":\s*7/, '"g":1e999');
+  assert(text.includes("1e999"));
+  assertDeepEqual(parseImportFile(text).recipes[0].items, [{ text: "2 Eier" }], "1e999 is Infinity");
+});
+
+test("import DG-20: fields that SCHEMA.md does not know are dropped from items", () => {
+  assertDeepEqual(withItems([{ text: "2 Eier", ing: "ei", html: "<b>", extra: { deep: [1] } }]).items, [{ text: "2 Eier", ing: "ei" }]);
+});
+
 test("import #111: bereinigte items zählen auch beim Vergleich — unveränderter Re-Import ist identisch", () => {
   const dirty = r("i1", "Item-Test", { ingredients: ["2 Eier"], items: [{ text: "2 Eier", ing: "ei" }, { text: "Müll", ing: "<b>" }] });
   const first = parseImportFile(file([dirty])).recipes;

@@ -26,7 +26,7 @@ test("#176 addRecipe marks the new id as minted", async () => {
   });
 });
 
-test("#176 setBase drops minted ids present in base and keeps the rest", async () => {
+test("#176 a confirmed sync drops minted ids present in base and keeps the rest", async () => {
   await kvSet("recipesMinted", []);
   await markMinted(["rA", "rB"]);
   await dropConfirmedMinted([{ id: "rA" }]);
