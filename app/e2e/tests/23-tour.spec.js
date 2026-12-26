@@ -251,7 +251,7 @@ test("cooking mode left before the wake lock is granted: the lock is released", 
     Object.defineProperty(navigator, "wakeLock", { value: { request: async () => {
       await new Promise((d) => setTimeout(d, 400));
       window.locks++;
-      return { released: false, async release() { if (!this.released) { this.released = true; window.locks--; window.releasedOnce = true; } } };
+      return { released: false, addEventListener() {}, async release() { if (!this.released) { this.released = true; window.locks--; window.releasedOnce = true; } } };
     } } });
   });
   await openApp(page);
