@@ -475,8 +475,8 @@ body.no-tabbar .tabbar { display: none; }
 /* UX-13: ✕ weg vom + (vorher 6px Abstand) */
 .sl-rm { margin-left: 14px; }
 /* Aktionen der Liste: eine Reihe gleicher Knöpfe wie in der Sync-Karte (44px über .sl-btn) */
-.sl-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
-.sl-actions .sl-btn { flex: 1 1 auto; padding: 0 10px; font-size: 13px; white-space: nowrap; }
+.sl-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.sl-actions .sl-btn { flex: 1 1 auto; padding: 0 6px; font-size: 13px; white-space: nowrap; }
 .snack {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 30;
   bottom: calc(12px + var(--tabbar-h) + env(safe-area-inset-bottom));
