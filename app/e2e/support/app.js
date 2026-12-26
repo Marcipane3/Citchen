@@ -72,7 +72,7 @@ export async function sheet(page) {
 }
 
 /** Rückfrage oder Hinweis der App (ui/dialog.js): Text prüfen, dann bestätigen bzw. mit ok: false abbrechen. */
-export async function answer(page, message, { ok = true } = {}) {
+export async function answerDialog(page, message, { ok = true } = {}) {
   const d = page.locator(".overlay.dlg .sheet");
   await expect(d.locator(".dlg-msg")).toContainText(message);
   await d.locator(ok ? ".dlg-ok" : ".dlg-cancel").click();

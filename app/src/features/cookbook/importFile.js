@@ -2,6 +2,7 @@
 // Kern (parse/plan/summarize) ist pur in data/recipeImport.js; hier nur DOM + Store.
 
 import { parseImportFile, summarizeImport } from "../../data/recipeImport.js";
+import { showNotice } from "../../ui/dialog.js";
 import { importRecipes } from "../../store.js";
 import { openSheet } from "../../ui/sheet.js";
 import { esc, pickJsonFile } from "../../ui/helpers.js";
@@ -48,11 +49,11 @@ export async function importText(text) {
   if (!recipes.length) { resultSheet(summarizeImport({ toAdd: [], skipped: [], renamed: [] }, errors)); return; }
   let plan;
   try { plan = await importRecipes(recipes); }
-  catch (e) { alert(t("importFile.saveFail", { msg: e.message })); return; }
+  catch (e) { showNotice(t("importFile.saveFail", { msg: e.message })); return; }
   resultSheet(summarizeImport(plan, errors, notes));
 }
 
 /** Dateiauswahl öffnen (Klick muss aus der Nutzergeste kommen); Fehler beim Lesen → Meldung, nichts geändert. */
 export function pickAndImport() {
-  pickJsonFile(importText, (e) => alert(t("importFile.readFail", { msg: e.message })));
+  pickJsonFile(importText, (e) => showNotice(t("importFile.readFail", { msg: e.message })));
 }

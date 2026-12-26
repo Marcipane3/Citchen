@@ -1,7 +1,7 @@
 // Flow 25 — Foto erfassen (US-09, US-13): Kamera oder Galerie, in zwei Tipps von der Startseite, oder über das
 // Teilen-Menü direkt in die App. Gelesen (und bezahlt) wird immer erst auf Knopfdruck, gespeichert nach der Prüfung.
 import { test, expect } from "../support/fixtures.js";
-import { openApp, menu, sheet, saveKey, idb, waitForServiceWorker, fillForm, openRecipe, signIn } from "../support/app.js";
+import { openApp, menu, sheet, saveKey, idb, waitForServiceWorker, fillForm, openRecipe, signIn, answerDialog } from "../support/app.js";
 import { cacheOf } from "../support/previous-build.js";
 import { REPO_ROOT } from "../support/server.js";
 
@@ -47,8 +47,12 @@ test("start page: something already typed → the app asks before it leaves the 
   const form = await sheet(page);
   await form.locator("#f-name").fill("Angefangen");
   await choose(page, form.locator("#f-gallery"), 2, { camera: false });
+  await answerDialog(page, "Continue with the photo?", { ok: false });
+  await expect(form.locator("#f-name")).toHaveValue("Angefangen");
+  await choose(page, form.locator("#f-gallery"), 2, { camera: false });
+  await answerDialog(page, "Continue with the photo?");
   await expect(page.locator(".cap-page")).toHaveCount(2);
-  expect(dialogs.map((d) => d.type)).toEqual(["confirm"]);
+  expect(dialogs).toEqual([]);
 });
 
 test("Capture: photos from camera and gallery add up, and can be removed", async ({ page }) => {

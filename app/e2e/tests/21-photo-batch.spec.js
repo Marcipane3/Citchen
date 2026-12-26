@@ -1,6 +1,6 @@
 // Flow 21 — Kochbuchseiten stapelweise erfassen: mehrere Fotos, Doppelseiten, Quelle, Abbruch, Entwürfe überleben.
 import { test, expect } from "../support/fixtures.js";
-import { openApp, menu, tab, card, sheet, saveKey, idb, signIn } from "../support/app.js";
+import { openApp, menu, tab, card, sheet, saveKey, idb, signIn, answerDialog } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -30,6 +30,7 @@ test("one photo with one recipe opens the review form directly; until saved it s
   await page.reload(); // Formular offen, noch nicht gespeichert
   await expect(page.locator("#photo-list .bulk-name")).toHaveText("Einzelfoto");
   await page.locator("#photo-discard").click();
+  await answerDialog(page, "Discard the drafts");
   await pick(page, 1);
   ai.reply(answer(recipe("Zweites Foto")));
   await page.locator("#cap-photo-analyze").click();
@@ -199,7 +200,8 @@ test("an invalid key stops the stack: nothing more is sent, finished drafts surv
 
   await page.reload();
   await expect(page.locator("#photo-list .bulk-name")).toHaveText("Schon gelesen");
-  await page.locator("#photo-discard").click(); // Rückfrage bestätigt das Fixture
+  await page.locator("#photo-discard").click();
+  await answerDialog(page, "Discard the drafts");
   await expect(page.locator("#photo-list")).toHaveCount(0);
   await expect.poll(async () => (await idb(page, "kv", "captureDrafts")).value).toEqual([]);
 });
@@ -288,6 +290,7 @@ test("#291: drafts saved to the cookbook or discarded on a full phone no longer 
     await page.locator("#cap-photo-analyze").click();
     await expect(page.locator("#cap-unstored")).toContainText("could not be stored");
     await page.locator(button).click();
+    if (button === "#photo-discard") await answerDialog(page, "Discard the drafts");
     await expect(page.locator("#photo-list")).toHaveCount(0);
     await expect(page.locator("#cap-unstored")).toHaveText("");
     await expect.poll(() => keptPhotos(page)).toBe(0);

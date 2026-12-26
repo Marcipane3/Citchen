@@ -4,6 +4,7 @@
 // + v2: Portions-Scaler (live skalierte Mengen) und kontextuelle Tipps.
 
 import { getRecipe } from "../../store.js";
+import { askConfirm, askNumber } from "../../ui/dialog.js";
 import { ingredientIcons } from "../../data/catalog.js";
 import * as db from "../../data/db.js";
 import { parseMinutes, parseTipps, hasStructuredTipps, scaleIngredient, parseServings } from "../../data/derive.js";
@@ -147,16 +148,15 @@ export function renderCook(container, id) {
     refreshTimers();
   }
 
-  function onTimerClick(btn) {
+  async function onTimerClick(btn) {
     const i = +btn.dataset.timer;
     if (timers.tap(i, Date.now()) !== "idle") {
       // läuft → gestoppt; abgelaufen → quittiert (kein Neustart)
     } else {
       let m = parseInt(btn.dataset.mins, 10) || null;
       if (!m) {
-        const v = prompt(t("cooking.timerPrompt"), "5");
-        m = parseInt(v, 10);
-        if (!m || m <= 0) return;
+        m = await askNumber({ title: t("cooking.timerTitle"), label: t("cooking.timerPrompt"), value: 5, ok: t("cooking.timerStart") });
+        if (!m) return;
       }
       timers.start(i, m * 60, Date.now());
       if (!ticker) ticker = setInterval(tick, 250);
@@ -275,8 +275,8 @@ export function renderCook(container, id) {
       b.onclick = () => { if (mode !== b.dataset.mode) { mode = b.dataset.mode; paint(); } };
     });
     const rp = view.querySelector(".reset-prog");
-    if (rp) rp.onclick = () => {
-      if (confirm(t("cooking.resetConfirm"))) { prog = { steps: {}, ings: {} }; saveProg(); paint(); }
+    if (rp) rp.onclick = async () => {
+      if (await askConfirm(t("cooking.resetConfirm"), { ok: t("common.reset") })) { prog = { steps: {}, ings: {} }; saveProg(); paint(); }
     };
 
     // Scaler: −/+ ändert Ziel-Portionen bzw. Faktor (Repaint; laufende Timer überleben, QW-8)
