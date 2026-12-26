@@ -23,7 +23,7 @@ async function oldDevice(device) {
   await openApp(page);
   await page.evaluate(async (recipes) => {
     const db = await import("/app/src/data/db.js");
-    await db.replaceAll("recipes", recipes);
+    await db.updateAll("recipes", () => recipes);
     await db.kvSet("recipesBase", recipes);
     await db.kvSet("collection", { version: 3, updated: "2026-12-01T10:00:00Z", fileId: null, dirty: false, lastSync: null, source: "snapshot" });
     localStorage.setItem("kochv2_lang", "de");

@@ -65,7 +65,7 @@ async function withDevice(recipes, fn) {
   await wipe();
   try {
     for (const [k, value] of Object.entries(fakes)) Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
-    await db.replaceAll("recipes", recipes);
+    await db.updateAll("recipes", () => recipes);
     await fn(box);
   } finally {
     drive.logout();

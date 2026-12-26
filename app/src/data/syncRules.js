@@ -7,6 +7,7 @@
 //                v2.15.2: Datei prüfen (T10), Altbestand ohne id (T4), Aufräum-Horizont (T7))
 
 import { toFileString } from "./migrate.js";
+import { makeIdFactory } from "./schema.js";
 import { decideSync } from "./decideSync.js";
 import { inspectRemote, mergeRecipes, sameCollection, suspiciousDrop, RemoteRejected } from "./recipeMerge.js";
 import { toEnglish, toEnglishAll, alignBase } from "./englishStarters.js";
@@ -32,7 +33,7 @@ export const RECIPE_STATUS = Object.freeze({
 
 /**
  * store = {
- *   readAll() → recipes[] · replaceAll(recipes)
+ *   readAll() → recipes[] · update(fn) → recipes[] — atomar lesen + fn + ersetzen (#290: zweites Fenster)
  *   getBase() → recipes[] | null — letzter mit Drive geeinigter Stand
  *   getPendingBase?() · setPendingBase?(entries) — #90: Stand VOR dem Drive-Schreiben (setBase räumt ihn weg);
  *     Einträge { recipe, minted } (#176) · getMinted?() → ids, die auf diesem Gerät vergeben wurden
@@ -54,14 +55,16 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
     errorStatus: (e) => (e && e.status === 401 ? S.auth
       : e && (e.rejected || e.name === "SyntaxError") ? S.rejected
         : e && e.backupFailed ? S.noBackup
-          : S.offline),
+          : e && e.busy ? S.savedPending // #290: ein anderes Fenster gleicht noch ab
+            : S.offline),
 
     // Echter Erstlauf dieses Kontos: lokale Daten (meist der Snapshot) hochladen.
-    create: ({ local, now }) => ({
+    create: ({ local, meta, now, currentMeta }) => ({
       content: toFileString({ updated: now, recipes: local }),
       apply: async () => {
         await store.setBase(local);
-        return { meta: { updated: now, dirty: false, lastSync: now, source: "drive" }, status: S.synced };
+        const again = !sameStamp(await currentMeta(), meta); // #290: ein zweites Fenster hat inzwischen gespeichert
+        return { meta: settle(meta, now, { updated: now }), status: again ? S.savedPending : S.synced, after: again ? onRetry : undefined };
       },
     }),
 
@@ -76,6 +79,8 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
 
       // T1: Basis bestimmen. Seit v2.15.1 gespeichert; davor (Umstieg) aus dem Zustand ableiten.
       let base = await store.getBase();
+      const hadBase = !!base;
+      let forked = [];
       let prefer = "remote";
       let merged;
       if (!base && meta.source !== "drive" && !meta.dirty) {
@@ -91,6 +96,7 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
           .map((e) => (e && e.recipe ? { ...e, recipe: toEnglish(e.recipe, map) } : toEnglish(e, map)));
         const out = mergeRecipes({ base: alignBase(base, local, drive, map), local, remote: drive, prefer, pendingBase });
         merged = out.merged;
+        forked = out.forked;
         if (out.conflicts.length) console.info("Beidseitig geändert, feldweise zusammengeführt:", out.conflicts);
         if (out.forked.length) console.info("Gleiche id, anderes Rezept — lokales Rezept bekommt eine neue id:", out.forked);
         // T2: Drive-Datei würde viele Rezepte löschen → erst fragen, sonst nichts übernehmen.
@@ -118,27 +124,52 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
           }
         } : undefined,
         apply: async () => {
-          await store.setBase(merged);               // so steht es jetzt auf Drive
-          const cur = await currentMeta();
-          if ((cur.updated || "") !== (meta.updated || "")) {
-            // Während des Roundtrips lokal gespeichert → lokal NICHT überschreiben, gleich nochmal.
-            return { meta: { lastSync: now }, status: S.savedPending, after: onRetry };
+          // Ohne Basis ist nicht zu erkennen, ob ein Rezept, das Drive fehlt, neu ist. Hat ein zweites Fenster
+          // kurz vor dem Lesen gespeichert (#290: nur sein Zeitstempel kam danach), lokal nichts ersetzen, gleich nochmal.
+          // Was es erst nach dem Lesen geändert hat, ist genau bekannt und wird unten zusammengeführt.
+          if (!hadBase && !sameStamp(await currentMeta(), meta) && sameCollection(await store.readAll(), stored)) {
+            return { meta: settle(meta, now, {}, true), status: S.savedPending, after: onRetry };
           }
-          const changed = !sameCollection(merged, stored);
-          if (changed) {
-            await store.backup(stored);              // T2: eine Sicherung des vorherigen Stands
-            await store.replaceAll(merged);
-          }
+          if (!sameCollection(merged, stored)) await store.backup(stored); // T2: eine Sicherung des vorherigen Stands
+          // #290: Hat ein zweites Fenster seit dem Lesen gespeichert, bleibt seine Änderung: Drei-Wege-Merge
+          // gegen den Stand, den dieser Abgleich gelesen hatte.
+          let moved = false;
+          const final = await store.update((cur) => {
+            moved = !sameCollection(cur, stored);
+            if (moved) {
+              // Beide Seiten so weit bringen, wie `merged` schon ist: neue ids (#49) und englische Starter (#197).
+              const to = new Map(forked.map((f) => [f.from, f.to]));
+              const renamed = (list) => list.map((r) => (to.has(r.id) ? { ...r, id: to.get(r.id) } : r));
+              // Hat das andere Fenster eine dieser neuen ids gerade selbst vergeben, bekommt sein Rezept eine freie.
+              const taken = new Set(to.values()), nextId = makeIdFactory([...cur, ...stored, ...merged].map((r) => r.id));
+              const free = cur.map((r) => (taken.has(r.id) ? { ...r, id: nextId() } : r));
+              const before = renamed(local), mine = renamed(toEnglishAll(free, map));
+              return mergeRecipes({ base: alignBase(before, mine, merged, map), local: mine, remote: merged }).merged;
+            }
+            return sameCollection(merged, cur) ? cur : merged;
+          });
+          // Die Basis (= so steht es jetzt auf Drive) erst danach: stünde sie allein da, läse der nächste
+          // Abgleich neue Drive-Rezepte als „lokal gelöscht“. Ohne sie greift der gemerkte Stand (#90).
+          await store.setBase(merged);
+          const again = moved || !sameStamp(await currentMeta(), meta);
+          const changed = !sameCollection(final, stored);
           return {
-            meta: { version: collection.version, updated: write ? now : (collection.updated || now), dirty: false, lastSync: now, source: "drive" },
-            status: S.synced,
-            result: changed ? { changed: true, recipes: merged } : {},
+            meta: settle(meta, now, { version: collection.version, updated: write ? now : (collection.updated || now) }, moved),
+            status: again ? S.savedPending : S.synced,
+            result: changed ? { changed: true, recipes: final } : {},
+            after: again ? onRetry : undefined,
           };
         },
       };
     },
   };
 }
+
+const sameStamp = (a, b) => (a.updated || "") === (b.updated || "");
+/** Meta nach dem Abgleich. Hat inzwischen ein zweites Fenster gespeichert (#290), bleiben dessen Zeit und „dirty“ stehen. */
+const settle = (before, now, patch, moved = false) => (cur) => (moved || !sameStamp(cur, before)
+  ? { dirty: true, lastSync: now, source: "drive" }
+  : { ...patch, dirty: false, lastSync: now, source: "drive" });
 
 /* ============================================================
    Einkaufsliste: Merge pro Artikel (Union, neuestes `updated` gewinnt, Tombstones)

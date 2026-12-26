@@ -93,27 +93,31 @@ export async function clear(store) {
 }
 
 /**
- * Alle Werte in einer Transaktion ersetzen (clear + put) — für Rezept-Sync.
+ * Alle Werte lesen + ändern + ersetzen in EINER Transaktion — für die Rezepte. Ein zweites Fenster kann
+ * nicht dazwischen speichern (#290). fn(alle Werte) → alle neuen Werte, ohne await; gibt fn die gelesene
+ * Liste selbst zurück, wird nichts geschrieben. Gibt die neuen Werte zurück.
  * Alles oder nichts (DG-03): ein Wert ohne gültigen Schlüssel ließ früher `put` werfen, OHNE die
  * Transaktion abzubrechen — das clear() und die Werte davor wurden trotzdem gespeichert (Kochbuch
  * halbiert). Jetzt wird vorher geprüft und bei jedem Fehler die ganze Transaktion verworfen.
  */
-export async function replaceAll(store, values) {
-  const bad = values.findIndex((v) => !v || typeof v !== "object" || typeof v.id !== "string" || !v.id);
-  if (bad >= 0) throw new Error(`replaceAll(${store}): Eintrag ${bad} ohne gültige id — nichts ersetzt`);
+export async function updateAll(store, fn) {
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const t = db.transaction(store, "readwrite");
     const s = t.objectStore(store);
-    try {
-      s.clear();
-      for (const v of values) s.put(v);
-    } catch (e) {
-      t.abort();
-      reject(e);
-      return;
-    }
-    t.oncomplete = () => resolve();
+    let next;
+    const req = s.getAll();
+    req.onsuccess = () => {
+      try {
+        next = fn(req.result);
+        if (next === req.result) return;
+        const bad = next.findIndex((v) => !v || typeof v !== "object" || typeof v.id !== "string" || !v.id);
+        if (bad >= 0) throw new Error(`updateAll(${store}): Eintrag ${bad} ohne gültige id — nichts ersetzt`);
+        s.clear();
+        for (const v of next) s.put(v);
+      } catch (e) { reject(e); t.abort(); }
+    };
+    t.oncomplete = () => resolve(next);
     t.onerror = () => reject(t.error);
     t.onabort = () => reject(t.error);
   });

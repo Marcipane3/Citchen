@@ -190,7 +190,7 @@ function setup(remote) {
       locate: async () => ({ fileId: "f1" }),
       rule: recipeSync({
         store: {
-          readAll: async () => clone(st.recipes), replaceAll: async (r) => { st.recipes = clone(r); },
+          readAll: async () => clone(st.recipes), update: async (fn) => { st.recipes = clone(fn(clone(st.recipes))); return clone(st.recipes); },
           getBase: async () => clone(st.base), setBase: async (r) => { st.base = clone(r); }, backup: async (r) => { st.backup = clone(r); },
         },
         starters,

@@ -130,7 +130,16 @@ export async function addRecipe(fields, { onStored } = {}) {
   emit();
   // #176: Herkunft merken (verlorene Drive-Bestätigung). Best effort: ohne IndexedDB nie das Speichern verhindern.
   await Promise.resolve().then(() => sync.markMinted([recipe.id])).catch(() => {});
-  await persist((list) => [recipe, ...list.filter((r) => r.id !== recipe.id)], { onStored });
+  await persist((list) => {
+    if (list.some((r) => r.id === recipe.id)) {
+      // #290: ein zweites Fenster hat in derselben Millisekunde dieselbe id vergeben → neue id, nie sein Rezept ersetzen.
+      recipe.id = makeIdFactory([...list, ...stored].map((r) => r.id))();
+      Promise.resolve().then(() => sync.markMinted([recipe.id])).catch(() => {});
+      recomputeView();
+      emit();
+    }
+    return [recipe, ...list];
+  }, { onStored });
   return recipe;
 }
 
