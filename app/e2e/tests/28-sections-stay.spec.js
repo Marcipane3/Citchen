@@ -48,3 +48,20 @@ test("lager: Kachel antippen → sie bleibt unter dem Finger, obwohl die Kühlsc
     expect(Math.abs((await yOf(tiles.nth(i))) - before)).toBeLessThanOrEqual(2);
   }
 });
+
+test("shopping: zehnmal schnell auf dieselbe Kachel → sie wandert nicht", async ({ page }) => {
+  await openApp(page, "shopping");
+  await noAnchoring(page);
+  await page.locator('#shop-catalog .cat-head[data-sec="Gemüse"]').click();
+  const tile = page.locator('#shop-catalog .cat-item[data-name="Ginger"]');
+  await scrollToY(tile, 450);
+  const before = await yOf(tile);
+  for (let i = 0; i < 10; i++) {
+    await tile.evaluate((e) => e.click());
+    await page.waitForTimeout(120); // mitten in der Tipp-Animation (220 ms)
+  }
+  await expect(tile.locator(".ci-badge")).toHaveText("10");
+  await expect(tile).not.toHaveClass(/just-added/);
+  await expect(tile).toHaveCSS("transform", "none");
+  expect(Math.abs((await yOf(tile)) - before)).toBeLessThanOrEqual(2); // mit der Oberkante gemessen: ~20 px
+});

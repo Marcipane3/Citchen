@@ -187,12 +187,14 @@ export function makeListEditor(mount, initial, placeholder, numbered) {
  * Nur am Seitenanfang/-ende reicht der Scrollweg evtl. nicht ganz. Gibt das neue Element zurück.
  */
 export function keepInPlace(find, change) {
+  // Mitte statt Oberkante: die Tipp-Animation (scale) verschiebt nur die Kanten.
+  const midY = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
   const before = find();
-  const top = before ? before.getBoundingClientRect().top : 0;
+  const y = before ? midY(before) : 0;
   change();
   const after = find();
   if (before && after) {
-    const shift = after.getBoundingClientRect().top - top;
+    const shift = midY(after) - y;
     if (shift) window.scrollBy(0, shift);
   }
   return after;
