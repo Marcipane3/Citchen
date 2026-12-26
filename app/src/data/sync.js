@@ -20,6 +20,7 @@ import { t } from "../i18n.js";
 const META_KEY = "collection";       // { version, updated, fileId, dirty, lastSync, source }
 const MINTED_KEY = "recipesMinted"; // #176: hier vergebene ids (Herkunft für verlorene Bestätigung)
 const PENDING_KEY = "recipesPendingBase"; // #90: Stand vor dem Drive-Schreiben (verlorene Bestätigung)
+const WRITES_KEY = "recipesWrites"; // #303: Drive-Schreibvorgänge, deren Bestätigung fehlt
 const BASE_KEY = "recipesBase";      // T1: letzter mit Drive geeinigter Stand (Basis für den Drei-Wege-Merge)
 const BACKUP_KEY = "recipesBackup";  // T2: eine Sicherung des lokalen Stands, bevor ein Abgleich ihn ersetzt
 const GERMAN_BACKUP_KEY = "recipesGermanBackup"; // #197: Stand vor der Umstellung auf Englisch, einmalig, wird nie überschrieben
@@ -96,8 +97,10 @@ const engine = createSyncEngine({
       getPendingBase: () => db.kvGet(PENDING_KEY, null),
       setPendingBase: (r) => db.kvSet(PENDING_KEY, r),
       getMinted: () => db.kvGet(MINTED_KEY, []),
-      settle: async (fn, base) => {
-        const recipes = await db.updateAll("recipes", fn, { [BASE_KEY]: base, [PENDING_KEY]: undefined });
+      getWrites: () => db.kvGet(WRITES_KEY, []),
+      setWrites: (w) => db.kvSet(WRITES_KEY, w),
+      settle: async (fn, base, writes) => {
+        const recipes = await db.updateAll("recipes", fn, { [BASE_KEY]: base, [PENDING_KEY]: undefined, [WRITES_KEY]: writes });
         await dropConfirmedMinted(base); // bestätigt → Herkunft nicht mehr nötig
         return recipes;
       },

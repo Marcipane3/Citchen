@@ -235,6 +235,7 @@ export const EXCLUDED = Object.freeze({
   collection: "sync",
   recipesBase: "sync",
   recipesPendingBase: "sync",
+  recipesWrites: "sync",
   recipesMinted: "sync",
   recipesBackup: "sync",
   recipesGermanBackup: "sync",
