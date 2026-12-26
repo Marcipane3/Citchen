@@ -4,7 +4,8 @@
 // generierte Rezepte gehen über eine Vorschau in die Sammlung (addRecipe).
 // Ohne Key: freundlicher Hinweis Richtung Einstellungen — Free-Tier bleibt voll nutzbar.
 
-import { state, addRecipe, getStoredRecipe, updateRecipe } from "../../store.js";
+import { state, addRecipe, getStoredRecipe, updateRecipe, getItemIndex } from "../../store.js";
+import { estimateNutrition } from "../../data/nutrition.js";
 import * as gate from "../../ai/gate.js";
 import { complete } from "../../ai/client.js";
 import { aiErrorHtml } from "../../ai/errorText.js";
@@ -224,7 +225,7 @@ async function ask(container, displayText, apiPrompt, used = {}) {
     const [staples, profile, goal, template, language, { getFridge }] = await Promise.all([getStaples(), getProfile(), getNutritionGoal(), getInstructions(), getAiLanguage(), import("../../data/lager.js")]);
     const fridge = await getFridge();
     // Q4.2: eigene Anweisungen aus den Einstellungen (Default = unverändert); der Planner nutzt sie nicht.
-    const system = buildSystemPrompt({ recipes: state.recipes, staples, fridge, profile, goal, template, language });
+    const system = buildSystemPrompt({ recipes: state.recipes, staples, fridge, profile, goal, template, language, nutritionOf: (r) => estimateNutrition(r, getItemIndex()) });
     // Erst mit der Antwort in den Verlauf: sonst gälten die Vorgaben einer gescheiterten Anfrage in der nächsten weiter.
     const messages = [...history, { role: "user", content: withOptions(apiPrompt, used) }].slice(-11); // begrenzt; beginnt immer mit "user"
     // Q2: System-Prompt (Profil + Vorrat + Kochbuch) bleibt im Gespräch gleich → aus dem Cache.

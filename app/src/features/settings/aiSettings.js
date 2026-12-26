@@ -10,10 +10,11 @@ import { getProfile, setProfile, resetProfile, getInstructions, setInstructions,
 import { AI_LANGUAGES } from "../../ai/languages.js";
 import { GOAL_PRESETS, KCAL_RANGE, PROTEIN_RANGE, goalRangeErrors } from "../../data/nutritionGoal.js";
 import { TEMPLATE_VARIABLES, missingVariables, addBackVariables, appendedFixedPart } from "../../ai/prompts.js";
+import { PROFILE_LABELS, profileForAi, instructionsForAi, parseProfileText } from "../../ai/shareText.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { navigate } from "../../router.js";
 import { BUILD } from "../../version.js";
-import { t, LOCALE, shortDate } from "../../i18n.js";
+import { t, DICT, LOCALE, shortDate } from "../../i18n.js";
 
 const CONSOLE_URL = "https://platform.claude.com/settings/keys";
 const usd = (x) => (x > 0 && x < 0.1 ? x.toFixed(3) : x.toFixed(2));
@@ -41,6 +42,60 @@ function fold(id, heading, body) {
 ${body}      </details>`;
 }
 
+const list = (key) => `<ul>${DICT.aiSet.guide[key].map((s) => `<li>${esc(s)}</li>`).join("")}</ul>`;
+
+/** Kleine Anleitung: was die KI schon weiß, wie eine gute Anfrage aussieht, welches Modell wofür. */
+const guideBody = () => {
+  const g = (k, p) => esc(t("aiSet.guide." + k, p));
+  return `
+        <div class="ai-guide">
+          <h4>${g("seesT")}</h4>${list("sees")}
+          <h4>${g("askT")}</h4>
+          <p class="set-note">${g("askNote")}</p>
+          <p class="ai-ex">${g("weak")}<span>${g("weakOut")}</span></p>
+          <p class="ai-ex good">${g("good")}<span>${g("goodOut")}</span></p>
+          ${list("tips")}
+          <h4>${g("modelT")}</h4>
+          <ul><li>${g("haiku")}</li><li>${g("sonnet")}</li></ul>
+          <p class="set-note">${g("order")}</p>
+          <p class="set-note">${g("photos", { m: modelLabel(TASKS.capture.model) })}</p>
+          <h4>${g("limitsT")}</h4>
+          <p class="set-note">${g("limits")}</p>
+        </div>
+`;
+};
+
+const profileAiHtml = () => `
+        <details id="prof-ai" class="prof-ai">
+          <summary>${t("settings.profAi.heading")}</summary>
+          <ol class="prof-steps">${DICT.settings.profAi.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+          <button class="btn-sec" id="prof-copy">${t("settings.profAi.copy")}</button>
+          <label for="prof-paste" class="set-label">${t("settings.profAi.pasteLabel")}</label>
+          <textarea class="f" id="prof-paste" rows="4" placeholder="${esc(t("settings.profAi.placeholder"))}"></textarea>
+          <div class="btn-row"><button class="btn-sec" id="prof-apply">${t("settings.profAi.apply")}</button></div>
+          <p class="set-note" id="prof-ai-status" role="status"></p>
+        </details>`;
+
+const dropCopyBox = (status) => status.parentElement.querySelector(".copy-box")?.remove();
+
+/** Text in die Zwischenablage; wo das nicht geht, steht er markiert in einem Feld unter der Meldung. */
+async function copyText(text, status) {
+  dropCopyBox(status);
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = t("settings.profAi.copied");
+  } catch (e) {
+    status.textContent = t("settings.profAi.copyFail");
+    const box = document.createElement("textarea");
+    box.className = "f copy-box";
+    box.readOnly = true;
+    box.rows = 6;
+    box.value = text;
+    status.after(box);
+    box.select();
+  }
+}
+
 const goalBody = () => `
         <p class="set-note">${t("settings.goalNote")}</p>
         <label for="goal-preset">${t("settings.goalPreset")}</label>
@@ -56,6 +111,7 @@ const goalBody = () => `
 
 const profileBody = () => `
         <p class="set-note">${t("settings.profileNote")}</p>
+${profileAiHtml()}
         <label>${t("settings.profileLevel")}</label><input class="f" id="prof-level" />
         <label>${t("settings.profileDiet")}</label><input class="f" id="prof-diet" />
         <label>${t("settings.profileServings")}</label><input class="f" id="prof-servings" />
@@ -94,6 +150,7 @@ const instructionsBody = () => `
         </div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <button class="btn-primary" id="instr-save">${t("settings.instrSave")}</button>
+          <button class="btn-sec" id="instr-copy">${t("settings.instrCopy")}</button>
           <button class="btn-sec" id="instr-reset">${t("settings.instrReset")}</button>
         </div>
         <p class="set-note" id="instr-status"></p>
@@ -146,6 +203,7 @@ export function renderAiSettings(container) {
         </div>
       </div>
 
+${fold("guide-card", t("aiSet.guide.heading"), guideBody())}
       <h2 class="set-section">${t("aiSet.knowsHeading")}</h2>
 ${fold("goal-card", t("settings.goalHeading"), goalBody())}
 ${fold("profile-card", t("settings.profileHeading"), profileBody())}
@@ -178,16 +236,29 @@ ${fold("instr-card", t("settings.instrHeading"), instructionsBody())}
   const profStatus = container.querySelector("#prof-status");
   const fillProfile = (p) => PROF_FIELDS.forEach((k) => { const el = container.querySelector("#prof-" + k); if (el) el.value = p[k] || ""; });
   getProfile().then(fillProfile);
+  const readProfile = () => Object.fromEntries(PROF_FIELDS.map((k) => [k, container.querySelector("#prof-" + k).value]));
   container.querySelector("#prof-save").onclick = async () => {
-    const p = {};
-    PROF_FIELDS.forEach((k) => { p[k] = container.querySelector("#prof-" + k).value; });
-    fillProfile(await setProfile(p));
+    fillProfile(await setProfile(readProfile()));
     profStatus.textContent = t("settings.profileSaved");
   };
   container.querySelector("#prof-reset").onclick = async () => {
     if (!confirm(t("settings.profileReset") + "?")) return;
     fillProfile(await resetProfile());
     profStatus.textContent = t("settings.profileResetDone");
+  };
+
+  /* ---------- Profil mit einer beliebigen KI verbessern: kopieren, zurückholen, prüfen, speichern ---------- */
+  const profAiStatus = container.querySelector("#prof-ai-status");
+  container.querySelector("#prof-copy").onclick = () => copyText(profileForAi(readProfile()), profAiStatus);
+  container.querySelector("#prof-apply").onclick = () => {
+    dropCopyBox(profAiStatus);
+    const found = parseProfileText(container.querySelector("#prof-paste").value);
+    if (!Object.keys(found).length) { profAiStatus.textContent = t("settings.profAi.bad"); return; }
+    const before = readProfile();
+    const changed = PROF_FIELDS.filter((k) => k in found && found[k] !== before[k].replace(/\s+/g, " ").trim());
+    fillProfile({ ...before, ...Object.fromEntries(changed.map((k) => [k, found[k]])) });
+    profStatus.textContent = "";
+    profAiStatus.textContent = changed.length ? t("settings.profAi.applied", { f: changed.map((k) => PROFILE_LABELS[k]).join(", ") }) : t("settings.profAi.same");
   };
 
   /* ---------- Ernährungsziel (M1, nur dieses Gerät) ---------- */
@@ -225,6 +296,7 @@ ${fold("instr-card", t("settings.instrHeading"), instructionsBody())}
   const instrStatus = container.querySelector("#instr-status");
   const instrWarn = container.querySelector("#instr-warn");
   const showInstr = (text, msg) => {
+    dropCopyBox(instrStatus);
     instrText.value = text;
     instrWarn.style.display = "none";
     instrStatus.textContent = msg;
@@ -244,6 +316,7 @@ ${fold("instr-card", t("settings.instrHeading"), instructionsBody())}
   };
   container.querySelector("#instr-addback").onclick = () => saveInstr(addBackVariables(instrText.value, missingVariables(instrText.value)));
   container.querySelector("#instr-anyway").onclick = () => saveInstr(instrText.value);
+  container.querySelector("#instr-copy").onclick = () => copyText(instructionsForAi(instrText.value), instrStatus);
   container.querySelector("#instr-reset").onclick = async () => {
     if (!confirm(t("settings.instrReset") + "?")) return;
     showInstr(await resetInstructions(), t("settings.instrResetDone"));

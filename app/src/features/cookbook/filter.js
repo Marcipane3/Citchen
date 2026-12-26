@@ -7,6 +7,7 @@
 
 import { CATEGORIES } from "../../data/schema.js";
 import { getTotalMinutes } from "../../data/derive.js";
+import { MACRO_LIMITS } from "../../data/nutritionGoal.js";
 import { t, tCat, DE_MONTHS, EN_MONTHS, canonicalCuisine, canonicalSeason } from "../../i18n.js";
 
 const SPECIAL_KEYS = {
@@ -34,9 +35,9 @@ export function nutritionChips(est) {
   if (!est || est.none || est.per !== "serving" || !est.perServing) return [];
   const { kcal, protein, carbs } = est.perServing;
   const out = [];
-  if (Number.isFinite(protein) && protein >= 25) out.push("__protein");
-  if (Number.isFinite(kcal) && kcal < 500) out.push("__light");
-  if (Number.isFinite(carbs) && carbs <= 20) out.push("__lowcarb");
+  if (Number.isFinite(protein) && protein >= MACRO_LIMITS.proteinMin) out.push("__protein");
+  if (Number.isFinite(kcal) && kcal < MACRO_LIMITS.kcalBelow) out.push("__light");
+  if (Number.isFinite(carbs) && carbs <= MACRO_LIMITS.carbsMax) out.push("__lowcarb");
   return out;
 }
 
