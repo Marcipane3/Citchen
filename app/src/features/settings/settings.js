@@ -64,6 +64,7 @@ ${moveCardHtml()}
         <h3>${t("settings.aboutHeading")}</h3>
         <p class="set-note">${t("settings.aboutLine", { b: BUILD, n: state.recipes.length, src: state.meta?.source === "drive" ? t("settings.srcDrive") : t("settings.srcLocal") })}</p>
         <button class="btn-sec" id="open-guide" style="width:100%;margin-top:6px">${t("settings.guideBtn")}</button>
+        <button class="btn-sec" id="open-feedback" style="width:100%;margin-top:8px">💬 ${t("nav.feedback")}</button>
       </div>
 
     </main>`;
@@ -71,6 +72,7 @@ ${moveCardHtml()}
   wireHeader(container, "settings");
   container.querySelector("#open-lager").onclick = () => navigate("lager");
   container.querySelector("#open-guide").onclick = () => navigate("guide");
+  container.querySelector("#open-feedback").onclick = () => navigate("feedback");
 
   container.querySelector("#open-ai").onclick = () => navigate("ai-settings");
 

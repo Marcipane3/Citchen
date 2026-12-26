@@ -20,6 +20,7 @@ import { renderCapture } from "./features/capture/capture.js";
 import { takeShared } from "./features/capture/photoInbox.js";
 import { renderLager } from "./features/lager/lager.js";
 import { renderGuide } from "./features/guide/guide.js";
+import { renderFeedback } from "./features/feedback/feedback.js";
 import { initTheme } from "./data/settings.js";
 import { forgetStoredLang } from "./i18n.js";
 import { markFirstRun, maybeShowTour } from "./features/onboarding/tour-steps.js";
@@ -80,6 +81,7 @@ async function boot() {
   router.register("capture/shared", () => mount("capture", (c) => renderCapture(c, { shared: true }))); // Teilen-Menü (sw.js)
   router.register("lager", () => mount("lager", renderLager));
   router.register("guide", () => mount("guide", renderGuide));
+  router.register("feedback", () => mount("feedback", renderFeedback));
   router.register("settings", () => mount("settings", renderSettings));
   router.register("ai-settings", () => mount("ai-settings", renderAiSettings));
   router.setNotFound(() => router.navigate("cookbook"));

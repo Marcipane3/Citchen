@@ -35,7 +35,7 @@ test("J2: ☰-Menü führt keinen Hauptbereich doppelt, aber alle Nebenbereiche"
   const menu = read("src/features/menu.js");
   const gos = [...menu.matchAll(/go: "([^"]+)"/g)].map((m) => m[1]);
   for (const tab of TABS) assert(!gos.includes(tab.go), "doppelt im Menü: " + tab.go);
-  assertEqual(gos.join(), "capture,settings", "Import/Export und Features & Versionen liegen in den Einstellungen");
+  assertEqual(gos.join(), "capture,settings,feedback", "Import/Export und Features & Versionen liegen in den Einstellungen");
 });
 
 test("J2: jede registrierte Route ist per Tab, ☰ oder Einstellungen erreichbar (außer Kochmodus)", () => {
