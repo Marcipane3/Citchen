@@ -180,3 +180,22 @@ export function makeListEditor(mount, initial, placeholder, numbered) {
   mount.appendChild(add);
   return () => Array.from(wrap.querySelectorAll("input")).map((i) => i.value.trim()).filter(Boolean);
 }
+
+/**
+ * Neu zeichnen, ohne dass das Angetippte wegspringt: find() liefert das Element vor und nach
+ * change(); danach wird so gescrollt, dass es an derselben Stelle auf dem Bildschirm steht.
+ * Nur am Seitenanfang/-ende reicht der Scrollweg evtl. nicht ganz. Gibt das neue Element zurück.
+ */
+export function keepInPlace(find, change) {
+  // Mitte statt Oberkante: die Tipp-Animation (scale) verschiebt nur die Kanten.
+  const midY = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+  const before = find();
+  const y = before ? midY(before) : 0;
+  change();
+  const after = find();
+  if (before && after) {
+    const shift = midY(after) - y;
+    if (shift) window.scrollBy(0, shift);
+  }
+  return after;
+}
