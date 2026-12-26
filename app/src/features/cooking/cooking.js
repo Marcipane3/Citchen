@@ -13,23 +13,7 @@ import { t, tn } from "../../i18n.js";
 import { getFactor, setFactor, startFor } from "./portions.js";
 import { createTimers } from "./timers.js";
 import { reconcileChips } from "./chips.js";
-
-/* ---------- Wake Lock ---------- */
-let wakeLock = null, wantWake = false;
-async function reqWake() {
-  wantWake = true;
-  try {
-    if (!("wakeLock" in navigator)) return;
-    const lock = await navigator.wakeLock.request("screen");
-    if (wantWake && !(wakeLock && !wakeLock.released)) wakeLock = lock;
-    else await lock.release(); // Kochmodus inzwischen verlassen
-  } catch (e) { /* egal */ }
-}
-function relWake() {
-  wantWake = false;
-  try { wakeLock && wakeLock.release(); } catch (e) { /* egal */ }
-  wakeLock = null;
-}
+import { keepAwake } from "./wake.js";
 
 /* ---------- Fortschritt (IndexedDB statt localStorage, gleiche Semantik) ---------- */
 const progKey = (id) => "progress:" + id;
@@ -81,7 +65,14 @@ export function renderCook(container, id) {
   view.className = "cook";
   container.innerHTML = "";
   container.appendChild(view);
-  reqWake();
+  // Gilt für Übersicht und Schritt-für-Schritt; der Hinweis oben sagt, ob das Handy mitmacht.
+  let awake = true;
+  const wakeText = () => t(awake ? "cooking.screenOn" : "cooking.screenMayTurnOff");
+  const stopAwake = keepAwake((state) => {
+    awake = state === "on";
+    const el = view.querySelector(".waketext");
+    if (el) el.textContent = wakeText();
+  });
 
   // Fortschritt laden (async), dann neu zeichnen
   db.kvGet(progKey(id), { steps: {}, ings: {} }).then((p) => {
@@ -266,7 +257,7 @@ export function renderCook(container, id) {
         </div>
       </div>
       <h2>${esc(r.name)}</h2>
-      <div class="wakeinfo">${t("cooking.screenOn")}<button class="reset-prog">${t("cooking.reset")}</button></div>
+      <div class="wakeinfo"><span class="waketext">${wakeText()}</span><button class="reset-prog">${t("cooking.reset")}</button></div>
       ${bodyHTML()}
       <button class="cook-done-btn done-btn">${t("cooking.finish")}</button>`;
     wire();
@@ -341,5 +332,5 @@ export function renderCook(container, id) {
   paint();
 
   // Cleanup für den Router
-  return () => { clearTimers(); relWake(); };
+  return () => { clearTimers(); stopAwake(); };
 }
