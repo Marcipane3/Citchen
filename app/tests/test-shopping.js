@@ -437,3 +437,16 @@ test("#272: a papaya at home does not cover a green papaya", () => {
   assertDeepEqual(wrong274(true, ["1 green papaya", "1 grüne Papaya"]), []);
   assertDeepEqual(wrong274(false, ["1 papaya", "1 reife Papaya"]), []);
 });
+
+test("#279: vegan, gluten-free, lentil or unripe is another product, in front, behind a comma or in brackets", () => {
+  assertDeepEqual(wrong274(true, ["100 g vegane Butter", "Vegane Butter", "50 g pflanzliche Butter", "250 g glutenfreie Pasta", "250 g Linsen-Pasta", "Kichererbsen-Pasta", "1 unreife Papaya", "1 unripe papaya",
+    "100 g Butter, vegan", "100 g Butter (vegan)", "2 tbsp butter, vegan", "2 tbsp butter (vegan)", "butter (vegan), melted", "butter, plant-based", "200g pasta (lentil)", "200g pasta (gluten-free)", "gluten free pasta",
+    "1 papaya, green", "1 papaya (green)", "150 g vegan feta", "veganer Feta", "Truffle Butter", "Maple Butter", "Avocado Mayo", "Chili Crisp", "Chili Jam", "Mango Puree", "Pasta Dough"]), []);
+});
+
+test("#279: the ordinary product stays at home, also with a vegan alternative or where vegan changes nothing", () => {
+  assertDeepEqual(wrong274(false, ["vegane Pasta", "200g vegan pasta", "200 g Tofu (vegan)", "butter (or vegan butter)", "butter or vegan butter", "vegane oder normale Butter", "Butter für vegane Kekse", "100 g Bio-Butter",
+    "2 tbsp butter (softened)", "100 g Butter (weich)", "100 g Butter, weich", "200g pasta (any shape)", "200 g Pasta (Penne)", "1 papaya, ripe", "1 papaya (ripe)", "1 Papaya, reif", "1 avocado (sliced)", "100 g feta, crumbled", "1 chili (chopped)"]), []);
+  const home = (line, inStock) => !needsBuying(line + " 🛒", { recipeUsesMarkers: true, inStock, index: INDEX266 });
+  for (const [line, stock] of [["100 g vegane Butter", "Vegane Butter"], ["2 tbsp vegan butter", "vegan butter"], ["250 g Linsen-Pasta", "Linsen-Pasta"], ["2 tomatoes, chopped", "Tomaten"], ["3 garlic (cloves)", "Knoblauch"], ["200 g tomatoes (chopped)", "Tomaten"]]) assert(home(line, [stock]), line + " ← " + stock);
+});
