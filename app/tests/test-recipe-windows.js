@@ -689,6 +689,48 @@ for (const [what, change, mine] of [["left alone", (l) => l, ["Meins"]], ["edite
   }
 }
 
+test("#303: … also after a second lost answer", async () => {
+  await withDrive(async ({ one, lose, partner, settled }) => {
+    partner(add(TWINS.partner));
+    await lose(() => one.saveChange(add(TWINS.mine)));
+    await lose(() => one.saveChange((l) => l.map((r) => (r.name === "Meins" ? { ...r, tips: "x" } : r))));
+    await one.saveChange((l) => l.filter((r) => r.name !== "Meins"));
+    await settled("Curry", "Suppe", "Partner", ...REST);
+  });
+});
+
+test("#303: someone restores one of our old, never confirmed files in Drive days later → it is kept", async () => {
+  await withDrive(async ({ one, box, lose, partner, settled }) => {
+    await lose(() => one.saveChange(patch("r1", { tips: "x" })));
+    const old = clone(box.file);
+    partner(without("s-a"));
+    await one.syncWithDrive();
+    const real = Date.now;
+    Date.now = () => real() + 2 * 86_400_000;
+    try { box.file = old; await settled("Curry", "Suppe", ...REST); } finally { Date.now = real; }
+  });
+});
+
+test("#303: two given-up saves arrive one after the other → the partner's edit in the second stays", async () => {
+  await withDrive(async ({ one, late, partner, settled }) => {
+    const first = await late(() => one.saveChange(patch("r1", { tips: "x" })));
+    partner(patch("s-a", { tips: "Partner" }));
+    const second = await late(() => one.saveChange(patch("r2", { tips: "y" })));
+    first(); await one.syncWithDrive();
+    second();
+    const list = await settled("Curry", "Suppe", ...REST);
+    assertDeepEqual(["r1", "r2", "s-a"].map((id) => get(list, id).tips), ["x", "y", "Partner"]);
+  });
+});
+
+test("#303: the storage has no room for the record → the save still reaches Drive", async () => {
+  await withDrive(async ({ one, box }) => {
+    stores.get("kv").onPut = (row) => { if (row.key === "recipesWrites" && row.value.length) throw new Error("quota"); };
+    await one.saveChange(add(recipe("r3", "Lasagne")));
+    assert(namesOf(box.file.recipes).includes("Lasagne"));
+  });
+});
+
 test("#303: confirmed saves leave no record behind; unconfirmed ones are limited", async () => {
   await withDrive(async ({ one, late }) => {
     await one.saveChange(patch("r1", { tips: "a" }));
@@ -706,6 +748,12 @@ test("#303: the phone slept during a request → the answer that is already ther
       const reading = drive.readFile("f1");
       Date.now = () => real() + 600_000;
       assertDeepEqual(await reading, { a: 1 });
+      // Kommt jeder Timer zu spät (gedrosselter Tab), ist trotzdem irgendwann Schluss.
+      globalThis.fetch = (_url, { signal }) => new Promise((_, no) => signal.addEventListener("abort", () => no(signal.reason)));
+      let now = real();
+      Date.now = () => (now += 600_000);
+      const e = await Promise.race([drive.readFile("f1").catch((x) => x), later(1000)]);
+      assertEqual(e?.status, 0);
     } finally { Date.now = real; }
   }));
 });

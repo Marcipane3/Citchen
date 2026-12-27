@@ -133,12 +133,12 @@ async function driveFetch(url, { patient = false, ...opts } = {}, read = () => u
   if (!TOKEN) throw new DriveError("Nicht angemeldet", 401);
   const stop = new AbortController();
   let timer;
-  const watch = (ms = stallMs) => {
+  const watch = (ms = stallMs, again = true) => {
     clearTimeout(timer);
     if (patient) return;
     const due = Date.now() + ms;
-    // Viel zu spät dran = das Gerät hat geschlafen; vielleicht liegt die Antwort schon da (#303) → kurz nachwarten.
-    timer = setTimeout(() => (Date.now() - due > 5_000 ? watch(Math.min(stallMs, 10_000)) : stop.abort()), ms);
+    // Viel zu spät dran = das Gerät hat geschlafen; vielleicht liegt die Antwort schon da (#303) → einmal kurz nachwarten.
+    timer = setTimeout(() => (again && Date.now() - due > 5_000 ? watch(Math.min(stallMs, 10_000), false) : stop.abort()), ms);
   };
   watch(stallMs + uploadSize(opts.body) / SLOWEST_UPLOAD);
   try {
@@ -178,7 +178,7 @@ export async function findFile() {
     if (e.status !== 404 && e.status !== 403) throw e;
   }
   const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
-  const j = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name)&orderBy=createdTime`, {}, readJson); // gibt es doch zwei, nehmen alle Geräte dieselbe
+  const j = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name)&orderBy=modifiedTime desc`, {}, readJson); // gibt es doch zwei: die, die benutzt wird
   return j.files && j.files.length ? j.files[0].id : null;
 }
 
