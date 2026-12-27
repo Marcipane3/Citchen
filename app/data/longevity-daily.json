@@ -1,5 +1,22 @@
 [
-  { "id": "walnuts", "icon": "🌰", "title": "Walnuts", "fact": "A handful of walnuts a day lowers LDL cholesterol a little, without weight gain." },
-  { "id": "lentils", "icon": "🫘", "title": "Lentils", "fact": "Swap half your rice for lentils, and your blood sugar rises about 20% less after the meal." },
-  { "id": "leftover-potatoes", "icon": "🥔", "title": "Leftover potatoes", "fact": "Cold potatoes are said to be healthier than hot ones. There is something to it, but not much." }
+  {"id": "walnuts", "icon": "🌰", "title": "Walnuts", "fact": "A handful of walnuts a day lowers LDL cholesterol a little, without weight gain."},
+  {"id": "lentils", "icon": "🫘", "title": "Lentils", "fact": "Swap half your rice for lentils, and your blood sugar rises about 20% less after the meal."},
+  {"id": "leftover-potatoes", "icon": "🥔", "title": "Leftover potatoes", "fact": "Cold potatoes are said to be healthier than hot ones. There is something to it, but not much."},
+  {"id": "oats", "icon": "🥣", "title": "Oats", "fact": "Oats contain a fibre that lowers LDL cholesterol, once you eat enough of them."},
+  {"id": "chickpeas", "icon": "🧆", "title": "Chickpeas", "fact": "One portion of beans, chickpeas or lentils a day lowers LDL cholesterol by about 5%."},
+  {"id": "kidney-beans", "icon": "🌶️", "title": "Kidney beans", "fact": "Never put dried kidney beans straight into a slow cooker. It doesn’t get hot enough to make them safe."},
+  {"id": "tofu", "icon": "🥡", "title": "Tofu", "fact": "Soy protein lowers LDL cholesterol by about 3%. The effect is small, but it has been tested often."},
+  {"id": "flaxseed", "icon": "🌾", "title": "Flaxseed", "fact": "One tablespoon of flaxseed covers the plant omega-3 you need in a day."},
+  {"id": "oil-in-dressing", "icon": "🥗", "title": "Oil in the dressing", "fact": "A fat-free dressing wastes part of your salad. You need a little oil to absorb its carotenoids."},
+  {"id": "tomatoes", "icon": "🍅", "title": "Tomatoes", "fact": "Your body takes up far more lycopene from tomato paste than from fresh tomatoes."},
+  {"id": "garlic", "icon": "🧄", "title": "Garlic", "fact": "Garlic lowers cholesterol a little, but those studies used supplements and not your pasta."},
+  {"id": "frozen-vegetables", "icon": "❄️", "title": "Frozen vegetables", "fact": "Frozen vegetables have about as many vitamins as fresh ones, and sometimes more."},
+  {"id": "blueberries", "icon": "🫐", "title": "Blueberries", "fact": "A daily cup of blueberries helped blood vessels in a six-month trial. Half a cup didn’t help."},
+  {"id": "turmeric", "icon": "🟡", "title": "Turmeric", "fact": "Turmeric makes a great curry. As a medicine, nobody has proved that it works."},
+  {"id": "oily-fish", "icon": "🐟", "title": "Fish and omega-3", "fact": "One or two portions of oily fish a week cover your omega-3. Healthy people don’t need capsules."},
+  {"id": "eggs", "icon": "🥚", "title": "Eggs", "fact": "For most people, an egg a day does not go with more heart disease."},
+  {"id": "yogurt", "icon": "🥛", "title": "Yogurt", "fact": "About 120 g of yogurt a day is enough. More brings no extra benefit in the studies."},
+  {"id": "coffee", "icon": "☕", "title": "Coffee", "fact": "Three to four cups of coffee a day go with a lower risk of dying, not a higher one."},
+  {"id": "salt", "icon": "🧂", "title": "Salt", "fact": "The world eats about 11 g of salt a day. The WHO advises less than 5 g, which is under a teaspoon."},
+  {"id": "processed-meat", "icon": "🥓", "title": "Sausage and ham", "fact": "Processed meat causes bowel cancer, says the WHO’s cancer agency. The risk for one person stays small."}
 ]

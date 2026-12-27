@@ -12,12 +12,36 @@
       "Fold them into Carrot Cake.",
       "Keep them in the fridge or freezer. Their oil goes rancid quickly in a warm cupboard."
     ],
-    "recipes": ["r1749400097000", "r1749400001000", "r1749400076000"],
-    "overview": ["oil-nuts"],
+    "recipes": [
+      "r1749400097000",
+      "r1749400001000",
+      "r1749400076000"
+    ],
+    "overview": [
+      "oil-nuts"
+    ],
     "claims": [
-      { "text": "LDL just under 4% lower, no extra weight", "rating": "strong", "source": "Meta-analysis of 26 trials, 2018", "url": "https://pubmed.ncbi.nlm.nih.gov/29931130/", "note": "1,059 people took part." },
-      { "text": "Two years of 30 to 60 g a day lowered LDL by 3.6%", "rating": "strong", "source": "WAHA trial, 2021", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8478315", "note": "636 older adults, paid for by the walnut industry." },
-      { "text": "Most of the benefit of nuts comes at 15 to 20 g a day", "rating": "strong", "source": "Meta-analysis on nuts, 2016", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5137221/", "note": "About nuts in general, from studies that follow people over years." }
+      {
+        "text": "LDL just under 4% lower, no extra weight",
+        "rating": "strong",
+        "source": "Meta-analysis of 26 trials, 2018",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/29931130/",
+        "note": "1,059 people took part."
+      },
+      {
+        "text": "Two years of 30 to 60 g a day lowered LDL by 3.6%",
+        "rating": "strong",
+        "source": "WAHA trial, 2021",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8478315",
+        "note": "636 older adults, paid for by the walnut industry."
+      },
+      {
+        "text": "Most of the benefit of nuts comes at 15 to 20 g a day",
+        "rating": "strong",
+        "source": "Meta-analysis on nuts, 2016",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5137221/",
+        "note": "About nuts in general, from studies that follow people over years."
+      }
     ]
   },
   "lentils": {
@@ -33,12 +57,37 @@
       "Hide them in Lentil Bolognese with Pasta if someone at the table is sceptical.",
       "Always boil them until soft. Raw lentils contain lectins, which can upset your stomach."
     ],
-    "recipes": ["r1749400026000", "r1749400024000", "r1749400047000"],
-    "overview": ["legumes", "carbs"],
+    "recipes": [
+      "r1749400026000",
+      "r1749400024000",
+      "r1749400047000"
+    ],
+    "overview": [
+      "legumes",
+      "carbs"
+    ],
     "claims": [
-      { "text": "Blood sugar rises about 20% less with rice, 35% less with potatoes", "rating": "mixed", "source": "Trial on lentil swaps, 2018", "url": "https://www.pubmed.gov/29659967/", "note": "24 healthy people per group, single meals only." },
-      { "text": "Vitamin C helps with plant iron, coffee and black tea hinder it", "rating": "guideline", "source": "German Nutrition Society (DGE) on iron", "url": "https://www.dge.de/gesunde-ernaehrung/faq/eisen/", "note": "Official advice, page in German." },
-      { "text": "Raw lentils contain lectins, boiling destroys them", "rating": "guideline", "source": "German risk institute BfR", "url": "https://www.bfr.bund.de/assets/01_Ver%C3%B6ffentlichungen/Stellungnahmen_englisch/lectins-in-plant-based-foods-is-there-a-health-risk.pdf", "note": "Official advice on food safety." }
+      {
+        "text": "Blood sugar rises about 20% less with rice, 35% less with potatoes",
+        "rating": "mixed",
+        "source": "Trial on lentil swaps, 2018",
+        "url": "https://www.pubmed.gov/29659967/",
+        "note": "24 healthy people per group, single meals only."
+      },
+      {
+        "text": "Vitamin C helps with plant iron, coffee and black tea hinder it",
+        "rating": "guideline",
+        "source": "German Nutrition Society (DGE) on iron",
+        "url": "https://www.dge.de/gesunde-ernaehrung/faq/eisen/",
+        "note": "Official advice, page in German."
+      },
+      {
+        "text": "Raw lentils contain lectins, boiling destroys them",
+        "rating": "guideline",
+        "source": "German risk institute BfR",
+        "url": "https://www.bfr.bund.de/assets/01_Ver%C3%B6ffentlichungen/Stellungnahmen_englisch/lectins-in-plant-based-foods-is-there-a-health-risk.pdf",
+        "note": "Official advice on food safety."
+      }
     ]
   },
   "leftover-potatoes": {
@@ -54,12 +103,706 @@
       "Make a potato salad with oil and vinegar.",
       "Cool leftovers quickly in a flat dish and store them below 7 °C. When you reheat them, make sure they are hot all the way through, at least 70 °C for two minutes."
     ],
-    "recipes": ["r1749400049000", "r1749400050000"],
-    "overview": ["carbs"],
+    "recipes": [
+      "r1749400049000",
+      "r1749400050000"
+    ],
+    "overview": [
+      "carbs"
+    ],
     "claims": [
-      { "text": "Roughly twice as much resistant starch after cooling", "rating": "mixed", "source": "Chilled potato study, 2019", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6769955", "note": "The study quotes earlier measurements." },
-      { "text": "Insulin rises about a quarter less, blood sugar about the same over two hours", "rating": "weak", "source": "Chilled potato study, 2019", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6769955", "note": "One study with 30 women." },
-      { "text": "Cool below 7 °C, reheat to 70 °C for two minutes", "rating": "guideline", "source": "German risk institute BfR", "url": "https://www.bfr.bund.de/cm/350/verbrauchertipps-schutz-vor-lebensmittelbedingten-erkrankungen-durch-bakterielle-toxine.pdf", "note": "Official advice on food safety, in German." }
+      {
+        "text": "Roughly twice as much resistant starch after cooling",
+        "rating": "mixed",
+        "source": "Chilled potato study, 2019",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6769955",
+        "note": "The study quotes earlier measurements."
+      },
+      {
+        "text": "Insulin rises about a quarter less, blood sugar about the same over two hours",
+        "rating": "weak",
+        "source": "Chilled potato study, 2019",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6769955",
+        "note": "One study with 30 women."
+      },
+      {
+        "text": "Cool below 7 °C, reheat to 70 °C for two minutes",
+        "rating": "guideline",
+        "source": "German risk institute BfR",
+        "url": "https://www.bfr.bund.de/cm/350/verbrauchertipps-schutz-vor-lebensmittelbedingten-erkrankungen-durch-bakterielle-toxine.pdf",
+        "note": "Official advice on food safety, in German."
+      }
+    ]
+  },
+  "oats": {
+    "checked": "2026-12-27",
+    "body": [
+      "Oats contain beta-glucan, a fibre that turns thick and slippery in water. That is what makes porridge creamy. In your gut it does something similar, and your body ends up using more cholesterol.",
+      "Researchers pooled 28 trials in which people ate at least 3 g of beta-glucan a day. Their LDL, the “bad” cholesterol, fell by 0.25 mmol/l compared with the control groups. An oat ingredient maker paid for that analysis, but a separate review of oat trials found a drop of a similar size.",
+      "The catch is the amount. You need roughly 75 g of rolled oats for 3 g of beta-glucan, which is a large bowl. A smaller bowl is still a good whole-grain breakfast."
+    ],
+    "tips": [
+      "Porridge with Apple & Cinnamon has about 50 g of oats per portion. Use half as much again to reach the 75 g.",
+      "Toast the oats in the dry pot for two minutes before you add the liquid. They taste nuttier.",
+      "Stir a spoonful of oats into a soup to thicken it.",
+      "Banana Oat Muffins contain oats too, but also sugar and white flour. Count them as cake."
+    ],
+    "recipes": [
+      "r1749400001000",
+      "r1749400084000"
+    ],
+    "overview": [
+      "fibre"
+    ],
+    "claims": [
+      {
+        "text": "At least 3 g of oat beta-glucan a day lowers LDL by 0.25 mmol/l",
+        "rating": "strong",
+        "source": "Meta-analysis of 28 trials, 2014",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5394769",
+        "note": "Paid for by a maker of oat ingredients."
+      },
+      {
+        "text": "Oats lower total and LDL cholesterol",
+        "rating": "strong",
+        "source": "Review of oat trials, 2022",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9106631",
+        "note": "74 trials in the review. Most had some weaknesses, and a supplement company paid for it."
+      }
+    ]
+  },
+  "chickpeas": {
+    "checked": "2026-12-27",
+    "body": [
+      "In 26 trials with about 1,000 people, one group ate a daily portion of legumes, around 130 g, and the other did not. LDL cholesterol ended up about 5% lower in the legume group. Only two of the trials used chickpeas alone, so the result speaks for the whole family.",
+      "The trials were short and many had weaknesses, so take the exact number with a pinch of salt. The direction fits with other research on beans and fibre.",
+      "Some people had gas and bloating at first. In most studies this got better with time. If you rarely eat legumes, start with a small portion and build up over a few weeks."
+    ],
+    "tips": [
+      "Canned chickpeas are already cooked. Rinse them and they are ready.",
+      "Save a few spoonfuls of the liquid from the can. It makes Hummus smoother in place of the cold water.",
+      "Dry them well and roast them in a hot oven with oil and paprika for a crunchy topping.",
+      "For a full dinner, try Quick Chickpea and Spinach Curry or Vegetable Tagine with Chickpeas."
+    ],
+    "recipes": [
+      "r1749400055000",
+      "r1749400044000",
+      "r1749400059000"
+    ],
+    "overview": [
+      "legumes"
+    ],
+    "claims": [
+      {
+        "text": "About 130 g of legumes a day lowers LDL by about 5%",
+        "rating": "mixed",
+        "source": "Meta-analysis of 26 trials, 2014",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4016088",
+        "note": "1,037 people. The authors rate most trials as low quality."
+      },
+      {
+        "text": "Gas and bloating often ease with time",
+        "rating": "mixed",
+        "source": "Meta-analysis of 26 trials, 2014",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4016088",
+        "note": "Reported in 11 of the trials."
+      }
+    ]
+  },
+  "kidney-beans": {
+    "checked": "2026-12-27",
+    "body": [
+      "Raw kidney beans contain a lectin, a natural defence of the plant. Eat them undercooked and you can feel very sick within one to three hours, with vomiting and diarrhoea. It usually passes quickly, but nobody wants it.",
+      "Boiling destroys the lectin, gentle heat does not. Soak dried beans for at least 5 hours, pour the water away, and boil them in fresh water for 30 minutes. After that they can go into a slow cooker or a stew. Canned beans have already been heated enough and are safe straight from the can.",
+      "Once cooked, they are cheap, filling and full of fibre and protein. Official German advice is at least one portion of legumes a week, about 125 g cooked. One can of beans is close to two portions."
+    ],
+    "tips": [
+      "Rinse canned beans under cold water. This washes off some of the salt.",
+      "Mash a few beans into Chili sin Carne to make it thicker.",
+      "Red Bean Skillet with Eggs is on the table fast, because everything comes from cans.",
+      "Cook a big pot of dried beans and freeze them in portions."
+    ],
+    "recipes": [
+      "r1749400048000",
+      "r1749400012000",
+      "r1749400034000"
+    ],
+    "overview": [
+      "legumes"
+    ],
+    "claims": [
+      {
+        "text": "Undercooked kidney beans make you ill; slow cookers don’t get hot enough",
+        "rating": "guideline",
+        "source": "Health Canada on lectins",
+        "url": "https://www.canada.ca/en/health-canada/services/food-nutrition/food-safety/chemical-contaminants/natural-toxins/lectins-legumes.html",
+        "note": "Official advice on food safety. It also says canned beans need no further cooking."
+      },
+      {
+        "text": "Soak for 5 hours, boil for 30 minutes",
+        "rating": "guideline",
+        "source": "German risk institute BfR",
+        "url": "https://www.bfr.bund.de/assets/01_Ver%C3%B6ffentlichungen/Stellungnahmen_englisch/lectins-in-plant-based-foods-is-there-a-health-risk.pdf",
+        "note": "Official advice. Health Canada asks for at least 10 minutes of hard boiling."
+      },
+      {
+        "text": "At least one portion of legumes a week",
+        "rating": "guideline",
+        "source": "DGE nutrition circle",
+        "url": "https://www.dge.de/gesunde-ernaehrung/gut-essen-und-trinken/dge-ernaehrungskreis/",
+        "note": "Official advice, page in German."
+      }
+    ]
+  },
+  "tofu": {
+    "checked": "2026-12-27",
+    "body": [
+      "Few foods have been tested as often as soy. When US authorities checked whether soy may carry a heart claim, they listed 46 trials. Researchers pooled 41 of them for LDL cholesterol: with about 25 g of soy protein a day, LDL fell by a little over 3%.",
+      "That is a lot of tofu, roughly 150 to 200 g depending on how firm it is, and many of the trials had money from the food industry. So don’t expect wonders from one dinner a week.",
+      "The stronger argument is what tofu replaces. In large studies, people who eat legumes in place of processed meat have a lower risk of dying early. Tofu is made from soybeans, a legume, and it cooks as fast as chicken."
+    ],
+    "tips": [
+      "Press firm tofu between two plates for 15 minutes. Less water means more colour in the pan.",
+      "Toss the cubes in a little cornstarch before you fry them. They turn crisp and hold the sauce.",
+      "Season boldly. Plain tofu tastes of little, and Mapo-Style Tofu shows how much garlic, ginger and chilli it can take.",
+      "Add fried cubes to Vegetable Bibimbap Bowl or Thai-Style Vegetable Curry for more protein."
+    ],
+    "recipes": [
+      "r1749400065000",
+      "r1749400066000",
+      "r1749400040000"
+    ],
+    "overview": [
+      "protein",
+      "legumes"
+    ],
+    "claims": [
+      {
+        "text": "About 25 g of soy protein a day lowers LDL by about 3%",
+        "rating": "strong",
+        "source": "Meta-analysis of the FDA’s soy trials, 2019",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6543199",
+        "note": "41 trials for LDL. Industry money was involved in many of them."
+      },
+      {
+        "text": "Legumes in place of processed meat go with a lower risk of dying",
+        "rating": "mixed",
+        "source": "Meta-analysis of food swaps, 2023",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10652524/",
+        "note": "9% lower risk. Paid for by the Alpro Foundation, which is linked to a soy drink brand."
+      }
+    ]
+  },
+  "flaxseed": {
+    "checked": "2026-12-27",
+    "body": [
+      "Flaxseed is one of the richest sources of ALA, the omega-3 fat found in plants. A tablespoon of 6 to 7 g covers the amount the German Nutrition Society suggests for a day. A tablespoon of rapeseed oil does the same.",
+      "ALA is not the same as the omega-3 in fish. Your body can turn some of it into the fish type, but only a little. So flaxseed adds to oily fish and doesn’t fully replace it.",
+      "Flaxseed also lowers blood pressure and cholesterol slightly in trials. Those effects are small, and they show best at about 30 g a day over months, which is far more than a sprinkle."
+    ],
+    "tips": [
+      "Buy it ground or crush it yourself. Whole seeds often pass through you undigested.",
+      "Keep ground flaxseed in the fridge and use it up soon, because the oil goes rancid.",
+      "Stir a spoonful into Porridge with Apple & Cinnamon or a Banana Peanut Butter Smoothie, or knead some into Classic Mixed Wheat Bread with Yeast.",
+      "Drink something with it. The seeds swell and need water."
+    ],
+    "recipes": [
+      "r1749400001000",
+      "r1749400002000",
+      "r1749400070000"
+    ],
+    "overview": [
+      "oil-nuts",
+      "fibre"
+    ],
+    "claims": [
+      {
+        "text": "One tablespoon covers the suggested daily ALA; little of it becomes the fish type",
+        "rating": "guideline",
+        "source": "German risk institute BfR on omega-3",
+        "url": "https://www.bfr.bund.de/fragen-und-antworten/thema/omega-3-fettsaeuren-wichtig-aber-in-ma%C3%9Fen/",
+        "note": "Official information, page in German."
+      },
+      {
+        "text": "Small drop in blood pressure and LDL, best at 30 g a day or more",
+        "rating": "mixed",
+        "source": "Review of flaxseed research, 2025",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12181604/",
+        "note": "It sums up many small trials. None shows fewer heart attacks."
+      }
+    ]
+  },
+  "oil-in-dressing": {
+    "checked": "2026-12-27",
+    "body": [
+      "Carotenoids are the yellow, orange and red colours in vegetables. Your body can make vitamin A from some of them. They dissolve in fat and not in water, so without any fat much of them passes straight through you.",
+      "At Purdue University, 29 people ate salads with 3, 8 or 20 g of fat in the dressing. The more fat, the more carotenoids ended up in their blood. With rapeseed oil, 3 g worked about as well as 20 g, so you don’t have to drown the leaves.",
+      "The study measured what people absorbed, not whether they stayed healthier. Still, it is a good reason to skip fat-free dressings and to enjoy the oil."
+    ],
+    "tips": [
+      "One tablespoon of oil per person is plenty.",
+      "Vinaigrette (Salad Base) is quick to shake in a jar and keeps for a few days in the fridge.",
+      "Tahini Dressing works too. Sesame paste is about half fat.",
+      "No oil at hand? Nuts, avocado, cheese or an egg on the salad bring fat as well."
+    ],
+    "recipes": [
+      "r1749400099000",
+      "r1749400098000",
+      "r1749400032000"
+    ],
+    "overview": [
+      "salads",
+      "oil-nuts"
+    ],
+    "claims": [
+      {
+        "text": "More fat in the dressing, more carotenoids absorbed",
+        "rating": "mixed",
+        "source": "Purdue University trial, 2012",
+        "url": "https://www.purdue.edu/newsroom/research/2012/120619FerruzziSalad.html",
+        "note": "29 people, one meal at a time. Paid for by the US Department of Agriculture."
+      },
+      {
+        "text": "Vegetables and fruit go with a lower risk of dying",
+        "rating": "strong",
+        "source": "Meta-analysis on fruit and vegetables, 2017",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5837313",
+        "note": "10% lower per 200 g a day. These studies show links, not proof."
+      }
+    ]
+  },
+  "tomatoes": {
+    "checked": "2026-12-27",
+    "body": [
+      "Lycopene is what makes tomatoes red. In a raw tomato it sits locked inside the cells. Cooking and crushing break them open, and a little oil helps your body take it up.",
+      "In one trial, people got the same amount of lycopene from fresh tomatoes or from tomato paste, both with oil. Over the following hours, almost four times as much showed up in their blood after the paste.",
+      "Is more lycopene better for you? That is much less clear, so this is no reason to buy pills. It does mean that canned tomatoes and paste are no second choice. Fresh ones still win on taste in summer and bring more vitamin C, which heat partly destroys."
+    ],
+    "tips": [
+      "Fry a spoonful of tomato paste in the oil before anything else goes in. It turns sweeter and darker.",
+      "Let Quick Tomato Sauce (Base) simmer slowly, and make a double batch for the freezer.",
+      "Quick Tomato Soup and Shakshuka both start from canned tomatoes.",
+      "Keep fresh tomatoes out of the fridge, they lose flavour in the cold."
+    ],
+    "recipes": [
+      "r1749400095000",
+      "r1749400025000",
+      "r1749400004000"
+    ],
+    "overview": [
+      "salads",
+      "mediterranean"
+    ],
+    "claims": [
+      {
+        "text": "Almost four times as much lycopene absorbed from paste",
+        "rating": "mixed",
+        "source": "Trial on tomato paste, 1997",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/9209178/",
+        "note": "One trial that measured absorption, not health."
+      }
+    ]
+  },
+  "garlic": {
+    "checked": "2026-12-27",
+    "body": [
+      "Garlic has a big reputation. The US health institute NCCIH has gone through the research and is more careful. Garlic supplements may lower cholesterol slightly in people who have too much of it, and perhaps blood pressure as well.",
+      "For colds there are hardly any studies, so the famous garlic cure remains a guess. Eating garlic does not seem to protect against stomach cancer.",
+      "So garlic is no medicine, but it is very good at making beans, vegetables and tomatoes taste better, and with that you need less salt. If you take blood thinners, talk to your doctor before you take garlic supplements, because they may increase bleeding."
+    ],
+    "tips": [
+      "Slice garlic for a mild taste, crush it for a strong one.",
+      "Keep the heat low. Burnt garlic turns bitter within seconds.",
+      "Spaghetti Aglio e Olio shows how far four cloves can go.",
+      "Don’t store fresh garlic in oil at room temperature. Dangerous bacteria can grow in it."
+    ],
+    "recipes": [
+      "r1749400013000",
+      "r1749400055000",
+      "r1749400065000"
+    ],
+    "overview": [
+      "healthier"
+    ],
+    "claims": [
+      {
+        "text": "Supplements may lower cholesterol and blood pressure slightly; little research on colds",
+        "rating": "mixed",
+        "source": "US health institute NCCIH on garlic",
+        "url": "https://nccih.nih.gov/health/garlic",
+        "note": "A summary of the research. It is about supplements, not garlic in food."
+      },
+      {
+        "text": "Supplements may increase bleeding",
+        "rating": "guideline",
+        "source": "US health institute NCCIH on garlic",
+        "url": "https://nccih.nih.gov/health/garlic",
+        "note": "Official safety advice."
+      },
+      {
+        "text": "Season with herbs and spices to use less salt",
+        "rating": "guideline",
+        "source": "WHO on salt",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/salt-reduction",
+        "note": "Official advice."
+      }
+    ]
+  },
+  "frozen-vegetables": {
+    "checked": "2026-12-27",
+    "body": [
+      "Fresh sounds healthier, but vegetables keep losing vitamins after the harvest. Frozen ones are usually packed within hours and then stay as they are.",
+      "Researchers in the US compared eight kinds of vegetables and fruit, among them broccoli, spinach, peas and blueberries. They measured vitamin C, folate and the substance your body turns into vitamin A. In most cases there was no clear difference between fresh, frozen and five days in the fridge. Where there was one, frozen beat the vegetables from the fridge more often than the other way round.",
+      "So the best vegetable is the one you eat. A bag in the freezer costs little, is already cut and never goes limp."
+    ],
+    "tips": [
+      "Don’t thaw them first. Put them frozen into a hot pan, so the water evaporates quickly.",
+      "Buy plain vegetables. Mixes with sauce often bring salt and fat.",
+      "Frozen spinach is perfect for Chickpea and Spinach Stew.",
+      "Vegetable Noodle Soup and Quick Vegetable Pan with Rice use a frozen mix from the start."
+    ],
+    "recipes": [
+      "r1749400029000",
+      "r1749400027000",
+      "r1749400007000"
+    ],
+    "overview": [
+      "salads"
+    ],
+    "claims": [
+      {
+        "text": "Mostly no clear difference in vitamins; frozen often beats stored fresh",
+        "rating": "mixed",
+        "source": "Comparison of fresh and frozen produce, 2017",
+        "url": "https://digitalcommons.montclair.edu/nutr-foodstudies-facpubs/93",
+        "note": "Eight kinds of produce and three vitamins. Other nutrients were not measured."
+      },
+      {
+        "text": "At least 400 g of vegetables and fruit a day",
+        "rating": "guideline",
+        "source": "WHO on fats and carbohydrates, 2023",
+        "url": "https://www.who.int/news/item//17-07-2023-who-updates-guidelines-on-fats-and-carbohydrates",
+        "note": "Official advice, stated directly."
+      }
+    ]
+  },
+  "blueberries": {
+    "checked": "2026-12-27",
+    "body": [
+      "Blueberries are the classic superfood, so it is good to have a proper test. For six months, 115 adults took a powder every day. They had metabolic syndrome, a mix of risks such as a large waist and high blood pressure. The powder matched 150 g of fresh blueberries, 75 g, or none at all.",
+      "With 150 g, their blood vessels became a little more elastic and their HDL, the “good” cholesterol, rose. Blood pressure and blood sugar did not change, and the smaller amount showed no benefit. The US blueberry industry paid for the study.",
+      "150 g every day is a lot, and expensive. Nobody has shown that blueberries beat other fruit in the long run. Eat the berries you like and can afford, and enjoy them for the taste."
+    ],
+    "tips": [
+      "Frozen berries are cheaper and just as good for baking and porridge.",
+      "Stir them into plain yogurt in place of buying sweetened fruit yogurt.",
+      "Drop them on Porridge with Apple & Cinnamon in place of the honey.",
+      "Blueberry Muffins and Berry Sheet Cake are a treat. The sugar in them outweighs the berries."
+    ],
+    "recipes": [
+      "r1749400001000",
+      "r1749400086000",
+      "r1749400080000"
+    ],
+    "overview": [
+      "healthier",
+      "sugar"
+    ],
+    "claims": [
+      {
+        "text": "150 g a day: better blood vessels, no change in blood pressure or blood sugar",
+        "rating": "mixed",
+        "source": "Blueberry trial, 2019",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6537945",
+        "note": "115 people, six months. Paid for by the US Highbush Blueberry Council."
+      },
+      {
+        "text": "More fruit goes with a lower risk of dying",
+        "rating": "strong",
+        "source": "Umbrella review of food groups, 2025",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11931306/",
+        "note": "About fruit in general. These studies show links, not proof."
+      }
+    ]
+  },
+  "turmeric": {
+    "checked": "2026-12-27",
+    "body": [
+      "Golden milk, capsules, shots: turmeric is sold as a cure for almost everything. The US health institute NCCIH sums it up soberly. We don’t know enough to say that turmeric or its yellow substance, curcumin, helps with any health problem. The most hopeful studies are about sore knees, and even there better ones are needed.",
+      "Your body takes up very little curcumin. That is why some products are made to be absorbed better, often with an extract of black pepper. Those are the products to be careful with. Some people have had liver damage while taking them.",
+      "In the kitchen you use a teaspoon for a whole pot. That is a different story from a capsule, and a good one: it brings colour and an earthy taste."
+    ],
+    "tips": [
+      "Curry powder already contains turmeric. Quick Chickpea and Spinach Curry and Thai-Style Vegetable Curry use it.",
+      "Fry the powder in oil for a few seconds before the liquid goes in. The aroma opens up.",
+      "Add half a teaspoon to the cooking water for yellow rice.",
+      "Watch your shirt and your wooden spoons. It stains."
+    ],
+    "recipes": [
+      "r1749400044000",
+      "r1749400040000",
+      "r1749400026000"
+    ],
+    "overview": [
+      "healthier"
+    ],
+    "claims": [
+      {
+        "text": "Not enough evidence that turmeric or curcumin helps with any health problem",
+        "rating": "guideline",
+        "source": "US health institute NCCIH on turmeric",
+        "url": "https://www.nccih.nih.gov/health/turmeric",
+        "note": "A summary of the research, updated by the institute."
+      },
+      {
+        "text": "Easily absorbed curcumin products may harm the liver",
+        "rating": "guideline",
+        "source": "US health institute NCCIH on turmeric",
+        "url": "https://www.nccih.nih.gov/health/turmeric",
+        "note": "Official safety advice about supplements, not about spice in food."
+      }
+    ]
+  },
+  "oily-fish": {
+    "checked": "2026-12-27",
+    "body": [
+      "Salmon, herring, mackerel and sardines contain EPA and DHA, two omega-3 fats your body can hardly make by itself. The German risk institute BfR says one or two portions a week are enough, and that healthy people don’t need fish oil capsules. For people with heart disease, high doses can even raise the risk of an irregular heartbeat.",
+      "In 40 long-term studies, people who ate the most fish died of heart disease about 15% less often than those who ate the least. Fish eaters may also live healthier in other ways, so part of that may not come from the fish.",
+      "Canned tuna is handy and full of protein, but it often has less omega-3 than herring or salmon. Tuna also collects more mercury, so take other fish more often, above all during pregnancy."
+    ],
+    "tips": [
+      "Canned herring, mackerel or sardines are cheap and need no cooking.",
+      "Swap the tuna for canned sardines or mackerel in Quick Tuna Pasta or Tuna and Bean Salad.",
+      "Cook fish gently and stop when it just flakes. Dry fish is overcooked fish.",
+      "If you don’t eat fish, use rapeseed oil, walnuts and flaxseed for the plant kind."
+    ],
+    "recipes": [
+      "r1749400008000",
+      "r1749400033000"
+    ],
+    "overview": [
+      "healthier",
+      "mediterranean"
+    ],
+    "claims": [
+      {
+        "text": "One or two portions a week are enough, healthy people need no capsules",
+        "rating": "guideline",
+        "source": "German risk institute BfR on omega-3",
+        "url": "https://www.bfr.bund.de/fragen-und-antworten/thema/omega-3-fettsaeuren-wichtig-aber-in-ma%C3%9Fen/",
+        "note": "Official advice, page in German."
+      },
+      {
+        "text": "Most fish eaten: about 15% fewer deaths from heart disease",
+        "rating": "mixed",
+        "source": "Meta-analysis of 40 studies, 2020",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7468748",
+        "note": "Studies that show links, not proof."
+      },
+      {
+        "text": "Limit tuna during pregnancy and breastfeeding because of its mercury",
+        "rating": "guideline",
+        "source": "German risk institute BfR on fish in pregnancy",
+        "url": "https://www.bfr.bund.de/cm/349/fish-consumption-during-pregnancy-and-breastfeeding-some-fish-species-have-high-levels-of-methylmercury.pdf",
+        "note": "Official advice on food safety."
+      }
+    ]
+  },
+  "eggs": {
+    "checked": "2026-12-27",
+    "body": [
+      "Eggs contain a lot of cholesterol, and for decades people were told to count them. Then researchers pooled studies with 1.7 million people. Those who ate one more egg a day had no more heart attacks and strokes than the others.",
+      "There is an exception to keep in mind. In people with diabetes the numbers pointed to a higher risk, but the studies disagree and it could be chance. If you have diabetes, ask your doctor what suits you.",
+      "The German Nutrition Society suggests about one egg a week, plus those in cakes and pasta. It also counts what food production does to the climate, not just your health. So eggs are neither poison nor a must. They are a quick, cheap source of protein."
+    ],
+    "tips": [
+      "Turn vegetables into dinner with an egg on top, as in Shakshuka or Red Bean Skillet with Eggs.",
+      "Use low heat and stop early for soft Scrambled Eggs with Cheese on Toast.",
+      "Boil a few at once. In their shell they keep for several days in the fridge.",
+      "Watch what comes with them. Bacon and white toast are the weaker part of the plate."
+    ],
+    "recipes": [
+      "r1749400004000",
+      "r1749400012000",
+      "r1749400003000"
+    ],
+    "overview": [
+      "protein"
+    ],
+    "claims": [
+      {
+        "text": "One more egg a day: no higher risk of heart disease",
+        "rating": "mixed",
+        "source": "Meta-analysis in the BMJ, 2020",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7190072",
+        "note": "1.7 million people. The studies differ by region, and the result for people with diabetes is unclear."
+      },
+      {
+        "text": "About one egg a week, plus eggs in other food",
+        "rating": "guideline",
+        "source": "DGE nutrition circle",
+        "url": "https://www.dge.de/gesunde-ernaehrung/gut-essen-und-trinken/dge-ernaehrungskreis/",
+        "note": "Official advice, page in German. It takes health and the environment into account."
+      }
+    ]
+  },
+  "yogurt": {
+    "checked": "2026-12-27",
+    "body": [
+      "In 17 long-term studies, people who ate the most yogurt had a 7% lower risk of dying during the study than those who ate the least. For heart disease it was 11%. Beyond about 120 g a day, the curve went flat.",
+      "The studies can’t prove that yogurt was the reason. People who like it often eat better, move more and smoke less.",
+      "The studies didn’t separate plain from sweetened yogurt, so look at the label yourself. Fruit yogurt often has as much sugar as a dessert. Plain yogurt with fresh fruit gives you the same idea with far less."
+    ],
+    "tips": [
+      "Mix plain yogurt with grated apple, cinnamon and a few nuts.",
+      "Use it in place of cream. Take the pot off the heat first, or it will curdle.",
+      "A spoonful on Quick Red Lentil Soup or Quick Chickpea and Spinach Curry cools the heat.",
+      "With lemon, garlic and salt it becomes a sauce for Falafel with Tahini Sauce."
+    ],
+    "recipes": [
+      "r1749400026000",
+      "r1749400044000",
+      "r1749400038000"
+    ],
+    "overview": [
+      "fermented",
+      "sugar"
+    ],
+    "claims": [
+      {
+        "text": "7% lower risk of dying, no extra benefit above about 120 g a day",
+        "rating": "mixed",
+        "source": "Meta-analysis of 17 studies, 2023",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10346031/",
+        "note": "Almost 900,000 people. Studies like these show links, not proof."
+      }
+    ]
+  },
+  "coffee": {
+    "checked": "2026-12-27",
+    "body": [
+      "Coffee used to have a bad name. In 2017 researchers went through more than 200 summaries of coffee studies. The best results showed up at three to four cups a day, with about 17% fewer deaths than among people who drink none.",
+      "Most of these studies only watched people, so coffee may not be the cause. It is no reason to start. But if you enjoy it, you can stop feeling guilty.",
+      "There are limits. The European food authority EFSA considers up to 400 mg of caffeine a day safe for adults, which is about four cups of filter coffee. In pregnancy it is 200 mg, and coffee studies in pregnancy do show risks. Even one cup late in the day can keep some people awake."
+    ],
+    "tips": [
+      "Leave some time between your coffee and a meal with lentils or beans. Coffee makes it harder to take up iron from plants.",
+      "Watch the extras. Syrup and sugar turn coffee into a dessert.",
+      "A small shot of strong coffee makes Chocolate Brownies taste more of chocolate.",
+      "If you sleep badly, stop at noon for a week and see what happens."
+    ],
+    "recipes": [
+      "r1749400077000"
+    ],
+    "overview": [
+      "sugar"
+    ],
+    "claims": [
+      {
+        "text": "Three to four cups a day: about 17% fewer deaths",
+        "rating": "mixed",
+        "source": "Umbrella review in the BMJ, 2017",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5696634",
+        "note": "Mostly studies that show links, not proof. In pregnancy, high intake goes with risks."
+      },
+      {
+        "text": "Up to 400 mg of caffeine a day is safe for adults, 200 mg in pregnancy",
+        "rating": "guideline",
+        "source": "European food authority EFSA",
+        "url": "https://www.efsa.europa.eu/en/topics/topic/caffeine",
+        "note": "Official advice. A cup of filter coffee has about 90 mg."
+      },
+      {
+        "text": "Coffee hinders the uptake of plant iron",
+        "rating": "guideline",
+        "source": "German Nutrition Society (DGE) on iron",
+        "url": "https://www.dge.de/gesunde-ernaehrung/faq/eisen/",
+        "note": "Official advice, page in German."
+      }
+    ]
+  },
+  "salt": {
+    "checked": "2026-12-27",
+    "body": [
+      "Too much salt raises blood pressure, and high blood pressure strains the heart and the brain. The World Health Organization advises adults to stay below 5 g a day. The average around the world is about 11 g.",
+      "Much of it doesn’t come from your salt shaker. In many countries, bread, sausage, snacks, ready meals and sauces bring a large share. If you cook for yourself, you are already ahead, because you decide what goes in.",
+      "Your tongue adapts. When you cut down step by step, food tastes normal again after a few weeks."
+    ],
+    "tips": [
+      "Salt at the end and taste first. You often need less than the recipe says.",
+      "Lemon juice, vinegar, garlic, herbs and roasted spices add flavour without salt.",
+      "Soy sauce, broth and cheese are salty already. Hold back the salt in Wok Vegetables with Almonds over Rice or Mapo-Style Tofu.",
+      "Salt with added potassium is an option, but not if you have kidney problems. Ask your doctor first."
+    ],
+    "recipes": [
+      "r1749400063000",
+      "r1749400065000",
+      "r1749400099000"
+    ],
+    "overview": [
+      "upf"
+    ],
+    "claims": [
+      {
+        "text": "Less than 5 g of salt a day; the average is about 11 g",
+        "rating": "guideline",
+        "source": "WHO on salt",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/salt-reduction",
+        "note": "Official advice, with figures from 2021."
+      },
+      {
+        "text": "Processed food brings a large share of the salt",
+        "rating": "guideline",
+        "source": "WHO on salt",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/salt-reduction",
+        "note": "True for many richer countries, says the WHO."
+      }
+    ]
+  },
+  "processed-meat": {
+    "checked": "2026-12-27",
+    "body": [
+      "In 2015 the cancer agency of the WHO put processed meat into its top group, the same one as tobacco. That sounds as if ham were as bad as smoking, but the group only says how sure scientists are, not how big the danger is. Tobacco causes about a million cancer deaths a year worldwide, processed meat about 34,000.",
+      "Each 50 g a day, about two slices of ham, raises the risk of bowel cancer by about 18%. As an example, if 5 in 100 people would get it anyway, it would be about 6 in 100.",
+      "The more you eat, the higher the risk, and nobody knows a safe amount. So the frequency counts. The German Nutrition Society suggests no more than about 60 g a week."
+    ],
+    "tips": [
+      "Processed means salted, smoked or cured: sausage, ham, salami, bacon. Plain chicken or beef is not part of it.",
+      "Spread Hummus on bread in place of salami.",
+      "Smoked paprika and fried onions bring the bacon taste to Hearty Lentil Stew.",
+      "Keep sausage for the barbecue with friends, not for every breakfast."
+    ],
+    "recipes": [
+      "r1749400055000",
+      "r1749400028000",
+      "r1749400048000"
+    ],
+    "overview": [
+      "upf",
+      "healthier"
+    ],
+    "claims": [
+      {
+        "text": "50 g a day raises the risk of bowel cancer by about 18%",
+        "rating": "strong",
+        "source": "WHO cancer agency IARC, questions and answers",
+        "url": "https://www.iarc.who.int/wp-content/uploads/2018/11/Monographs-QA_Vol114.pdf",
+        "note": "Based on ten studies. The agency is as sure as it is with tobacco, but the risk is far smaller."
+      },
+      {
+        "text": "No more than about 60 g of sausage a week",
+        "rating": "guideline",
+        "source": "DGE nutrition circle",
+        "url": "https://www.dge.de/gesunde-ernaehrung/gut-essen-und-trinken/dge-ernaehrungskreis/",
+        "note": "Official advice for people who eat meat, page in German."
+      },
+      {
+        "text": "22% higher risk of dying per 50 g a day",
+        "rating": "strong",
+        "source": "Umbrella review of food groups, 2025",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11931306/",
+        "note": "These studies show links, not proof."
+      }
     ]
   }
 }
