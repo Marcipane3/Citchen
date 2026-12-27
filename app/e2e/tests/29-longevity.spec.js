@@ -18,10 +18,13 @@ test("from the ☰ menu: a topic shows ratings and source links and leads to a r
   await expect(page).toHaveURL(/#\/cook\/r1749400026000$/);
 });
 
-test("the topics fit a phone screen without sideways scrolling", async ({ page }) => {
+test("the topics fit a small phone: nothing sticks out of its card, no sideways scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
   await openApp(page, "longevity");
   await expect(page.locator(".lk-topic").first()).toBeVisible();
   await page.evaluate(() => document.querySelectorAll("main details").forEach((d) => { d.open = true; }));
+  expect(await page.locator(".lk-topic").evaluateAll((cards) => cards.flatMap((c) => [...c.querySelectorAll("*")]
+    .filter((e) => e.getBoundingClientRect().right > c.getBoundingClientRect().right).map((e) => e.textContent)))).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 

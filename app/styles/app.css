@@ -453,7 +453,7 @@ label.check input { width: auto; }
 .lk-claims li { margin-bottom: 12px; font-size: 14px; line-height: 1.55; }
 .lk-claims .set-note { margin: 3px 0 0; }
 .lk-claims .badge { color: var(--ink); }
-.lk-recipe { min-height: 44px; white-space: normal; text-align: left; }
+.lk-recipe { flex: 0 1 auto; max-width: 100%; min-height: 44px; white-space: normal; text-align: left; }
 
 /* ---------- Guide ---------- */
 .guide-feat { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
