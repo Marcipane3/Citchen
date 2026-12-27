@@ -18,6 +18,7 @@
 import { DEFAULT_PROFILE } from "../ai/prompts.js";
 import { AI_LANGUAGES } from "../ai/languages.js";
 import { CHAT_MODELS, CHAT_MODEL_SUCCESSORS } from "../ai/models.js";
+import { MAX_ENTRIES, parseLimit } from "../ai/usage.js";
 import { SORTS } from "../features/cookbook/filter.js";
 import { sanitizeItem } from "./listFile.js";
 import { GOAL_KEY, cleanGoal } from "./nutritionGoal.js";
@@ -26,7 +27,6 @@ import { adoptLegacy, mergeList, sameItems } from "../features/shopping/listMerg
 export const MOVE_KIND = "citchen-move";
 export const MOVE_VERSION = 1;
 export const MAX_BYTES = 2 * 1024 * 1024;
-const MAX_USAGE = 500; // wie ai/usage.js MAX_ENTRIES
 
 /** Datei abgelehnt (nichts wird importiert). code → UI-Text settings.move.err.<code>. */
 export class MoveRejected extends Error {
@@ -167,7 +167,7 @@ function mergeUsage(current, incoming) {
     if (!seen.has(k)) { seen.add(k); all.push(e); }
   }
   all.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
-  return all.slice(-MAX_USAGE);
+  return all.slice(-MAX_ENTRIES);
 }
 
 /** Dieselbe Verknüpfung? Ob schon abgeglichen wurde, ist kein Unterschied, nach dem man fragen müsste. */
@@ -216,7 +216,8 @@ export const ENTRIES = Object.freeze([
   { name: "cookbookSort", section: "prefs", src: { ls: "kochv2_sort" }, check: oneOf(SORTS) },
   { name: "shopSort", section: "prefs", src: { kv: "shopSort" }, check: oneOf(["aisle", "alpha"]) },
   { name: "cookPortions", section: "prefs", src: { ls: "kochv2_cookPortions", json: true }, check: portions },
-  { name: "aiUsage", section: "usage", src: { ls: "kochv2_usage", json: true }, check: (v) => list(v, MAX_USAGE, usageEntry), merge: mergeUsage },
+  { name: "aiUsage", section: "usage", src: { ls: "kochv2_usage", json: true }, check: (v) => list(v, MAX_ENTRIES, usageEntry), merge: mergeUsage },
+  { name: "aiLimit", section: "prefs", src: { ls: "kochv2_aiLimit" }, check: (v) => (nonEmpty(v, 20) === undefined || parseLimit(v) === null ? undefined : v) },
 ]);
 
 /**

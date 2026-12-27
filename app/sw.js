@@ -118,6 +118,7 @@ const SHELL = [
   "./src/ui/helpers.js",
   "./src/ui/ingredientRows.js",
   "./src/ui/sheet.js",
+  "./src/ui/spendNotice.js",
   "./src/ui/tabbar.js",
   "./src/ui/tabs.js",
   "./src/ui/tour.js",

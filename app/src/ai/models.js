@@ -42,16 +42,17 @@ export const VISION_MODEL = TASKS.capture.model;
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 /**
- * Listenpreise in US-$ pro 1 Mio. Tokens (Stand 10. Dez. 2026). Nur für die Verbrauchsanzeige —
- * eine Schätzung, keine Abrechnung. cacheWrite = 5-Minuten-Cache (1,25 × input), cacheRead = 0,1 × input.
- * Haiku 5.5: Preis für Prompts bis 100K Tokens; darüber $0.50 / $2.50 (hier nicht abgebildet).
+ * Listenpreise in US-$ pro 1 Mio. Tokens (Stand 26. Dez. 2026, platform.claude.com → Pricing). Nur für die Verbrauchsanzeige —
+ * eine Schätzung, keine Abrechnung. cacheWrite = 5-Minuten-Cache (1,25 × input), cacheRead je Modell 0,05–0,1 × input.
+ * long: höherer Preis der ganzen Anfrage, sobald ihre Eingabe (inkl. Cache) über `over` Tokens liegt.
  * Die 4.x-Preise bleiben, damit ältere Einträge im Verbrauchsprotokoll ihren Preis behalten.
  */
 export const PRICES = Object.freeze({
-  "claude-haiku-5-5": Object.freeze({ input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 }),
+  "claude-haiku-5-5": Object.freeze({ input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01,
+    long: Object.freeze({ over: 100000, input: 0.5, output: 2.5, cacheWrite: 0.625, cacheRead: 0.05 }) }),
   "claude-haiku-4-5": Object.freeze({ input: 1, output: 5, cacheWrite: 1.25, cacheRead: 0.1 }),
   "claude-sonnet-4-6": Object.freeze({ input: 3, output: 15, cacheWrite: 3.75, cacheRead: 0.3 }),
   "claude-sonnet-5-6": Object.freeze({ input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 }),
-  "claude-sonnet-5-5": Object.freeze({ input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.2 }),
+  "claude-sonnet-5-5": Object.freeze({ input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 }),
   "claude-sonnet-5": Object.freeze({ input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.2 }),  // mögliches Ziel des Fallbacks
 });

@@ -8,7 +8,7 @@ import { dirname, join, relative } from "node:path";
 import * as gate from "../src/ai/gate.js";
 import { CHAT_MODELS, DEFAULT_CHAT_MODEL, TASKS, VISION_MODEL, PRICES, FALLBACK_BETA } from "../src/ai/models.js";
 import { buildRequest, complete, AiError } from "../src/ai/client.js";
-import { normalizeUsage, addUsage, costOf, entriesOfMonth, recordUsage, getUsageLog, clearUsage, summarizeUsage, MAX_ENTRIES } from "../src/ai/usage.js";
+import { normalizeUsage, addUsage, costOf, entriesOfMonth, recordUsage, getUsageLog, clearUsage, summarizeUsage, spendOfMonth, onLimitReached, getLimit, setLimit, DEFAULT_LIMIT, MAX_ENTRIES } from "../src/ai/usage.js";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 
@@ -127,9 +127,9 @@ test("Verbrauch: Modell mit Datumsstempel („…-20251001“, so meldet es die 
 });
 
 test("#79: Haiku 5.5 hat einen Preis; alte Haiku-4.5-Einträge im Protokoll behalten ihren", () => {
-  const u = { in: 1e6, out: 1e6, cr: 1e6, cw: 1e6, wf: 0 };
+  const u = { in: 25000, out: 25000, cr: 25000, cw: 25000, wf: 0 }; // zusammen 75K Eingabe → normaler Preis
   // Haiku 5.5: $0.10 rein + $0.50 raus + $0.125 Cache schreiben + $0.01 Cache lesen
-  assert(Math.abs(costOf("claude-haiku-5-5", u) - 0.735) < 1e-9, String(costOf("claude-haiku-5-5", u)));
+  assert(Math.abs(costOf("claude-haiku-5-5", u) - 0.735 * 0.025) < 1e-12, String(costOf("claude-haiku-5-5", u)));
   const s = summarizeUsage([
     { t: "2026-11-20T10:00:00Z", a: "assistant", m: "claude-haiku-5-5", in: 1000, out: 500, cr: 0, cw: 0, wf: 0 },
     { t: "2026-10-27T16:03:37.073Z", a: "assistant", m: "claude-haiku-4-5-20251001", in: 1000, out: 500, cr: 0, cw: 0, wf: 0 },
@@ -263,14 +263,82 @@ test("Q2: complete — Assistent sendet den System-Prompt mit cache_control, Cac
   });
 });
 
-test("Sonnet 5.6: Preis wie 5.5, aber Cache-Lesen zum halben Preis", () => {
+test("Sonnet 5.6 und 5.5: gleicher Preis, Cache-Lesen für $0.10", () => {
   const u = { in: 1e6, out: 1e6, cr: 1e6, cw: 1e6, wf: 0 };
   assert(Math.abs(costOf("claude-sonnet-5-6", u) - 14.6) < 1e-9, String(costOf("claude-sonnet-5-6", u)));
-  assert(Math.abs(costOf("claude-sonnet-5-5", u) - 14.7) < 1e-9);
+  assert(Math.abs(costOf("claude-sonnet-5-5", u) - 14.6) < 1e-9);
 });
 
 test("Kosten diesen Monat: nur Einträge aus dem laufenden Kalendermonat", () => {
   const log = [{ t: "2026-11-30T12:00:00", a: "x" }, { t: "2026-12-01T12:00:00", a: "x" }, { t: "2026-12-21T12:00:00", a: "x" }, { t: "2025-12-05T12:00:00", a: "x" }, { t: "kaputt", a: "x" }];
   assertEqual(entriesOfMonth(log, new Date("2026-12-21T18:00:00")).length, 2);
   assertEqual(entriesOfMonth(null).length, 0);
+});
+
+/* ---------- US-12: Monatsausgaben und Warnbetrag ---------- */
+
+const NOW = "2026-12-21T12:00:00";
+const dollars = (n) => ({ in: n * 5e5, out: 0, cr: 0, cw: 0, wf: 0 }); // Sonnet 5.6: $2 pro 1 Mio. Eingabe
+const spend = (n, now = NOW) => recordUsage({ action: "assistant", model: "claude-sonnet-5-6", usage: dollars(n), now });
+
+test("US-12: Haiku 5.5 über 100K Eingabe-Tokens (inkl. Cache) kostet den höheren Preis für die ganze Anfrage", () => {
+  const at = (u) => costOf("claude-haiku-5-5", { in: 0, out: 0, cr: 0, cw: 0, wf: 0, ...u });
+  assert(Math.abs(at({ in: 100000, out: 1000 }) - 0.0105) < 1e-12, "genau 100K: normaler Preis");
+  assert(Math.abs(at({ in: 1000, cr: 100000, out: 1000 }) - (1000 * 0.5 + 100000 * 0.05 + 1000 * 2.5) / 1e6) < 1e-12);
+});
+
+test("US-12: Warnbetrag — Standard 5, leer/0 = keine Warnung, Unsinn wird nicht gespeichert", () => {
+  assertEqual(getLimit(), DEFAULT_LIMIT);
+  assertEqual(DEFAULT_LIMIT, 5);
+  for (const bad of ["-1", "abc", "1e9", "0.004"]) assertEqual(setLimit(bad), false, bad);
+  assertEqual(getLimit(), 5);
+  assert(setLimit("2.5"));
+  assertEqual(getLimit(), 2.5);
+  assert(setLimit(""));
+  assertEqual(getLimit(), 0);
+  setLimit(DEFAULT_LIMIT);
+});
+
+test("US-12: der Hinweis kommt genau bei dem Aufruf, der den Warnbetrag erreicht; neuer Monat zählt neu", () => {
+  clearUsage();
+  const seen = [];
+  onLimitReached((s) => seen.push(s.cost));
+  try {
+    spend(20, "2026-11-30T12:00:00");
+    assertEqual(seen.length, 1, "November");
+    spend(3);
+    assertEqual(seen.length, 1, "Dezember beginnt bei 0");
+    spend(2);
+    assertDeepEqual(seen, [20, 5]);
+    spend(1);
+    assertEqual(seen.length, 2, "nicht bei jedem weiteren Aufruf");
+    const s = spendOfMonth(getUsageLog(), new Date(NOW));
+    assertDeepEqual(s, { cost: 6, calls: 3, limit: 5, over: true });
+    setLimit("");
+    assertEqual(spendOfMonth(getUsageLog(), new Date(NOW)).over, false);
+    spend(100);
+    assertEqual(seen.length, 2, "ohne Warnbetrag kein Hinweis");
+  } finally { onLimitReached(null); setLimit(DEFAULT_LIMIT); clearUsage(); }
+});
+
+test("US-12: 600 Aufrufe in einem Monat zählen alle mit", () => {
+  clearUsage();
+  for (let i = 0; i < 600; i++) spend(0.01);
+  assertEqual(spendOfMonth(getUsageLog(), new Date(NOW)).calls, 600);
+  clearUsage();
+});
+
+test("US-12: bricht eine spätere Runde ab, ist die bezahlte erste Runde trotzdem protokolliert", async () => {
+  await withFetch([
+    { model: "claude-sonnet-5-6", stop_reason: "pause_turn", content: [], usage: { input_tokens: 3000, output_tokens: 100 } },
+  ], async () => {
+    const ok = globalThis.fetch;
+    let n = 0;
+    globalThis.fetch = (...a) => (n++ ? Promise.reject(new Error("offline")) : ok(...a));
+    let err = null;
+    try { await complete({ messages: [{ role: "user", content: "URL" }], task: "capture", action: "capture.url" }); } catch (e) { err = e; }
+    assertEqual(err && err.kind, "offline");
+    assertEqual(getUsageLog().length, 1);
+    assertEqual(getUsageLog()[0].in, 3000);
+  });
 });

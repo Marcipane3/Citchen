@@ -357,6 +357,8 @@ label.check input { width: auto; }
 .set-note { font-size: 13px; color: var(--muted-strong); line-height: 1.55; margin-bottom: 8px; }
 .set-card label.check { margin-top: 8px; }
 .set-status { font-weight: 600; margin: 0 0 8px; }
+#usage-over { font-weight: 600; }
+.spend-over { color: var(--danger); }
 .set-label { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
 .set-section { font-family: var(--font-display); font-size: 18px; margin: 22px 2px 10px; }
 .set-steps, .prof-steps { margin: 0 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.6; }
@@ -514,6 +516,10 @@ body.no-tabbar .tabbar { display: none; }
 .snack[hidden] { display: none; }
 .snack .snack-txt { flex: 1; min-width: 0; }
 .snack .sl-undo-btn { min-height: 40px; }
+/* Warnbetrag erreicht: oben, damit Eingabefeld und Tab-Leiste frei bleiben */
+.snack.spend-notice { bottom: auto; top: calc(12px + env(safe-area-inset-top)); z-index: 70; }
+.snack.spend-notice button { min-height: 44px; min-width: 44px; color: inherit; background: none; border: 0; font: inherit; }
+.snack.spend-notice .spend-open { text-decoration: underline; white-space: nowrap; }
 .sl-news { background: var(--line-soft); border: 1.5px solid var(--accent); border-radius: 12px; padding: 8px 8px 10px 14px; margin: 0 0 12px; font-size: 14px; }
 .sl-news-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sl-news ul { margin: 4px 0 0; padding-left: 18px; }

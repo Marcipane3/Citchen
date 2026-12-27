@@ -25,6 +25,8 @@ import { initTheme, startNewProfile } from "./data/settings.js";
 import { forgetStoredLang } from "./i18n.js";
 import { markFirstRun, maybeShowTour } from "./features/onboarding/tour-steps.js";
 import { closeAllSheets } from "./ui/sheet.js";
+import { showSpendNotice } from "./ui/spendNotice.js";
+import { onLimitReached } from "./ai/usage.js";
 import { mountTabBar, setActiveTab } from "./ui/tabbar.js";
 import { holdWindow } from "./data/windows.js";
 import { BUILD } from "./version.js";
@@ -72,6 +74,8 @@ async function boot() {
 
   // Geteilte Fotos, die nie geöffnet wurden (App vorher geschlossen), nicht liegen lassen.
   if (location.hash !== "#/capture/shared") takeShared();
+
+  onLimitReached(showSpendNotice);
 
   // 2. Routen (+ J2: feste Tab-Leiste unten, außerhalb von #app)
   mountTabBar();
