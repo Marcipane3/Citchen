@@ -20,6 +20,7 @@ import { renderCapture } from "./features/capture/capture.js";
 import { takeShared } from "./features/capture/photoInbox.js";
 import { renderLager } from "./features/lager/lager.js";
 import { renderGuide } from "./features/guide/guide.js";
+import { renderLongevity } from "./features/longevity/longevity.js";
 import { renderFeedback } from "./features/feedback/feedback.js";
 import { initTheme, startNewProfile } from "./data/settings.js";
 import { forgetStoredLang } from "./i18n.js";
@@ -88,6 +89,7 @@ async function boot() {
   router.register("capture/shared", () => mount("capture", (c) => renderCapture(c, { shared: true }))); // Teilen-Menü (sw.js)
   router.register("lager", () => mount("lager", renderLager));
   router.register("guide", () => mount("guide", renderGuide));
+  router.register("longevity", () => mount("longevity", renderLongevity));
   router.register("feedback", () => mount("feedback", renderFeedback));
   router.register("settings", () => mount("settings", renderSettings));
   router.register("ai-settings", () => mount("ai-settings", renderAiSettings));

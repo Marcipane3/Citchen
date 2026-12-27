@@ -82,7 +82,7 @@ export const DICT = {
   nav: {
     cookbook: "Recipes",
     capture: "Capture recipe (photo/URL)",
-    lager: "Stock", feedback: "Send feedback", settings: "Settings", export: "Export recipes as Markdown", exportFile: "Whole cookbook as import file", importFile: "Import recipes from file",
+    lager: "Stock", longevity: "Longevity Kitchen", feedback: "Send feedback", settings: "Settings", export: "Export recipes as Markdown", exportFile: "Whole cookbook as import file", importFile: "Import recipes from file",
     driveConnect: "Connect Google Drive", driveConnected: "Google Drive connected",
     driveSyncActive: "✓ Sync active",
   },
@@ -458,6 +458,22 @@ export const DICT = {
       },
       section: { lager: "Pantry & fridge", profile: "Cook profile", instructions: "Assistant instructions", planner: "Meal plan", shoppingLink: "Shopping list link with your partner", friends: "Friends link", prefs: "Settings (theme, model, sorting, portions)" },
     },
+  },
+  longevity: {
+    title: "Longevity Kitchen", sub: "What research says about eating well",
+    intro: "What you cook most weeks matters more than any single superfood. These cards sum up what research says about food and a long, healthy life, and how sure it is. Most studies here show links, not proof. This is general information, not medical advice.",
+    howRated: "How we rate the evidence",
+    ratedBy: "The ratings are our own reading of the sources. No nutrition professional has checked them.",
+    rating: { strong: "Strong", mixed: "Mixed", weak: "Weak", guideline: "Guideline" },
+    ratingNote: {
+      strong: "Large studies agree, and no major question is open.",
+      mixed: "There is real support, but the effect is small, the studies disagree or there are few trials.",
+      weak: "Small or disputed evidence, often oversold.",
+      guideline: "Official or expert advice, not a study result.",
+    },
+    kitchen: "In the kitchen", evidence: "Where this comes from", loading: "Loading…",
+    loadError: "The topics could not be loaded. Check your connection and open this page again.",
+    checked: "Sources last checked: {d}",
   },
   feedback: {
     title: "Send feedback",
