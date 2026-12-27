@@ -81,7 +81,7 @@ export function makeIngredientEditor(mount, initial, { getIndex = getItemIndex }
     const closeList = () => { list.hidden = true; name.setAttribute("aria-expanded", "false"); hits = []; active = -1; };
     const pick = (rec) => { st.pick = rec.id; name.value = ingName(rec); st.name = name.value; closeList(); };
     const renderList = () => {
-      list.innerHTML = hits.map((r, i) => `<li role="option" data-i="${i}" class="${i === active ? "on" : ""}">${esc(ingName(r))}</li>`).join("");
+      list.innerHTML = hits.map((r, i) => `<li role="option" aria-selected="${i === active}" data-i="${i}" class="${i === active ? "on" : ""}">${esc(ingName(r))}</li>`).join("");
       list.hidden = !hits.length;
       name.setAttribute("aria-expanded", String(!!hits.length));
     };

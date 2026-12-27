@@ -41,7 +41,7 @@ export function createReview(mount, { prefix, say, keepRest = false, claim = (r,
     return `<label class="bulk-row" data-row="${i}">
       <input type="checkbox" class="bulk-cb" data-i="${i}" ${off.has(r) ? "" : "checked"} ${busy() || (held.has(r) ? "disabled" : "")} />
       <span class="bulk-meta"><span class="bulk-name">${esc(r.name)}</span>${similar ? `<span class="bulk-similar">${similar}</span>` : ""}<span class="bulk-sub">${sub}</span>${unmatched ? `<span class="bulk-unmatched">${unmatched}</span>` : ""}</span>
-      <button type="button" class="btn-sec bulk-edit" data-i="${i}" ${busy() || (held.has(r) ? "disabled" : "")}>${t("capture.bulkEdit")}</button>
+      <button type="button" class="btn-sec bulk-edit" aria-label="${esc(t("a11y.edit", { name: r.name }))}" data-i="${i}" ${busy() || (held.has(r) ? "disabled" : "")}>${t("capture.bulkEdit")}</button>
     </label>`;
   }
 

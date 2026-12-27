@@ -83,13 +83,14 @@ export function renderAssistant(container) {
     })}
     <main class="app-main">
       <div id="chat"></div>
-      <div id="ai-busy" style="display:none" class="ai-busy">${t("assistant.thinking")}</div>
+      <div id="ai-busy" role="status" style="display:none" class="ai-busy">${t("assistant.thinking")}</div>
     </main>
+    <div class="vh" id="ai-news" role="status"></div>
     <div class="ai-inputbar">
       ${attachedHTML()}
       <div class="ai-options" id="ai-options"></div>
-      <input id="ai-input" placeholder="${attachedId ? t("assistant.changePlaceholder") : t("assistant.inputPlaceholder")}" />
-      <button class="btn-primary" id="ai-send">➤</button>
+      <input id="ai-input" aria-label="${t("a11y.askAi")}" placeholder="${attachedId ? t("assistant.changePlaceholder") : t("assistant.inputPlaceholder")}" />
+      <button class="btn-primary" id="ai-send" aria-label="${t("a11y.send")}">➤</button>
     </div>
     <div id="ai-space" style="height:90px"></div>`;
 
@@ -226,11 +227,13 @@ async function ask(container, displayText, apiPrompt, used = {}) {
   if (busy) return;
   busy = true;
   const usedText = optionsText(used);
+  let news = t("a11y.answerReady");
   chatLog.push({ who: "user", html: esc(displayText) + (usedText ? `<div class="ai-opt-used">${esc(usedText)}</div>` : "") });
   optionsOpen = false;
   paintOptions(container);
   paintChat(container);
   container.querySelector("#ai-busy").style.display = "";
+  container.querySelector("#ai-news").textContent = "";
 
   try {
     const [staples, profile, goal, template, language, { getFridge }] = await Promise.all([getStaples(), getProfile(), getNutritionGoal(), getInstructions(), getAiLanguage(), import("../../data/lager.js")]);
@@ -244,11 +247,14 @@ async function ask(container, displayText, apiPrompt, used = {}) {
     history = [...messages, { role: "assistant", content: text }];
     chatLog.push({ who: "ai", html: renderAnswer(text, used), used });
   } catch (e) {
+    news = t("a11y.answerFailed");
     chatLog.push({ who: "ai", html: `<span style="color:var(--danger)">${aiErrorHtml(e)}</span>` });
   }
   busy = false;
   const b = container.querySelector("#ai-busy");
   if (b) b.style.display = "none";
+  const box = container.querySelector("#ai-news");
+  if (box) box.textContent = news;
   paintChat(container);
 }
 

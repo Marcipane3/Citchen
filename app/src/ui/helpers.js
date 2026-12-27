@@ -153,7 +153,11 @@ export function makeListEditor(mount, initial, placeholder, numbered) {
   const wrap = document.createElement("div");
   function renum() {
     if (!numbered) return;
-    Array.from(wrap.querySelectorAll(".num")).forEach((n, i) => { n.textContent = (i + 1) + "."; });
+    Array.from(wrap.querySelectorAll(".frow")).forEach((row, i) => {
+      row.querySelector(".num").textContent = (i + 1) + ".";
+      row.querySelector("input").setAttribute("aria-label", t("a11y.step", { n: i + 1 }));
+      row.querySelector(".rm").setAttribute("aria-label", t("a11y.removeStep", { n: i + 1 }));
+    });
   }
   function addRow(val) {
     const row = document.createElement("div");
@@ -162,6 +166,7 @@ export function makeListEditor(mount, initial, placeholder, numbered) {
     const input = row.querySelector("input");
     input.value = val || "";
     input.placeholder = placeholder;
+    if (!numbered) input.setAttribute("aria-label", placeholder);
     row.querySelector(".rm").onclick = () => { row.remove(); renum(); };
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); const nr = addRow(""); nr.querySelector("input").focus(); }
@@ -198,4 +203,42 @@ export function keepInPlace(find, change) {
     if (shift) window.scrollBy(0, shift);
   }
   return after;
+}
+
+/**
+ * Enter/Leertaste = Antippen für Elemente, die nur per role und tabindex Knöpfe sind. Als onkeydown an den Container.
+ * Eine gehaltene Taste zählt nur einmal, auch bei echten Knöpfen: sonst löscht sie Zeile um Zeile.
+ */
+export function clickOnKey(e) {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  if (e.repeat) { e.preventDefault(); return; }
+  if (!e.target.matches("[role][tabindex]")) return;
+  e.preventDefault();
+  e.target.click();
+}
+
+const STATE_CLASSES = ["on", "in", "active", "done", "running", "fired", "just-added"];
+
+/** Woran ein Element nach dem Neuzeichnen wiederzuerkennen ist. data-key geht vor: ein Index kann sich verschieben. */
+function identity(el) {
+  const classes = [...el.classList].filter((c) => !STATE_CLASSES.includes(c));
+  return JSON.stringify([el.tagName, el.id, classes, el.dataset.key || el.dataset]);
+}
+
+/**
+ * root neu zeichnen, ohne dass Tastatur und Screenreader ihre Stelle verlieren: Der Fokus geht auf dasselbe Element.
+ * Ist es weg (z. B. die gelöschte Zeile), auf das nächste `fallback`-Element. Das darf nichts löschen.
+ */
+export function keepFocus(root, change, fallback = "") {
+  const old = document.activeElement;
+  if (!old || old === root || !root.contains(old)) { change(); return; }
+  const key = identity(old);
+  const spots = () => (fallback ? [...root.querySelectorAll(fallback)] : []);
+  const before = spots().filter((el) => el === old || el.compareDocumentPosition(old) & Node.DOCUMENT_POSITION_FOLLOWING).length;
+  change();
+  if (old.isConnected) return;
+  const now = spots();
+  const next = [...root.querySelectorAll(old.tagName)].find((el) => identity(el) === key)
+    || now[Math.min(Math.max(before - 1, 0), now.length - 1)];
+  if (next) next.focus({ preventScroll: true });
 }

@@ -11,7 +11,7 @@ import * as sync from "../../data/sync.js";
 import * as drive from "../../data/drive.js";
 import { updateRecipe } from "../../store.js";
 import { formatTime } from "../../data/derive.js";
-import { esc, starsMini, metaBadges, hydrateHeroes, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
+import { esc, starsMini, metaBadges, hydrateHeroes, appHeader, wireHeader, buildLine, keepFocus } from "../../ui/helpers.js";
 import { availableChips, chipLabel, filterRecipes, distinctValues, activeFilterCount, sortRecipes, SORTS } from "./filter.js";
 import { openDetail } from "./detail.js";
 import { openForm } from "./form.js";
@@ -62,7 +62,7 @@ function cardHTML(r) {
   const hasImg = (r.photos && r.photos.length) || r.image;
   return `
     <div class="rcard" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(r.name)}">
-      <button class="card-heart" data-fav="${esc(r.id)}" aria-label="${t("cookbook.toggleFav")}">${r.favorite ? "♥" : "♡"}</button>
+      <button class="card-heart" data-fav="${esc(r.id)}" aria-pressed="${!!r.favorite}" aria-label="${esc(t("a11y.favorite", { name: r.name }))}">${r.favorite ? "♥" : "♡"}</button>
       ${hasImg ? `<div class="card-thumb" data-hero="${esc(r.id)}"></div>` : ""}
       <div class="cat-label">${esc(tCat(r.category))}</div>
       <div class="rname">${esc(r.name)}</div>
@@ -133,6 +133,7 @@ function paintCards(container) {
       if (!r) return;
       const newVal = !r.favorite;
       b.textContent = newVal ? "♥" : "♡";
+      b.setAttribute("aria-pressed", String(newVal));
       try { await updateRecipe(r.id, (x) => { x.favorite = newVal; }); } catch (err) { showNotice(err.message); }
     };
   });
@@ -149,20 +150,20 @@ function controlsHTML() {
 
   const chipRow = chips.map((c) => {
     const active = c === "Alle" ? activeChips.length === 0 : activeChips.includes(c);
-    return `<button class="chip ${active ? "active" : ""}" data-chip="${esc(c)}">${esc(chipLabel(c))}</button>`;
+    return `<button class="chip ${active ? "active" : ""}" data-chip="${esc(c)}" aria-pressed="${active}">${esc(chipLabel(c))}</button>`;
   }).join("");
 
   const extraN = activeCuisines.length + activeSeasons.length;
   const hasExtra = cuisines.length || seasons.length;
   const moreBtn = hasExtra
-    ? `<button class="chip more-toggle ${moreOpen || extraN ? "active" : ""}" id="moreToggle">${t("cookbook.moreFilters")} ${moreOpen ? "▴" : "▾"}${extraN ? ` · ${extraN}` : ""}</button>`
+    ? `<button class="chip more-toggle ${moreOpen || extraN ? "active" : ""}" id="moreToggle" aria-expanded="${moreOpen}">${t("cookbook.moreFilters")} <span aria-hidden="true">${moreOpen ? "▴" : "▾"}</span>${extraN ? ` · ${extraN}` : ""}</button>`
     : "";
 
   const groupHTML = (label, items, attr, selected, labelFn = (v) => v) => `
-    <div class="filter-group">
+    <div class="filter-group" role="group" aria-label="${label}">
       <span class="fg-label">${label}</span>
       <div class="fg-chips">
-        ${items.map((v) => `<button class="chip mini ${selected.includes(v) ? "active" : ""}" data-${attr}="${esc(v)}">${esc(labelFn(v))}</button>`).join("")}
+        ${items.map((v) => `<button class="chip mini ${selected.includes(v) ? "active" : ""}" data-${attr}="${esc(v)}" aria-pressed="${selected.includes(v)}">${esc(labelFn(v))}</button>`).join("")}
       </div>
     </div>`;
 
@@ -173,9 +174,9 @@ function controlsHTML() {
     </div>` : "";
 
   const seg = nActive >= 2 ? `
-    <div class="seg" id="modeSeg" title="${esc(t("cookbook.filterModeHint"))}">
-      <button class="seg-btn ${filterMode === "and" ? "on" : ""}" data-mode="and">${t("cookbook.filterAnd")}</button>
-      <button class="seg-btn ${filterMode === "or" ? "on" : ""}" data-mode="or">${t("cookbook.filterOr")}</button>
+    <div class="seg" id="modeSeg" role="group" aria-label="${esc(t("cookbook.filterModeHint"))}" title="${esc(t("cookbook.filterModeHint"))}">
+      <button class="seg-btn ${filterMode === "and" ? "on" : ""}" data-mode="and" aria-pressed="${filterMode === "and"}">${t("cookbook.filterAnd")}</button>
+      <button class="seg-btn ${filterMode === "or" ? "on" : ""}" data-mode="or" aria-pressed="${filterMode === "or"}">${t("cookbook.filterOr")}</button>
     </div>` : "";
 
   const summary = nActive > 0 ? `
@@ -199,7 +200,7 @@ function controlsHTML() {
 function refreshControls(container) {
   const host = container.querySelector("#filterControls");
   if (!host) return;
-  host.innerHTML = controlsHTML();
+  keepFocus(host, () => { host.innerHTML = controlsHTML(); });
   wireControls(container);
   paintPanel(container);
   showNow(container);
@@ -272,7 +273,7 @@ export function renderCookbook(container) {
 export function refreshCookbook(container) {
   const old = container.querySelector("#search");
   const sel = old && old === document.activeElement ? [old.selectionStart, old.selectionEnd] : null;
-  draw(container);
+  keepFocus(container, () => draw(container));
   if (!sel) return;
   const search = container.querySelector("#search");
   search.focus({ preventScroll: true });
