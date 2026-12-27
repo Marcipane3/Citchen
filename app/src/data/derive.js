@@ -178,7 +178,7 @@ export function parseIngredient(raw) {
   let s = raw.replace(/🛒/g, "").trim();
 
   // Gruppen-Prefix "Teig: 300g Mehl"
-  const g = s.match(/^([A-ZÄÖÜ][\wÄÖÜäöüß-]{1,20}):\s+(.*)$/);
+  const g = s.match(/^(\p{Lu}[\p{L}\d_-]{1,20}):\s+(.*)$/u);
   if (g) { out.group = g[1]; s = g[2]; }
 
   // Menge (inkl. Bereich "12–15", Bruch "½", Komma "1,5")
@@ -222,18 +222,41 @@ function fmtAmount(n, { metric = false } = {}) {
  * Zeilen ohne erkennbare Menge bleiben unverändert ("Salz, Pfeffer, Öl").
  * Auch eingebettete Mengen in Klammern etc. werden NICHT angefasst — nur die führende Menge.
  */
-export function scaleIngredient(raw, factor) {
+export function scaleIngredient(raw, factor, round = (n) => n) {
   const p = parseIngredient(raw);
-  if (p.amount === null) return raw;
+  if (p.amount === null || /^(?:%|-\p{L})/u.test(p.item)) return raw; // „70% chocolate“, „7-spice“: keine Menge
   const metric = p.unit !== null && METRIC_UNITS.test(p.unit);
-  const lead = fmtAmount(p.amount * factor, { metric }) +
-    (p.amountHigh !== null ? "–" + fmtAmount(p.amountHigh * factor, { metric }) : "");
+  const lead = fmtAmount(round(p.amount * factor, p.unit), { metric }) +
+    (p.amountHigh !== null ? "–" + fmtAmount(round(p.amountHigh * factor, p.unit), { metric }) : "");
   const unitPart = p.unit ? (METRIC_UNITS.test(p.unit) ? p.unit : " " + p.unit) + (p.of ? " of" : "") : "";
   const groupPart = p.group ? p.group + ": " : "";
   const buyPart = p.toBuy ? " 🛒" : "";
   // 🛒 stand evtl. mitten im String — wir hängen ihn normiert ans Ende (Konvention laut SCHEMA.md)
   const item = p.item ? " " + p.item : "";
   return `${groupPart}${lead}${unitPart}${item}${buyPart}`.replace(/\s+/g, " ").trim();
+}
+
+// „, 1 egg“, „ and 2 tbsp water“, „ or 2 shallots“: hier beginnt die nächste Menge. Nicht in Klammern.
+const NEXT_AMOUNT = /(\s*,\s+|\s+(?:and|und|or|oder|plus)\s+|\s*[+&]\s*)(?=[\d½¼¾⅓⅔⅛])(?![^(]*\))/iu;
+const LINE_PREFIX = /^[^\d:,()½¼¾⅓⅔⅛]{2,40}:\s+(?=[\d½¼¾⅓⅔⅛])/u;
+const SIZE_NOTE = /^[^\p{L}°%]*(?:cm|mm|inch(?:es)?|min(?:utes?|uten)?|days?|hours?|°)(?!\p{L})/iu;
+
+/** So genau, wie man in der Küche misst: ab 10 g oder ml ganze Zahlen, sonst Viertel; ⅓ und ⅛ aus dem Rezept bleiben. */
+function kitchenRound(n, unit) {
+  if (/^(?:g|ml)$/i.test(unit || "")) return n >= 10 ? Math.round(n) : n;
+  if (/^(?:kg|l)$/i.test(unit || "") || Object.values(FRACTIONS).some((f) => Math.abs(n - Math.floor(n) - f) < 0.01)) return n;
+  return Math.max(0.25, Math.round(n * 4) / 4);
+}
+
+/** Eine ganze Zeile zum Anzeigen skalieren, auch mit mehreren Mengen: „Dough: 125g flour, 125g butter, 1 egg“. */
+export function scaleLine(raw, factor) {
+  const prefix = (raw.match(LINE_PREFIX) || [""])[0];
+  return prefix + raw.slice(prefix.length).split(NEXT_AMOUNT)
+    .map((x, i) => {
+      if (i % 2 || (i && SIZE_NOTE.test(x))) return x;
+      const cart = (x + " 🛒").indexOf(" 🛒"); // die Marke bleibt an ihrer Zutat
+      return scaleIngredient(x.slice(0, cart), factor, kitchenRound) + x.slice(cart);
+    }).join("");
 }
 
 /**

@@ -13,6 +13,7 @@ import { aiStatusHtml } from "./aiSettings.js";
 import * as gate from "../../ai/gate.js";
 import { appHeader, wireHeader } from "../../ui/helpers.js";
 import { moveCardHtml, wireMove } from "./move.js";
+import { householdCardHtml, wireHousehold } from "./household.js";
 import { dailyOn, setDailyOn } from "../longevity/daily.js";
 import { navigate } from "../../router.js";
 import { BUILD } from "../../version.js";
@@ -48,6 +49,8 @@ export function renderSettings(container) {
         <button class="btn-sec data-row" id="data-md"><span>⬇️ ${t("nav.export")}</span><small>${t("settings.data.mdNote")}</small></button>
 ${moveCardHtml()}
       </div>
+
+      ${householdCardHtml()}
 
       <div class="card set-card">
         <h3>${t("settings.lagerHeading")}</h3>
@@ -117,6 +120,7 @@ ${moveCardHtml()}
 
   /* ---------- Umzug auf die neue Adresse (P5, #108) ---------- */
   wireMove(container);
+  wireHousehold(container);
 
   /* ---------- Theme ---------- */
   getTheme().then((th) => {

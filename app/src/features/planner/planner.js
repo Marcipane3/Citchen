@@ -14,7 +14,7 @@ import { openSheet } from "../../ui/sheet.js";
 import { askConfirm, askText, showNotice } from "../../ui/dialog.js";
 import { openDetail, markCooked } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
-import { generatePlan, carryLocks, currentWeek, followingWeek, placeInWeek, replaceDay, snapToMonday, planRecipeIds, mondayOf, weekNutrition, isDinner, MEAL_CATEGORIES } from "./logic.js";
+import { generatePlan, carryLocks, currentWeek, followingWeek, placeInWeek, replaceDay, snapToMonday, planRecipeIds, mealsPerRecipe, mondayOf, weekNutrition, isDinner, MEAL_CATEGORIES } from "./logic.js";
 import { openDeck } from "./deck.js";
 import { balanceLine } from "../longevity/balance.js";
 import { mealDates } from "../../data/mealLog.js";
@@ -232,7 +232,7 @@ export function renderPlanner(container) {
     let res;
     try {
       const recipes = planRecipeIds(PLAN).map((id) => getStoredRecipe(id)).filter(Boolean);
-      res = await addRecipesToList(recipes, { plan: true }); // Lager + Basics abgezogen (T6); Herkunft „Wochenplan“ (T9)
+      res = await addRecipesToList(recipes, { plan: true, meals: mealsPerRecipe(PLAN) }); // Lager + Basics abgezogen (T6); Herkunft „Wochenplan“ (T9)
     } finally {
       btn.disabled = false;
     }
