@@ -453,6 +453,7 @@ label.check input { width: auto; }
 
 /* ---------- Longevity Kitchen ---------- */
 .lk-topic p, .lk-topic li, .lk-text p, .lk-text li { font-size: 14px; line-height: 1.55; }
+.lk-topic { scroll-margin-top: calc(96px + env(safe-area-inset-top)); }
 .lk-topic h3, .lk-text h3 { margin: 16px 0 6px !important; }
 .lk-icon { font-size: 22px; margin-right: 12px; }
 .lk-title, .lk-teaser { display: block; }

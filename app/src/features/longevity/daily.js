@@ -23,9 +23,11 @@ export const setDailyOn = (on) => store(on ? null : "off");
 
 let topics = null;  // einmal geladen, steht die Karte beim Neuzeichnen sofort da
 let failed = false;
+let drawnFor = "";  // Tag, für den die Karte zuletzt gezeichnet wurde
 
 export async function loadDailyTopics() {
   topics ||= await loadJson("longevity-daily.json");
+  failed = false;
   return topics;
 }
 
@@ -46,9 +48,13 @@ const cardBody = () => {
 
 /** Karte für die Startseite; leer, wenn sie abgeschaltet, für heute ausgeblendet oder nicht ladbar ist. */
 export function dailyCardHtml() {
-  if (!dailyOn() || stored === dayKey(new Date()) || failed) return "";
+  drawnFor = dayKey(new Date());
+  if (!dailyOn() || stored === drawnFor || failed) return "";
   return `<section class="card now-card daily-card${topics ? "" : " wait"}" id="dailyTopic">${topics ? cardBody() : ""}</section>`;
 }
+
+/** Blieb die App über Mitternacht offen, gehört die Karte noch zu gestern. */
+export const dailyIsOld = () => drawnFor !== dayKey(new Date());
 
 export async function wireDailyCard(container) {
   const el = container.querySelector("#dailyTopic");
@@ -65,7 +71,7 @@ export async function wireDailyCard(container) {
   }
   wireDailyRows(el);
   el.querySelector(".daily-hide").onclick = () => {
-    store(dayKey(new Date()));
+    store(drawnFor);
     el.remove();
     container.querySelector("#nowStock")?.focus({ preventScroll: true });
   };

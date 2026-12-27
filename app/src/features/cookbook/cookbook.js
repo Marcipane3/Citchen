@@ -17,7 +17,7 @@ import { openDetail } from "./detail.js";
 import { openForm } from "./form.js";
 import { cookNow, keyboardInset } from "./cooknow.js";
 import { getPantry, getFridge } from "../../data/lager.js";
-import { dailyCardHtml, wireDailyCard } from "../longevity/daily.js";
+import { dailyCardHtml, wireDailyCard, dailyIsOld } from "../longevity/daily.js";
 import { navigate } from "../../router.js";
 import { t, tn, tCat, tCuisine, tSeason, tLastCooked } from "../../i18n.js";
 
@@ -267,7 +267,9 @@ function followKeyboard(container) {
 export function renderCookbook(container) {
   draw(container);
   const stop = followKeyboard(container);
-  return () => { panelOpen = false; stop(); };
+  const newDay = () => { if (!document.hidden && dailyIsOld()) refreshCookbook(container); };
+  document.addEventListener("visibilitychange", newDay);
+  return () => { panelOpen = false; stop(); document.removeEventListener("visibilitychange", newDay); };
 }
 
 /** Neuer Stand aus Sync oder Speicher: gleiche Ansicht, wer gerade sucht, tippt weiter. */

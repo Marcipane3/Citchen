@@ -52,7 +52,11 @@ test("topic of the day: the start page shows one fact; a tap opens text, sources
   await card.click();
   await expect(page.locator(".overlay")).toHaveCount(0);
   await expect(page.locator(`.lk-topic[data-topic="${id}"]`)).toHaveAttribute("open", "");
-  await expect(page.locator(`.lk-topic[data-topic="${id}"] summary`)).toBeInViewport();
+  const summary = page.locator(`.lk-topic[data-topic="${id}"] summary`), header = page.locator(".app-header");
+  await expect.poll(async () => {
+    const s = await summary.boundingBox(), h = await header.boundingBox();
+    return s.y >= h.y + h.height && s.y < h.y + h.height + 60; // direkt unter der Kopfzeile, nicht dahinter
+  }).toBe(true);
 });
 
 test("topic of the day: a new day brings another one; ✕ hides it until tomorrow; the switch in Settings turns it off", async ({ page }) => {
@@ -79,6 +83,36 @@ test("topic of the day: a new day brings another one; ✕ hides it until tomorro
   await expect(daily(page)).toHaveCount(0);
   await menu(page, "settings");
   await page.locator("#set-daily").check();
+  await tab(page, "cookbook");
+  await expect(daily(page)).toBeVisible();
+});
+
+test("topic of the day: an app left open overnight shows the new day’s topic, also after ✕ the day before", async ({ page }) => {
+  const wake = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await at(page, "2027-01-10");
+  await openApp(page);
+  const name = daily(page).locator(".now-name"), first = await name.textContent();
+  await at(page, "2027-01-11");
+  await wake();
+  await expect(name).not.toHaveText(first);
+  await daily(page).locator(".daily-hide").click();
+  await wake();
+  await expect(daily(page)).toHaveCount(0);
+  await at(page, "2027-01-12");
+  await wake();
+  await expect(daily(page)).toBeVisible();
+});
+
+test("without the daily list the Longevity Kitchen still shows its cards; the start page card returns once it loads", async ({ page }) => {
+  await page.route("**/data/longevity-daily.json", (r) => r.abort());
+  await openApp(page, "longevity");
+  await expect(page.locator(".lk-topic").first()).toBeVisible();
+  await expect(page.locator("#lk-daily")).toHaveCount(0);
+  await tab(page, "cookbook");
+  await expect(daily(page)).toHaveCount(0);
+  await page.unroute("**/data/longevity-daily.json");
+  await menu(page, "longevity");
+  await expect(page.locator("#lk-daily")).toBeVisible();
   await tab(page, "cookbook");
   await expect(daily(page)).toBeVisible();
 });

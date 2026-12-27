@@ -43,9 +43,10 @@ export function renderLongevity(container, openId) {
     const chip = e.target.closest(".lk-recipe");
     if (chip) navigate("cook/" + encodeURIComponent(chip.dataset.recipe));
   };
-  Promise.all([loadJson("longevity.json"), loadDailyTopics()])
-    .then(([data, daily]) => {
-      box.innerHTML = data.topics.map(topicHtml).join("") + dailyListHtml(daily)
+  const daily = loadDailyTopics().catch((err) => { console.warn("Tagesthemen nicht ladbar:", err); return []; });
+  Promise.all([loadJson("longevity.json"), daily])
+    .then(([data, list]) => {
+      box.innerHTML = data.topics.map(topicHtml).join("") + (list.length ? dailyListHtml(list) : "")
         + `<p class="set-note">${esc(t("longevity.checked", { d: shortDate(data.checked) }))}</p>`;
       wireDailyRows(box);
       const open = openId && [...box.children].find((el) => el.dataset.topic === openId);
