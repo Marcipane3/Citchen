@@ -8,7 +8,7 @@ import { getTotalMinutes } from "../../data/derive.js";
 import { estimateNutrition, formatKcal } from "../../data/nutrition.js";
 import { goalShare } from "../../data/nutritionGoal.js";
 import { getNutritionGoal } from "../../data/settings.js";
-import { esc, appHeader, wireHeader, buildLine, clickOnKey } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine, keepFocus, clickOnKey } from "../../ui/helpers.js";
 import { aiErrorText } from "../../ai/errorText.js";
 import { openSheet } from "../../ui/sheet.js";
 import { askText, showNotice } from "../../ui/dialog.js";
@@ -119,10 +119,10 @@ function dayCardHTML(entry, idx) {
         </button>` : `<p class="pd-empty">${t("planner.noRecipe")}</p>`}
       ${entry.leftoverOf ? "" : `
       <div class="pd-actions">
-        <button class="icon-btn pd-lock" aria-label="${on(t(entry.locked ? "planner.unlock" : "planner.lock"))}" title="${entry.locked ? t("planner.unlock") : t("planner.lock")}">${entry.locked ? "🔒" : "🔓"}</button>
-        <button class="icon-btn pd-reroll" aria-label="${on(t("planner.reroll"))}" title="${t("planner.reroll")}">🔄</button>
-        <button class="icon-btn pd-pick" aria-label="${on(t("planner.pick"))}" title="${t("planner.pick")}">📖</button>
-        ${r ? `<button class="btn-sec pd-cooked" ${isCooked(entry) ? "disabled" : ""}>${t(isCooked(entry) ? "planner.cookedDone" : "planner.cooked")}</button>` : ""}
+        <button class="icon-btn pd-lock" data-key="${entry.day}" aria-label="${on(t(entry.locked ? "planner.unlock" : "planner.lock"))}" title="${entry.locked ? t("planner.unlock") : t("planner.lock")}">${entry.locked ? "🔒" : "🔓"}</button>
+        <button class="icon-btn pd-reroll" data-key="${entry.day}" aria-label="${on(t("planner.reroll"))}" title="${t("planner.reroll")}">🔄</button>
+        <button class="icon-btn pd-pick" data-key="${entry.day}" aria-label="${on(t("planner.pick"))}" title="${t("planner.pick")}">📖</button>
+        ${r ? `<button class="btn-sec pd-cooked" data-key="${entry.day}" ${isCooked(entry) ? "disabled" : ""}>${t(isCooked(entry) ? "planner.cookedDone" : "planner.cooked")}</button>` : ""}
       </div>`}
     </div>`;
 }
@@ -270,10 +270,7 @@ function paintDays(container) {
     el.innerHTML = `<p class="empty">${t("planner.noPlan")}</p>`;
     return;
   }
-  const focused = document.activeElement?.closest("#plan-days .pd-actions button");
-  const focusedDay = focused?.closest(".plan-day").dataset.day;
-  el.innerHTML = PLAN.days.map((d, i) => dayCardHTML(d, i)).join("");
-  if (focused) el.querySelector(`[data-day="${focusedDay}"] .${focused.classList[1]}`)?.focus({ preventScroll: true });
+  keepFocus(el, () => { el.innerHTML = PLAN.days.map((d, i) => dayCardHTML(d, i)).join(""); });
   paintNutrition(container);
 
   el.querySelectorAll(".pd-recipe").forEach((b) => {

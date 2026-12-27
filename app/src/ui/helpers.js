@@ -205,26 +205,40 @@ export function keepInPlace(find, change) {
   return after;
 }
 
-/** Enter/Leertaste = Antippen für Elemente, die nur per role und tabindex Knöpfe sind. Als onkeydown an den Container. */
+/**
+ * Enter/Leertaste = Antippen für Elemente, die nur per role und tabindex Knöpfe sind. Als onkeydown an den Container.
+ * Eine gehaltene Taste zählt nur einmal, auch bei echten Knöpfen: sonst löscht sie Zeile um Zeile.
+ */
 export function clickOnKey(e) {
-  if ((e.key !== "Enter" && e.key !== " ") || !e.target.matches("[role][tabindex]")) return;
+  if (e.key !== "Enter" && e.key !== " ") return;
+  if (e.repeat) { e.preventDefault(); return; }
+  if (!e.target.matches("[role][tabindex]")) return;
   e.preventDefault();
-  if (!e.repeat) e.target.click();
+  e.target.click();
+}
+
+const STATE_CLASSES = ["on", "in", "active", "done", "running", "fired", "just-added"];
+
+/** Woran ein Element nach dem Neuzeichnen wiederzuerkennen ist. data-key geht vor: ein Index kann sich verschieben. */
+function identity(el) {
+  const classes = [...el.classList].filter((c) => !STATE_CLASSES.includes(c));
+  return JSON.stringify([el.tagName, el.id, classes, el.dataset.key || el.dataset]);
 }
 
 /**
- * root neu zeichnen, ohne dass Tastatur und Screenreader ihre Stelle verlieren: Der Fokus geht auf dasselbe Element
- * (Tag, erste Klasse, data-*). Ist es weg (z. B. die gelöschte Zeile), auf das gleichartige an seiner Stelle.
+ * root neu zeichnen, ohne dass Tastatur und Screenreader ihre Stelle verlieren: Der Fokus geht auf dasselbe Element.
+ * Ist es weg (z. B. die gelöschte Zeile), auf das nächste `fallback`-Element. Das darf nichts löschen.
  */
-export function keepFocus(root, change) {
+export function keepFocus(root, change, fallback = "") {
   const old = document.activeElement;
   if (!old || old === root || !root.contains(old)) { change(); return; }
-  const alike = () => Array.from(root.querySelectorAll(old.tagName + (old.classList[0] ? "." + CSS.escape(old.classList[0]) : "")));
-  const key = JSON.stringify(old.dataset);
-  const at = alike().indexOf(old);
+  const key = identity(old);
+  const spots = () => (fallback ? [...root.querySelectorAll(fallback)] : []);
+  const before = spots().filter((el) => el === old || el.compareDocumentPosition(old) & Node.DOCUMENT_POSITION_FOLLOWING).length;
   change();
   if (old.isConnected) return;
-  const now = alike();
-  const next = now.find((el) => JSON.stringify(el.dataset) === key) || now[Math.min(at, now.length - 1)];
+  const now = spots();
+  const next = [...root.querySelectorAll(old.tagName)].find((el) => identity(el) === key)
+    || now[Math.min(Math.max(before - 1, 0), now.length - 1)];
   if (next) next.focus({ preventScroll: true });
 }

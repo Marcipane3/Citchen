@@ -6,7 +6,7 @@ import * as gate from "../../ai/gate.js";
 import { aiErrorHtml } from "../../ai/errorText.js";
 import { complete, visionMessage, blobToBase64 } from "../../ai/client.js";
 import { extractJson } from "../../ai/parse.js";
-import { compressImage, esc, appHeader, wireHeader, buildLine, keepInPlace, keepFocus } from "../../ui/helpers.js";
+import { compressImage, esc, appHeader, wireHeader, buildLine, keepInPlace, keepFocus, clickOnKey } from "../../ui/helpers.js";
 import { t } from "../../i18n.js";
 import * as store from "../../data/lager.js";
 import { CATALOG, ingMatchCat, itemIcon, catName, catTiles, sectionLabel } from "../../data/catalog.js";
@@ -108,7 +108,7 @@ export function renderLager(container) {
 
 function paintPantry(container) {
   const el = container.querySelector("#pantry-groups");
-  if (el) keepFocus(el, () => drawPantry(container, el));
+  if (el) keepFocus(el, () => drawPantry(container, el), ".stock-chip");
 }
 
 function drawPantry(container, el) {
@@ -123,6 +123,7 @@ function drawPantry(container, el) {
         ${itemIcon(it.name) ? `<span class="sc-ic" aria-hidden="true">${itemIcon(it.name)}</span>` : ""}${esc(pantryLabel(it.name))}${it.custom ? `<span class="x" data-rm="${esc(it.name)}">✕</span>` : ""}</button>${it.custom ? `<button class="vh" data-drop="${esc(it.name)}" aria-label="${esc(t("a11y.remove", { name: pantryLabel(it.name) }))}"></button>` : ""}`).join("")}
     </div>`).join("");
 
+  el.onkeydown = clickOnKey;
   // Das ✕ im Knopf erreichen nur Finger und Maus; Tastatur und Screenreader bekommen dafür einen eigenen Knopf.
   el.querySelectorAll("[data-drop]").forEach((b) => {
     b.onclick = () => { pantry = removePantryItem(pantry, b.dataset.drop); store.setPantry(pantry); paintPantry(container); };
@@ -142,7 +143,7 @@ function drawPantry(container, el) {
 
 function paintFridge(container) {
   const el = container.querySelector("#fridge-list");
-  if (el) keepFocus(el, () => drawFridge(container, el));
+  if (el) keepFocus(el, () => drawFridge(container, el), ".fi-name");
 }
 
 function drawFridge(container, el) {
@@ -150,11 +151,12 @@ function drawFridge(container, el) {
   el.innerHTML = fridge.map((f, i) => `
     <div class="fridge-item">
       <span class="fi-ic" aria-hidden="true">${esc(fridgeIcon(f))}</span>
-      <span class="fi-name">${esc(fridgeLabel(f.name))}</span>
+      <span class="fi-name" tabindex="-1">${esc(fridgeLabel(f.name))}</span>
       <span class="fi-qty">${esc(f.menge || "")}</span>
-      <button class="fi-used" data-used="${i}" aria-label="${esc(t("a11y.usedUp", { name: fridgeLabel(f.name) }))}">${t("lager.usedUp")}</button>
-      <button class="fi-del" data-del="${i}" aria-label="${esc(t("a11y.remove", { name: fridgeLabel(f.name) }))}">✕</button>
+      <button class="fi-used" data-used="${i}" data-key="${esc(f.name)}" aria-label="${esc(t("a11y.usedUp", { name: fridgeLabel(f.name) }))}">${t("lager.usedUp")}</button>
+      <button class="fi-del" data-del="${i}" data-key="${esc(f.name)}" aria-label="${esc(t("a11y.remove", { name: fridgeLabel(f.name) }))}">✕</button>
     </div>`).join("");
+  el.onkeydown = clickOnKey;
   const remove = (i) => { const { name } = fridge[i]; changeFridge((f) => removeFridgeItem(f, name)); paintFridge(container); paintCatalog(container); };
   el.querySelectorAll("[data-used]").forEach((b) => { b.onclick = () => remove(+b.dataset.used); });
   el.querySelectorAll("[data-del]").forEach((b) => { b.onclick = () => remove(+b.dataset.del); });

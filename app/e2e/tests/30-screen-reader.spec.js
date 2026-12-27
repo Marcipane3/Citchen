@@ -115,7 +115,48 @@ test("UX-16: Einkaufsliste abhaken, zählen und löschen nur mit der Tastatur; d
   await list.getByRole("button", { name: "Remove Bread" }).focus();
   await page.keyboard.press("Enter");
   await expect(list.locator(".sl-item")).toHaveCount(2);
-  await expect(list.locator(".sl-rm:focus")).toHaveCount(1); // die Nachbarzeile, nicht der Seitenanfang
+  await expect(list.getByRole("checkbox", { name: "Soap" })).toBeFocused(); // die Nachbarzeile, aber nie ihr ✕
+});
+
+test("Neu zeichnen schiebt den Fokus nie auf einen Knopf, der löscht; gehaltenes Enter zählt einmal", async ({ page }) => {
+  await openApp(page, "shopping");
+  await addItems(page, "Milk", "Bread", "Soap", "Rice");
+  const list = page.locator("#shop-list"), rows = list.locator(".sl-item");
+  // Ein Abgleich im Hintergrund zeichnet die Liste neu.
+  await list.locator(".sl-share").focus();
+  const mark = await list.locator(".sl-share").elementHandle();
+  await page.evaluate(async () => {
+    const { saveList } = await import("/app/src/data/listSync.js");
+    await saveList([{ id: "tea", name: "Tea", cat: "Sonstiges", icon: "🫖", qty: 1, done: false }]);
+  });
+  await expect(list.getByRole("checkbox", { name: "Tea" })).toBeVisible();
+  expect(await mark.evaluate((el) => el.isConnected)).toBe(false);
+  await expect(list.locator(".sl-share")).toBeFocused();
+
+  await list.getByRole("checkbox", { name: "Milk" }).click();
+  await list.locator(".sl-clear").focus();
+  await page.keyboard.press("Enter");
+  await expect(rows).toHaveCount(4);
+  await expect(list.locator(".sl-tick:focus")).toHaveCount(1);
+
+  await list.getByRole("button", { name: "Remove Bread" }).focus();
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter"); // Wiederholung der gehaltenen Taste
+  await page.keyboard.up("Enter");
+  await expect(rows).toHaveCount(3);
+  await expect(list.locator(".sl-item.done")).toHaveCount(0);
+
+  await tab(page, "lager");
+  for (const n of ["Feta", "Tofu", "Dill"]) {
+    await page.locator("#fridge-name").fill(n);
+    await page.locator("#fridge-add").click();
+  }
+  await page.getByRole("button", { name: "Remove Feta" }).focus();
+  await page.keyboard.down("Enter");
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(page.locator(".fridge-item")).toHaveCount(2);
+  await expect(page.locator(".fi-name:focus")).toHaveCount(1);
 });
 
 test("UX-16: Lager — Zustand der Vorräte, eigener Vorrat mit der Tastatur löschbar", async ({ page }) => {
@@ -173,6 +214,11 @@ test("UX-16: Kochmodus — abhaken, blättern und Timer ohne Hinsehen", async ({
   await page.keyboard.press("Enter");
   await expect(next).toBeFocused();
   await expect(status).toHaveText(/^Step 2 \/ \d+: .{5,}/);
+  const done = page.locator(".pg-check");
+  await done.focus();
+  await page.keyboard.press("Enter");
+  await expect(done).toHaveAttribute("aria-pressed", "true");
+  await expect(done).toBeFocused();
 });
 
 test("Der Fokus auf dem neu gezeichneten Knopf zeigt nach einem Tipp keinen Rahmen", async ({ device }) => {
@@ -183,4 +229,14 @@ test("Der Fokus auf dem neu gezeichneten Knopf zeigt nach einem Tipp keinen Rahm
     await page.locator(sel).first().tap();
     await expect(page.locator("#app :focus-visible")).toHaveCount(0);
   }
+});
+
+test("Assistent: eine gescheiterte Frage wird nicht als Antwort angesagt", async ({ page, ai }) => {
+  await openApp(page);
+  await saveKey(page, "sk-ant-test-1234567890");
+  await tab(page, "assistant");
+  ai.reply({ status: 400, error: "broken" });
+  await page.locator("#ai-input").fill("Hello");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.locator("#ai-news")).toHaveText("No answer. The reason is in the chat.");
 });

@@ -454,7 +454,7 @@ function originLine(it) {
 
 function paintList(container) {
   const el = container.querySelector("#shop-list");
-  if (el) keepFocus(el, () => drawList(container, el));
+  if (el) keepFocus(el, () => drawList(container, el), ".sl-tick");
 }
 
 function drawList(container, el) {
@@ -477,10 +477,10 @@ function drawList(container, el) {
     const said = esc(counted && it.qty > 1 ? `${it.qty} × ${label}` : label); // die Anzahl steht sonst nur zwischen − und +
     return `<div class="sl-item ${it.done ? "done" : ""}">
       <span class="sl-ic" aria-hidden="true">${esc(it.icon || "🛒")}</span>
-      <span class="sl-name" data-i="${i}"><span class="sl-tick" data-i="${i}" role="checkbox" tabindex="0" aria-checked="${!!it.done}" aria-label="${said}">${esc(label)}</span>${originLine(it)}</span>
+      <span class="sl-name" data-i="${i}"><span class="sl-tick" data-key="${esc(it.id)}" role="checkbox" tabindex="0" aria-checked="${!!it.done}" aria-label="${said}">${esc(label)}</span>${originLine(it)}</span>
       <div class="sl-ctrl">
-        ${!counted ? "" : `<button class="sl-dec" data-i="${i}" aria-label="${esc(t("a11y.less", { name: label, n: it.qty }))}">−</button><span class="sl-qty">${esc(String(it.qty))}</span><button class="sl-inc" data-i="${i}" aria-label="${esc(t("a11y.more", { name: label, n: it.qty }))}">+</button>`}
-        <button class="sl-rm" data-i="${i}" aria-label="${esc(t("a11y.remove", { name: label }))}">✕</button>
+        ${!counted ? "" : `<button class="sl-dec" data-i="${i}" data-key="${esc(it.id)}" aria-label="${esc(t("a11y.less", { name: label, n: it.qty }))}">−</button><span class="sl-qty">${esc(String(it.qty))}</span><button class="sl-inc" data-i="${i}" data-key="${esc(it.id)}" aria-label="${esc(t("a11y.more", { name: label, n: it.qty }))}">+</button>`}
+        <button class="sl-rm" data-i="${i}" data-key="${esc(it.id)}" aria-label="${esc(t("a11y.remove", { name: label }))}">✕</button>
       </div>
     </div>`;
   };

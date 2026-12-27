@@ -88,7 +88,7 @@ export const DICT = {
     step: "Step {n}", removeStep: "Remove step {n}",
     fewer: "Fewer servings, now {v}", moreServings: "More servings, now {v}", prevStep: "Previous step", nextStep: "Next step",
     timerStart: "Start timer for step {a}", timerStartMin: "Start timer for step {a}, {m} min", timerStop: "Stop timer for step {a}, about {m} min left", timerDone: "Timer for step {a} is done. Turn off", timerFired: "Timer for step {a} is done.",
-    askAi: "Your question to the assistant", send: "Send", answerReady: "The answer is ready.",
+    askAi: "Your question to the assistant", send: "Send", answerReady: "The answer is ready.", answerFailed: "No answer. The reason is in the chat.",
     recipeUrl: "Link to the recipe page", bulkText: "Recipes as text, or a wish for AI ideas",
   },
   nav: {

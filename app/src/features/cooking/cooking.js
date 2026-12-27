@@ -338,11 +338,12 @@ export function renderCook(container, id) {
     });
 
     const turn = (by) => {
+      const focused = view.contains(document.activeElement);
       cur += by;
       paint();
       say(`${t("cooking.step", { a: cur + 1, b: steps.length })}: ${steps[cur]}`);
       // Am ersten und letzten Schritt ist der gedrückte Pfeil gesperrt und verliert den Fokus.
-      if (!view.contains(document.activeElement)) view.querySelector(".pg-check").focus({ preventScroll: true });
+      if (focused && !view.contains(document.activeElement)) view.querySelector(".pg-check").focus({ preventScroll: true });
     };
     const prev = view.querySelector(".pg-prev");
     if (prev) prev.onclick = () => { if (cur > 0) turn(-1); };

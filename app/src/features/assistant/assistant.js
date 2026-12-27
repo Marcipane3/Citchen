@@ -227,6 +227,7 @@ async function ask(container, displayText, apiPrompt, used = {}) {
   if (busy) return;
   busy = true;
   const usedText = optionsText(used);
+  let news = t("a11y.answerReady");
   chatLog.push({ who: "user", html: esc(displayText) + (usedText ? `<div class="ai-opt-used">${esc(usedText)}</div>` : "") });
   optionsOpen = false;
   paintOptions(container);
@@ -246,13 +247,14 @@ async function ask(container, displayText, apiPrompt, used = {}) {
     history = [...messages, { role: "assistant", content: text }];
     chatLog.push({ who: "ai", html: renderAnswer(text, used), used });
   } catch (e) {
+    news = t("a11y.answerFailed");
     chatLog.push({ who: "ai", html: `<span style="color:var(--danger)">${aiErrorHtml(e)}</span>` });
   }
   busy = false;
   const b = container.querySelector("#ai-busy");
   if (b) b.style.display = "none";
-  const news = container.querySelector("#ai-news");
-  if (news) news.textContent = t("a11y.answerReady");
+  const box = container.querySelector("#ai-news");
+  if (box) box.textContent = news;
   paintChat(container);
 }
 
