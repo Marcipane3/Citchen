@@ -84,6 +84,7 @@ function planDay(x) {
   if (str(x.slot, 20)) out.slot = x.slot;
   if (nonEmpty(x.leftoverOf, 10)) out.leftoverOf = x.leftoverOf;
   if (x.locked === true) out.locked = true;
+  if (x.cooked === true) out.cooked = true;
   return out;
 }
 
