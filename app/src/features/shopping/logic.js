@@ -8,7 +8,7 @@
 
 import { parseIngredient, scaleIngredient } from "../../data/derive.js";
 import { matchLine, isNear } from "../../data/ingredientMatch.js";
-import { unitFromText, unitLabel } from "../../data/units.js";
+import { UNITS, unitFromText, unitLabel } from "../../data/units.js";
 import { CATALOG, ingMatchCat, sectionRank, sectionIcon, sectionLabel, enForms, enNames, clearPaprika } from "../../data/catalog.js";
 import { pantryLabel } from "../lager/logic.js";
 
@@ -717,6 +717,7 @@ function missingPieces(raw, opts) {
  */
 export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inStock = [], factorById = {}, index = null } = {}) {
   const map = new Map();
+  const scaledKeys = new Set(); // Zeilen mit umgerechneten Mengen
   const vague = new Set(); // Zeilen, die bisher nur aus „ohne Menge“ bestehen („Feta 🛒“)
   let skipped = 0;
 
@@ -739,6 +740,7 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
         const ing = itemIng(name, index);
         const key = ing ? "ing:" + ing : sameKey(name);
         const existing = map.get(key);
+        if (factor !== 1) scaledKeys.add(key);
         if (existing) {
           if (p.amount !== null) {
             if (vague.has(key)) { existing.amount = p.amount; existing.unit = p.unit; vague.delete(key); }
@@ -764,7 +766,16 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
       }
     }
   }
+  for (const key of scaledKeys) roundUpPieces(map.get(key));
   return { items: [...map.values()], skipped };
+}
+
+/** Nach dem Umrechnen: Eier, Dosen und Knoblauchzehen kauft man ganz. Gewicht, Volumen und Löffel bleiben genau. */
+function roundUpPieces(row) {
+  for (const p of [row, ...(row.more || [])]) {
+    const kind = unitKind(p.unit);
+    if (p.amount !== null && (kind === "" || (UNITS[kind]?.kind === "count" && kind !== "cm"))) p.amount = Math.ceil(p.amount - 0.01);
+  }
 }
 
 /**

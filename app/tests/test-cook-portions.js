@@ -16,68 +16,68 @@ function memStore(initial = {}) {
 
 test("QW-2: gewählter Faktor wird pro Rezept-id gespeichert und wieder gelesen", () => {
   const s = memStore();
-  setFactor("r01", 0.5, s);
-  setFactor("r02", 3, s);
+  setFactor("r01", 0.5, { store: s });
+  setFactor("r02", 3, { store: s });
   assertEqual(getFactor("r01", s), 0.5);
   assertEqual(getFactor("r02", s), 3);
   assertDeepEqual(JSON.parse(s.getItem(PORTIONS_KEY)), { r01: 0.5, r02: 3 });
 });
 
-test("QW-2: Rezept ohne gespeicherten Wert → Faktor 1", () => {
-  assertEqual(getFactor("r01", memStore()), 1);
+test("QW-2: Rezept ohne gespeicherten Wert → null", () => {
+  assertEqual(getFactor("r01", memStore()), null);
   const s = memStore();
-  setFactor("r02", 2, s);
-  assertEqual(getFactor("r01", s), 1);
+  setFactor("r02", 2, { store: s });
+  assertEqual(getFactor("r01", s), null);
 });
 
 test("QW-2: zurück auf die eigene Portionsgröße (Faktor 1) entfernt den Wert", () => {
   const s = memStore();
-  setFactor("r01", 0.5, s);
-  setFactor("r02", 2, s);
-  setFactor("r01", 1, s);
+  setFactor("r01", 0.5, { store: s });
+  setFactor("r02", 2, { store: s });
+  setFactor("r01", 1, { store: s });
   assertDeepEqual(JSON.parse(s.getItem(PORTIONS_KEY)), { r02: 2 });
-  setFactor("r02", 1, s);
+  setFactor("r02", 1, { store: s });
   assertEqual(s.has(PORTIONS_KEY), false, "leere Karte → Schlüssel ganz weg");
 });
 
 test("QW-2: clearFactor entfernt nur das eine Rezept", () => {
   const s = memStore();
-  setFactor("r01", 0.5, s);
-  setFactor("r02", 2, s);
+  setFactor("r01", 0.5, { store: s });
+  setFactor("r02", 2, { store: s });
   clearFactor("r01", s);
-  assertEqual(getFactor("r01", s), 1);
+  assertEqual(getFactor("r01", s), null);
   assertEqual(getFactor("r02", s), 2);
 });
 
-test("QW-2: kaputtes gespeichertes JSON wird toleriert (lesen = 1, schreiben repariert)", () => {
+test("QW-2: kaputtes gespeichertes JSON wird toleriert (lesen = nichts, schreiben repariert)", () => {
   for (const broken of ["{nicht json", "null", "[1,2]", "\"text\"", "42"]) {
     const s = memStore({ [PORTIONS_KEY]: broken });
-    assertEqual(getFactor("r01", s), 1, `lesen bei ${broken}`);
-    setFactor("r01", 2, s);
+    assertEqual(getFactor("r01", s), null, `lesen bei ${broken}`);
+    setFactor("r01", 2, { store: s });
     assertEqual(getFactor("r01", s), 2, `schreiben bei ${broken}`);
   }
 });
 
 test("QW-2: unbrauchbare Einzelwerte zählen als nicht gespeichert", () => {
   const s = memStore({ [PORTIONS_KEY]: JSON.stringify({ a: "2", b: -1, c: 0, d: null, e: 1e999, f: 2 }) });
-  for (const id of ["a", "b", "c", "d", "e"]) assertEqual(getFactor(id, s), 1, id);
+  for (const id of ["a", "b", "c", "d", "e"]) assertEqual(getFactor(id, s), null, id);
   assertEqual(getFactor("f", s), 2);
-  setFactor("f", NaN, s);
-  assertEqual(getFactor("f", s), 1, "ungültiger Faktor wird nicht gespeichert, sondern entfernt");
+  setFactor("f", NaN, { store: s });
+  assertEqual(getFactor("f", s), null, "ungültiger Faktor wird nicht gespeichert, sondern entfernt");
 });
 
-test("QW-2: Speicher wirft (privater Modus) → kein Fehler, Faktor 1", () => {
+test("QW-2: Speicher wirft (privater Modus) → kein Fehler, nichts gemerkt", () => {
   const boom = { getItem() { throw new Error("x"); }, setItem() { throw new Error("x"); }, removeItem() { throw new Error("x"); } };
-  assertEqual(getFactor("r01", boom), 1);
-  setFactor("r01", 2, boom);
+  assertEqual(getFactor("r01", boom), null);
+  setFactor("r01", 2, { store: boom });
   clearFactor("r01", boom);
 });
 
 test("QW-2: ids wie „__proto__“ verschmutzen nichts", () => {
   const s = memStore();
-  setFactor("__proto__", 2, s);
+  setFactor("__proto__", 2, { store: s });
   assertEqual(getFactor("__proto__", s), 2);
-  assertEqual(getFactor("toString", s), 1);
+  assertEqual(getFactor("toString", s), null);
   assertEqual({}.polluted, undefined);
 });
 

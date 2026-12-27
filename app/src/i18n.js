@@ -481,7 +481,7 @@ export const DICT = {
         notMove: "Nothing imported: this is not a move file. Import recipe files in Settings with “Import recipes from file”.",
         newer: "Nothing imported: the file comes from a newer app version. Reload the app and try again.",
       },
-      section: { lager: "Pantry & fridge", profile: "Cook profile", instructions: "Assistant instructions", planner: "Meal plan", balance: "Weekly balance targets", shoppingLink: "Shopping list link with your partner", friends: "Friends link", prefs: "Settings (theme, model, sorting, portions)" },
+      section: { lager: "Pantry & fridge", profile: "Cook profile", instructions: "Assistant instructions", planner: "Meal plan", balance: "Weekly balance targets", household: "Who eats with you", shoppingLink: "Shopping list link with your partner", friends: "Friends link", prefs: "Settings (theme, model, sorting, portions)" },
     },
   },
   longevity: {
@@ -505,6 +505,18 @@ export const DICT = {
       all: "All daily topics", allNote: "{n} short reads to look up again",
       setting: "Show a short food topic on the start page each day",
     },
+  },
+  household: {
+    title: "👥 Who eats with you",
+    note: "The shopping list and cooking mode then use the right amounts for you. Without anyone here, recipes stay as written. Only on this device, names are never shared.",
+    add: "+ Add person", person: "Person {n}", nameOf: "Name of person {n}", appetiteOf: "Appetite of {who}", remove: "Remove {who}",
+    appetite: { small: "Small appetite", normal: "Normal appetite", large: "Big appetite" },
+    sum: "Together: {n} a meal.", none: "Nobody added: amounts stay as written in the recipe.",
+    failed: "Couldn’t save that: {e}",
+    servings_one: "{n} serving", servings_other: "{n} servings",
+    list: "👥 For your household: {n} a meal.", leftovers: "Leftover days and repeated dishes are included.",
+    asWritten: "As written, because the recipe names no servings: {names}.",
+    cooking: "for your household",
   },
   balance: {
     title: "Your week", known: "{n} of {m} days so far known. Days without an entry are simply unknown.",

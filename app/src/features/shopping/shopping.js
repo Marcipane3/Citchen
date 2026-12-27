@@ -17,6 +17,8 @@ import {
   originOf, snapshotItems, changedIds, undoChange, addSummary, hasAmount, boughtFresh,
 } from "./logic.js";
 import { getRecipe, getItemIndex } from "../../store.js";
+import { getHousehold, householdFactor, portionsOf } from "../../data/household.js";
+import { servingsText } from "../settings/household.js";
 import { getStaples } from "../../data/settings.js";
 import { getInStock, updateFridge } from "../../data/lager.js";
 import { stockFridge, unstockFridge } from "../lager/logic.js";
@@ -165,24 +167,39 @@ export async function addItemsToList(newItems) {
  * SI-06: Rezepte → Einkaufsliste, EIN Ablauf für Rezeptansicht und Wochenplan.
  * recipes = Rezepte, wie sie gespeichert sind.
  * Lager (T6) und Basics werden abgezogen. → { items, skipped }
+ * Mit Haushalt (#322) werden die Mengen umgerechnet; meals = { [id]: Essen, die das Rezept hergeben muss } (sonst je 1).
  */
-export async function addRecipesToList(recipes, { plan = false } = {}) {
+export async function addRecipesToList(recipes, { plan = false, meals = {} } = {}) {
   const [staples, inStock] = await Promise.all([getStaples(), getInStock()]);
-  const res = aggregateIngredients(recipes, { staples, inStock, index: getItemIndex() });
+  const portions = portionsOf(getHousehold());
+  const factors = recipes.map((r) => [r, householdFactor(r, portions, meals[r.id])]);
+  const factorById = Object.fromEntries(factors.filter(([, f]) => f).map(([r, f]) => [r.id, f]));
+  const res = aggregateIngredients(recipes, { staples, inStock, factorById, index: getItemIndex() });
+  if (portions) res.household = { portions, asWritten: factors.filter(([, f]) => !f).map(([r]) => r.name), repeated: recipes.some((r) => factorById[r.id] && meals[r.id] > 1) };
   if (plan) for (const it of res.items) it.plan = true; // T9: Herkunft „Wochenplan“
   const done = res.items.length ? await addItemsToList(res.items) : { lines: [], undo: async () => {} };
   return { ...res, ...done };
+}
+
+/** Für wie viele die Mengen gerechnet sind, und welche Rezepte so bleiben, wie sie dastehen. */
+function householdText({ portions, asWritten, repeated }) {
+  return [
+    t("household.list", { n: servingsText(portions) }),
+    repeated ? t("household.leftovers") : "",
+    asWritten.length ? t("household.asWritten", { names: asWritten.join(", ") }) : "",
+  ].filter(Boolean).join(" ");
 }
 
 /**
  * T9 / UX-14: Ergebnis von „Auf die Liste“ — statt eines nativen confirm() ein Blatt, das zeigt,
  * WAS hinzukam und was nur aufaddiert wurde; „Zur Liste“, „Rückgängig“ oder einfach schließen.
  */
-export function showAddedSheet({ lines = [], skipped = 0, undo }, { onToList } = {}) {
+export function showAddedSheet({ lines = [], skipped = 0, household, undo }, { onToList } = {}) {
   const merged = lines.filter((l) => l.merged).length;
   const { el, close } = openSheet(`
     <div class="sheet-head"><span class="cat-label">${t("shopping.addedSheet.title")}</span><button class="icon-btn close" aria-label="${t("common.close")}">✕</button></div>
     <p class="as-sum" role="status">${esc(t("shopping.addedSheet.summary", { n: lines.length, m: merged }))}${skipped ? esc(t("detail.inStockSkipped", { n: skipped })) : ""}</p>
+    ${household ? `<p class="set-note as-household">${esc(householdText(household))}</p>` : ""}
     <ul class="as-list">${lines.map((l) => `<li class="as-line"><span>${esc(l.label)}</span><span class="as-tag ${l.merged ? "merged" : ""}">${esc(t(l.merged ? "shopping.addedSheet.merged" : "shopping.addedSheet.new"))}</span></li>`).join("")}</ul>
     <button class="btn-primary sl-wide as-tolist">${t("shopping.addedSheet.toList")}</button>
     <button class="btn-sec sl-wide as-undo">${t("shopping.undo")}</button>

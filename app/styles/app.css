@@ -332,6 +332,13 @@ label.check input { width: auto; }
 .cat-item.in { border-color: var(--accent); background: var(--line-soft); }
 .ci-badge { position: absolute; top: -7px; right: -7px; background: var(--accent-fill); color: var(--on-accent); border-radius: 11px; min-width: 22px; height: 22px; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
 
+/* ---------- „Who eats with you“ (Einstellungen) ---------- */
+.hh-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.hh-row input, .hh-row select { min-width: 0; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--line); border-radius: 11px; background: var(--paper); color: var(--ink); font: inherit; font-size: 16px; }
+.hh-row input { flex: 1 1 40%; }
+.hh-row select { flex: 1 1 45%; }
+.hh-row .icon-btn { flex-shrink: 0; }
+
 /* ---------- „Your week“ (Longevity Kitchen) ---------- */
 .bal h2 { margin: 0 0 4px; font-size: 20px; }
 .bal ul { list-style: none; margin: 10px 0; padding: 0; }

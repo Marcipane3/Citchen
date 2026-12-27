@@ -258,6 +258,20 @@ export function replaceDay(plan, fresh) {
   return { ...plan, days };
 }
 
+/** Wie viele Essen muss jedes Rezept des Plans hergeben? Reste-Tage und Wiederholungen zählen mit. → { [id]: Anzahl } */
+export function mealsPerRecipe(plan) {
+  const out = {};
+  for (const d of plan.days || []) if (d.recipeId) out[d.recipeId] = (out[d.recipeId] || 0) + 1;
+  return out;
+}
+
+/** Für wie viele Essen wird dieses Rezept diese Woche beim nächsten Mal gekocht: 1, mit Reste-Tagen mehr. */
+export function mealsToCook(plan, recipeId, today) {
+  if (!plan || !plan.weekOf || snapToMonday(plan.weekOf) !== mondayOf(today)) return 1;
+  const next = plan.days.find((d) => d.recipeId === recipeId && !d.leftoverOf && !d.cooked);
+  return next ? 1 + plan.days.filter((d) => d.leftoverOf === next.day && d.recipeId === recipeId).length : 1;
+}
+
 /** Rezept-IDs eines Plans (für Rotation/Einkauf; Reste-Tage nicht doppelt). */
 export function planRecipeIds(plan, { unique = true } = {}) {
   const ids = (plan.days || []).filter((d) => d.recipeId && !d.leftoverOf).map((d) => d.recipeId);

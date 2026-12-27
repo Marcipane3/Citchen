@@ -25,22 +25,22 @@ function write(store, map) {
   } catch (e) { /* privater Modus: gilt nur für diese Sitzung */ }
 }
 
-/** Gespeicherter Faktor für das Rezept; ohne (brauchbaren) Wert 1. */
+/** Gespeicherter Faktor für das Rezept; ohne (brauchbaren) Wert null. */
 export function getFactor(id, store = defaultStore()) {
   const f = read(store).get(String(id));
-  return valid(f) ? f : 1;
+  return valid(f) ? f : null;
 }
 
-/** Merkt den Faktor; Faktor 1 (die eigene Portionsgröße) oder Unsinn entfernt den Wert. */
-export function setFactor(id, factor, store = defaultStore()) {
+/** Merkt den Faktor; der übliche (1, mit Haushalt dessen Faktor) oder Unsinn entfernt den Wert. */
+export function setFactor(id, factor, { store = defaultStore(), usual = 1 } = {}) {
   const map = read(store);
-  if (valid(factor) && factor !== 1) map.set(String(id), factor);
+  if (valid(factor) && factor !== usual) map.set(String(id), factor);
   else map.delete(String(id));
   write(store, map);
 }
 
 export function clearFactor(id, store = defaultStore()) {
-  setFactor(id, 1, store);
+  setFactor(id, 1, { store });
 }
 
 /** Ziel-Portionen zu einem Faktor (null, wenn das Rezept keine Zahl bei servings hat). */

@@ -11,6 +11,8 @@ import { parseMinutes, parseTipps, hasStructuredTipps, scaleIngredient, parseSer
 import { esc, clickOnKey, keepFocus } from "../../ui/helpers.js";
 import { navigate } from "../../router.js";
 import { t, tn } from "../../i18n.js";
+import { getHousehold, householdFactor, portionsOf } from "../../data/household.js";
+import { mealsToCook } from "../planner/logic.js";
 import { getFactor, setFactor, startFor } from "./portions.js";
 import { createTimers } from "./timers.js";
 import { reconcileChips } from "./chips.js";
@@ -56,7 +58,11 @@ export function renderCook(container, id) {
   let tippOpen = false;
   // QW-2: zuletzt gewählte Portionen dieses Rezepts (nur auf diesem Gerät), sonst Faktor 1
   // target = Ziel-Portionen (wenn Basis bekannt), factor = Portions-Faktor
-  let { target, factor } = startFor(baseServings, getFactor(id));
+  // Ohne eigene Wahl gilt der Haushalt (#322), ohne Haushalt das Rezept, wie es dasteht.
+  const portions = portionsOf(getHousehold());
+  let usual = householdFactor(r, portions) || 1;
+  let chosen = getFactor(id);
+  let { target, factor } = startFor(baseServings, chosen ?? usual);
   // QW-8: Timer-Zustand lebt außerhalb des DOM (timers.js) — paint() darf ihn nicht anfassen.
   const timers = createTimers();
   let ticker = null; // ein Intervall für alle Timer; läuft nur, solange einer läuft
@@ -87,6 +93,15 @@ export function renderCook(container, id) {
     prog = p && typeof p === "object" ? { steps: p.steps || {}, ings: p.ings || {} } : { steps: {}, ings: {} };
     paint();
   });
+
+  // Hängen im Wochenplan Reste-Tage an diesem Gericht, kocht der Haushalt gleich für sie mit (so rechnet auch die Einkaufsliste).
+  if (portions) db.get("plans", "current").then((plan) => {
+    const before = usual;
+    usual = householdFactor(r, portions, mealsToCook(plan, id, new Date())) || 1;
+    if (chosen !== null || usual === before) return;
+    ({ target, factor } = startFor(baseServings, usual));
+    paint();
+  }).catch(() => {});
 
   const saveProg = () => { db.kvSet(progKey(id), prog).catch(() => {}); };
   const stopTicker = () => { if (ticker) { clearInterval(ticker); ticker = null; } };
@@ -196,7 +211,7 @@ export function renderCook(container, id) {
       <button data-scale="-" aria-label="${esc(t("a11y.fewer", { v: display }))}">−</button>
       <span class="val">${esc(display)}</span>
       <button data-scale="+" aria-label="${esc(t("a11y.moreServings", { v: display }))}">+</button>
-      ${factor !== 1 ? `<span class="note">${t("cooking.amountsAdjusted")}</span>` : ""}
+      ${factor !== 1 ? `<span class="note">${t("cooking.amountsAdjusted")}${chosen === null ? ` ${t("household.cooking")}` : ""}</span>` : ""}
     </div>`;
   }
 
@@ -312,7 +327,8 @@ export function renderCook(container, id) {
           i = Math.max(0, Math.min(stepsF.length - 1, i + (b.dataset.scale === "+" ? 1 : -1)));
           factor = stepsF[i];
         }
-        setFactor(id, factor); // Faktor 1 entfernt den gemerkten Wert
+        chosen = factor;
+        setFactor(id, factor, { usual: startFor(baseServings, usual).factor }); // der übliche entfernt den gemerkten Wert
         paint();
       };
     });

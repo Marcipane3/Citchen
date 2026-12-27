@@ -23,6 +23,7 @@ import { SORTS } from "../features/cookbook/filter.js";
 import { sanitizeItem } from "./listFile.js";
 import { GOAL_KEY, cleanGoal } from "./nutritionGoal.js";
 import { LOG_KEY, TARGETS_KEY, addMeals, cleanTargets, importedMeals } from "./mealLog.js";
+import { HOUSEHOLD_KEY, cleanHousehold } from "./household.js";
 import { adoptLegacy, mergeList, sameItems } from "../features/shopping/listMerge.js";
 
 export const MOVE_KIND = "citchen-move";
@@ -211,6 +212,7 @@ export const ENTRIES = Object.freeze([
   { name: "plannerLeftovers", section: "planner", src: { kv: "plannerLeftovers" }, check: (v) => (typeof v === "boolean" ? v : undefined) },
   { name: "meals", section: "balance", src: { kv: LOG_KEY }, check: (v) => importedMeals(v), merge: addMeals },
   { name: "balanceTargets", section: "balance", src: { kv: TARGETS_KEY }, check: (v) => (isObj(v) ? cleanTargets(v) : undefined) },
+  { name: "household", section: "household", src: { ls: HOUSEHOLD_KEY, json: true }, check: (v) => { const people = cleanHousehold(v); return people.length ? people : undefined; } },
   { name: "shoppingList", section: "shopping", src: { store: "lists", id: "current" }, check: shoppingList, merge: mergeShopping },
   { name: "shoppingLink", section: "shoppingLink", src: { kv: "listMeta" }, check: shoppingLink, same: sameLink, adapt: safeLink },
   { name: "friendsLink", section: "friends", src: { kv: "friendInbox" }, check: friendsLink },
