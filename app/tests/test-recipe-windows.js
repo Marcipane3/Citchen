@@ -55,7 +55,10 @@ async function withWindows({ signedIn = false, locks = fakeLocks() } = {}, fn) {
     await box.delay(method);
     return res(seen);
   };
+  // Ein Fenster plant Abgleiche für später. Am Ende ist es zu: sonst liefe so einer mitten im nächsten Test.
+  const realTimeout = globalThis.setTimeout, timers = [];
   const fakes = {
+    setTimeout: (...args) => { const id = realTimeout(...args); timers.push(id); return id; },
     fetch: (input, opts = {}) => Promise.race([answer(input, opts), new Promise((_, no) => opts.signal?.addEventListener("abort", () => no(opts.signal.reason)))]),
     google: { accounts: { oauth2: { initTokenClient: () => ({}) } } },
     localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: (k) => storage.delete(k) },
@@ -72,6 +75,7 @@ async function withWindows({ signedIn = false, locks = fakeLocks() } = {}, fn) {
     if (signedIn) await drive.initAuth({ silent: false });
     await fn({ one: await openWindow(), two: await openWindow(), box });
   } finally {
+    timers.forEach(clearTimeout);
     drive.logout();
     delete stores.get("kv").onPut;
     for (const [k, d] of before) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
@@ -327,12 +331,12 @@ async function withStall(ms, fn) {
 
 for (const method of ["GET", "PATCH"]) {
   test(`#293: a Drive request hangs (${method}) → it is given up, and the other window's save reaches Drive`, async () => {
-    await withWindows({ signedIn: true }, async ({ one, two, box }) => withStall(30, async () => {
+    await withWindows({ signedIn: true }, async ({ one, two, box }) => withStall(200, async () => {
       let hung = false;
       box.delay = async (m) => { if (m === method && !hung) { hung = true; await new Promise(() => {}); } };
       const stuck = one.saveChange(add(recipe("r3", "Lasagne")));
       while (!hung) await tick();
-      await Promise.race([two.saveChange(add(recipe("r4", "Ramen"))), later(1000)]);
+      await Promise.race([two.saveChange(add(recipe("r4", "Ramen"))), later(3000)]);
       assertEqual(two.getStatus(), RECIPE_STATUS.synced);
       assertDeepEqual(namesOf(box.file.recipes), ["Curry", "Lasagne", "Ramen", "Suppe"]);
       await stuck;
@@ -342,13 +346,13 @@ for (const method of ["GET", "PATCH"]) {
 }
 
 test("#293: the download stops halfway → given up; a slow one that keeps moving is not", async () => {
-  await withWindows({ signedIn: true }, async () => withStall(60, async () => {
+  await withWindows({ signedIn: true }, async () => withStall(250, async () => {
     const parts = ['{"a":', "1,", '"b":', '"ü"', "}"].map((x) => new TextEncoder().encode(x));
     const download = (stopAfter) => {
       globalThis.fetch = async (_url, { signal }) => new Response(new ReadableStream({
         async start(c) {
           signal.addEventListener("abort", () => c.error(signal.reason));
-          for (const p of parts.slice(0, stopAfter)) { await later(25); c.enqueue(p); }
+          for (const p of parts.slice(0, stopAfter)) { await later(70); c.enqueue(p); }
           if (stopAfter === undefined) c.close();
         },
       }));

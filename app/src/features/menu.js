@@ -12,6 +12,7 @@ import { showTour } from "./onboarding/tour-steps.js";
 
 export const ITEMS = [
   { go: "capture", icon: "📸", k: "nav.capture" },
+  { go: "longevity", icon: "🌱", k: "nav.longevity" },
   { go: "settings", icon: "⚙️", k: "nav.settings" },
   { go: "feedback", icon: "💬", k: "nav.feedback" },
 ];
