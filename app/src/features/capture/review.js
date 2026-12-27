@@ -2,6 +2,7 @@
 // Gespeichert wird nur über den Speichern-Knopf, nie automatisch.
 
 import { addRecipe, getItemIndex } from "../../store.js";
+import { askConfirm } from "../../ui/dialog.js";
 import { unmatchedLines } from "../../data/items.js";
 import { getTotalMinutes } from "../../data/derive.js";
 import { unmatchedNoteHtml } from "./parse.js";
@@ -85,10 +86,15 @@ export function createReview(mount, { prefix, say, keepRest = false, claim = (r,
     mount.querySelectorAll(".bulk-row").forEach(wireRow);
     mount.querySelector(`#${prefix}-save`).onclick = save;
     const discard = mount.querySelector(`#${prefix}-discard`);
-    if (discard) discard.onclick = () => {
-      if (!confirm(t("capture.photos.discardConfirm"))) return;
-      recipes.splice(0);
-      off = new Set();
+    if (discard) discard.onclick = async () => {
+      const asked = [...recipes];
+      if (!(await askConfirm(t("capture.photos.discardConfirm"), { ok: t("common.discard"), danger: true }))) return;
+      // Nur, was bei der Frage da war: währenddessen kann ein weiteres Foto fertig gelesen sein.
+      for (const r of asked) {
+        const at = recipes.indexOf(r);
+        if (at >= 0) recipes.splice(at, 1);
+        off.delete(r);
+      }
       paint();
       onChange(recipes);
       say("");

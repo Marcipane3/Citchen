@@ -1,6 +1,6 @@
 // Flow 3 — Rezept anlegen, bearbeiten, löschen (ohne Anmeldung: rein lokal, überlebt Neustart).
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, card, sheet, fillForm, openRecipe, idb, ui } from "../support/app.js";
+import { openApp, card, sheet, fillForm, openRecipe, idb, ui, answerDialog } from "../support/app.js";
 
 const NEW = {
   name: "E2E Rote Linsensuppe",
@@ -23,7 +23,7 @@ test("Rezept anlegen → bearbeiten → nach Neustart noch da → löschen", asy
   let form = await sheet(page);
   await expect(form.locator(".cat-label")).toHaveText(await ui(page, "form.newRecipe"));
   await form.locator(".save-btn").click();
-  expect(dev.dialogs.at(-1)).toMatchObject({ type: "alert", message: await ui(page, "form.nameMissing") });
+  await answerDialog(page, await ui(page, "form.nameMissing"));
 
   // Anlegen
   await fillForm(form, NEW);
@@ -65,10 +65,17 @@ test("Rezept anlegen → bearbeiten → nach Neustart noch da → löschen", asy
   await expect(card(page, NEW.name)).toHaveCount(0);
   await expect(page.locator(".app-header .sub")).toHaveText(await count(base + 1));
 
-  // Löschen (Bestätigung wird akzeptiert)
+  // Löschen fragt erst; Abbrechen löscht nichts
   detail = await openRecipe(page, NEW.name + " mit Kokos");
   await detail.locator(".del").click();
-  expect(dev.dialogs.at(-1)).toMatchObject({ type: "confirm", message: await ui(page, "detail.confirmDelete") });
+  await answerDialog(page, await ui(page, "detail.confirmDelete"), { ok: false });
+  expect(await idb(page, "recipes", saved.id)).toBeDefined();
+  await detail.locator(".del").click();
+  // Wie nach einem Foto-Upload: das Rezept geht hinter der Frage noch einmal auf.
+  await page.evaluate(async (id) => { (await import("/app/src/features/cookbook/detail.js")).openDetail(id); }, saved.id);
+  await expect(page.locator(".overlay")).toHaveCount(3);
+  await answerDialog(page, await ui(page, "detail.confirmDelete"));
+  expect(dev.dialogs).toEqual([]);
   await expect(page.locator(".overlay")).toHaveCount(0);
   await page.locator("#search").fill("");
   await expect(page.locator(".app-header .sub")).toHaveText(await count(base));

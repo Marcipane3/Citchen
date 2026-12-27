@@ -48,6 +48,7 @@ import "./test-cook-chips.js";
 import "./test-move-file.js";
 import "./test-origin-isolation.js";
 import "./test-csp.js";
+import "./test-native-dialogs.js";
 import "./test-site.js";
 import "./test-feedback.js";
 import "./test-longevity.js";

@@ -5,6 +5,7 @@
 import { state } from "../store.js";
 import * as drive from "../data/drive.js";
 import { openSheet } from "../ui/sheet.js";
+import { showNotice } from "../ui/dialog.js";
 import { navigate } from "../router.js";
 import { t } from "../i18n.js";
 import { showTour } from "./onboarding/tour-steps.js";
@@ -35,7 +36,7 @@ export function openMenu(current) {
     b.onclick = () => {
       const go = b.dataset.go;
       close();
-      if (go === "__login") drive.login().catch((e) => alert(e.message));
+      if (go === "__login") drive.login().catch((e) => showNotice(e.message));
       else if (go === "__tour") showTour();
       else navigate(go);
     };
