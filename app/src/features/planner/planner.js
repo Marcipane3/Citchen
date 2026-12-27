@@ -16,6 +16,9 @@ import { openDetail, markCooked } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
 import { generatePlan, carryLocks, currentWeek, followingWeek, placeInWeek, replaceDay, snapToMonday, planRecipeIds, mondayOf, weekNutrition, isDinner, MEAL_CATEGORIES } from "./logic.js";
 import { openDeck } from "./deck.js";
+import { balanceLine } from "../longevity/balance.js";
+import { mealDates } from "../../data/mealLog.js";
+import { dropMovedLeftovers, getMeals } from "../../data/mealStore.js";
 import { addRecipesToList, showAddedSheet } from "../shopping/shopping.js";
 import { shortDate, t, tCat, tCuisine, tDay } from "../../i18n.js";
 
@@ -36,7 +39,9 @@ async function loadPlan() {
   goal = await getNutritionGoal();
 }
 function savePlan() {
-  if (PLAN) db.put("plans", { ...PLAN, id: PLAN_ID }).catch(() => {});
+  if (!PLAN) return;
+  db.put("plans", { ...PLAN, id: PLAN_ID }).catch(() => {});
+  dropMovedLeftovers(PLAN, new Date()).catch(() => {});
 }
 
 const cookKey = (d) => `${PLAN.weekOf}|${d.day}|${d.recipeId}`;
@@ -192,6 +197,7 @@ export function renderPlanner(container) {
     })}
     <main class="app-main">
       <div id="plan-week" class="plan-week" hidden></div>
+      <button id="plan-balance" class="plan-balance" hidden></button>
       <div id="plan-days"><p class="empty">…</p></div>
     </main>
     ${buildLine()}
@@ -291,6 +297,7 @@ const estimate = (id) => estimateNutrition(getRecipe(id), getItemIndex());
 
 /** Kalorien an jedem Tag und die Zeile zur Woche: eine Portion pro Essen, mit Ziel auch der Anteil am Tag. */
 function paintNutrition(container) {
+  paintBalance();
   const box = container.querySelector("#plan-week");
   if (!box || !PLAN) return;
   container.querySelectorAll(".plan-day").forEach((card) => {
@@ -310,6 +317,19 @@ function paintNutrition(container) {
     <p class="pw-main"><b>${esc(kcal(week.total.kcal))}</b> ${esc(t("planner.weekKcal", { v: kcal(week.average.kcal) }))}</p>
     ${parts.length ? `<p>${esc(t("planner.weekGoal", { v: parts.join(` ${t("detail.nut.and")} `) }))}</p>` : ""}
     <p>${esc(week.counted < week.planned ? t("planner.weekPartial", { n: week.counted, m: week.planned }) : t("planner.weekNote"))}</p>`;
+}
+
+/** Zeile „Weekly balance“, führt zur Karte in der Longevity Kitchen. Sucht im Dokument, weil „Gekocht“ später fertig werden kann. */
+async function paintBalance() {
+  const meals = await getMeals().catch(() => []);
+  const btn = document.querySelector("#plan-balance");
+  if (!btn) return;
+  const line = PLAN && PLAN.weekOf >= mondayOf(new Date()) ? balanceLine(PLAN, meals, new Date()) : null;
+  btn.hidden = !line;
+  if (!line) return;
+  btn.textContent = `${t("balance.line")} ${line.short} ›`;
+  btn.setAttribute("aria-label", `${t("balance.line")} ${line.spoken}`);
+  btn.onclick = () => navigate("longevity");
 }
 
 function paintDays(container) {
@@ -380,6 +400,7 @@ async function cookDay(entry) {
   paintCooked();
   try {
     await markCooked(entry.recipeId, {
+      dates: mealDates(PLAN, entry.day, new Date()),
       onStored: () => {
         const day = PLAN && PLAN.days.find((d) => cookKey(d) === key);
         if (day) { day.cooked = true; savePlan(); }
@@ -388,6 +409,7 @@ async function cookDay(entry) {
   } finally {
     cooking.delete(key);
     paintCooked();
+    paintBalance();
   }
 }
 
