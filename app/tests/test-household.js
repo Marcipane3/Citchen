@@ -41,7 +41,7 @@ test("household: odd fractions become shoppable amounts", () => {
 
 test("cooking mode: every amount in a line is scaled, sizes and notes are not", () => {
   const half = (line) => scaleLine(line, 0.5);
-  assertEqual(half("Dough: 125g flour, 125g butter (cold), 1 egg, 2 tbsp cold water"), "Dough: 62.5g flour, 62.5g butter (cold), ½ egg, 1 tbsp cold water");
+  assertEqual(half("Dough: 125g flour, 125g butter (cold), 1 egg, 2 tbsp cold water"), "Dough: 63g flour, 63g butter (cold), ½ egg, 1 tbsp cold water");
   assertEqual(half("Béchamel: 50g butter, 50g flour, 600ml milk"), "Béchamel: 25g butter, 25g flour, 300ml milk");
   assertEqual(half("150g button mushrooms 🛒, 1 onion, 200ml heavy cream"), "75g button mushrooms 🛒, ½ onion, 100ml heavy cream");
   assertEqual(half("Sauce: 3 tbsp tahini 🛒, 1 lemon 🛒, water, salt"), "Sauce: 1 ½ tbsp tahini 🛒, ½ lemon 🛒, water, salt");
@@ -49,6 +49,7 @@ test("cooking mode: every amount in a line is scaled, sizes and notes are not", 
   assertEqual(half("2 potatoes, 2 cm cubes"), "1 potatoes, 2 cm cubes");
   assertEqual(half("2 onions (about 150g, 1 red)"), "1 onions (about 150g, 1 red)");
   assertEqual(half("2 onions or 4 shallots"), "1 onions or 2 shallots");
+  assertEqual(scaleLine("350g pasta, ½ tsp chili, 1 onion, ⅓ cup milk", 1.25), "438g pasta, ¾ tsp chili, 1 ¼ onion, ½ cup milk");
   assertEqual(half("70% dark chocolate"), "70% dark chocolate");
   assertEqual(half("Salt, pepper"), "Salt, pepper");
 });

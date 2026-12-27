@@ -510,7 +510,7 @@ export const DICT = {
     title: "👥 Who eats with you",
     note: "The shopping list and cooking mode then use the right amounts for you. Without anyone here, recipes stay as written. Only on this device, names are never shared.",
     add: "+ Add person", person: "Person {n}", nameOf: "Name of person {n}", appetiteOf: "Appetite of {who}", remove: "Remove {who}",
-    appetite: { small: "Small appetite", normal: "Normal appetite", large: "Big appetite" },
+    appetite: { small: "Eats little", normal: "Normal", large: "Eats a lot" },
     sum: "Together: {n} a meal.", none: "Nobody added: amounts stay as written in the recipe.",
     failed: "Couldn’t save that: {e}",
     servings_one: "{n} serving", servings_other: "{n} servings",
