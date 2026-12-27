@@ -1,7 +1,7 @@
 // Flow 15 — Assistenten-Anweisungen (Q4.2, #70): in den Einstellungen bearbeiten, speichern,
 // fehlende Variablen wieder einfügen, zurücksetzen — und was davon beim Assistenten ankommt.
 import { test, expect } from "../support/fixtures.js";
-import { openApp, menu, tab, sheet, saveKey, aiSettings } from "../support/app.js";
+import { openApp, menu, tab, sheet, saveKey, aiSettings, answerDialog } from "../support/app.js";
 
 const KEY = "sk-ant-e2e-not-a-real-key";
 const PIRATE = "Antworte wie ein Pirat, Arrr!";
@@ -64,6 +64,7 @@ test("Q4.2: eigene Anweisungen speichern → nächste Anfrage trägt sie + feste
   await aiSettings(page);
   await expect(page.locator("#instr-text")).toHaveValue(edited); // überlebt den Routenwechsel
   await page.locator("#instr-reset").click();
+  await answerDialog(page, "Reset instructions?");
   await expect(page.locator("#instr-status")).toHaveText("✓ Default instructions restored.");
   await expect(page.locator("#instr-text")).toHaveValue(DEFAULT);
   const def = systemText(await ask(page, ai, "Und morgen?"));

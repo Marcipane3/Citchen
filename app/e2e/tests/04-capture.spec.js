@@ -1,7 +1,7 @@
 // Flow 4 — Erfassung mit Review: URL → (Fake-)KI → Entwurf im Formular prüfen → speichern.
 // Nie wird etwas ungeprüft gespeichert; ohne Key bleibt die KI ehrlich gesperrt.
 import { test, expect } from "../support/fixtures.js";
-import { openApp, menu, tab, sheet, fillForm, idb, saveKey, aiSettings } from "../support/app.js";
+import { openApp, menu, tab, sheet, fillForm, idb, saveKey, aiSettings, answerDialog } from "../support/app.js";
 
 // Wire-Werte aus app/src/ai/models.js (Playwright lädt src/ nicht als ES-Modul; test-ai-usage.js
 // bindet dieselben Werte an die Konfiguration).
@@ -229,7 +229,14 @@ test("v2.16: Assistent cached den System-Prompt; Einstellungen zeigen den echten
   await expect(rows.first().locator("td").nth(2)).toHaveText("10 / 10");
   await expect(page.locator("#usage-box tfoot")).toContainText("Total");
 
+  // Zwischenablage gesperrt → der Text steht markiert zum Kopieren da.
+  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error("blocked"); }; });
+  await page.locator("#usage-copy").click();
+  await expect(page.locator("#usage-status + .copy-box")).toBeFocused();
+  await expect(page.locator("#usage-status + .copy-box")).toHaveValue(/"summary"/);
+
   await page.locator("#usage-clear").click();
+  await answerDialog(page, "Delete the usage log");
   await expect(page.locator("#usage-box")).toContainText("No AI calls on this device yet.");
 });
 

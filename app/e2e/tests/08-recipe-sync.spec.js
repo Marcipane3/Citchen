@@ -2,7 +2,7 @@
 // Zwei Geräte DESSELBEN Kontos. Diese Tests halten das heutige Verhalten fest, damit der
 // Sync-Kern-Umbau (P1) es nicht unbemerkt ändert.
 import { test, expect, snapshot } from "../support/fixtures.js";
-import { openApp, tab, card, sheet, fillForm, openRecipe, signIn, syncRecipes, idb } from "../support/app.js";
+import { openApp, tab, card, sheet, fillForm, openRecipe, signIn, syncRecipes, idb, answerDialog } from "../support/app.js";
 
 const FILE = "rezepte.json";
 const base = snapshot().recipes;
@@ -189,7 +189,8 @@ test("Abgemeldet: Trennen stoppt den Sync, Daten bleiben lokal", async ({ device
   await openApp(one); await signIn(one);
   const file = drive.find(FILE)[0];
   const writes = drive.writes.length;
-  await one.locator("#drive-disconnect").click(); // Bestätigung wird akzeptiert
+  await one.locator("#drive-disconnect").click();
+  await answerDialog(one, "Disconnect Drive?");
   await expect(one.locator("#drive-status")).toHaveText("Not connected — data only local on this device.");
   await addRecipe(one, "E2E nur lokal");
   await expect(one.locator(".sync-line")).toHaveText("Saved on this device");

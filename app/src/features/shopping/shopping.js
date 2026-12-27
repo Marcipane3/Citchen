@@ -3,6 +3,7 @@
 // (aggregiert, Vorrat abgezogen). Persistenz: IndexedDB 'lists' (id "current").
 
 import * as db from "../../data/db.js";
+import { askConfirm, showNotice } from "../../ui/dialog.js";
 import * as drive from "../../data/drive.js";
 import * as listSync from "../../data/listSync.js";
 import * as friendInbox from "../../data/friendInbox.js";
@@ -326,7 +327,7 @@ async function paintSync(container) {
   const p = el.querySelector(".sl-partner");
   if (p) p.onclick = () => openPartnerSheet(container);
   const l = el.querySelector(".sl-login");
-  if (l) l.onclick = () => drive.login().catch(() => alert(t("shopping.loginFailed")));
+  if (l) l.onclick = () => drive.login().catch(() => showNotice(t("shopping.loginFailed")));
 }
 
 async function openPartnerSheet(container) {
@@ -362,7 +363,7 @@ async function openPartnerSheet(container) {
   };
   const u = el.querySelector(".sl-unlink");
   if (u) u.onclick = async () => {
-    if (!confirm(t("shopping.unlinkConfirm"))) return;
+    if (!(await askConfirm(t("shopping.unlinkConfirm"), { ok: t("common.disconnect"), danger: true }))) return;
     await listSync.unlink(); close(); paintSync(container);
   };
 }
@@ -420,13 +421,13 @@ async function openFriendsSheet(container) {
 
   const rot = el.querySelector(".sl-fr-rotate");
   if (rot) rot.onclick = busy(rot, async () => {
-    if (!confirm(t("shopping.friends.rotateConfirm"))) return;
+    if (!(await askConfirm(t("shopping.friends.rotateConfirm"), { ok: t("common.continue"), danger: true }))) return;
     await friendInbox.rotate(); reopen();
   });
 
   const off = el.querySelector(".sl-fr-off");
   if (off) off.onclick = busy(off, async () => {
-    if (!confirm(t("shopping.friends.disableConfirm"))) return;
+    if (!(await askConfirm(t("shopping.friends.disableConfirm"), { ok: t("common.turnOff"), danger: true }))) return;
     await friendInbox.disable(); close(); paintSync(container);
   });
 }

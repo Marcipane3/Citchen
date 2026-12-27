@@ -2,6 +2,7 @@
 // Verbindung (eigener Schlüssel) · Modell · Kosten · was die KI weiß (Profil, Ziel, Anweisungen).
 
 import * as gate from "../../ai/gate.js";
+import { askConfirm } from "../../ui/dialog.js";
 import { testKey } from "../../ai/client.js";
 import { aiErrorText, aiErrorHtml } from "../../ai/errorText.js";
 import { CHAT_MODELS, PRICES, TASKS } from "../../ai/models.js";
@@ -79,11 +80,11 @@ const profileAiHtml = () => `
 const dropCopyBox = (status) => status.parentElement.querySelector(".copy-box")?.remove();
 
 /** Text in die Zwischenablage; wo das nicht geht, steht er markiert in einem Feld unter der Meldung. */
-async function copyText(text, status) {
+async function copyText(text, status, done = t("settings.profAi.copied")) {
   dropCopyBox(status);
   try {
     await navigator.clipboard.writeText(text);
-    status.textContent = t("settings.profAi.copied");
+    status.textContent = done;
   } catch (e) {
     status.textContent = t("settings.profAi.copyFail");
     const box = document.createElement("textarea");
@@ -242,7 +243,7 @@ ${fold("instr-card", t("settings.instrHeading"), instructionsBody())}
     profStatus.textContent = t("settings.profileSaved");
   };
   container.querySelector("#prof-reset").onclick = async () => {
-    if (!confirm(t("settings.profileReset") + "?")) return;
+    if (!(await askConfirm(t("settings.profileReset") + "?", { ok: t("common.reset"), danger: true }))) return;
     fillProfile(await resetProfile());
     profStatus.textContent = t("settings.profileResetDone");
   };
@@ -318,7 +319,7 @@ ${fold("instr-card", t("settings.instrHeading"), instructionsBody())}
   container.querySelector("#instr-anyway").onclick = () => saveInstr(instrText.value);
   container.querySelector("#instr-copy").onclick = () => copyText(instructionsForAi(instrText.value), instrStatus);
   container.querySelector("#instr-reset").onclick = async () => {
-    if (!confirm(t("settings.instrReset") + "?")) return;
+    if (!(await askConfirm(t("settings.instrReset") + "?", { ok: t("common.reset"), danger: true }))) return;
     showInstr(await resetInstructions(), t("settings.instrResetDone"));
   };
 }
@@ -351,8 +352,8 @@ export function wireConnection(container, { onChange, onBusy } = {}) {
         </div>`;
       body.querySelector("#key-test").onclick = (e) => retest(e.currentTarget);
       body.querySelector("#key-change").onclick = () => { status.textContent = ""; paint({ editing: true }); body.querySelector("#set-key").focus(); };
-      body.querySelector("#key-del").onclick = () => {
-        if (!confirm(t("aiSet.removeConfirm"))) return;
+      body.querySelector("#key-del").onclick = async () => {
+        if (!(await askConfirm(t("aiSet.removeConfirm"), { ok: t("common.remove"), danger: true }))) return;
         gate.clearKey();
         paint();
         if (onChange) onChange();
@@ -390,7 +391,7 @@ export function wireConnection(container, { onChange, onBusy } = {}) {
   async function connect(input, btn) {
     const key = input.value.trim();
     if (!key) { status.textContent = t("aiSet.none"); return; }
-    if (!gate.looksLikeKey(key) && !confirm(t("aiSet.keyWeird"))) return;
+    if (!gate.looksLikeKey(key) && !(await askConfirm(t("aiSet.keyWeird"), { ok: t("aiSet.connect") }))) return;
     // Gekürzt kopierte Schlüssel („sk-ant-…abcd“) passen in keinen HTTP-Header und sähen sonst wie „offline“ aus.
     if (!/^[\x21-\x7e]+$/.test(key)) { status.textContent = t("aiSet.badChars"); return; }
     btn.disabled = true;
@@ -441,12 +442,11 @@ function wireUsage(container) {
   container.querySelector("#usage-copy").onclick = async () => {
     const log = getUsageLog();
     const json = JSON.stringify({ build: BUILD, summary: summarizeUsage(log), log }, null, 1);
-    try { await navigator.clipboard.writeText(json); status.textContent = t("settings.usageCopied"); }
-    catch (e) { window.prompt(t("settings.usageCopy"), json); }
+    await copyText(json, status, t("settings.usageCopied"));
   };
-  container.querySelector("#usage-clear").onclick = () => {
-    if (!confirm(t("settings.usageClearConfirm"))) return;
-    clearUsage(); paint(); status.textContent = "";
+  container.querySelector("#usage-clear").onclick = async () => {
+    if (!(await askConfirm(t("settings.usageClearConfirm"), { ok: t("common.delete"), danger: true }))) return;
+    clearUsage(); paint(); dropCopyBox(status); status.textContent = "";
   };
 }
 

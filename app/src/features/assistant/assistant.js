@@ -15,7 +15,7 @@ import { extractJson, coerceRecipe, coerceSuggestions, coerceUpdate, coerceChang
 import { getStaples, getProfile, getInstructions, getNutritionGoal, getAiLanguage } from "../../data/settings.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { openSheet, closeAllSheets } from "../../ui/sheet.js";
-import { askText } from "../../ui/dialog.js";
+import { askConfirm, askText, showNotice } from "../../ui/dialog.js";
 import { openDetail, removeRecipe } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
 import { t, tCat, tCuisine, tSeason, tDifficulty } from "../../i18n.js";
@@ -377,8 +377,11 @@ export async function deleteFromCard(id) {
   const stored = getStoredRecipe(id);
   const d = coerceDelete({ id }, stored ? [stored] : []);
   if (!d.recipe) throw new Error(t("assistant.deleteRefused." + d.reason));
-  if (!confirm(t("detail.confirmDelete"))) return false;
-  await removeRecipe(d.recipe);
+  if (!(await askConfirm(t("detail.confirmDelete"), { ok: t("common.delete"), danger: true }))) return false;
+  const now = getStoredRecipe(id); // während der Frage kann ein Abgleich gelaufen sein
+  const again = coerceDelete({ id }, now ? [now] : []);
+  if (!again.recipe) throw new Error(t("assistant.deleteRefused." + again.reason));
+  await removeRecipe(again.recipe);
   return true;
 }
 
@@ -411,10 +414,11 @@ function wireChat(container) {
           const m = chatLog[Number(b.closest(".ai-msg")?.dataset.i)];
           if (m) m.deleted = true;
           b.textContent = t("assistant.deleted");
+          if (!b.isConnected) paintChat(container); // inzwischen neu gezeichnet: die Karte dort sperren
         } else b.disabled = false;
       } catch (e) {
         b.disabled = false;
-        alert(e.message);
+        showNotice(e.message);
       }
     };
   });
@@ -427,7 +431,7 @@ function wireChat(container) {
         markApplied(b);
       } catch (e) {
         b.disabled = false;
-        alert(t("form.saveFailed", { e: e.message }));
+        showNotice(t("form.saveFailed", { e: e.message }));
       }
     };
   });
@@ -438,7 +442,7 @@ function wireChat(container) {
       const current = getStoredRecipe(patch.id);
       if (!current) return;
       const merged = { ...current };
-      if (!applyUpdatePatch(merged, patch).applied) { alert(t("assistant.changeStale")); return; }
+      if (!applyUpdatePatch(merged, patch).applied) { showNotice(t("assistant.changeStale")); return; }
       previewRecipe(merged, applyBtn, { label: t("assistant.applyChange"), done: t("assistant.changeApplied"), save: async () => { const r = await applyUpdate(patch); markApplied(applyBtn); return r; } });
     };
   });
@@ -461,7 +465,7 @@ function wireChat(container) {
         setTimeout(() => openDetail(saved.id), 400);
       } catch (e) {
         b.disabled = false;
-        alert(t("form.saveFailed", { e: e.message }));
+        showNotice(t("form.saveFailed", { e: e.message }));
       }
     };
   });
@@ -484,15 +488,16 @@ function previewRecipe(recipe, sourceBtn, opts = {}) {
     <button class="save-btn" id="pv-save">${label}</button>
   `);
   el.querySelector("#pv-save").onclick = async (e) => {
-    e.currentTarget.disabled = true;
+    const btn = e.currentTarget; // nach dem await ist e.currentTarget null
+    btn.disabled = true;
     try {
       const saved = await save(recipe);
       close();
       if (sourceBtn) { sourceBtn.textContent = opts.done || t("common.saved"); sourceBtn.disabled = true; }
       openDetail(saved.id);
     } catch (err) {
-      e.currentTarget.disabled = false;
-      alert(t("form.saveFailed", { e: err.message }));
+      btn.disabled = false;
+      showNotice(t("form.saveFailed", { e: err.message }));
     }
   };
 }
