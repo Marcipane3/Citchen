@@ -1,0 +1,65 @@
+{
+  "walnuts": {
+    "checked": "2026-12-26",
+    "body": [
+      "Walnuts are among the best-tested foods there are. In 26 trials with about 1,000 people, those who ate walnuts ended up with slightly lower LDL, the “bad” cholesterol. The drop was just under 4%. That is far less than medicine does, but it comes from a snack.",
+      "They are rich in fat, so it is fair to ask whether they make you gain weight. In the same trials, people who ate walnuts did not gain more than the others. A likely reason is that nuts fill you up and replace other snacks.",
+      "The longest trial used 30 to 60 g a day for two years. It was paid for by the California Walnut Commission, but the larger set of trials points the same way. For nuts in general, most of the benefit shows up at 15 to 20 g, which is a small handful."
+    ],
+    "tips": [
+      "Toast them in a dry pan for a few minutes. They turn sweeter and less bitter.",
+      "Use them in place of almonds in Pesto (with Almonds), or on top of Porridge with Apple & Cinnamon.",
+      "Fold them into Carrot Cake.",
+      "Keep them in the fridge or freezer. Their oil goes rancid quickly in a warm cupboard."
+    ],
+    "recipes": ["r1749400097000", "r1749400001000", "r1749400076000"],
+    "overview": ["oil-nuts"],
+    "claims": [
+      { "text": "LDL just under 4% lower, no extra weight", "rating": "strong", "source": "Meta-analysis of 26 trials, 2018", "url": "https://pubmed.ncbi.nlm.nih.gov/29931130/", "note": "1,059 people took part." },
+      { "text": "Two years of 30 to 60 g a day lowered LDL by 3.6%", "rating": "strong", "source": "WAHA trial, 2021", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8478315", "note": "636 older adults, paid for by the walnut industry." },
+      { "text": "Most of the benefit of nuts comes at 15 to 20 g a day", "rating": "strong", "source": "Meta-analysis on nuts, 2016", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5137221/", "note": "About nuts in general, from studies that follow people over years." }
+    ]
+  },
+  "lentils": {
+    "checked": "2026-12-26",
+    "body": [
+      "Canadian researchers served healthy adults plain rice or potatoes, then the same meal with half of it replaced by lentils. With rice, the rise in blood sugar was about 20% lower. With potatoes it was about 35% lower. Lentils are digested slowly, so the energy arrives bit by bit.",
+      "If you are healthy, your body handles a plate of rice well. The study looked at single meals, so it does not prove a long-term benefit. Still, the swap also brings you more fibre and protein, and it costs very little.",
+      "Lentils contain iron too, but your body takes up iron from plants less easily. Vitamin C helps, so add lemon juice, peppers or cabbage to the same meal. Coffee and black tea do the opposite, so drink them later."
+    ],
+    "tips": [
+      "Red lentils fall apart and thicken a soup. Try Quick Red Lentil Soup, with the lemon.",
+      "Brown lentils hold their shape. Try Mujadara, which is rice and lentils in one pan.",
+      "Hide them in Lentil Bolognese with Pasta if someone at the table is sceptical.",
+      "Always boil them until soft. Raw lentils contain lectins, which can upset your stomach."
+    ],
+    "recipes": ["r1749400026000", "r1749400024000", "r1749400047000"],
+    "overview": ["legumes", "carbs"],
+    "claims": [
+      { "text": "Blood sugar rises about 20% less with rice, 35% less with potatoes", "rating": "mixed", "source": "Trial on lentil swaps, 2018", "url": "https://www.pubmed.gov/29659967/", "note": "24 healthy people per group, single meals only." },
+      { "text": "Vitamin C helps with plant iron, coffee and black tea hinder it", "rating": "guideline", "source": "German Nutrition Society (DGE) on iron", "url": "https://www.dge.de/gesunde-ernaehrung/faq/eisen/", "note": "Official advice, page in German." },
+      { "text": "Raw lentils contain lectins, boiling destroys them", "rating": "guideline", "source": "German risk institute BfR", "url": "https://www.bfr.bund.de/assets/01_Ver%C3%B6ffentlichungen/Stellungnahmen_englisch/lectins-in-plant-based-foods-is-there-a-health-risk.pdf", "note": "Official advice on food safety." }
+    ]
+  },
+  "leftover-potatoes": {
+    "checked": "2026-12-26",
+    "body": [
+      "When cooked potatoes cool down, part of their starch changes into “resistant starch”. Your body can’t digest it well, so it acts more like fibre. Cooled potatoes contain roughly twice as much of it as hot ones.",
+      "In one small study, 30 women with overweight ate hot potatoes one day and chilled ones another day. With chilled potatoes, their insulin rose about a quarter less in the first half hour. Blood sugar was a little lower at first, but over two hours there was no clear difference. That is interesting, not life-changing.",
+      "So eat them cold only if you like them. The better reason to cook too many potatoes is dinner tomorrow."
+    ],
+    "tips": [
+      "Boil a double batch and put the rest in the fridge.",
+      "Use them for Pan-Fried Potatoes with Fried Eggs. Day-old potatoes get the crispiest.",
+      "Make a potato salad with oil and vinegar.",
+      "Cool leftovers quickly in a flat dish and store them below 7 °C. When you reheat them, make sure they are hot all the way through, at least 70 °C for two minutes."
+    ],
+    "recipes": ["r1749400049000", "r1749400050000"],
+    "overview": ["carbs"],
+    "claims": [
+      { "text": "Roughly twice as much resistant starch after cooling", "rating": "mixed", "source": "Chilled potato study, 2019", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6769955", "note": "The study quotes earlier measurements." },
+      { "text": "Insulin rises about a quarter less, blood sugar about the same over two hours", "rating": "weak", "source": "Chilled potato study, 2019", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6769955", "note": "One study with 30 women." },
+      { "text": "Cool below 7 °C, reheat to 70 °C for two minutes", "rating": "guideline", "source": "German risk institute BfR", "url": "https://www.bfr.bund.de/cm/350/verbrauchertipps-schutz-vor-lebensmittelbedingten-erkrankungen-durch-bakterielle-toxine.pdf", "note": "Official advice on food safety, in German." }
+    ]
+  }
+}

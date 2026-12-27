@@ -215,6 +215,8 @@ export const ENTRIES = Object.freeze([
   { name: "model", section: "prefs", src: { ls: "kochv2_model" }, check: oneOf(MODEL_IDS) },
   { name: "aiLanguage", section: "prefs", src: { kv: "aiLanguage" }, check: oneOf(AI_LANGUAGES.map((l) => l.id)) },
   { name: "cookbookSort", section: "prefs", src: { ls: "kochv2_sort" }, check: oneOf(SORTS) },
+  // Nur „abgeschaltet“ zieht mit um, nicht „für heute ausgeblendet“.
+  { name: "dailyTopic", section: "prefs", src: { ls: "kochv2_daily" }, check: oneOf(["off"]) },
   { name: "shopSort", section: "prefs", src: { kv: "shopSort" }, check: oneOf(["aisle", "alpha"]) },
   { name: "cookPortions", section: "prefs", src: { ls: "kochv2_cookPortions", json: true }, check: portions },
   { name: "aiUsage", section: "usage", src: { ls: "kochv2_usage", json: true }, check: (v) => list(v, MAX_ENTRIES, usageEntry), merge: mergeUsage },

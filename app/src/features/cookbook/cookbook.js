@@ -17,6 +17,7 @@ import { openDetail } from "./detail.js";
 import { openForm } from "./form.js";
 import { cookNow, keyboardInset } from "./cooknow.js";
 import { getPantry, getFridge } from "../../data/lager.js";
+import { dailyCardHtml, wireDailyCard } from "../longevity/daily.js";
 import { navigate } from "../../router.js";
 import { t, tn, tCat, tCuisine, tSeason, tLastCooked } from "../../i18n.js";
 
@@ -89,8 +90,8 @@ function nowBody({ untouched, rows }) {
 
 /** Beim Suchen und Filtern weg, damit die Treffer oben stehen. */
 function showNow(container) {
-  const el = container.querySelector("#cookNow");
-  if (el) el.hidden = !!query.trim() || activeFilterCount(filterOpts()) > 0;
+  const hidden = !!query.trim() || activeFilterCount(filterOpts()) > 0;
+  container.querySelectorAll("#cookNow, #dailyTopic").forEach((el) => { el.hidden = hidden; });
 }
 
 function wireNow(container) {
@@ -285,6 +286,7 @@ function draw(container) {
     ${appHeader({ icon: "🍳", title: t("cookbook.title"), sub: tn("cookbook.count", state.recipes.length), source: "cookbook" })}
     <main class="app-main cook-main">
       <section class="card now-card${nowHTML || getItemIndex() ? "" : " wait"}" id="cookNow">${nowHead()}${nowHTML}</section>
+      ${dailyCardHtml()}
       <div id="cards"></div>
     </main>
     <div class="sync-line">${esc(sync.getStatus())}</div>
@@ -316,4 +318,5 @@ function draw(container) {
   showNow(container);
   paintCards(container);
   paintNow(container);
+  wireDailyCard(container);
 }

@@ -5,32 +5,23 @@ import { state } from "../../store.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { navigate } from "../../router.js";
 import { t, shortDate } from "../../i18n.js";
-import { RATINGS, recipesFor } from "./logic.js";
-
-const BADGE = { strong: "alltag", mixed: "besonders", weak: "totry", guideline: "prep" };
-const badge = (r) => `<span class="badge ${BADGE[r]}">${t("longevity.rating." + r)}</span>`;
-
-const claimHtml = (c) => `
-  <li>
-    <div class="lk-claim">${badge(c.rating)} <strong>${esc(c.text)}</strong></div>
-    <div class="set-note">${esc(c.note)} <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.source)}</a></div>
-  </li>`;
+import { RATINGS } from "./logic.js";
+import { badge, evidenceHtml, recipeChips, loadJson } from "./parts.js";
+import { loadDailyTopics, dailyListHtml, wireDailyRows } from "./daily.js";
 
 function topicHtml(topic) {
-  const recipes = recipesFor(topic, state.recipes);
   return `
     <details class="card set-card lk-topic" data-topic="${esc(topic.id)}">
       <summary><span class="lk-icon" aria-hidden="true">${esc(topic.icon)}</span><span><span class="lk-title">${esc(topic.title)}</span><span class="lk-teaser">${esc(topic.teaser)}</span></span></summary>
       <p>${esc(topic.body)}</p>
-      <h3>${t("longevity.kitchen")}</h3>
       <p>${esc(topic.kitchen)}</p>
-      ${recipes.length ? `<div class="btn-row">${recipes.map((r) => `<button class="chip lk-recipe" data-recipe="${esc(r.id)}">${esc(r.name)}</button>`).join("")}</div>` : ""}
-      <h3>${t("longevity.evidence")}</h3>
-      <ul class="lk-claims">${topic.claims.map(claimHtml).join("")}</ul>
+      ${recipeChips(topic, state.recipes)}
+      ${evidenceHtml(topic.claims)}
     </details>`;
 }
 
-export function renderLongevity(container) {
+/** openId: diese Karte steht offen (Link aus dem Thema des Tages). */
+export function renderLongevity(container, openId) {
   container.innerHTML = `
     ${appHeader({ icon: "🌱", title: t("longevity.title"), sub: t("longevity.sub"), source: "longevity" })}
     <main class="app-main">
@@ -52,11 +43,16 @@ export function renderLongevity(container) {
     const chip = e.target.closest(".lk-recipe");
     if (chip) navigate("cook/" + encodeURIComponent(chip.dataset.recipe));
   };
-  fetch(new URL("../../../data/longevity.json", import.meta.url))
-    .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-    .then((data) => {
-      box.innerHTML = data.topics.map(topicHtml).join("")
+  Promise.all([loadJson("longevity.json"), loadDailyTopics()])
+    .then(([data, daily]) => {
+      box.innerHTML = data.topics.map(topicHtml).join("") + dailyListHtml(daily)
         + `<p class="set-note">${esc(t("longevity.checked", { d: shortDate(data.checked) }))}</p>`;
+      wireDailyRows(box);
+      const open = openId && [...box.children].find((el) => el.dataset.topic === openId);
+      if (!open || !box.isConnected) return;
+      open.open = true;
+      open.scrollIntoView();
+      open.querySelector("summary").focus({ preventScroll: true });
     })
     .catch((err) => {
       console.warn("Longevity-Texte nicht ladbar:", err);

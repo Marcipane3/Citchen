@@ -90,6 +90,7 @@ async function boot() {
   router.register("lager", () => mount("lager", renderLager));
   router.register("guide", () => mount("guide", renderGuide));
   router.register("longevity", () => mount("longevity", renderLongevity));
+  router.register("longevity/:id", ({ id }) => mount("longevity", (c) => renderLongevity(c, id)));
   router.register("feedback", () => mount("feedback", renderFeedback));
   router.register("settings", () => mount("settings", renderSettings));
   router.register("ai-settings", () => mount("ai-settings", renderAiSettings));

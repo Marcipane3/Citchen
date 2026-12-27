@@ -58,7 +58,8 @@
 .cook-bar-space { height: 64px; }
 .now-card { padding: 8px 18px 10px; margin-bottom: 16px; }
 .now-card[hidden] { display: none; }
-.now-card.wait { min-height: 220px; }
+.daily-card.wait { min-height: 134px; }
+#cookNow.wait { min-height: 220px; }
 .now-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .now-head h2 { font-size: 18px; font-weight: 600; line-height: 1.2; }
 .now-stock { flex-shrink: 0; min-height: 44px; padding: 0 0 0 10px; background: none; border: none; color: var(--accent); font-size: 14px; font-weight: 700; }
@@ -451,16 +452,22 @@ label.check input { width: auto; }
 .bulk-row .bulk-edit { padding: 5px 10px; font-size: 12px; }
 
 /* ---------- Longevity Kitchen ---------- */
-.lk-topic p, .lk-topic li { font-size: 14px; line-height: 1.55; }
-.lk-topic h3 { margin: 16px 0 6px !important; }
+.lk-topic p, .lk-topic li, .lk-text p, .lk-text li { font-size: 14px; line-height: 1.55; }
+.lk-topic h3, .lk-text h3 { margin: 16px 0 6px !important; }
 .lk-icon { font-size: 22px; margin-right: 12px; }
 .lk-title, .lk-teaser { display: block; }
 .lk-teaser { font-size: 13px; font-weight: 400; color: var(--muted-strong); margin-top: 2px; }
-.lk-claims { list-style: none; margin: 0; padding: 0; }
+ul.lk-claims { list-style: none; margin: 0; padding: 0; }
 .lk-claims li { margin-bottom: 12px; font-size: 14px; line-height: 1.55; }
 .lk-claims .set-note { margin: 3px 0 0; }
 .lk-claims .badge { color: var(--ink); }
-.lk-recipe { flex: 0 1 auto; max-width: 100%; min-height: 44px; white-space: normal; text-align: left; }
+.lk-chip { flex: 0 1 auto; max-width: 100%; min-height: 44px; white-space: normal; text-align: left; }
+
+.lk-text p { margin-bottom: 12px; }
+.lk-text .btn-row { margin: 14px 0; }
+.daily-fact { margin: 6px 0 14px; font-size: 15px; font-weight: 600; line-height: 1.45; }
+.daily-tips { margin: 0; padding-left: 20px; }
+.daily-tips li { margin-bottom: 6px; }
 
 /* ---------- Guide ---------- */
 .guide-feat { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }

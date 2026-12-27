@@ -13,6 +13,7 @@ import { aiStatusHtml } from "./aiSettings.js";
 import * as gate from "../../ai/gate.js";
 import { appHeader, wireHeader } from "../../ui/helpers.js";
 import { moveCardHtml, wireMove } from "./move.js";
+import { dailyOn, setDailyOn } from "../longevity/daily.js";
 import { navigate } from "../../router.js";
 import { BUILD } from "../../version.js";
 import { t } from "../../i18n.js";
@@ -62,6 +63,11 @@ ${moveCardHtml()}
       </div>
 
       <div class="card set-card">
+        <h3>🌱 ${t("longevity.daily.title")}</h3>
+        <label class="check"><input type="checkbox" id="set-daily" ${dailyOn() ? "checked" : ""}/> ${t("longevity.daily.setting")}</label>
+      </div>
+
+      <div class="card set-card">
         <h3>${t("settings.aboutHeading")}</h3>
         <p class="set-note">${t("settings.aboutLine", { b: BUILD, n: state.recipes.length, src: state.meta?.source === "drive" ? t("settings.srcDrive") : t("settings.srcLocal") })}</p>
         <button class="btn-sec" id="open-guide" style="width:100%;margin-top:6px">${t("settings.guideBtn")}</button>
@@ -75,6 +81,7 @@ ${moveCardHtml()}
   container.querySelector("#open-guide").onclick = () => navigate("guide");
   container.querySelector("#open-feedback").onclick = () => navigate("feedback");
 
+  container.querySelector("#set-daily").onchange = (e) => setDailyOn(e.target.checked);
   container.querySelector("#open-ai").onclick = () => navigate("ai-settings");
 
   /* ---------- Rezepte sichern & importieren ---------- */

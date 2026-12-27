@@ -1,0 +1,5 @@
+[
+  { "id": "walnuts", "icon": "🌰", "title": "Walnuts", "fact": "A handful of walnuts a day lowers LDL cholesterol a little, without weight gain." },
+  { "id": "lentils", "icon": "🫘", "title": "Lentils", "fact": "Swap half your rice for lentils, and your blood sugar rises about 20% less after the meal." },
+  { "id": "leftover-potatoes", "icon": "🥔", "title": "Leftover potatoes", "fact": "Cold potatoes are said to be healthier than hot ones. There is something to it, but not much." }
+]
