@@ -231,3 +231,31 @@ export function openDetail(id, { cook = markCooked } = {}) {
     try {
       await cook(r.id);
     } catch (err) { showNotice(err.message); }
+    setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.textContent = t("detail.cookedToday"); } }, 1600);
+  };
+  el.querySelector(".del").onclick = async () => {
+    if (!(await askConfirm(t("detail.confirmDelete"), { ok: t("common.delete"), danger: true }))) return;
+    // Ein Foto-Upload kann das Blatt hinter der Frage neu geöffnet haben: aktuelles Rezept, alle Blätter zu.
+    try { await removeRecipe(getStoredRecipe(r.id) || r); closeAllSheets(); } catch (err) { showNotice(err.message); }
+  };
+}
+
+/** „Heute gekocht“: Monat und Zähler am Rezept (auch für den Wochenplan). onStored wie bei updateRecipe. */
+export function markCooked(id, opts) {
+  return updateRecipe(id, (x) => {
+    x.lastCooked = new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" });
+    x.cookedCount = (x.cookedCount || 0) + 1;
+  }, opts);
+}
+
+/** Rezept löschen wie in der Detailansicht: Drive-Fotos aufräumen, dann das Rezept entfernen (auch für den Assistenten, #74). */
+export async function removeRecipe(r) {
+  (r.photos || []).forEach((p) => drive.deleteFile(p.id)); // Drive-Fotos mit aufräumen
+  await deleteRecipe(r.id);
+}
+
+/** D2: Zutaten mit Katalog-Symbol. */
+function ingLines(r) {
+  const icons = ingredientIcons(r.ingredients);
+  return r.ingredients.map((i, n) => `<li><span class="ing-ic" aria-hidden="true">${icons[n] || "·"}</span><span>${esc(i)}</span></li>`).join("");
+}
