@@ -153,7 +153,11 @@ export function makeListEditor(mount, initial, placeholder, numbered) {
   const wrap = document.createElement("div");
   function renum() {
     if (!numbered) return;
-    Array.from(wrap.querySelectorAll(".num")).forEach((n, i) => { n.textContent = (i + 1) + "."; });
+    Array.from(wrap.querySelectorAll(".frow")).forEach((row, i) => {
+      row.querySelector(".num").textContent = (i + 1) + ".";
+      row.querySelector("input").setAttribute("aria-label", t("a11y.step", { n: i + 1 }));
+      row.querySelector(".rm").setAttribute("aria-label", t("a11y.removeStep", { n: i + 1 }));
+    });
   }
   function addRow(val) {
     const row = document.createElement("div");
@@ -162,6 +166,7 @@ export function makeListEditor(mount, initial, placeholder, numbered) {
     const input = row.querySelector("input");
     input.value = val || "";
     input.placeholder = placeholder;
+    if (!numbered) input.setAttribute("aria-label", placeholder);
     row.querySelector(".rm").onclick = () => { row.remove(); renum(); };
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); const nr = addRow(""); nr.querySelector("input").focus(); }
@@ -198,4 +203,28 @@ export function keepInPlace(find, change) {
     if (shift) window.scrollBy(0, shift);
   }
   return after;
+}
+
+/** Enter/Leertaste = Antippen für Elemente, die nur per role und tabindex Knöpfe sind. Als onkeydown an den Container. */
+export function clickOnKey(e) {
+  if ((e.key !== "Enter" && e.key !== " ") || !e.target.matches("[role][tabindex]")) return;
+  e.preventDefault();
+  if (!e.repeat) e.target.click();
+}
+
+/**
+ * root neu zeichnen, ohne dass Tastatur und Screenreader ihre Stelle verlieren: Der Fokus geht auf dasselbe Element
+ * (Tag, erste Klasse, data-*). Ist es weg (z. B. die gelöschte Zeile), auf das gleichartige an seiner Stelle.
+ */
+export function keepFocus(root, change) {
+  const old = document.activeElement;
+  if (!old || old === root || !root.contains(old)) { change(); return; }
+  const alike = () => Array.from(root.querySelectorAll(old.tagName + (old.classList[0] ? "." + CSS.escape(old.classList[0]) : "")));
+  const key = JSON.stringify(old.dataset);
+  const at = alike().indexOf(old);
+  change();
+  if (old.isConnected) return;
+  const now = alike();
+  const next = now.find((el) => JSON.stringify(el.dataset) === key) || now[Math.min(at, now.length - 1)];
+  if (next) next.focus({ preventScroll: true });
 }

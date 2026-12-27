@@ -6,6 +6,7 @@
 // (Fokus-Falle), und beim Schließen kehrt der Fokus zum Auslöser zurück.
 
 const openSheets = new Set();
+let titleNo = 0;
 
 /** Sichtbare, fokussierbare Elemente innerhalb des Sheets (für die Fokus-Falle). */
 function focusables(root) {
@@ -27,6 +28,12 @@ export function openSheet(html, { onClose, dialog = false, canDismiss = () => tr
   document.body.insertBefore(ov, asking);
 
   const sheet = ov.querySelector(".sheet");
+  // Name des Dialogs für Screenreader: Rezeptname, sonst die Überschrift (dialog.js setzt seinen eigenen).
+  const title = sheet.querySelector(".detail-name") || sheet.querySelector(".sheet-head .cat-label");
+  if (title) {
+    title.id ||= `sheet-title-${++titleNo}`;
+    sheet.setAttribute("aria-labelledby", title.id);
+  }
   sheet.style.pointerEvents = "none";
   let armed = false;
   setTimeout(() => { armed = true; sheet.style.pointerEvents = ""; }, 450);

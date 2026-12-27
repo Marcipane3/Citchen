@@ -81,7 +81,7 @@ ${photoCardHtml()}
       <div class="card set-card" id="card-url">
         <h3>${t("capture.urlHeading")}</h3>
         <form id="cap-url-form" style="display:flex;gap:8px">
-          <input class="f" id="cap-url" type="url" inputmode="url" enterkeyhint="go" placeholder="${t("capture.urlPlaceholder")}" style="flex:1" />
+          <input class="f" id="cap-url" aria-label="${t("a11y.recipeUrl")}" type="url" inputmode="url" enterkeyhint="go" placeholder="${t("capture.urlPlaceholder")}" style="flex:1" />
           <button class="btn-primary ai-run" id="cap-url-analyze" type="submit">${t("capture.urlAnalyze")}</button>
         </form>
         <div class="cap-slot" aria-live="polite"></div>
@@ -90,7 +90,7 @@ ${photoCardHtml()}
       <div class="card set-card" id="card-bulk">
         <h3>${t("capture.bulkHeading")}</h3>
         <p class="set-note">${t("capture.bulkBody")}</p>
-        <textarea class="f" id="cap-bulk" rows="5" placeholder="${t("capture.bulkPlaceholder")}"></textarea>
+        <textarea class="f" id="cap-bulk" aria-label="${t("a11y.bulkText")}" rows="5" placeholder="${t("capture.bulkPlaceholder")}"></textarea>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <button class="btn-primary ai-run" id="cap-bulk-text">${t("capture.bulkFromText")}</button>
           <button class="btn-sec ai-run" id="cap-bulk-gen">${t("capture.bulkGenerate")}</button>

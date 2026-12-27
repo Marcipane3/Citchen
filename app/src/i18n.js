@@ -79,6 +79,18 @@ export const DICT = {
     search: "Search…", menu: "Menu", home: "Home", done: "Done",
     remove: "Remove", saved: "✓ Saved!", ok: "OK", continue: "Continue", discard: "Discard", reset: "Reset", disconnect: "Disconnect", turnOff: "Turn off",
   },
+  // Nur für Screenreader: Namen für Knöpfe, die ein Symbol zeigen oder in jeder Zeile gleich heißen.
+  a11y: {
+    remove: "Remove {name}", edit: "Edit {name}", favorite: "Favorite: {name}",
+    less: "Less {name}, now {n}", more: "More {name}, now {n}", onList: "{name}, on the list: {n}",
+    addStock: "Add to stock", addFridge: "Add to fridge list", fridgeItem: "Item", fridgeQty: "Amount or note", inFridge: "{name}, in your fridge list", usedUp: "{name} used up",
+    rating: "Rating: {n} of 5 stars", notRated: "Not rated yet", stars_one: "{n} star", stars_other: "{n} stars", photo: "Your photo of this dish", removePhoto: "Remove photo",
+    step: "Step {n}", removeStep: "Remove step {n}",
+    fewer: "Fewer servings, now {v}", moreServings: "More servings, now {v}", prevStep: "Previous step", nextStep: "Next step",
+    timerStart: "Start timer for step {a}", timerStartMin: "Start timer for step {a}, {m} min", timerStop: "Stop timer for step {a}, about {m} min left", timerDone: "Timer for step {a} is done. Turn off", timerFired: "Timer for step {a} is done.",
+    askAi: "Your question to the assistant", send: "Send", answerReady: "The answer is ready.",
+    recipeUrl: "Link to the recipe page", bulkText: "Recipes as text, or a wish for AI ideas",
+  },
   nav: {
     cookbook: "Recipes",
     capture: "Capture recipe (photo/URL)",
@@ -91,7 +103,6 @@ export const DICT = {
   },
   cookbook: {
     title: "My Cookbook", count_one: "{n} recipe", count_other: "{n} recipes",
-    toggleFav: "Toggle favourite",
     searchPlaceholder: "Name, ingredient, tip…",
     emptyFav: "No favorites yet.<br>Open a recipe and tap ♥.",
     emptyNone: "No recipes found.<br>Adjust filters or add one with +.",
@@ -164,7 +175,6 @@ export const DICT = {
   },
   shopping: {
     title: "Shopping list", searchPlaceholder: "Search items…", customPlaceholder: "Add your own…",
-    less: "Less", more: "More",
     addBtn: "+ Add", myList: "My list", clearDone: "Remove done",
     clearAll: "Clear all", cleared: "List cleared.", undo: "Undo",
     origin: { recipe: "from {name}", recipes: "from {n} recipes", plan: "Meal plan", other: "from another device" },

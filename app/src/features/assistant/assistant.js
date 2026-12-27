@@ -83,13 +83,14 @@ export function renderAssistant(container) {
     })}
     <main class="app-main">
       <div id="chat"></div>
-      <div id="ai-busy" style="display:none" class="ai-busy">${t("assistant.thinking")}</div>
+      <div id="ai-busy" role="status" style="display:none" class="ai-busy">${t("assistant.thinking")}</div>
     </main>
+    <div class="vh" id="ai-news" role="status"></div>
     <div class="ai-inputbar">
       ${attachedHTML()}
       <div class="ai-options" id="ai-options"></div>
-      <input id="ai-input" placeholder="${attachedId ? t("assistant.changePlaceholder") : t("assistant.inputPlaceholder")}" />
-      <button class="btn-primary" id="ai-send">➤</button>
+      <input id="ai-input" aria-label="${t("a11y.askAi")}" placeholder="${attachedId ? t("assistant.changePlaceholder") : t("assistant.inputPlaceholder")}" />
+      <button class="btn-primary" id="ai-send" aria-label="${t("a11y.send")}">➤</button>
     </div>
     <div id="ai-space" style="height:90px"></div>`;
 
@@ -231,6 +232,7 @@ async function ask(container, displayText, apiPrompt, used = {}) {
   paintOptions(container);
   paintChat(container);
   container.querySelector("#ai-busy").style.display = "";
+  container.querySelector("#ai-news").textContent = "";
 
   try {
     const [staples, profile, goal, template, language, { getFridge }] = await Promise.all([getStaples(), getProfile(), getNutritionGoal(), getInstructions(), getAiLanguage(), import("../../data/lager.js")]);
@@ -249,6 +251,8 @@ async function ask(container, displayText, apiPrompt, used = {}) {
   busy = false;
   const b = container.querySelector("#ai-busy");
   if (b) b.style.display = "none";
+  const news = container.querySelector("#ai-news");
+  if (news) news.textContent = t("a11y.answerReady");
   paintChat(container);
 }
 

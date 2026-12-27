@@ -25,7 +25,7 @@ export function openMenu(current) {
   const html = `
     <div class="sheet-head"><span class="cat-label">${t("common.menu")}</span><button class="icon-btn close" aria-label="${t("common.close")}">✕</button></div>
     ${ITEMS.map((it) => `
-      <button class="menu-item ${current === it.go ? "on" : ""}" data-go="${it.go}">
+      <button class="menu-item ${current === it.go ? "on" : ""}" data-go="${it.go}"${current === it.go ? ' aria-current="page"' : ""}>
         ${it.icon} ${t(it.k)}
       </button>`).join("")}
     ${driveItem}

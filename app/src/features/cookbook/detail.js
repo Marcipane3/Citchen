@@ -4,7 +4,7 @@
 import { getItemIndex, getRecipe, getStoredRecipe, updateRecipe, deleteRecipe } from "../../store.js";
 import * as drive from "../../data/drive.js";
 import { parseTipps, hasStructuredTipps, formatTime } from "../../data/derive.js";
-import { esc, metaBadges, loadHeroInto, compressImage } from "../../ui/helpers.js";
+import { esc, metaBadges, loadHeroInto, compressImage, clickOnKey } from "../../ui/helpers.js";
 import { ingredientIcons } from "../../data/catalog.js";
 import { openSheet, closeAllSheets } from "../../ui/sheet.js";
 import { askConfirm, showNotice } from "../../ui/dialog.js";
@@ -12,7 +12,7 @@ import { recipeToMarkdown, shareRecipeText } from "./export.js";
 import { openForm } from "./form.js";
 import { navigate } from "../../router.js";
 import { isPremium } from "../../ai/gate.js";
-import { t, tCat, tLastCooked } from "../../i18n.js";
+import { t, tn, tCat, tLastCooked } from "../../i18n.js";
 import { estimateNutrition, formatMacros } from "../../data/nutrition.js";
 import { goalShare } from "../../data/nutritionGoal.js";
 import { getNutritionGoal } from "../../data/settings.js";
@@ -56,6 +56,8 @@ async function showGoalShare(el, r) {
   line.after(p);
 }
 
+const ratingText = (n) => (n ? t("a11y.rating", { n }) : t("a11y.notRated"));
+
 /** cook(id): was „Heute gekocht“ tut; der Wochenplan merkt sich dabei auch den Tag. */
 export function openDetail(id, { cook = markCooked } = {}) {
   const r = getRecipe(id);
@@ -65,13 +67,13 @@ export function openDetail(id, { cook = markCooked } = {}) {
     <div class="sheet-head">
       <span class="cat-label">${esc(tCat(r.category))}</span>
       <div class="hd-r">
-        <button class="heart" title="${t("detail.favoriteTitle")}">${r.favorite ? "♥" : "♡"}</button>
+        <button class="heart" aria-pressed="${!!r.favorite}" aria-label="${t("detail.favoriteTitle")}" title="${t("detail.favoriteTitle")}">${r.favorite ? "♥" : "♡"}</button>
         <button class="icon-btn close" aria-label="${t("common.close")}">✕</button>
       </div>
     </div>
     <div class="hero" data-hero="${esc(r.id)}"></div>
     <div class="detail-name">${esc(r.name)}</div>
-    <div class="stars" data-rate>${[1, 2, 3, 4, 5].map((i) => `<span class="star ${i <= r.rating ? "on" : ""}" data-v="${i}">★</span>`).join("")}</div>
+    <div class="stars" data-rate role="group" aria-label="${esc(ratingText(r.rating))}">${[1, 2, 3, 4, 5].map((i) => `<span class="star ${i <= r.rating ? "on" : ""}" data-v="${i}" role="button" tabindex="0" aria-pressed="${i === r.rating}" aria-label="${tn("a11y.stars", i)}">★</span>`).join("")}</div>
     <div class="rmeta">${r.time ? `⏱ ${esc(formatTime(r.time))}` : ""} ${r.servings ? `· ${t("detail.servings", { v: esc(r.servings) })}` : ""} ${r.cookedCount ? `· ${t("detail.timesCooked", { n: r.cookedCount })}` : ""}</div>
     ${nutritionHTML(r)}
     ${metaBadges(r) ? `<div class="badges">${metaBadges(r)}</div>` : ""}
@@ -80,7 +82,7 @@ export function openDetail(id, { cook = markCooked } = {}) {
 
     <button class="photo-add">${t("detail.addPhoto")}</button>
     ${r.photos && r.photos.length ? `<div class="photostrip">${r.photos.map((p) => `
-      <div class="ph"><div class="thumb" data-photo="${esc(p.id)}"></div><button class="rm" data-rm="${esc(p.id)}" aria-label="${t("common.remove")}">✕</button></div>`).join("")}</div>` : ""}
+      <div class="ph"><div class="thumb" data-photo="${esc(p.id)}" role="img" aria-label="${t("a11y.photo")}"></div><button class="rm" data-rm="${esc(p.id)}" aria-label="${t("a11y.removePhoto")}">✕</button></div>`).join("")}</div>` : ""}
 
     ${r.ingredients && r.ingredients.length ? `<h3>${t("detail.ingredients")}</h3><ul class="ing-list">${ingLines(r)}</ul>
       <button class="btn-sec add-ing-shop" style="width:100%;margin-top:6px">${t("detail.toShopping")}</button>` : ""}
@@ -88,7 +90,7 @@ export function openDetail(id, { cook = markCooked } = {}) {
     ${tippsHTML(r)}
 
     <h3>${t("detail.noteTitle")}</h3>
-    <textarea class="f fb" placeholder='${t("detail.notePlaceholder")}'>${esc(r.feedback || "")}</textarea>
+    <textarea class="f fb" aria-label="${t("detail.noteTitle")}" placeholder='${t("detail.notePlaceholder")}'>${esc(r.feedback || "")}</textarea>
     <button class="btn-sec fb-save" style="margin-top:8px">${t("detail.noteSave")}</button>
     <p class="fb-note">${t("detail.noteHint")}</p>
 
@@ -115,11 +117,16 @@ export function openDetail(id, { cook = markCooked } = {}) {
   });
 
   // Bewertung (gleicher Stern nochmal = eins runter, v1-Verhalten)
+  el.querySelector("[data-rate]").onkeydown = clickOnKey;
   el.querySelectorAll("[data-rate] .star").forEach((s) => {
     s.onclick = async () => {
       const v = +s.dataset.v;
       const newRating = (r.rating === v) ? v - 1 : v;
-      el.querySelectorAll("[data-rate] .star").forEach((x) => x.classList.toggle("on", +x.dataset.v <= newRating));
+      el.querySelectorAll("[data-rate] .star").forEach((x) => {
+        x.classList.toggle("on", +x.dataset.v <= newRating);
+        x.setAttribute("aria-pressed", String(+x.dataset.v === newRating));
+      });
+      el.querySelector("[data-rate]").setAttribute("aria-label", ratingText(newRating));
       try { await updateRecipe(r.id, (x) => { x.rating = newRating; }); r.rating = newRating; } catch (err) { showNotice(err.message); }
     };
   });
@@ -128,6 +135,7 @@ export function openDetail(id, { cook = markCooked } = {}) {
   el.querySelector(".heart").onclick = async (e) => {
     const newVal = !r.favorite;
     e.target.textContent = newVal ? "♥" : "♡";
+    e.target.setAttribute("aria-pressed", String(newVal));
     try { await updateRecipe(r.id, (x) => { x.favorite = newVal; }); r.favorite = newVal; } catch (err) { showNotice(err.message); }
   };
 

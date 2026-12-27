@@ -47,31 +47,31 @@ export function openForm(existing, { draft = false, onSubmit = null, onSaving = 
       <button type="button" class="photo-add" id="f-gallery">${t("capture.photos.gallery")}</button>
     </div>
     <p class="set-note" style="margin-top:6px">${t("form.photoNote")}</p>`}
-    <label>${t("form.name")}</label><input class="f" id="f-name" placeholder="${t("form.namePlaceholder")}" />
-    <label>${t("form.category")}</label>
+    <label for="f-name">${t("form.name")}</label><input class="f" id="f-name" placeholder="${t("form.namePlaceholder")}" />
+    <label for="f-cat">${t("form.category")}</label>
     <select class="f" id="f-cat">${CATEGORIES.map((c) => `<option value="${esc(c)}" ${prefill && prefill.category === c ? "selected" : ""}>${esc(tCat(c))}</option>`).join("")}</select>
     <div style="display:flex;gap:10px">
-      <div style="flex:1"><label>${t("form.time")}</label><input class="f" id="f-time" placeholder="25 min" /></div>
-      <div style="flex:1"><label>${t("form.servings")}</label><input class="f" id="f-serv" value="~4" /></div>
+      <div style="flex:1"><label for="f-time">${t("form.time")}</label><input class="f" id="f-time" placeholder="25 min" /></div>
+      <div style="flex:1"><label for="f-serv">${t("form.servings")}</label><input class="f" id="f-serv" value="~4" /></div>
     </div>
     <div style="display:flex;gap:10px">
-      <div style="flex:1"><label>${t("form.effort")}</label>
+      <div style="flex:1"><label for="f-effort">${t("form.effort")}</label>
         <select class="f" id="f-effort"><option value="">${t("form.effortNone")}</option><option value="alltag">${t("form.effortAlltag")}</option><option value="besonders">${t("form.effortBesonders")}</option></select>
       </div>
-      <div style="flex:1"><label>${t("form.difficulty")}</label>
+      <div style="flex:1"><label for="f-diff">${t("form.difficulty")}</label>
         <select class="f" id="f-diff"><option value="">${t("form.effortNone")}</option>${DIFFICULTY_VALUES.filter(Boolean).map((d) => `<option value="${esc(d)}">${esc(tDifficulty(d))}</option>`).join("")}</select>
       </div>
     </div>
     <div style="display:flex;gap:10px">
-      <div style="flex:1"><label>${t("form.cuisine")}</label><input class="f" id="f-cuisine" placeholder="${t("form.cuisinePlaceholder")}" /></div>
-      <div style="flex:1"><label>${t("form.season")}</label><input class="f" id="f-season" placeholder="${t("form.seasonPlaceholder")}" /></div>
+      <div style="flex:1"><label for="f-cuisine">${t("form.cuisine")}</label><input class="f" id="f-cuisine" placeholder="${t("form.cuisinePlaceholder")}" /></div>
+      <div style="flex:1"><label for="f-season">${t("form.season")}</label><input class="f" id="f-season" placeholder="${t("form.seasonPlaceholder")}" /></div>
     </div>
     <label class="check" style="margin-top:12px"><input type="checkbox" id="f-mealprep"/> ${t("form.mealprep")}</label>
     <label class="check"><input type="checkbox" id="f-totry"/> ${t("form.totry")}</label>
-    <label>${t("form.imageUrl")}</label><input class="f" id="f-image" placeholder="https://…" />
-    <label>${t("form.ingredients")}</label><div id="f-ing"></div>
-    <label>${t("form.steps")}</label><div id="f-steps"></div>
-    <label>${t("form.tips")}</label><textarea class="f" id="f-tips" rows="3" placeholder="${t("form.tipsPlaceholder")}"></textarea>
+    <label for="f-image">${t("form.imageUrl")}</label><input class="f" id="f-image" placeholder="https://…" />
+    <label>${t("form.ingredients")}</label><div id="f-ing" role="group" aria-label="${t("form.ingredients")}"></div>
+    <label>${t("form.steps")}</label><div id="f-steps" role="group" aria-label="${t("form.steps")}"></div>
+    <label for="f-tips">${t("form.tips")}</label><textarea class="f" id="f-tips" rows="3" placeholder="${t("form.tipsPlaceholder")}"></textarea>
     ${draft ? `<p class="set-note similar-note" id="f-similar" aria-live="polite" hidden></p>` : ""}
     <button class="save-btn">${onSubmit ? t("form.apply") : t("common.save")}</button>
   `;

@@ -8,7 +8,7 @@ import { askConfirm, askNumber } from "../../ui/dialog.js";
 import { ingredientIcons } from "../../data/catalog.js";
 import * as db from "../../data/db.js";
 import { parseMinutes, parseTipps, hasStructuredTipps, scaleIngredient, parseServings } from "../../data/derive.js";
-import { esc } from "../../ui/helpers.js";
+import { esc, clickOnKey, keepFocus } from "../../ui/helpers.js";
 import { navigate } from "../../router.js";
 import { t, tn } from "../../i18n.js";
 import { getFactor, setFactor, startFor } from "./portions.js";
@@ -66,6 +66,13 @@ export function renderCook(container, id) {
   view.className = "cook";
   container.innerHTML = "";
   container.appendChild(view);
+  // Ansagen für Screenreader; außerhalb von view, weil paint() dort alles ersetzt.
+  const news = document.createElement("div");
+  news.className = "vh";
+  news.setAttribute("role", "status");
+  container.appendChild(news);
+  const say = (text) => { news.textContent = text; };
+  view.onkeydown = clickOnKey;
   // Gilt für Übersicht und Schritt-für-Schritt; der Hinweis oben sagt, ob das Handy mitmacht.
   let awake = true;
   const wakeText = () => t(awake ? "cooking.screenOn" : "cooking.screenMayTurnOff");
@@ -96,6 +103,14 @@ export function renderCook(container, id) {
       : ("⏱" + (m ? ` ${m}′` : ""));
   }
 
+  // Restzeit in ganzen Minuten: Eine Ansage, die sich jede Sekunde ändert, liest niemand mit.
+  function timerName(i, mins, run, done, now) {
+    const step = i + 1;
+    if (run) return t("a11y.timerStop", { a: step, m: Math.ceil(timers.remaining(i, now) / 60) });
+    if (done) return t("a11y.timerDone", { a: step });
+    return mins ? t("a11y.timerStartMin", { a: step, m: mins }) : t("a11y.timerStart", { a: step });
+  }
+
   // Zeichnet alle sichtbaren Timer-Buttons aus dem Zustand (nach jedem paint() und bei jedem Tick).
   function refreshTimers() {
     const now = Date.now();
@@ -105,6 +120,8 @@ export function renderCook(container, id) {
       btn.classList.toggle("running", run);
       btn.classList.toggle("fired", done);
       btn.textContent = run ? "⏱ " + fmt(timers.remaining(i, now)) : done ? t("cooking.timerDone") : timerBaseLabel(btn);
+      const name = timerName(i, btn.dataset.mins, run, done, now);
+      if (btn.getAttribute("aria-label") !== name) btn.setAttribute("aria-label", name);
     });
     refreshChips();
   }
@@ -143,7 +160,8 @@ export function renderCook(container, id) {
 
   function tick() {
     const now = Date.now();
-    if (timers.takeFired(now).length) alarm(); // auch wenn der Schritt gerade nicht gezeigt wird
+    const fired = timers.takeFired(now);
+    if (fired.length) { alarm(); say(fired.map((i) => t("a11y.timerFired", { a: i + 1 })).join(" ")); } // auch wenn der Schritt gerade nicht gezeigt wird
     if (!timers.anyRunning(now)) stopTicker();
     refreshTimers();
   }
@@ -175,18 +193,18 @@ export function renderCook(container, id) {
       : `×${factor}`;
     return `<div class="scaler">
       <span class="lbl">${t("cooking.portions")}</span>
-      <button data-scale="-">−</button>
+      <button data-scale="-" aria-label="${esc(t("a11y.fewer", { v: display }))}">−</button>
       <span class="val">${esc(display)}</span>
-      <button data-scale="+">+</button>
+      <button data-scale="+" aria-label="${esc(t("a11y.moreServings", { v: display }))}">+</button>
       ${factor !== 1 ? `<span class="note">${t("cooking.amountsAdjusted")}</span>` : ""}
     </div>`;
   }
 
   function ingredientsBlock() {
     if (!ings.length) return "";
-    return `<div class="cook-sec foldhead" data-fold="ing">${t("cooking.ingredients")} <span class="chev">${ingOpen ? "▾" : "▸"}</span></div>
+    return `<div class="cook-sec foldhead" data-fold="ing" role="button" tabindex="0" aria-expanded="${ingOpen}">${t("cooking.ingredients")} <span class="chev" aria-hidden="true">${ingOpen ? "▾" : "▸"}</span></div>
       <div class="foldbody-ing"${ingOpen ? "" : ' style="display:none"'}>
-        ${ings.map((txt, idx) => `<div class="cook-ing ${prog.ings[idx] ? "done" : ""}" data-ing="${idx}"><span class="tick"></span><span class="ing-ic" aria-hidden="true">${ingIcons[idx] || "·"}</span><span>${esc(factor !== 1 ? scaleIngredient(txt, factor) : txt)}</span></div>`).join("")}
+        ${ings.map((txt, idx) => `<div class="cook-ing ${prog.ings[idx] ? "done" : ""}" data-ing="${idx}" role="checkbox" tabindex="0" aria-checked="${!!prog.ings[idx]}"><span class="tick"></span><span class="ing-ic" aria-hidden="true">${ingIcons[idx] || "·"}</span><span>${esc(factor !== 1 ? scaleIngredient(txt, factor) : txt)}</span></div>`).join("")}
       </div>`;
   }
 
@@ -201,7 +219,7 @@ export function renderCook(container, id) {
           tipps.rest ? esc(tipps.rest) : "",
         ].filter(Boolean).join("<br>")
       : esc(tipps.rest || r.tips);
-    return `<div class="cook-sec foldhead" data-fold="tipp">${t("cooking.tips")} <span class="chev">${tippOpen ? "▾" : "▸"}</span></div>
+    return `<div class="cook-sec foldhead" data-fold="tipp" role="button" tabindex="0" aria-expanded="${tippOpen}">${t("cooking.tips")} <span class="chev" aria-hidden="true">${tippOpen ? "▾" : "▸"}</span></div>
       <div class="foldbody-tipp"${tippOpen ? "" : ' style="display:none"'}>
         <div class="cook-tipp" style="margin-top:4px">${inner}</div>
       </div>`;
@@ -210,11 +228,11 @@ export function renderCook(container, id) {
   function bodyHTML() {
     if (mode === "list") {
       return `${scalerHTML()}${ingredientsBlock()}${tippsBlock()}
-        ${steps.length ? `<div class="cook-sec">${t("cooking.steps")}</div>${steps.map((s, i) => {
+        ${steps.length ? `<div class="cook-sec" role="heading" aria-level="3">${t("cooking.steps")}</div>${steps.map((s, i) => {
           const mins = parseMinutes(s);
           return `<div class="cook-step ${prog.steps[i] ? "done" : ""}" data-step="${i}">
             <span class="cook-num">${i + 1}</span>
-            <span class="cook-text">${esc(s)}</span>
+            <span class="cook-text" data-tick="${i}" role="checkbox" tabindex="0" aria-checked="${!!prog.steps[i]}">${esc(s)}</span>
             <button class="step-timer" data-timer="${i}" data-mins="${mins || ""}"></button>
           </div>`;
         }).join("")}` : ""}`;
@@ -236,22 +254,24 @@ export function renderCook(container, id) {
         <button class="pager-timer" data-timer="${cur}" data-mins="${mins || ""}"></button>
         ${upgradeHint}
         <div class="pager-nav">
-          <button class="btn-sec pg-prev" ${cur === 0 ? "disabled" : ""}>←</button>
-          <button class="btn-sec pg-check">${prog.steps[cur] ? t("cooking.checked") : t("cooking.check")}</button>
-          <button class="btn-primary pg-next" ${cur >= steps.length - 1 ? "disabled" : ""}>→</button>
+          <button class="btn-sec pg-prev" aria-label="${t("a11y.prevStep")}" ${cur === 0 ? "disabled" : ""}>←</button>
+          <button class="btn-sec pg-check" aria-pressed="${!!prog.steps[cur]}">${prog.steps[cur] ? t("cooking.checked") : t("cooking.check")}</button>
+          <button class="btn-primary pg-next" aria-label="${t("a11y.nextStep")}" ${cur >= steps.length - 1 ? "disabled" : ""}>→</button>
         </div>
       </div>`;
   }
 
-  function paint() {
+  function paint() { keepFocus(view, draw); }
+
+  function draw() {
     view.innerHTML = `
       <div class="cook-top">
         <span class="ct">${t("cooking.title")}</span>
         <div class="timer-chips"></div>
         <div style="display:flex;gap:8px;align-items:center">
           <div class="modeswitch">
-            <button class="ms ${mode === "list" ? "on" : ""}" data-mode="list">${t("cooking.overview")}</button>
-            <button class="ms ${mode === "pager" ? "on" : ""}" data-mode="pager">${t("cooking.pager")}</button>
+            <button class="ms ${mode === "list" ? "on" : ""}" data-mode="list" aria-pressed="${mode === "list"}">${t("cooking.overview")}</button>
+            <button class="ms ${mode === "pager" ? "on" : ""}" data-mode="pager" aria-pressed="${mode === "pager"}">${t("cooking.pager")}</button>
           </div>
           <button class="icon-btn close" aria-label="${t("common.close")}">✕</button>
         </div>
@@ -305,21 +325,29 @@ export function renderCook(container, id) {
         const open = body.style.display === "none";
         body.style.display = open ? "" : "none";
         fold.querySelector(".chev").textContent = open ? "▾" : "▸";
+        fold.setAttribute("aria-expanded", String(open));
         if (which === "ing") ingOpen = open; else tippOpen = open;
       };
     });
 
     view.querySelectorAll("[data-ing]").forEach((el) => {
-      el.onclick = () => { toggleIng(+el.dataset.ing); el.classList.toggle("done"); };
+      el.onclick = () => { toggleIng(+el.dataset.ing); el.setAttribute("aria-checked", String(el.classList.toggle("done"))); };
     });
     view.querySelectorAll(".cook-step").forEach((el) => {
-      el.onclick = () => { toggleStep(+el.dataset.step); el.classList.toggle("done"); };
+      el.onclick = () => { toggleStep(+el.dataset.step); el.querySelector(".cook-text").setAttribute("aria-checked", String(el.classList.toggle("done"))); };
     });
 
+    const turn = (by) => {
+      cur += by;
+      paint();
+      say(`${t("cooking.step", { a: cur + 1, b: steps.length })}: ${steps[cur]}`);
+      // Am ersten und letzten Schritt ist der gedrückte Pfeil gesperrt und verliert den Fokus.
+      if (!view.contains(document.activeElement)) view.querySelector(".pg-check").focus({ preventScroll: true });
+    };
     const prev = view.querySelector(".pg-prev");
-    if (prev) prev.onclick = () => { if (cur > 0) { cur--; paint(); } };
+    if (prev) prev.onclick = () => { if (cur > 0) turn(-1); };
     const next = view.querySelector(".pg-next");
-    if (next) next.onclick = () => { if (cur < steps.length - 1) { cur++; paint(); } };
+    if (next) next.onclick = () => { if (cur < steps.length - 1) turn(1); };
     const chk = view.querySelector(".pg-check");
     if (chk) chk.onclick = () => { toggleStep(cur); paint(); };
 

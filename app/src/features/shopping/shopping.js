@@ -7,7 +7,7 @@ import { askConfirm, showNotice } from "../../ui/dialog.js";
 import * as drive from "../../data/drive.js";
 import * as listSync from "../../data/listSync.js";
 import * as friendInbox from "../../data/friendInbox.js";
-import { esc, appHeader, wireHeader, buildLine, keepInPlace } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine, keepInPlace, keepFocus, clickOnKey } from "../../ui/helpers.js";
 import { isTourRunning } from "../../ui/tour.js";
 import { openSheet } from "../../ui/sheet.js";
 import { touch, newItemId, ensureItemMeta, adoptLegacy } from "./listMerge.js";
@@ -207,11 +207,11 @@ export function renderShopping(container) {
       source: "shopping",
       extra: `
       <div class="search-wrap">
-        <span>🔍</span>
-        <input id="shop-search" placeholder="${t("shopping.searchPlaceholder")}" value="${esc(search)}" />
+        <span aria-hidden="true">🔍</span>
+        <input id="shop-search" aria-label="${t("shopping.searchPlaceholder")}" placeholder="${t("shopping.searchPlaceholder")}" value="${esc(search)}" />
       </div>
       <div class="shop-add">
-        <input id="shop-custom" placeholder="${t("shopping.customPlaceholder")}" />
+        <input id="shop-custom" aria-label="${t("shopping.customPlaceholder")}" placeholder="${t("shopping.customPlaceholder")}" />
         <button class="add-custom">${t("shopping.addBtn")}</button>
       </div>`,
     })}
@@ -449,12 +449,15 @@ function originLine(it) {
   if (o.other && o.friend === null) parts.push(t("shopping.origin.other"));
   if (!parts.length) return "";
   const tappable = o.recipes.length > 1 && names.length;
-  return `<span class="sl-origin${tappable ? " tap" : ""}" data-id="${esc(it.id)}">${esc(parts.join(" · "))}</span>`;
+  return `<span class="sl-origin${tappable ? " tap" : ""}" data-id="${esc(it.id)}"${tappable ? ` role="button" tabindex="0" aria-expanded="${expanded.has(it.id)}"` : ""}>${esc(parts.join(" · "))}</span>`;
 }
 
 function paintList(container) {
   const el = container.querySelector("#shop-list");
-  if (!el) return;
+  if (el) keepFocus(el, () => drawList(container, el));
+}
+
+function drawList(container, el) {
   const visible = live();
   const doneCount = visible.filter((x) => x.done).length;
   const openCount = visible.length - doneCount;
@@ -470,26 +473,28 @@ function paintList(container) {
   // (nur Tombstones), die Indizes bleiben also zwischen Render und Klick stabil (CR-03).
   // Erledigte rutschen innerhalb der Anzeige nach unten.
   const rowHTML = (it, i) => {
+    const label = itemLabel(it), counted = !hasAmount(it);
+    const said = esc(counted && it.qty > 1 ? `${it.qty} × ${label}` : label); // die Anzahl steht sonst nur zwischen − und +
     return `<div class="sl-item ${it.done ? "done" : ""}">
-      <span class="sl-ic">${esc(it.icon || "🛒")}</span>
-      <span class="sl-name" data-i="${i}">${esc(itemLabel(it))}${originLine(it)}</span>
+      <span class="sl-ic" aria-hidden="true">${esc(it.icon || "🛒")}</span>
+      <span class="sl-name" data-i="${i}"><span class="sl-tick" data-i="${i}" role="checkbox" tabindex="0" aria-checked="${!!it.done}" aria-label="${said}">${esc(label)}</span>${originLine(it)}</span>
       <div class="sl-ctrl">
-        ${hasAmount(it) ? "" : `<button class="sl-dec" data-i="${i}" aria-label="${t("shopping.less")}">−</button><span class="sl-qty">${esc(String(it.qty))}</span><button class="sl-inc" data-i="${i}" aria-label="${t("shopping.more")}">+</button>`}
-        <button class="sl-rm" data-i="${i}" aria-label="${t("common.remove")}">✕</button>
+        ${!counted ? "" : `<button class="sl-dec" data-i="${i}" aria-label="${esc(t("a11y.less", { name: label, n: it.qty }))}">−</button><span class="sl-qty">${esc(String(it.qty))}</span><button class="sl-inc" data-i="${i}" aria-label="${esc(t("a11y.more", { name: label, n: it.qty }))}">+</button>`}
+        <button class="sl-rm" data-i="${i}" aria-label="${esc(t("a11y.remove", { name: label }))}">✕</button>
       </div>
     </div>`;
   };
 
-  const sortBar = `<div class="sl-sort">
-    <button class="sl-sortbtn ${sortMode === "aisle" ? "on" : ""}" data-sort="aisle">${t("shopping.sortAisle")}</button>
-    <button class="sl-sortbtn ${sortMode === "alpha" ? "on" : ""}" data-sort="alpha">${t("shopping.sortAlpha")}</button>
+  const sortBar = `<div class="sl-sort" role="group" aria-label="${t("cookbook.sortLabel")}">
+    <button class="sl-sortbtn ${sortMode === "aisle" ? "on" : ""}" data-sort="aisle" aria-pressed="${sortMode === "aisle"}">${t("shopping.sortAisle")}</button>
+    <button class="sl-sortbtn ${sortMode === "alpha" ? "on" : ""}" data-sort="alpha" aria-pressed="${sortMode === "alpha"}">${t("shopping.sortAlpha")}</button>
   </div>`;
   const actions = `<div class="sl-actions">
     ${doneCount ? `<button class="sl-btn sl-clear">${t("shopping.clearDone")}</button>` : ""}
     <button class="sl-btn sl-clear-all">${t("shopping.clearAll")}</button>
     <button class="sl-btn sl-share">${t("shopping.share")}</button>
   </div>`;
-  let html = `<div class="sl-top"><div class="sl-title">${t("shopping.myList")}</div>${sortBar}</div>${actions}`;
+  let html = `<div class="sl-top"><div class="sl-title" role="heading" aria-level="2">${t("shopping.myList")}</div>${sortBar}</div>${actions}`;
 
   const indexed = ITEMS.map((it, i) => ({ it, i })).filter(({ it }) => !it.deleted);
   if (sortMode === "alpha") {
@@ -498,7 +503,7 @@ function paintList(container) {
   } else {
     const cats = [...new Set(visible.map((x) => x.cat))].sort((a, b) => sectionRank(a) - sectionRank(b));
     for (const cat of cats) {
-      html += `<div class="sl-cat">${sectionIcon(cat)} ${esc(sectionLabel(cat))}</div>`;
+      html += `<div class="sl-cat" role="heading" aria-level="3">${sectionIcon(cat)} ${esc(sectionLabel(cat))}</div>`;
       html += indexed.filter(({ it }) => it.cat === cat)
         .sort((a, b) => a.it.done - b.it.done)
         .map(({ it, i }) => rowHTML(it, i)).join("");
@@ -511,6 +516,7 @@ function paintList(container) {
 
   // Jede Änderung → touch(), sonst übernimmt der Partner-Sync sie nicht.
   const at = (b) => ITEMS[+b.dataset.i];
+  el.onkeydown = clickOnKey;
   el.querySelectorAll(".sl-name").forEach((n) => {
     n.onclick = (e) => {
       // T9: „aus 3 Rezepten“ antippen klappt die Rezeptnamen auf (statt abzuhaken).
@@ -560,7 +566,7 @@ function paintList(container) {
 
 export function catItemHTML(name, cat, icon, nameDe) {
   const inList = findSame(live(), nameDe || name, undefined, { index: getItemIndex() }); // dieselbe Regel wie shopAdd (T5) → Badge = die Zeile, die ein Tipp ändert
-  return `<button class="cat-item" data-name="${esc(name)}" data-name-de="${esc(nameDe || name)}" data-cat="${esc(cat)}" data-icon="${esc(icon || "🛒")}">
+  return `<button class="cat-item" data-name="${esc(name)}" data-name-de="${esc(nameDe || name)}" data-cat="${esc(cat)}" data-icon="${esc(icon || "🛒")}" aria-label="${esc(inList ? t("a11y.onList", { name, n: badgeOf(inList) }) : name)}">
     <span class="ci-ic">${esc(icon || "🛒")}</span><span class="ci-nm">${esc(name)}</span>
     ${inList ? `<span class="ci-badge">${esc(badgeOf(inList))}</span>` : ""}
   </button>`;
@@ -568,7 +574,10 @@ export function catItemHTML(name, cat, icon, nameDe) {
 
 function paintCatalog(container) {
   const el = container.querySelector("#shop-catalog");
-  if (!el) return;
+  if (el) keepFocus(el, () => drawCatalog(container, el));
+}
+
+function drawCatalog(container, el) {
   const q = search.trim().toLowerCase();
   if (q) {
     const matches = [];
@@ -582,7 +591,7 @@ function paintCatalog(container) {
     el.innerHTML = `<h3>${t("shopping.addHeading")}</h3>` + CATALOG.map((sec) => {
       const open = openSection === sec.name;
       return `<div class="cat-sec">
-        <button class="cat-head" data-sec="${esc(sec.name)}">${sec.icon} ${esc(sectionLabel(sec.name))} <span class="chev">${open ? "▾" : "▸"}</span></button>
+        <button class="cat-head" data-sec="${esc(sec.name)}" aria-expanded="${open}" aria-label="${esc(sectionLabel(sec.name))}">${sec.icon} ${esc(sectionLabel(sec.name))} <span class="chev">${open ? "▾" : "▸"}</span></button>
         ${open ? `<div class="cat-grid">${catTiles(sec).map((it) => catItemHTML(catName(it), sec.name, it.icon || sec.icon, it.name)).join("")}</div>` : ""}
       </div>`;
     }).join("");

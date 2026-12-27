@@ -8,7 +8,7 @@ import { getTotalMinutes } from "../../data/derive.js";
 import { estimateNutrition, formatKcal } from "../../data/nutrition.js";
 import { goalShare } from "../../data/nutritionGoal.js";
 import { getNutritionGoal } from "../../data/settings.js";
-import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
+import { esc, appHeader, wireHeader, buildLine, clickOnKey } from "../../ui/helpers.js";
 import { aiErrorText } from "../../ai/errorText.js";
 import { openSheet } from "../../ui/sheet.js";
 import { askText, showNotice } from "../../ui/dialog.js";
@@ -105,8 +105,9 @@ function dayCardHTML(entry, idx) {
       ? `<span class="badge besonders">${t("badge.besonders")}</span>`
       : `<span class="badge alltag">${t("badge.alltag")}</span>`;
   const mins = r ? getTotalMinutes(r) : null;
+  const on = (text) => esc(`${text}, ${tDay(entry.day)}`); // jeder Tag hat dieselben Knöpfe
   return `
-    <div class="plan-day ${entry.locked ? "locked" : ""}" data-day="${entry.day}">
+    <div class="plan-day ${entry.locked ? "locked" : ""}" data-day="${entry.day}" role="group" aria-label="${esc(tDay(entry.day))}">
       <div class="pd-head">
         <span class="pd-day">${esc(tDay(entry.day))} <span class="pd-date">${dayDate(PLAN.weekOf, idx)}</span></span>
         ${slotBadge}
@@ -118,9 +119,9 @@ function dayCardHTML(entry, idx) {
         </button>` : `<p class="pd-empty">${t("planner.noRecipe")}</p>`}
       ${entry.leftoverOf ? "" : `
       <div class="pd-actions">
-        <button class="icon-btn pd-lock" title="${entry.locked ? t("planner.unlock") : t("planner.lock")}">${entry.locked ? "🔒" : "🔓"}</button>
-        <button class="icon-btn pd-reroll" title="${t("planner.reroll")}">🔄</button>
-        <button class="icon-btn pd-pick" title="${t("planner.pick")}">📖</button>
+        <button class="icon-btn pd-lock" aria-label="${on(t(entry.locked ? "planner.unlock" : "planner.lock"))}" title="${entry.locked ? t("planner.unlock") : t("planner.lock")}">${entry.locked ? "🔒" : "🔓"}</button>
+        <button class="icon-btn pd-reroll" aria-label="${on(t("planner.reroll"))}" title="${t("planner.reroll")}">🔄</button>
+        <button class="icon-btn pd-pick" aria-label="${on(t("planner.pick"))}" title="${t("planner.pick")}">📖</button>
         ${r ? `<button class="btn-sec pd-cooked" ${isCooked(entry) ? "disabled" : ""}>${t(isCooked(entry) ? "planner.cookedDone" : "planner.cooked")}</button>` : ""}
       </div>`}
     </div>`;
@@ -269,7 +270,10 @@ function paintDays(container) {
     el.innerHTML = `<p class="empty">${t("planner.noPlan")}</p>`;
     return;
   }
+  const focused = document.activeElement?.closest("#plan-days .pd-actions button");
+  const focusedDay = focused?.closest(".plan-day").dataset.day;
   el.innerHTML = PLAN.days.map((d, i) => dayCardHTML(d, i)).join("");
+  if (focused) el.querySelector(`[data-day="${focusedDay}"] .${focused.classList[1]}`)?.focus({ preventScroll: true });
   paintNutrition(container);
 
   el.querySelectorAll(".pd-recipe").forEach((b) => {
@@ -345,16 +349,17 @@ function openPicker(day, container) {
   const pool = state.recipes.filter((r) => MEAL_CATEGORIES.includes(r.category));
   const rowHTML = (r) => {
     const mins = getTotalMinutes(r);
-    return `<div class="match-row" data-pick="${esc(r.id)}">
+    return `<div class="match-row" data-pick="${esc(r.id)}" role="button" tabindex="0">
       <div class="match-info"><div class="mn">${esc(r.name)}</div>
         <div class="mm">${esc(tCat(r.category))}${mins ? ` · ⏱ ${mins} min` : ""}${r.cuisine ? ` · ${esc(tCuisine(r.cuisine))}` : ""}</div></div>
     </div>`;
   };
   const { el, close } = openSheet(`
     <div class="sheet-head"><span class="cat-label">${t("planner.pickFor", { d: esc(tDay(day)) })}</span><button class="icon-btn close" aria-label="${t("common.close")}">✕</button></div>
-    <div class="search-wrap"><span>🔍</span><input id="pick-search" placeholder="${t("common.search")}" /></div>
+    <div class="search-wrap"><span aria-hidden="true">🔍</span><input id="pick-search" aria-label="${t("common.search")}" placeholder="${t("common.search")}" /></div>
     <div id="pick-list">${pool.map(rowHTML).join("")}</div>
   `);
+  el.querySelector("#pick-list").onkeydown = clickOnKey;
   const wire = () => {
     el.querySelectorAll("[data-pick]").forEach((row) => {
       row.onclick = () => {

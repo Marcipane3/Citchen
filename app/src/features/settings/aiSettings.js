@@ -108,33 +108,33 @@ const goalBody = () => `
           <button class="btn-primary" id="goal-save">${t("settings.goalSave")}</button>
           <button class="btn-sec" id="goal-reset">${t("settings.goalReset")}</button>
         </div>
-        <p class="set-note" id="goal-status"></p>
+        <p class="set-note" id="goal-status" role="status"></p>
 `;
 
 const profileBody = () => `
         <p class="set-note">${t("settings.profileNote")}</p>
 ${profileAiHtml()}
-        <label>${t("settings.profileLevel")}</label><input class="f" id="prof-level" placeholder="${esc(t("settings.profileEx.level"))}" />
-        <label>${t("settings.profileDiet")}</label><input class="f" id="prof-diet" placeholder="${esc(t("settings.profileEx.diet"))}" />
-        <label>${t("settings.profileServings")}</label><input class="f" id="prof-servings" />
+        <label for="prof-level">${t("settings.profileLevel")}</label><input class="f" id="prof-level" placeholder="${esc(t("settings.profileEx.level"))}" />
+        <label for="prof-diet">${t("settings.profileDiet")}</label><input class="f" id="prof-diet" placeholder="${esc(t("settings.profileEx.diet"))}" />
+        <label for="prof-servings">${t("settings.profileServings")}</label><input class="f" id="prof-servings" />
         <div style="display:flex;gap:10px">
-          <div style="flex:1"><label>${t("settings.profileWeekday")}</label><input class="f" id="prof-weekday" /></div>
-          <div style="flex:1"><label>${t("settings.profileWeekend")}</label><input class="f" id="prof-weekend" placeholder="${esc(t("settings.profileEx.weekend"))}" /></div>
+          <div style="flex:1"><label for="prof-weekday">${t("settings.profileWeekday")}</label><input class="f" id="prof-weekday" /></div>
+          <div style="flex:1"><label for="prof-weekend">${t("settings.profileWeekend")}</label><input class="f" id="prof-weekend" placeholder="${esc(t("settings.profileEx.weekend"))}" /></div>
         </div>
-        <label>${t("settings.profileShopping")}</label><input class="f" id="prof-shopping" placeholder="${esc(t("settings.profileEx.shopping"))}" />
-        <label>${t("settings.profileEquipment")}</label><input class="f" id="prof-equipment" />
-        <label>${t("settings.profileSpices")}</label><textarea class="f" id="prof-spices" rows="2"></textarea>
-        <label>${t("settings.profileNotes")}</label><textarea class="f" id="prof-notes" rows="2" placeholder="${esc(t("settings.profileEx.notes"))}"></textarea>
+        <label for="prof-shopping">${t("settings.profileShopping")}</label><input class="f" id="prof-shopping" placeholder="${esc(t("settings.profileEx.shopping"))}" />
+        <label for="prof-equipment">${t("settings.profileEquipment")}</label><input class="f" id="prof-equipment" />
+        <label for="prof-spices">${t("settings.profileSpices")}</label><textarea class="f" id="prof-spices" rows="2"></textarea>
+        <label for="prof-notes">${t("settings.profileNotes")}</label><textarea class="f" id="prof-notes" rows="2" placeholder="${esc(t("settings.profileEx.notes"))}"></textarea>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
           <button class="btn-primary" id="prof-save">${t("settings.profileSave")}</button>
           <button class="btn-sec" id="prof-reset">${t("settings.profileReset")}</button>
         </div>
-        <p class="set-note" id="prof-status"></p>
+        <p class="set-note" id="prof-status" role="status"></p>
 `;
 
 const instructionsBody = () => `
         <p class="set-note">${t("settings.instrNote")}</p>
-        <textarea class="f" id="instr-text" rows="14" spellcheck="false" style="font-family:monospace;font-size:13px"></textarea>
+        <textarea class="f" id="instr-text" aria-label="${t("settings.instrHeading")}" rows="14" spellcheck="false" style="font-family:monospace;font-size:13px"></textarea>
         <label style="margin-top:10px">${t("settings.instrVarsHeading")}</label>
         <ul class="set-note" id="instr-vars" style="margin:0;padding-left:18px">
           ${TEMPLATE_VARIABLES.map((v) => `<li><code>${esc("{" + v + "}")}</code> — ${t("settings.instrVar." + v)}</li>`).join("")}
@@ -155,7 +155,7 @@ const instructionsBody = () => `
           <button class="btn-sec" id="instr-copy">${t("settings.instrCopy")}</button>
           <button class="btn-sec" id="instr-reset">${t("settings.instrReset")}</button>
         </div>
-        <p class="set-note" id="instr-status"></p>
+        <p class="set-note" id="instr-status" role="status"></p>
 `;
 
 export function renderAiSettings(container) {
@@ -204,7 +204,7 @@ export function renderAiSettings(container) {
               <button class="btn-sec" id="usage-copy">${t("settings.usageCopy")}</button>
               <button class="btn-sec btn-del" id="usage-clear">${t("settings.usageClear")}</button>
             </div>
-            <p class="set-note" id="usage-status"></p>
+            <p class="set-note" id="usage-status" role="status"></p>
           </details>
         </div>
       </div>
@@ -375,7 +375,7 @@ export function wireConnection(container, { onChange, onBusy } = {}) {
           <label for="set-key" class="set-label">${t("aiSet.keyLabel")}</label>
           <div style="display:flex;gap:8px">
             <input class="f" id="set-key" type="password" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1" />
-            <button type="button" class="btn-sec" id="key-toggle" aria-label="${esc(t("aiSet.show"))}" title="${esc(t("aiSet.show"))}">👁</button>
+            <button type="button" class="btn-sec" id="key-toggle" aria-pressed="false" aria-label="${esc(t("aiSet.show"))}" title="${esc(t("aiSet.show"))}">👁</button>
           </div>
           <div class="btn-row">
             <button class="btn-primary" id="key-save" type="submit">${t("aiSet.connect")}</button>
@@ -383,7 +383,10 @@ export function wireConnection(container, { onChange, onBusy } = {}) {
           </div>
         </form>`;
     const input = body.querySelector("#set-key");
-    body.querySelector("#key-toggle").onclick = () => { input.type = input.type === "password" ? "text" : "password"; };
+    body.querySelector("#key-toggle").onclick = (e) => {
+      input.type = input.type === "password" ? "text" : "password";
+      e.currentTarget.setAttribute("aria-pressed", String(input.type === "text"));
+    };
     const cancel = body.querySelector("#key-cancel");
     if (cancel) cancel.onclick = () => { status.textContent = ""; paint(); };
     body.querySelector("#key-form").onsubmit = (e) => { e.preventDefault(); connect(input, body.querySelector("#key-save")); };

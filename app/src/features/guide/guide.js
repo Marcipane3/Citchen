@@ -13,7 +13,7 @@ const FEATURES = ["cookbook", "capture", "cooking", "planner", "shopping", "lage
 export function renderGuide(container) {
   container.innerHTML = `
     ${appHeader({
-      left: `<button class="icon-btn" id="backBtn" title="${t("common.back")}">←</button>`,
+      left: `<button class="icon-btn" id="backBtn" aria-label="${t("common.back")}" title="${t("common.back")}">←</button>`,
       title: t("guide.title"),
       sub: `${t("guide.version", { v: APP_VERSION })} · ${t("guide.updated", { d: BUILD.slice(0, 10) })}`,
       source: "settings",
