@@ -215,7 +215,7 @@ export const DICT = {
   planner: {
     title: "Meal plan", subtitle: "Dinners, planned deterministically",
     newWeek: "♻ New week", makeShopping: "🛒 Create shopping list", aiWish: "✨ AI tweak",
-    leftovers: "🍱 Leftover days", noPlan: "No meal plan yet.<br>Tap “♻ New week” above.",
+    leftovers: "🍱 Leftover days", noPlan: "No meal plan yet.<br>Tap “♻ New week” for a suggested week, or swipe through dishes and pick your own.",
     noRecipe: "— no recipe —", leftoverOf: "🍱 Leftovers of {d}",
     lock: "Lock day", unlock: "Unlock", reroll: "Reroll", pick: "Pick from cookbook",
     cooked: "🍳 Cooked", cookedDone: "✓ Cooked", cookedFailed: "Couldn’t mark it as cooked: {e}",
@@ -227,6 +227,18 @@ export const DICT = {
     aiWishLocked: "Days you locked stay as they are.", aiWishGo: "✨ Adjust",
     aiThinking: "✨ Thinking…", aiBad: "The AI response wasn't usable — plan unchanged.",
     aiFailed: "AI tweak failed: {e}",
+  },
+  ideas: {
+    open: "🃏 Swipe through dishes", title: "What do you feel like?", filters: "Filter dishes", cards: "Suggested dishes",
+    all: "All", home: "✓ All at home", quick: "⏱ ≤ 30 min",
+    group: { legumes: "🫘 Legumes", fish: "🐟 Fish", eggs: "🥚 Eggs", cheese: "🧀 Cheese", meat: "🍗 Meat", vegetables: "🥦 Veg & grains" },
+    uses: "Uses up: {items}", missing: "To buy: {items}", more: "+{n} more", have: "✓ You have everything",
+    fav: "♥ One of your favourites", totry: "🆕 You haven’t tried this yet",
+    full: "Full recipe", cook: "👨‍🍳 Cook now", week: "🗓 This week",
+    pos: "{n} of {m}", next: "Show {n} others", again: "Start again from the top", none: "No dishes fit this filter.",
+    planned: "✓ {d}", plannedSay: "{name} is planned for {d}.", plannedInstead: "{name} is planned for {d}, instead of {old}.",
+    weekFull: "Every day left this week is taken. Start next week’s plan with this dish? It replaces the current plan.", nextWeek: "Start next week",
+    failed: "Couldn’t add it to the plan: {e}",
   },
   assistant: {
     title: "AI assistant", premiumSub: "Premium — your own API key",

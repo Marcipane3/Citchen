@@ -41,21 +41,33 @@ function cached(slot, inStock, index) {
 }
 
 /**
+ * Blick ins Lager je Rezept: (r) → { missing: [Namen], uses: [Namen aus dem Kühlschrank] }.
+ * null, solange niemand das Lager gepflegt hat.
+ */
+export function stockCheck({ pantry = [], fridge = [], index = null } = {}) {
+  if (isStockUntouched(pantry, fridge)) return null;
+  const missingNow = cached(0, getInStockNames(pantry, fridge), index);
+  const missingDry = cached(1, getInStockNames(pantry, []), index);
+  return (r) => {
+    const missing = missingNow(r);
+    return { missing, uses: fridge.length ? missingDry(r).filter((x) => !missing.includes(x)) : [] };
+  };
+}
+
+/**
  * Die besten Rezepte für jetzt: höchstens `MAX_MISSING` fehlen, wenigste zuerst; bei Gleichstand gewinnt,
  * was mehr aus dem Kühlschrank verbraucht, dann ♥, dann die Bewertung.
  * Rückgabe: { untouched, rows: [{ id, name, missing: [Namen] }] }
  */
 export function cookNow(recipes, { pantry = [], fridge = [], index = null } = {}) {
-  if (isStockUntouched(pantry, fridge)) return { untouched: true, rows: [] };
-  const missingNow = cached(0, getInStockNames(pantry, fridge), index);
-  const missingDry = cached(1, getInStockNames(pantry, []), index);
+  const check = stockCheck({ pantry, fridge, index });
+  if (!check) return { untouched: true, rows: [] };
   const hits = [];
   for (const r of recipes) {
     if (!r.ingredients?.length || NOT_A_MEAL.has(r.category)) continue;
-    const missing = missingNow(r);
+    const { missing, uses } = check(r);
     if (missing.length > MAX_MISSING) continue;
-    const fresh = fridge.length ? missingDry(r).length - missing.length : 0;
-    hits.push({ r, missing, fresh });
+    hits.push({ r, missing, fresh: uses.length });
   }
   hits.sort((a, b) => a.missing.length - b.missing.length || b.fresh - a.fresh
     || !!b.r.favorite - !!a.r.favorite || (b.r.rating || 0) - (a.r.rating || 0));

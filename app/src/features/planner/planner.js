@@ -11,10 +11,11 @@ import { getNutritionGoal } from "../../data/settings.js";
 import { esc, appHeader, wireHeader, buildLine, keepFocus, clickOnKey } from "../../ui/helpers.js";
 import { aiErrorText } from "../../ai/errorText.js";
 import { openSheet } from "../../ui/sheet.js";
-import { askText, showNotice } from "../../ui/dialog.js";
+import { askConfirm, askText, showNotice } from "../../ui/dialog.js";
 import { openDetail, markCooked } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
-import { generatePlan, carryLocks, planRecipeIds, mondayOf, weekNutrition, isDinner, MEAL_CATEGORIES } from "./logic.js";
+import { generatePlan, carryLocks, currentWeek, followingWeek, placeInWeek, planRecipeIds, mondayOf, weekNutrition, isDinner, MEAL_CATEGORIES } from "./logic.js";
+import { openDeck } from "./deck.js";
 import { addRecipesToList, showAddedSheet } from "../shopping/shopping.js";
 import { shortDate, t, tCat, tCuisine, tDay } from "../../i18n.js";
 
@@ -61,15 +62,50 @@ async function rememberPlan(plan) {
 
 async function regenerate({ keepLocks = true } = {}) {
   const avoid = await buildAvoidSet();
+  const monday = mondayOf(new Date());
+  const weekOf = PLAN && PLAN.weekOf > monday ? PLAN.weekOf : monday; // schon für die nächste Woche ausgesucht: dort weiter
   PLAN = generatePlan(state.recipes, {
-    weekOf: mondayOf(new Date()),
+    weekOf,
     avoidIds: avoid,
-    locked: keepLocks ? carryLocks(PLAN) : {},
+    locked: keepLocks ? carryLocks(PLAN, weekOf) : {},
     leftovers,
     seed: Date.now() & 0xffffffff,
   });
   savePlan();
   await rememberPlan(PLAN);
+}
+
+/**
+ * Ein gewischtes Gericht in den Plan. Der wird jedes Mal frisch gelesen: Von der Startseite aus war der Wochenplan
+ * vielleicht noch nie offen. Ist diese Woche kein Tag mehr frei, fragt die App, bevor sie die nächste beginnt.
+ */
+async function addToWeek(recipe) {
+  await loadPlan();
+  const today = new Date();
+  const taken = (d) => !!d.recipeId && isCooked(d);
+  let plan = structuredClone(currentWeek(PLAN, today)); // scheitert das Speichern, bleibt der angezeigte Plan, wie er war
+  let spot = placeInWeek(plan, recipe, today, taken);
+  if (!spot) {
+    if (!(await askConfirm(t("ideas.weekFull"), { ok: t("ideas.nextWeek") }))) return null;
+    plan = followingWeek(plan);
+    spot = placeInWeek(plan, recipe, today, taken);
+    if (!spot) return null; // auch dort alles festgehalten
+  }
+  await db.put("plans", { ...plan, id: PLAN_ID });
+  PLAN = plan;
+  await rememberPlan(PLAN);
+  const old = spot.replaced && getRecipe(spot.replaced);
+  return { day: spot.day, text: t(old ? "ideas.plannedInstead" : "ideas.plannedSay", { name: recipe.name, d: tDay(spot.day), old: old ? old.name : "" }) };
+}
+
+/** „Swipe through dishes“, vom Wochenplan und von der Startseite. onPlanned: Ansicht dahinter neu zeichnen. */
+export async function openIdeas({ onPlanned = () => {} } = {}) {
+  await loadPlan();
+  const plan = currentWeek(PLAN, new Date());
+  await openDeck({
+    plannedIds: planRecipeIds(plan), avoidIds: await buildAvoidSet(),
+    onWeek: async (recipe) => { const done = await addToWeek(recipe); if (done) onPlanned(); return done; },
+  });
 }
 
 async function rerollDay(day) {
@@ -138,6 +174,7 @@ export function renderPlanner(container) {
       extra: `
       <div class="plan-controls">
         <button class="btn-primary" id="genBtn">${t("planner.newWeek")}</button>
+        <button class="btn-sec" id="ideasBtn">${t("ideas.open")}</button>
         <button class="btn-sec" id="shopBtn">${t("planner.makeShopping")}</button>
         <button class="btn-sec" id="aiBtn" style="display:none">${t("planner.aiWish")}</button>
         <label class="check" style="margin:0"><input type="checkbox" id="leftoverChk" /> ${t("planner.leftovers")}</label>
@@ -167,6 +204,13 @@ export function renderPlanner(container) {
     await regenerate();
     btn.disabled = false;
     paintDays(container);
+  };
+
+  const ideasBtn = container.querySelector("#ideasBtn");
+  ideasBtn.onclick = async () => {
+    if (ideasBtn.disabled) return;
+    ideasBtn.disabled = true; // ein Doppeltipp öffnet ein Blatt, nicht zwei
+    try { await openIdeas({ onPlanned: () => paintDays(container) }); } finally { ideasBtn.disabled = false; }
   };
 
   container.querySelector("#shopBtn").onclick = async (e) => {
@@ -285,6 +329,7 @@ function paintDays(container) {
       const day = b.closest(".plan-day").dataset.day;
       const entry = PLAN.days.find((d) => d.day === day);
       entry.locked = !entry.locked;
+      delete entry.picked; // selbst gesperrt: gilt wie immer auch für die nächste Woche
       savePlan();
       paintDays(container);
     };
@@ -365,6 +410,7 @@ function openPicker(day, container) {
         entry.locked = true; // manuell gewählt = gesperrt
         delete entry.leftoverOf;
         delete entry.cooked;
+        delete entry.picked;
         savePlan();
         close();
         paintDays(container);
