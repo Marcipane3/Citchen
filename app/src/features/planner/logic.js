@@ -47,15 +47,27 @@ function seasonMatches(recipeSeason, current) {
   return false;
 }
 
-/** Montag der Woche eines Datums (ISO-Datum als String). */
+/** Wochentag eines Datums, Mo = 0. */
+export const weekdayIndex = (date) => (new Date(date).getDay() + 6) % 7;
+
+/** Montag der Woche eines Datums als JJJJ-MM-TT, nach der Uhr des Geräts (toISOString wäre nach Mitternacht noch der Vortag). */
 export function mondayOf(date) {
   const d = new Date(date);
-  const day = (d.getDay() + 6) % 7; // Mo=0
-  d.setDate(d.getDate() - day);
-  return d.toISOString().slice(0, 10);
+  d.setDate(d.getDate() - weekdayIndex(d));
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
 }
 
-function score(r, { slot, prevCuisine, cuisineCount, currentSeason, avoidIds }) {
+/** Gespeicherter Wochenbeginn. Bis v3.0-a2 stand hier der UTC-Tag, kurz nach Mitternacht also ein Sonntag: auf den nächsten Montag rücken. */
+export function snapToMonday(weekOf) {
+  const [y, m, d] = String(weekOf).split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  if (Number.isNaN(date.getTime())) return weekOf;
+  if (weekdayIndex(date) === 6) date.setDate(date.getDate() + 1);
+  return mondayOf(date);
+}
+
+/** Wie gut passt ein Gericht an diesen Tag (Zeit, Aufwand, Abwechslung, Saison, lange nicht gekocht)? */
+export function score(r, { slot, prevCuisine, cuisineCount, currentSeason, avoidIds }) {
   let s = 0;
   const mins = getTotalMinutes(r);
   if (slot === "alltag") {
@@ -161,16 +173,60 @@ export function generatePlan(recipes, {
 
 /**
  * Gesperrte Tage für „Neue Woche“: { "Mo": dayEntry, … }. Das Gericht bleibt, „gekocht“ nicht: der neue Plan beginnt
- * ungekocht (sonntags zählt mondayOf noch zur alten Woche). Reste-Tage sind nie echte Nutzer-Locks.
+ * ungekocht (sonntags zählt mondayOf noch zur alten Woche). Reste-Tage sind nie echte Nutzer-Locks. Eine gewischte
+ * Auswahl (`picked`) gilt nur für ihre Woche: Beginnt mit `weekOf` eine andere, kommt sie nicht mit.
  */
-export function carryLocks(plan) {
+export function carryLocks(plan, weekOf = plan && plan.weekOf) {
   const locked = {};
   for (const d of (plan && plan.days) || []) {
-    if (!d.locked || d.leftoverOf) continue;
+    if (!d.locked || d.leftoverOf || (d.picked && weekOf !== plan.weekOf)) continue;
     const { cooked, ...rest } = d;
     locked[d.day] = rest;
   }
   return locked;
+}
+
+/** Woche ohne Vorschläge: nur, was gesperrt mitkommt. */
+export function emptyWeek(weekOf, locked = {}, now = () => new Date().toISOString()) {
+  const days = DAYS.map((day, i) => (locked[day]
+    ? { ...locked[day], day, locked: true }
+    : { day, recipeId: null, slot: i < 5 ? "alltag" : "besonders" }));
+  return { id: "plan_" + weekOf, weekOf, days, createdAt: now() };
+}
+
+/** Plan für „diese Woche“: ein Plan aus einer früheren Woche wird durch eine leere ersetzt, ein kommender bleibt. */
+export function currentWeek(plan, today) {
+  const weekOf = mondayOf(today);
+  return plan && plan.weekOf >= weekOf ? plan : emptyWeek(weekOf, carryLocks(plan, weekOf));
+}
+
+/** Leere Woche nach der des Plans. */
+export function followingWeek(plan) {
+  const [y, m, d] = plan.weekOf.split("-").map(Number);
+  const weekOf = mondayOf(new Date(y, m - 1, d + 7));
+  return emptyWeek(weekOf, carryLocks(plan, weekOf));
+}
+
+/**
+ * Ein ausgesuchtes Gericht einplanen, ohne nach dem Tag zu fragen: ab heute der erste leere Tag, sonst der erste
+ * bloße Vorschlag. Gesperrtes, Gekochtes und Reste-Tage bleiben. Aufwändiges kommt möglichst aufs Wochenende, Schnelles
+ * auf einen Wochentag. Ändert `plan.days`. → { day, replaced: id | null } oder null, wenn kein Tag mehr frei ist.
+ */
+export function placeInWeek(plan, recipe, today, isTaken = (d) => !!d.cooked) {
+  const from = plan.weekOf === mondayOf(today) ? weekdayIndex(today) : 0;
+  const open = plan.days.filter((d) => DAYS.indexOf(d.day) >= from && !d.leftoverOf && !isTaken(d) && !(d.locked && d.recipeId));
+  const mins = getTotalMinutes(recipe);
+  const slot = recipe.effort === "besonders" || (mins !== null && mins > 60) ? "besonders" : "alltag";
+  const first = (list) => list.find((d) => d.slot === slot) || list[0];
+  const entry = first(open.filter((d) => !d.recipeId)) || first(open);
+  if (!entry) return null;
+  const replaced = entry.recipeId;
+  entry.recipeId = recipe.id;
+  entry.locked = true;
+  entry.picked = true;
+  // Reste gibt es vom neuen Gericht, nicht von dem, das gerade herausgefallen ist.
+  for (const d of plan.days) if (d.leftoverOf === entry.day) d.recipeId = recipe.id;
+  return { day: entry.day, replaced };
 }
 
 /**
@@ -192,6 +248,15 @@ export function weekNutrition(plan, estOf) {
 
 /** Taugt die Schätzung als „eine Portion Abendessen“? */
 export function isDinner(est) { return !!(est && !est.none && est.perServing && est.per !== "piece"); }
+
+/** Einen Tag neu besetzen (`fresh` = neuer Eintrag); alle anderen bleiben, auch leere. Reste-Tage folgen ihrem Kochtag. */
+export function replaceDay(plan, fresh) {
+  const days = plan.days.map((d) => {
+    if (d.day === fresh.day) return { ...fresh, locked: false };
+    return d.leftoverOf === fresh.day ? { ...d, recipeId: fresh.recipeId } : d;
+  });
+  return { ...plan, days };
+}
 
 /** Rezept-IDs eines Plans (für Rotation/Einkauf; Reste-Tage nicht doppelt). */
 export function planRecipeIds(plan, { unique = true } = {}) {

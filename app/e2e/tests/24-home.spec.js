@@ -44,12 +44,12 @@ test("#251: the last recipe scrolls clear of the bar", async ({ page }) => {
   expect(last.y + last.height).toBeLessThan((await page.locator("#cookBar").boundingBox()).y);
 });
 
-test("#251: new install shows only the link to Stock; with food at home up to 3 recipes, tap opens one", async ({ page }) => {
+test("#251: new install shows no recipes, only the links; with food at home up to 3 recipes, tap opens one", async ({ page }) => {
   await openApp(page);
   await waitForCookbook(page);
   await expect(now(page)).not.toHaveClass(/wait/);
   await expect(rows(page)).toHaveCount(0);
-  await expect(now(page)).toHaveText(/^\s*What can I cook now\?\s*Stock →\s*$/);
+  await expect(now(page)).toHaveText(/^\s*What can I cook now\?\s*Stock →\s*🃏 Swipe through dishes →\s*$/);
   await page.locator("#nowStock").click();
   await expect(page).toHaveURL(/#\/lager$/);
 

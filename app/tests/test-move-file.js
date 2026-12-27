@@ -66,7 +66,7 @@ function oldOrigin() {
       "koch.supabase": JSON.stringify({ url: "https://dev.supabase.co", key: "dev" }),
     },
     stores: {
-      plans: [{ id: "current", weekOf: "2026-11-16", createdAt: "2026-11-16T08:00:00Z", days: [{ day: "Mo", recipeId: "r01", slot: "alltag", locked: true, cooked: true }, { day: "Di", recipeId: null, slot: "alltag" }] }],
+      plans: [{ id: "current", weekOf: "2026-11-16", createdAt: "2026-11-16T08:00:00Z", days: [{ day: "Mo", recipeId: "r01", slot: "alltag", locked: true, cooked: true, picked: true }, { day: "Di", recipeId: null, slot: "alltag" }] }],
       lists: [{ id: "current", items: [item("li-1", "Milch", "2026-11-20T09:00:00Z")], updated: "2026-11-20T09:00:00Z" }],
       recipes: [{ id: "r01", name: "Rezept" }],
     },
@@ -97,6 +97,7 @@ test("#108 moveFile: Round-Trip — exportieren, leere neue Adresse importieren,
   assertDeepEqual(JSON.parse(n.L.get("kochv2_cookPortions")), { r01: 2 });
   assertEqual(n.S.get("plans").get("current").days[0].recipeId, "r01");
   assertEqual(n.S.get("plans").get("current").days[0].cooked, true, "ein gekochter Tag bleibt gekocht");
+  assertEqual(n.S.get("plans").get("current").days[0].picked, true, "eine gewischte Auswahl bleibt als solche erkennbar");
   assertEqual(n.S.get("lists").get("current").items[0].name, "Milch");
 });
 

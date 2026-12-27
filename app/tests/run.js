@@ -6,6 +6,7 @@ import "./test-migrate.js";
 import "./test-filter.js";
 import "./test-cooknow.js";
 import "./test-planner.js";
+import "./test-ideas.js";
 import "./test-shopping.js";
 import "./test-catalog-en.js";
 import "./test-ai.js";

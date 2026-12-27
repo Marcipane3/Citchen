@@ -15,6 +15,7 @@ import { esc, starsMini, metaBadges, hydrateHeroes, appHeader, wireHeader, build
 import { availableChips, chipLabel, filterRecipes, distinctValues, activeFilterCount, sortRecipes, SORTS } from "./filter.js";
 import { openDetail } from "./detail.js";
 import { openForm } from "./form.js";
+import { openIdeas } from "../planner/planner.js";
 import { cookNow, keyboardInset } from "./cooknow.js";
 import { getPantry, getFridge } from "../../data/lager.js";
 import { dailyCardHtml, wireDailyCard, dailyIsOld } from "../longevity/daily.js";
@@ -78,6 +79,8 @@ const nowHead = () => `
     <button class="now-stock" id="nowStock">${t("nav.lager")} →</button>
   </div>`;
 
+const ideasBtn = () => `<button class="now-ideas" id="nowIdeas">${t("ideas.open")} →</button>`;
+
 function nowBody({ untouched, rows }) {
   if (untouched) return "";
   if (!rows.length) return `<p class="now-none">${t("cookbook.now.none")}</p>`;
@@ -96,6 +99,7 @@ function showNow(container) {
 
 function wireNow(container) {
   container.querySelector("#nowStock").onclick = () => navigate("lager");
+  container.querySelector("#nowIdeas").onclick = () => openIdeas();
   container.querySelectorAll("[data-now]").forEach((b) => { b.onclick = () => openDetail(b.dataset.now); });
 }
 
@@ -107,7 +111,7 @@ async function paintNow(container) {
   if (!el.isConnected) return;
   nowHTML = nowBody(cookNow(state.recipes, { pantry, fridge, index }));
   el.classList.remove("wait");
-  el.innerHTML = nowHead() + nowHTML;
+  keepFocus(el, () => { el.innerHTML = nowHead() + nowHTML + ideasBtn(); });
   wireNow(container);
 }
 
@@ -287,7 +291,7 @@ function draw(container) {
   container.innerHTML = `
     ${appHeader({ icon: "🍳", title: t("cookbook.title"), sub: tn("cookbook.count", state.recipes.length), source: "cookbook" })}
     <main class="app-main cook-main">
-      <section class="card now-card${nowHTML || getItemIndex() ? "" : " wait"}" id="cookNow">${nowHead()}${nowHTML}</section>
+      <section class="card now-card${nowHTML || getItemIndex() ? "" : " wait"}" id="cookNow">${nowHead()}${nowHTML}${ideasBtn()}</section>
       ${dailyCardHtml()}
       <div id="cards"></div>
     </main>

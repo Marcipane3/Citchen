@@ -85,6 +85,7 @@ function planDay(x) {
   if (nonEmpty(x.leftoverOf, 10)) out.leftoverOf = x.leftoverOf;
   if (x.locked === true) out.locked = true;
   if (x.cooked === true) out.cooked = true;
+  if (x.picked === true) out.picked = true;
   return out;
 }
 
