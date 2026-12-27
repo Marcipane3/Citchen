@@ -5,6 +5,7 @@ import { FOOD_GROUPS } from "./foodGroup.js";
 export const LOG_KEY = "mealLog";
 export const TARGETS_KEY = "balanceTargets";
 export const MAX_MEALS = 400;
+const MAX_IMPORT = 2000;
 export const TARGET_MAX = 7;
 
 /** Abendessen pro Woche [min, max]. Unsere eigenen Startwerte, KEINE amtliche Empfehlung (so steht es auch in der Oberfläche). */
@@ -27,24 +28,31 @@ export function parseDay(day) {
 const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && dayString(parseDay(v)) === v;
 const isId = (v, max) => typeof v === "string" && v !== "" && v.length <= max;
 
-/** Eine gekochte Mahlzeit. Die id ist Tag + Rezept: dasselbe Kochen zählt so nur einmal, egal wo es angetippt wurde. */
-export const cookedMeal = (date, recipeId, group) => ({ id: `${date}|${recipeId}`, date, group, recipeId });
+/** Eine gekochte Mahlzeit. Die id ist Tag + Rezept: dasselbe Kochen zählt so nur einmal, egal wo es angetippt wurde. leftover: Rest für einen späteren Tag, beim Kochen vorab eingetragen. */
+export const cookedMeal = (date, recipeId, group, leftover = false) => ({ id: `${date}|${recipeId}`, date, group, recipeId, ...(leftover && { leftover }) });
 
-/** Beliebiger Wert → gültiger Eintrag { id, date, group | null, recipeId | null } oder undefined. */
+/** Beliebiger Wert → gültiger Eintrag { id, date, group | null, recipeId | null, leftover? } oder undefined. */
 export function cleanMeal(x) {
   if (!x || typeof x !== "object" || !isId(x.id, 160) || !isDay(x.date)) return undefined;
   const recipeId = isId(x.recipeId, 100) ? x.recipeId : null;
   const group = FOOD_GROUPS.includes(x.group) ? x.group : null;
-  return recipeId || group ? { id: x.id, date: x.date, group, recipeId } : undefined;
+  return recipeId || group ? { id: x.id, date: x.date, group, recipeId, ...(x.leftover === true && { leftover: true }) } : undefined;
 }
 
 export const cleanMeals = (v) => (Array.isArray(v) ? v : []).map(cleanMeal).filter(Boolean);
 
-/** Einträge aufnehmen: gleiche id nur einmal, nach Tag sortiert, die ältesten fallen über MAX_MEALS weg. */
+/** Einträge aufnehmen: gleiche id nur einmal (Gekochtes ersetzt den Rest von diesem Tag), nach Tag sortiert, die ältesten fallen über MAX_MEALS weg. */
 export function addMeals(log, meals) {
   const byId = new Map();
-  for (const m of [...cleanMeals(log), ...cleanMeals(meals)]) if (!byId.has(m.id)) byId.set(m.id, m);
+  for (const m of [...cleanMeals(log), ...cleanMeals(meals)]) if (!byId.has(m.id) || (byId.get(m.id).leftover && !m.leftover)) byId.set(m.id, m);
   return [...byId.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(-MAX_MEALS);
+}
+
+/** Protokoll aus einer Datei: höchstens MAX_IMPORT Einträge und nichts weit in der Zukunft, das sonst alles Neue verdrängte. */
+export function importedMeals(v, today = new Date()) {
+  if (!Array.isArray(v) || v.length > MAX_IMPORT) return undefined;
+  const latest = dayString(today, 14);
+  return addMeals([], cleanMeals(v).filter((m) => m.date <= latest));
 }
 
 /** Beliebige Eingabe → vollständige Ziele; ungültige Gruppen bekommen den Startwert, vertauschte Grenzen werden gedreht. */
@@ -62,22 +70,40 @@ export const weekDay = (weekOf, i) => dayString(parseDay(weekOf), i);
 
 /**
  * An welchem Tag wurde ein geplantes Gericht gegessen? Am geplanten, wenn der heute oder in den letzten sechs Tagen war
- * („Gekocht“ wird oft später angetippt), sonst heute. Reste-Tage danach zählen an ihrem eigenen Tag, also vorher nur als geplant.
+ * („Gekocht“ wird oft später angetippt), sonst heute; mit `now: true` („Heute gekocht“) immer heute. Danach kommen seine
+ * Reste-Tage: sie zählen an ihrem eigenen Tag, bis dahin nur als geplant.
  */
-export function mealDates(plan, day, today) {
+export function mealDates(plan, day, today, { now = false } = {}) {
+  const date = dayString(today);
+  if (!plan.weekOf) return [date];
   const at = (d) => weekDay(plan.weekOf, plan.days.indexOf(d));
-  const now = dayString(today);
   const entry = plan.days.find((d) => d.day === day);
   const planned = at(entry);
-  const eaten = planned <= now && planned >= dayString(today, -6) ? planned : now;
+  const eaten = !now && planned <= date && planned >= dayString(today, -6) ? planned : date;
   return [eaten, ...plan.days.filter((d) => d.leftoverOf === day && d.recipeId === entry.recipeId).map(at).filter((d) => d > eaten)];
 }
 
-/** Reste, die im Protokoll schon auf einen kommenden Tag geschrieben sind, fallen weg, wenn der Plan dieser Woche dort etwas anderes hat. */
+/** Vorab eingetragene Reste ab heute fallen weg, wenn der Plan dieser Woche an dem Tag etwas anderes hat. */
 export function dropMoved(log, plan, today) {
+  if (!plan.weekOf) return cleanMeals(log);
   const now = dayString(today), end = weekDay(plan.weekOf, 7);
   const still = new Set(plan.days.map((d, i) => (d.leftoverOf ? `${weekDay(plan.weekOf, i)}|${d.recipeId}` : "")));
-  return cleanMeals(log).filter((m) => m.date <= now || m.date < plan.weekOf || m.date >= end || still.has(m.id));
+  return cleanMeals(log).filter((m) => !m.leftover || m.date < now || m.date < plan.weekOf || m.date >= end || still.has(m.id));
+}
+
+/** Kochtage einer Woche, die noch offen sind. Ein Gericht, das außerhalb des Plans gekocht wurde, erledigt einen davon. */
+function openDays(plan, meals) {
+  const extra = new Map();
+  const add = (id, n) => extra.set(id, (extra.get(id) || 0) + n);
+  for (const m of meals) if (m.recipeId && !m.leftover) add(m.recipeId, 1);
+  const cooking = plan.days.filter((d) => d.recipeId && !d.leftoverOf);
+  for (const d of cooking) if (d.cooked) add(d.recipeId, -1);
+  return new Set(cooking.filter((d) => {
+    if (d.cooked) return false;
+    if (!(extra.get(d.recipeId) > 0)) return true;
+    add(d.recipeId, -1);
+    return false;
+  }));
 }
 
 /**
@@ -92,10 +118,10 @@ export function weekBalance({ weekOf, today, log, plan, groupOf }) {
     .map((m) => ({ ...m, group: m.group || groupOf(m.recipeId), planned: m.date > now }));
   for (const m of meals) if (m.group) groups[m.group][m.planned ? "planned" : "eaten"]++;
   if (plan && plan.weekOf === weekOf) {
-    const cooked = new Set(meals.map((m) => m.recipeId).filter(Boolean));
-    const done = new Set(plan.days.filter((d) => d.cooked).map((d) => d.day));
+    const open = openDays(plan, meals);
+    const cooked = new Set(plan.days.filter((d) => d.cooked).map((d) => d.day)); // deren Reste stehen schon im Protokoll
     plan.days.forEach((d, i) => {
-      if (!d.recipeId || weekDay(weekOf, i) < now || done.has(d.leftoverOf || d.day) || cooked.has(d.recipeId)) return;
+      if (!d.recipeId || weekDay(weekOf, i) < now || !(d.leftoverOf ? !cooked.has(d.leftoverOf) : open.has(d))) return;
       const group = groupOf(d.recipeId);
       if (group) groups[group].planned++;
     });

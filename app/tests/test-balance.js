@@ -59,7 +59,7 @@ test("mealDates: the planned day when ticked late, today when cooked early or fr
 test("leftovers: planned until their day comes, then eaten; gone if the plan puts something else there", () => {
   const p = plan({ Mi: { recipeId: "lentils", cooked: true }, Do: { recipeId: "lentils", leftoverOf: "Mi" } });
   assertDeepEqual(mealDates(p, "Mi", WED), ["2026-12-30", "2026-12-31"]);
-  const log = addMeals([], mealDates(p, "Mi", WED).map((d) => cookedMeal(d, "lentils", "legumes")));
+  const log = addMeals([], mealDates(p, "Mi", WED).map((d, i) => cookedMeal(d, "lentils", "legumes", i > 0)));
   assertDeepEqual(balance(log, p).groups.legumes, { eaten: 1, planned: 1 });
   assertDeepEqual(balance(log, p, new Date(2026, 11, 31, 20)).groups.legumes, { eaten: 2, planned: 0 });
   assertEqual(dropMoved(log, p, WED).length, 2);
@@ -68,6 +68,35 @@ test("leftovers: planned until their day comes, then eaten; gone if the plan put
   // Noch nicht gekocht: beide Tage nur geplant.
   const open = plan({ Mi: { recipeId: "lentils" }, Do: { recipeId: "lentils", leftoverOf: "Mi" } });
   assertDeepEqual(balance([], open).groups.legumes, { eaten: 0, planned: 2 });
+});
+
+test("leftovers replaced on their own day are gone; the same dish really cooked that day stays", () => {
+  const THU = new Date(2026, 11, 31, 18), p = plan({ Mi: { recipeId: "lentils", cooked: true }, Do: { recipeId: "steak" } });
+  const log = [cookedMeal("2026-12-30", "lentils", "legumes"), cookedMeal("2026-12-31", "lentils", "legumes", true)];
+  assertDeepEqual(dropMoved(log, p, THU).map((m) => m.date), ["2026-12-30"]);
+  const cooked = addMeals(log, [cookedMeal("2026-12-31", "lentils", "legumes")]);
+  assertEqual(cooked.length, 2);
+  assertEqual(dropMoved(cooked, p, THU).length, 2);
+});
+
+test("“Cooked today” on a planned day is today, whatever day was planned; a plan without a date works too", () => {
+  const p = plan({ Mo: { recipeId: "lentils" }, Di: { recipeId: "lentils", leftoverOf: "Mo" }, Do: { recipeId: "lentils", leftoverOf: "Mo" } });
+  assertDeepEqual(mealDates(p, "Mo", WED, { now: true }), ["2026-12-30", "2026-12-31"]);
+  assertDeepEqual(mealDates({ days: p.days }, "Mo", WED), ["2026-12-30"]);
+  assertDeepEqual(dropMoved([], { days: p.days }, WED), []);
+});
+
+test("balance: a dish planned twice stays planned once after the first; leftovers of a dish cooked elsewhere stay planned", () => {
+  const twice = plan({ Mo: { recipeId: "salmon", cooked: true }, Fr: { recipeId: "salmon" } });
+  assertDeepEqual(balance([cookedMeal("2026-12-28", "salmon", "fish")], twice).groups.fish, { eaten: 1, planned: 1 });
+  const rest = plan({ Mi: { recipeId: "lentils" }, Do: { recipeId: "lentils", leftoverOf: "Mi" } });
+  assertDeepEqual(balance([cookedMeal("2026-12-30", "lentils", "legumes")], rest).groups.legumes, { eaten: 1, planned: 1 });
+});
+
+test("move file: meals far in the future are dropped, so they can’t push out the real ones", () => {
+  const far = Array.from({ length: MAX_MEALS }, (_, i) => other("9999-12-31", "fish", "f" + i));
+  const { data } = parseMoveFile(JSON.stringify({ kind: "citchen-move", version: 1, data: { meals: [...far, other("2026-12-01", "meat", "a"), other("2026-12-01", "meat", "a")] } }));
+  assertDeepEqual(data.meals.map((m) => m.id), ["a"]);
 });
 
 test("a removed meal stays removed: the cooked day in the plan does not bring it back", () => {

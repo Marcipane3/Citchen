@@ -512,7 +512,7 @@ export const DICT = {
     spoken: "{group}: {eaten} eaten, {planned} planned, target {goal} a week",
     keyEaten: "eaten", keyPlanned: "planned", keyOpen: "room up to your target",
     add: "+ I ate something else", targets: "Change targets",
-    meals: "This week’s meals ({n})", noGroup: "Food group unknown", leftover: "leftovers, planned", remove: "Remove: {what}",
+    meals: "This week’s meals ({n})", noGroup: "Food group unknown", leftover: "leftovers", leftoverPlanned: "leftovers, planned", remove: "Remove: {what}",
     note: "“Cooked” in the meal plan and “Cooked today” in a recipe fill this in. A dish counts for the food that brings most of its protein. Only on this device.",
     addTitle: "What did you eat?", when: "Which day?", today: "Today",
     addNote: "One tap is enough. Pick what mattered most on the plate.",

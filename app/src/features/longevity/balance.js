@@ -34,7 +34,7 @@ function mealHtml(m, weekOf) {
   const recipe = m.recipeId && getRecipe(m.recipeId);
   const label = m.group ? groupLabel(m.group) : t("balance.noGroup");
   const what = recipe ? `${recipe.name} · ${label}` : label;
-  return `<li><span><b>${esc(day)}</b> ${esc(what)}${m.planned ? ` · ${t("balance.leftover")}` : ""}</span>
+  return `<li><span><b>${esc(day)}</b> ${esc(what)}${m.leftover ? ` · ${t(m.planned ? "balance.leftoverPlanned" : "balance.leftover")}` : ""}</span>
     <button class="icon-btn" data-remove="${esc(m.id)}" aria-label="${esc(t("balance.remove", { what: `${day}, ${what}` }))}">✕</button></li>`;
 }
 
@@ -61,7 +61,7 @@ export function mountBalance(box) {
         ${week.meals.length ? `<details class="bal-meals" ${listOpen ? "open" : ""}><summary>${t("balance.meals", { n: week.meals.length })}</summary>
           <ul>${week.meals.map((m) => mealHtml(m, weekOf)).join("")}</ul></details>` : ""}
         <p class="set-note">${t("balance.note")}</p>`;
-    }, "summary");
+    }, "#balAdd, summary");
     box.querySelector("#balAdd").onclick = () => openAdd(paint);
     box.querySelector("#balTargets").onclick = () => openTargets(targets, paint);
     const list = box.querySelector(".bal-meals");

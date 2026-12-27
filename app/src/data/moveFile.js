@@ -22,7 +22,7 @@ import { MAX_ENTRIES, parseLimit } from "../ai/usage.js";
 import { SORTS } from "../features/cookbook/filter.js";
 import { sanitizeItem } from "./listFile.js";
 import { GOAL_KEY, cleanGoal } from "./nutritionGoal.js";
-import { LOG_KEY, TARGETS_KEY, addMeals, cleanMeal, cleanTargets } from "./mealLog.js";
+import { LOG_KEY, TARGETS_KEY, addMeals, cleanTargets, importedMeals } from "./mealLog.js";
 import { adoptLegacy, mergeList, sameItems } from "../features/shopping/listMerge.js";
 
 export const MOVE_KIND = "citchen-move";
@@ -209,7 +209,7 @@ export const ENTRIES = Object.freeze([
   { name: "plan", section: "planner", src: { store: "plans", id: "current" }, check: plan },
   { name: "plannerRecent", section: "planner", src: { kv: "plannerRecent" }, check: strList(50, 100) },
   { name: "plannerLeftovers", section: "planner", src: { kv: "plannerLeftovers" }, check: (v) => (typeof v === "boolean" ? v : undefined) },
-  { name: "meals", section: "balance", src: { kv: LOG_KEY }, check: (v) => list(v, 2000, cleanMeal), merge: addMeals },
+  { name: "meals", section: "balance", src: { kv: LOG_KEY }, check: (v) => importedMeals(v), merge: addMeals },
   { name: "balanceTargets", section: "balance", src: { kv: TARGETS_KEY }, check: (v) => (isObj(v) ? cleanTargets(v) : undefined) },
   { name: "shoppingList", section: "shopping", src: { store: "lists", id: "current" }, check: shoppingList, merge: mergeShopping },
   { name: "shoppingLink", section: "shoppingLink", src: { kv: "listMeta" }, check: shoppingLink, same: sameLink, adapt: safeLink },

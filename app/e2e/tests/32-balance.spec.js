@@ -70,6 +70,7 @@ test("I ate something else: one tap for the chosen day, can be taken back, survi
   await expect(page.locator(".bal-meals li")).toHaveCount(1);
   await page.locator(".bal-meals [data-remove]").click();
   await expect.poll(() => counts(page, "fish")).toEqual([0, 0]);
+  await expect(page.locator("#balAdd")).toBeFocused();
   expect(await log(page)).toEqual([]);
 });
 

@@ -254,7 +254,7 @@ export function openDetail(id, { cook = markCooked } = {}) {
 
 /**
  * „Heute gekocht“: Monat und Zähler am Rezept (auch für den Wochenplan), dazu ein Eintrag im Ess-Protokoll (#321).
- * dates: an welchen Tagen gegessen, sonst heute. onStored wie bei updateRecipe.
+ * dates: der Tag, an dem es gegessen wurde (sonst heute), danach Tage mit Resten. onStored wie bei updateRecipe.
  */
 export function markCooked(id, { dates = [dayString(new Date())], onStored } = {}) {
   return updateRecipe(id, (x) => {
@@ -265,7 +265,7 @@ export function markCooked(id, { dates = [dayString(new Date())], onStored } = {
       const recipe = getRecipe(id);
       if (recipe && MEAL_CATEGORIES.includes(recipe.category)) {
         const group = foodGroup(recipe, getItemIndex());
-        logMeals(dates.map((date) => cookedMeal(date, id, group))).catch((e) => console.warn("Ess-Protokoll nicht gespeichert:", e));
+        logMeals(dates.map((date, i) => cookedMeal(date, id, group, i > 0))).catch((e) => console.warn("Ess-Protokoll nicht gespeichert:", e));
       }
       return onStored?.();
     },

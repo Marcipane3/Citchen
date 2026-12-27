@@ -346,7 +346,7 @@ function paintDays(container) {
     b.onclick = () => {
       const entry = PLAN.days.find((d) => d.day === b.closest(".plan-day").dataset.day);
       // „Heute gekocht“ im Rezept ist dasselbe Kochen wie „Gekocht“ am Tag; Reste-Tage und schon gekochte zählen wie im Kochbuch.
-      openDetail(b.dataset.open, { cook: (id) => (entry.leftoverOf || isCooked(entry) ? markCooked(id) : cookDay(entry)) });
+      openDetail(b.dataset.open, { cook: (id) => (entry.leftoverOf || isCooked(entry) ? markCooked(id) : cookDay(entry, { now: true })) });
     };
   });
   el.querySelectorAll(".pd-lock").forEach((b) => {
@@ -391,19 +391,20 @@ function paintCooked() {
 /**
  * „Gekocht“ am geplanten Tag: wie „Heute gekocht“ im Rezept, einmal pro Tag. Der Knopf reagiert sofort. Im Plan steht
  * der Tag erst, wenn das Rezept lokal gespeichert ist; das kann hinter einem laufenden Drive-Abgleich warten, und PLAN
- * kann bis dahin ein anderes Objekt sein. Deshalb wird der Tag über seinen Schlüssel gesucht.
+ * kann bis dahin ein anderes Objekt sein. Deshalb wird der Tag über seinen Schlüssel gesucht. now: heute gegessen, auch wenn ein anderer Tag geplant war.
  */
-async function cookDay(entry) {
+async function cookDay(entry, { now = false } = {}) {
   if (isCooked(entry)) return;
   const key = cookKey(entry);
   cooking.add(key);
   paintCooked();
   try {
     await markCooked(entry.recipeId, {
-      dates: mealDates(PLAN, entry.day, new Date()),
+      dates: mealDates(PLAN, entry.day, new Date(), { now }),
       onStored: () => {
         const day = PLAN && PLAN.days.find((d) => cookKey(d) === key);
-        if (day) { day.cooked = true; savePlan(); }
+        if (day) day.cooked = true;
+        savePlan(); // auch ohne den Tag: Reste eines inzwischen ersetzten Tags fallen dann wieder weg
       },
     });
   } finally {
