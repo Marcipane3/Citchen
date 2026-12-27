@@ -571,3 +571,189 @@ test("#290: the other window just used the new id that our twin (#49) gets → n
   await s.engine.sync(); await s.engine.sync();
   for (const names of [s.names(), s.driveNames()]) assertDeepEqual(names, ["Curry", "Import", "Meins", "Partner", "Suppe"]);
 });
+
+/* ---------- 4. Drive bestätigt ein Schreiben nie oder führt es erst später aus (#303) ---------- */
+
+const patch = (id, fields) => (list) => list.map((r) => (r.id === id ? { ...r, ...fields } : r));
+const without = (id) => (list) => list.filter((r) => r.id !== id);
+const EIGHT = [...START, ...["a", "b", "c", "d", "e", "f"].map((x) => recipe("s-" + x, "Rezept " + x))];
+/** Ein angemeldetes Fenster mit acht Rezepten. lose(fn): Drive speichert, die Antwort geht verloren. late(fn): kein
+ *  Schreiben kommt an → Funktion, die das erste davon nachträglich ausführt. partner(änderung): schreibt direkt auf Drive. */
+async function withDrive(fn) {
+  await withWindows({ signedIn: true }, async ({ one, two, box }) => {
+    await db.updateAll("recipes", () => clone(EIGHT));
+    await db.kvSet("recipesBase", clone(EIGHT));
+    box.file.recipes = clone(EIGHT);
+    const lost = async () => { throw new TypeError("Failed to fetch"); };
+    const lose = async (run) => { box.answer = lost; await run(); box.answer = async () => {}; };
+    const late = async (run) => {
+      const real = globalThis.fetch;
+      let body;
+      globalThis.fetch = (url, opts = {}) => { if (opts.method !== "PATCH") return real(url, opts); body ??= opts.body; return lost(); };
+      await run();
+      globalThis.fetch = real;
+      assert(body, "es wurde geschrieben");
+      return () => { box.file = JSON.parse(body); };
+    };
+    const partner = (change) => { box.file = { ...box.file, updated: new Date().toISOString(), recipes: change(clone(box.file.recipes)) }; };
+    /** Nach zwei Abgleichen: hier und auf Drive genau diese Rezepte; gibt sie zurück. */
+    const settled = async (...names) => {
+      await one.syncWithDrive(); await one.syncWithDrive();
+      const here = await db.getAll("recipes");
+      for (const list of [here, box.file.recipes]) assertDeepEqual(namesOf(list), names.sort());
+      assertEqual((await db.kvGet("collection")).dirty, false);
+      return here;
+    };
+    await fn({ one, two, box, lose, late, partner, settled });
+  });
+}
+const REST = EIGHT.slice(2).map((r) => r.name);
+const get = (list, id) => list.find((r) => r.id === id);
+
+test("#303: Drive carries out a given-up save late → recipes and edits saved since then stay", async () => {
+  await withDrive(async ({ one, two, late, settled }) => {
+    const arrive = await late(() => one.saveChange(patch("r1", { favorite: true })));
+    await two.saveChange(add(recipe("r3", "Lasagne")));
+    await two.saveChange((l) => patch("r2", { name: "Suppe neu" })(without("s-a")(l)));
+    arrive();
+    const list = await settled("Curry", "Suppe neu", "Lasagne", ...REST.filter((n) => n !== "Rezept a"));
+    assertEqual(get(list, "r1").favorite, true);
+  });
+});
+
+test("#303: … also what the partner had added, and what was deleted here since then", async () => {
+  await withDrive(async ({ one, late, partner, settled }) => {
+    partner((l) => [recipe("p1", "Partner 1"), recipe("p2", "Partner 2"), ...patch("s-b", { tips: "Partner" })(l)]);
+    const arrive = await late(() => one.saveChange(patch("r1", { favorite: true })));
+    await one.syncWithDrive();
+    await one.saveChange(without("p2"));
+    arrive();
+    const list = await settled("Curry", "Suppe", "Partner 1", ...REST);
+    assertEqual(get(list, "s-b").tips, "Partner");
+  });
+});
+
+test("#303: the answer to a save is lost → taking the edit back, or deleting the recipe, is not undone", async () => {
+  await withDrive(async ({ one, lose, settled }) => {
+    await lose(() => one.saveChange((l) => patch("r1", { favorite: true })(patch("r2", { tips: "x" })(l))));
+    await one.saveChange((l) => patch("r1", { favorite: false })(without("r2")(l)));
+    assertEqual(get(await settled("Curry", ...REST), "r1").favorite, false);
+  });
+});
+
+test("#303: the answer is lost in a save that also brought the partner's changes → they stay", async () => {
+  await withDrive(async ({ one, lose, partner, settled }) => {
+    partner((l) => [recipe("p1", "Partner 1"), ...patch("r2", { tips: "Partner" })(without("s-a")(l))]);
+    await lose(() => one.saveChange(patch("r1", { favorite: true })));
+    await one.saveChange(patch("r1", { favorite: false }));
+    const list = await settled("Curry", "Suppe", "Partner 1", ...REST.filter((n) => n !== "Rezept a"));
+    assertEqual(get(list, "r2").tips, "Partner");
+    assertEqual(get(list, "r1").favorite, false);
+  });
+});
+
+for (const [what, change, names] of [["edited", rename("r3", "Lasagne neu"), ["Lasagne neu"]], ["deleted", without("r3"), []]]) {
+  test(`#303: the answer to the very first upload is lost, then a recipe is ${what} → no copy, nothing comes back`, async () => {
+    await withDrive(async ({ one, box, settled }) => {
+      await db.kvSet("collection", { source: "snapshot", dirty: false, fileId: null });
+      const real = globalThis.fetch;
+      let file = null;
+      globalThis.fetch = async (url, opts = {}) => {
+        if (opts.method === "POST") { file = box.file = JSON.parse(await opts.body.get("file").text()); throw new TypeError("Failed to fetch"); }
+        if (String(url).includes(drive.KNOWN_FILE_ID)) return new Response("{}", { status: 404 });
+        if (String(url).includes("?q=")) return new Response(JSON.stringify({ files: file ? [{ id: "f1" }] : [] }));
+        return real(url, opts);
+      };
+      await one.saveChange(add(recipe("r3", "Lasagne")));
+      assert(file, "hochgeladen");
+      await one.saveChange(change);
+      await settled("Curry", "Suppe", ...REST, ...names);
+      globalThis.fetch = real;
+    });
+  });
+}
+
+for (const [what, change, mine] of [["left alone", (l) => l, ["Meins"]], ["edited", (l) => l.map((r) => (r.name === "Meins" ? { ...r, name: "Meins neu" } : r)), ["Meins neu"]], ["deleted", (l) => l.filter((r) => r.name !== "Meins"), []]]) {
+  for (const how of ["lose", "late"]) {
+    test(`#303: two recipes share an id (#49), the save is unconfirmed (${how}), ours is then ${what} → each exists once`, async () => {
+      await withDrive(async ({ one, settled, partner, ...d }) => {
+        partner(add(TWINS.partner));
+        const arrive = await d[how](() => one.saveChange(add(TWINS.mine)));
+        if (arrive) await one.syncWithDrive();
+        await one.saveChange(change);
+        if (arrive) arrive();
+        const list = await settled("Curry", "Suppe", "Partner", ...REST, ...mine);
+        assertDeepEqual(list.find((r) => r.name === "Partner").ingredients, ["partner"]);
+      });
+    });
+  }
+}
+
+test("#303: … also after a second lost answer", async () => {
+  await withDrive(async ({ one, lose, partner, settled }) => {
+    partner(add(TWINS.partner));
+    await lose(() => one.saveChange(add(TWINS.mine)));
+    await lose(() => one.saveChange((l) => l.map((r) => (r.name === "Meins" ? { ...r, tips: "x" } : r))));
+    await one.saveChange((l) => l.filter((r) => r.name !== "Meins"));
+    await settled("Curry", "Suppe", "Partner", ...REST);
+  });
+});
+
+test("#303: someone restores one of our old, never confirmed files in Drive days later → it is kept", async () => {
+  await withDrive(async ({ one, box, lose, partner, settled }) => {
+    await lose(() => one.saveChange(patch("r1", { tips: "x" })));
+    const old = clone(box.file);
+    partner(without("s-a"));
+    await one.syncWithDrive();
+    const real = Date.now;
+    Date.now = () => real() + 2 * 86_400_000;
+    try { box.file = old; await settled("Curry", "Suppe", ...REST); } finally { Date.now = real; }
+  });
+});
+
+test("#303: two given-up saves arrive one after the other → the partner's edit in the second stays", async () => {
+  await withDrive(async ({ one, late, partner, settled }) => {
+    const first = await late(() => one.saveChange(patch("r1", { tips: "x" })));
+    partner(patch("s-a", { tips: "Partner" }));
+    const second = await late(() => one.saveChange(patch("r2", { tips: "y" })));
+    first(); await one.syncWithDrive();
+    second();
+    const list = await settled("Curry", "Suppe", ...REST);
+    assertDeepEqual(["r1", "r2", "s-a"].map((id) => get(list, id).tips), ["x", "y", "Partner"]);
+  });
+});
+
+test("#303: the storage has no room for the record → the save still reaches Drive", async () => {
+  await withDrive(async ({ one, box }) => {
+    stores.get("kv").onPut = (row) => { if (row.key === "recipesWrites" && row.value.length) throw new Error("quota"); };
+    await one.saveChange(add(recipe("r3", "Lasagne")));
+    assert(namesOf(box.file.recipes).includes("Lasagne"));
+  });
+});
+
+test("#303: confirmed saves leave no record behind; unconfirmed ones are limited", async () => {
+  await withDrive(async ({ one, late }) => {
+    await one.saveChange(patch("r1", { tips: "a" }));
+    assertDeepEqual(await db.kvGet("recipesWrites"), []);
+    await late(async () => { for (let i = 0; i < 7; i++) { await one.saveChange(patch("r1", { tips: "b" + i })); await later(2); } });
+    assertEqual((await db.kvGet("recipesWrites")).length, 5);
+  });
+});
+
+test("#303: the phone slept during a request → the answer that is already there still counts", async () => {
+  await withWindows({ signedIn: true }, async () => withStall(30, async () => {
+    const real = Date.now;
+    globalThis.fetch = (_url, { signal }) => new Promise((ok, no) => { signal.addEventListener("abort", () => no(signal.reason)); setTimeout(() => ok(new Response('{"a":1}')), 45); });
+    try {
+      const reading = drive.readFile("f1");
+      Date.now = () => real() + 600_000;
+      assertDeepEqual(await reading, { a: 1 });
+      // Kommt jeder Timer zu spät (gedrosselter Tab), ist trotzdem irgendwann Schluss.
+      globalThis.fetch = (_url, { signal }) => new Promise((_, no) => signal.addEventListener("abort", () => no(signal.reason)));
+      let now = real();
+      Date.now = () => (now += 600_000);
+      const e = await Promise.race([drive.readFile("f1").catch((x) => x), later(1000)]);
+      assertEqual(e?.status, 0);
+    } finally { Date.now = real; }
+  }));
+});

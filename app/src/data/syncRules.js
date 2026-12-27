@@ -37,8 +37,9 @@ export const RECIPE_STATUS = Object.freeze({
  *   getBase() → recipes[] | null — letzter mit Drive geeinigter Stand
  *   getPendingBase?() · setPendingBase?(entries) — #90: Stand VOR dem Drive-Schreiben (settle räumt ihn weg);
  *     Einträge { recipe, minted } (#176) · getMinted?() → ids, die auf diesem Gerät vergeben wurden
- *   settle(fn, base) → recipes[] — atomar lesen + fn + ersetzen (#290: zweites
- *     Fenster) und dabei die Basis setzen: beides oder keins (#293)
+ *   getWrites?() · setWrites?(writes) — #303: unbestätigte Drive-Schreibvorgänge (siehe openWrites unten)
+ *   settle(fn, base, writes) → recipes[] — atomar lesen + fn + ersetzen (#290: zweites
+ *     Fenster) und dabei Basis und offene Schreibvorgänge setzen: alles oder nichts (#293)
  *   backup(recipes) — eine Sicherung des lokalen Stands vor dem Ersetzen
  * }
  * approveDrop({ count, total }) → bool — Rückfrage, bevor auffällig viele Rezepte lokal verschwinden
@@ -49,6 +50,11 @@ export const RECIPE_STATUS = Object.freeze({
  */
 export function recipeSync({ store, approveDrop = async () => false, onRetry = () => {}, starters = async () => null, backupGerman = async () => {} }) {
   const S = RECIPE_STATUS;
+  const getWrites = async () => (store.getWrites && await store.getWrites()) || [];
+  const addWrite = async (w) => {
+    try { if (store.setWrites) await store.setWrites([...await getWrites(), w].slice(-MAX_WRITES)); }
+    catch (e) { console.warn("Drive-Schreibvorgang nicht gemerkt:", e); } // Speicher voll: gerade dann soll Drive die Änderung bekommen
+  };
   return {
     initialStatus: "",
     syncing: S.syncing,
@@ -61,14 +67,17 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
             : S.offline),
 
     // Echter Erstlauf dieses Kontos: lokale Daten (meist der Snapshot) hochladen.
-    create: ({ local, meta, now, currentMeta }) => ({
-      content: toFileString({ updated: now, recipes: local }),
-      apply: async () => {
-        const recipes = await store.settle((cur) => cur, local);
-        const again = !sameStamp(await currentMeta(), meta); // #290: ein zweites Fenster hat inzwischen gespeichert
-        return { meta: settle(meta, now, { updated: now }), status: again ? S.savedPending : S.synced, result: { recipes }, after: again ? onRetry : undefined };
-      },
-    }),
+    create: async ({ local, meta, now, currentMeta }) => {
+      await addWrite({ updated: now, base: local, next: local, forked: [] });
+      return {
+        content: toFileString({ updated: now, recipes: local }),
+        apply: async () => {
+          const recipes = await store.settle((cur) => cur, local, openWrites(await getWrites(), [now]));
+          const again = !sameStamp(await currentMeta(), meta); // #290: ein zweites Fenster hat inzwischen gespeichert
+          return { meta: settle(meta, now, { updated: now }), status: again ? S.savedPending : S.synced, result: { recipes }, after: again ? onRetry : undefined };
+        },
+      };
+    },
 
     merge: async ({ local: stored, remote, meta, now, currentMeta }) => {
       // T2: kaputte Dateien gar nicht erst übernehmen (wirft RemoteRejected → lokale Daten bleiben).
@@ -77,12 +86,16 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
 
       // #197: dieselbe Umstellung auf beiden Seiten, dann erst vergleichen — sonst gälte sie als Bearbeitung.
       const map = await starters();
-      const local = toEnglishAll(stored, map), drive = toEnglishAll(collection.recipes, map);
+      const drive = toEnglishAll(collection.recipes, map);
+      // #303: Ist die Datei ein eigener Schreibvorgang, dessen Bestätigung fehlte (Antwort verloren oder verspätet
+      // ausgeführt)? Dann gilt der Stand, von dem er ausging, als Basis, nicht der zuletzt bestätigte.
+      const own = collection.updated ? (await getWrites()).find((w) => w.updated === collection.updated && !outdated(w)) : undefined;
+      const local = renameForks(toEnglishAll(stored, map), own ? own.forked : []);
 
       // T1: Basis bestimmen. Seit v2.15.1 gespeichert; davor (Umstieg) aus dem Zustand ableiten.
-      let base = await store.getBase();
+      let base = own ? own.base : await store.getBase();
       const hadBase = !!base;
-      let forked = [];
+      let forked = own ? own.forked : [];
       let prefer = "remote";
       let merged;
       if (!base && meta.source !== "drive" && !meta.dirty) {
@@ -98,7 +111,7 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
           .map((e) => (e && e.recipe ? { ...e, recipe: toEnglish(e.recipe, map) } : toEnglish(e, map)));
         const out = mergeRecipes({ base: alignBase(base, local, drive, map), local, remote: drive, prefer, pendingBase });
         merged = out.merged;
-        forked = out.forked;
+        forked = [...forked, ...out.forked];
         if (out.conflicts.length) console.info("Beidseitig geändert, feldweise zusammengeführt:", out.conflicts);
         if (out.forked.length) console.info("Gleiche id, anderes Rezept — lokales Rezept bekommt eine neue id:", out.forked);
         // T2: Drive-Datei würde viele Rezepte löschen → erst fragen, sonst nichts übernehmen.
@@ -117,6 +130,7 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
         const minted = new Set(store.getMinted ? await store.getMinted() : []);
         await store.setPendingBase(merged.filter((r) => localIds.has(r.id) && !remoteIds.has(r.id)).map((recipe) => ({ recipe, minted: minted.has(recipe.id) })));
       }
+      if (write) await addWrite({ updated: now, base: renameForks(local, forked), next: merged, forked });
       return {
         write: write ? toFileString({ updated: now, recipes: merged }) : null,
         beforeWrite: drive !== collection.recipes ? async (fileId) => {
@@ -145,16 +159,11 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
             moved = !sameCollection(cur, stored);
             if (moved) {
               // Beide Seiten so weit bringen, wie `merged` schon ist: neue ids (#49) und englische Starter (#197).
-              const to = new Map(forked.map((f) => [f.from, f.to]));
-              const renamed = (list) => list.map((r) => (to.has(r.id) ? { ...r, id: to.get(r.id) } : r));
-              // Hat das andere Fenster eine dieser neuen ids gerade selbst vergeben, bekommt sein Rezept eine freie.
-              const taken = new Set(to.values()), nextId = makeIdFactory([...cur, ...stored, ...merged].map((r) => r.id));
-              const free = cur.map((r) => (taken.has(r.id) ? { ...r, id: nextId() } : r));
-              const before = renamed(local), mine = renamed(toEnglishAll(free, map));
+              const before = renameForks(local, forked), mine = renameForks(toEnglishAll(cur, map), forked, [...stored, ...merged]);
               return mergeRecipes({ base: alignBase(before, mine, merged, map), local: mine, remote: merged }).merged;
             }
             return sameRecipes(merged, cur) ? cur : merged;
-          }, merged);
+          }, merged, openWrites(await getWrites(), [now, collection.updated], own));
           const again = moved || !sameStamp(await currentMeta(), meta);
           return {
             meta: settle(meta, now, { version: collection.version, updated: write ? now : (collection.updated || now) }, moved),
@@ -166,6 +175,29 @@ export function recipeSync({ store, approveDrop = async () => false, onRetry = (
       };
     },
   };
+}
+
+/**
+ * #303: Vor jedem Schreiben auf Drive wird { updated, base, next, forked } gemerkt: Stempel und Inhalt (next) der
+ * Datei und der lokale Stand, von dem sie ausging (base, eigene Zwillinge schon mit neuer id). Bestätigt oder
+ * wieder gelesen → weg. Die übrigen bleiben, denn Drive kann sie auch später noch ausführen (settled). Der lokale Stand
+ * enthält ab jetzt auch, was sie von Drive übernommen hatten → ihre Basis ist die Datei selbst. Ausnahme: gelesen wurde
+ * ein älterer eigener Schreibvorgang (own); was ein neuerer vom Partner mitbrachte, fehlt hier dann noch.
+ * Eine Stunde später führt Drive nichts mehr aus: steht die Datei dann wieder da, hat jemand sie dort wiederhergestellt.
+ */
+const MAX_WRITES = 5;
+const outdated = (w) => !!w.settled && Date.now() - Date.parse(w.updated) > 3_600_000;
+const openWrites = (writes, done, own) => writes.filter((w) => !done.includes(w.updated) && !outdated(w))
+  .map((w) => (own && w.updated > own.updated && !w.settled && !w.forked.length ? w : { ...w, base: w.next, forked: [], settled: true }));
+
+/** Eigene Zwillinge (#49) auf ihre neue id umstellen. Hat ein anderes Rezept diese id inzwischen, bekommt es eine freie. */
+function renameForks(list, forked, others = []) {
+  if (!forked.length) return list;
+  const to = new Map(forked.map((f) => [f.from, f.to])), taken = new Set(to.values());
+  const nextId = makeIdFactory([...list, ...others].map((r) => r.id));
+  // Schon umgestellt (die alte id gibt es hier nicht mehr) → die neue gehört dem Zwilling.
+  const has = new Set(list.map((r) => r.id)), clash = new Set(forked.filter((f) => has.has(f.from) && has.has(f.to)).map((f) => f.to));
+  return list.map((r) => (to.has(r.id) ? { ...r, id: to.get(r.id) } : taken.has(r.id) && clash.has(r.id) ? { ...r, id: nextId() } : r));
 }
 
 const sameStamp = (a, b) => (a.updated || "") === (b.updated || "");
