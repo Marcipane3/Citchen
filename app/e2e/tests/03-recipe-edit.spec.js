@@ -107,7 +107,8 @@ test("editing a recipe with a free-text line keeps the line unchanged", async ({
   let form = await sheet(page);
   await fillForm(form, { name, ingredients: lines });
   await form.locator(".save-btn").click();
-  const saved = (await idb(page, "recipes")).find((r) => r.name === name);
+  let saved;
+  await expect.poll(async () => (saved = (await idb(page, "recipes")).find((r) => r.name === name))).toBeTruthy(); // Speichern läuft noch
 
   const detail = await openRecipe(page, name);
   await detail.locator(".edit").click();

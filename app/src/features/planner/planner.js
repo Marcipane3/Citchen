@@ -2,17 +2,19 @@
 // Tag sperren / neu würfeln / manuell wählen, Reste-Tage, "Einkaufsliste erstellen".
 // Persistenz: 'plans' (id "current") + kv 'plannerRecent' (Rotation über Wochen).
 
-import { state, getRecipe, getStoredRecipe, getItemIndex } from "../../store.js";
+import { state, getRecipe, getStoredRecipe, getItemIndex, onState } from "../../store.js";
 import * as db from "../../data/db.js";
 import { getTotalMinutes } from "../../data/derive.js";
-import { estimateNutrition } from "../../data/nutrition.js";
+import { estimateNutrition, formatKcal } from "../../data/nutrition.js";
+import { goalShare } from "../../data/nutritionGoal.js";
+import { getNutritionGoal } from "../../data/settings.js";
 import { esc, appHeader, wireHeader, buildLine } from "../../ui/helpers.js";
 import { aiErrorText } from "../../ai/errorText.js";
 import { openSheet } from "../../ui/sheet.js";
 import { askText, showNotice } from "../../ui/dialog.js";
 import { openDetail, markCooked } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
-import { generatePlan, carryLocks, planRecipeIds, mondayOf, MEAL_CATEGORIES } from "./logic.js";
+import { generatePlan, carryLocks, planRecipeIds, mondayOf, weekNutrition, isDinner, MEAL_CATEGORIES } from "./logic.js";
 import { addRecipesToList, showAddedSheet } from "../shopping/shopping.js";
 import { shortDate, t, tCat, tCuisine, tDay } from "../../i18n.js";
 
@@ -21,12 +23,14 @@ const RECENT_KEY = "plannerRecent";
 
 let PLAN = null;
 let leftovers = false;
+let goal = null; // Ernährungsziel, bei jedem Öffnen neu gelesen
 const cooking = new Set(); // „Gekocht“ getippt, Rezept noch nicht gespeichert (cookKey)
 let unsentWish = ""; // Wunsch einer gescheiterten KI-Anfrage: steht beim nächsten Versuch wieder im Feld
 
 async function loadPlan() {
   PLAN = await db.get("plans", PLAN_ID) || null;
   leftovers = await db.kvGet("plannerLeftovers", false);
+  goal = await getNutritionGoal();
 }
 function savePlan() {
   if (PLAN) db.put("plans", { ...PLAN, id: PLAN_ID }).catch(() => {});
@@ -110,7 +114,7 @@ function dayCardHTML(entry, idx) {
       ${r ? `
         <button class="pd-recipe" data-open="${esc(r.id)}">
           <span class="pd-name">${esc(r.name)}</span>
-          <span class="pd-meta">${mins ? `⏱ ${mins} min` : ""}${r.cuisine ? ` · ${esc(tCuisine(r.cuisine))}` : ""}${r.mealPrep ? " · 🍱" : ""}</span>
+          <span class="pd-meta">${mins ? `⏱ ${mins} min` : ""}${r.cuisine ? ` · ${esc(tCuisine(r.cuisine))}` : ""}${r.mealPrep ? " · 🍱" : ""}<span class="pd-kcal"></span></span>
         </button>` : `<p class="pd-empty">${t("planner.noRecipe")}</p>`}
       ${entry.leftoverOf ? "" : `
       <div class="pd-actions">
@@ -139,6 +143,7 @@ export function renderPlanner(container) {
       </div>`,
     })}
     <main class="app-main">
+      <div id="plan-week" class="plan-week" hidden></div>
       <div id="plan-days"><p class="empty">…</p></div>
     </main>
     ${buildLine()}
@@ -227,6 +232,34 @@ export function renderPlanner(container) {
       }
     };
   });
+
+  // Zutaten-Stamm nachgeladen oder Rezept geändert: nur die Zahlen neu, die Karten bleiben unter dem Finger stehen.
+  return onState(() => paintNutrition(container));
+}
+
+const estimate = (id) => estimateNutrition(getRecipe(id), getItemIndex());
+
+/** Kalorien an jedem Tag und die Zeile zur Woche: eine Portion pro Essen, mit Ziel auch der Anteil am Tag. */
+function paintNutrition(container) {
+  const box = container.querySelector("#plan-week");
+  if (!box || !PLAN) return;
+  container.querySelectorAll(".plan-day").forEach((card) => {
+    const span = card.querySelector(".pd-kcal");
+    const entry = PLAN.days.find((d) => d.day === card.dataset.day);
+    if (!span || !entry) return;
+    const est = estimate(entry.recipeId);
+    span.textContent = isDinner(est) ? ` · ${formatKcal(est)}` : "";
+  });
+  const week = weekNutrition(PLAN, estimate);
+  box.hidden = !week;
+  if (!week) return;
+  const kcal = (v) => formatKcal({ perServing: { kcal: v }, approx: week.approx });
+  const share = goalShare({ perServing: week.average }, goal);
+  const parts = share ? ["kcal", "protein"].filter((k) => share[k] !== null).map((k) => t("detail.nut.share." + k, { n: (week.approx ? "≈ " : "") + share[k] })) : [];
+  box.innerHTML = `
+    <p class="pw-main"><b>${esc(kcal(week.total.kcal))}</b> ${esc(t("planner.weekKcal", { v: kcal(week.average.kcal) }))}</p>
+    ${parts.length ? `<p>${esc(t("planner.weekGoal", { v: parts.join(` ${t("detail.nut.and")} `) }))}</p>` : ""}
+    <p>${esc(week.counted < week.planned ? t("planner.weekPartial", { n: week.counted, m: week.planned }) : t("planner.weekNote"))}</p>`;
 }
 
 function paintDays(container) {
@@ -237,6 +270,7 @@ function paintDays(container) {
     return;
   }
   el.innerHTML = PLAN.days.map((d, i) => dayCardHTML(d, i)).join("");
+  paintNutrition(container);
 
   el.querySelectorAll(".pd-recipe").forEach((b) => {
     b.onclick = () => {
