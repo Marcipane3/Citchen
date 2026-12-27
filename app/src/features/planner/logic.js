@@ -258,10 +258,11 @@ export function replaceDay(plan, fresh) {
   return { ...plan, days };
 }
 
-/** Wie viele Essen muss jedes Rezept des Plans hergeben? Reste-Tage und Wiederholungen zählen mit. → { [id]: Anzahl } */
+/** Wie viele Essen muss jedes Rezept des Plans hergeben? Reste-Tage und Wiederholungen zählen mit, schon Gekochtes nicht. → { [id]: Anzahl } */
 export function mealsPerRecipe(plan) {
+  const cooked = new Set(plan.days.filter((d) => d.cooked).map((d) => d.day));
   const out = {};
-  for (const d of plan.days || []) if (d.recipeId) out[d.recipeId] = (out[d.recipeId] || 0) + 1;
+  for (const d of plan.days) if (d.recipeId && !cooked.has(d.leftoverOf || d.day)) out[d.recipeId] = (out[d.recipeId] || 0) + 1;
   return out;
 }
 

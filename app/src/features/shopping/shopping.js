@@ -18,6 +18,7 @@ import {
 } from "./logic.js";
 import { getRecipe, getItemIndex } from "../../store.js";
 import { getHousehold, householdFactor, portionsOf } from "../../data/household.js";
+import { mealsToCook } from "../planner/logic.js";
 import { servingsText } from "../settings/household.js";
 import { getStaples } from "../../data/settings.js";
 import { getInStock, updateFridge } from "../../data/lager.js";
@@ -172,19 +173,23 @@ export async function addItemsToList(newItems) {
 export async function addRecipesToList(recipes, { plan = false, meals = {} } = {}) {
   const [staples, inStock] = await Promise.all([getStaples(), getInStock()]);
   const portions = portionsOf(getHousehold());
+  if (portions && !plan) { // aus dem Rezept: hat es im Wochenplan Reste-Tage, reicht es auch für die (wie im Kochmodus)
+    const week = await db.get("plans", "current").catch(() => null);
+    meals = Object.fromEntries(recipes.map((r) => [r.id, mealsToCook(week, r.id, new Date())]));
+  }
   const factors = recipes.map((r) => [r, householdFactor(r, portions, meals[r.id])]);
   const factorById = Object.fromEntries(factors.filter(([, f]) => f).map(([r, f]) => [r.id, f]));
   const res = aggregateIngredients(recipes, { staples, inStock, factorById, index: getItemIndex() });
-  if (portions) res.household = { portions, asWritten: factors.filter(([, f]) => !f).map(([r]) => r.name), repeated: recipes.some((r) => factorById[r.id] && meals[r.id] > 1) };
+  if (portions) res.household = { portions, scaled: Object.keys(factorById).length > 0, asWritten: factors.filter(([, f]) => !f).map(([r]) => r.name), repeated: recipes.some((r) => factorById[r.id] && meals[r.id] > 1) };
   if (plan) for (const it of res.items) it.plan = true; // T9: Herkunft „Wochenplan“
   const done = res.items.length ? await addItemsToList(res.items) : { lines: [], undo: async () => {} };
   return { ...res, ...done };
 }
 
 /** Für wie viele die Mengen gerechnet sind, und welche Rezepte so bleiben, wie sie dastehen. */
-function householdText({ portions, asWritten, repeated }) {
+function householdText({ portions, scaled, asWritten, repeated }) {
   return [
-    t("household.list", { n: servingsText(portions) }),
+    scaled ? t("household.list", { n: servingsText(portions) }) : "",
     repeated ? t("household.leftovers") : "",
     asWritten.length ? t("household.asWritten", { names: asWritten.join(", ") }) : "",
   ].filter(Boolean).join(" ");

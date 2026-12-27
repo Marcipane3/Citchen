@@ -515,7 +515,7 @@ export const DICT = {
     failed: "Couldn’t save that: {e}",
     servings_one: "{n} serving", servings_other: "{n} servings",
     list: "👥 For your household: {n} a meal.", leftovers: "Leftover days and repeated dishes are included.",
-    asWritten: "As written, because the recipe names no servings: {names}.",
+    asWritten: "As written, because they aren’t counted in servings: {names}.",
     cooking: "for your household",
   },
   balance: {

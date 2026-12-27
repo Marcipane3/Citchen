@@ -7,11 +7,11 @@ import { getRecipe } from "../../store.js";
 import { askConfirm, askNumber } from "../../ui/dialog.js";
 import { ingredientIcons } from "../../data/catalog.js";
 import * as db from "../../data/db.js";
-import { parseMinutes, parseTipps, hasStructuredTipps, scaleIngredient, parseServings } from "../../data/derive.js";
+import { parseMinutes, parseTipps, hasStructuredTipps, scaleLine, parseServings } from "../../data/derive.js";
 import { esc, clickOnKey, keepFocus } from "../../ui/helpers.js";
 import { navigate } from "../../router.js";
 import { t, tn } from "../../i18n.js";
-import { getHousehold, householdFactor, portionsOf } from "../../data/household.js";
+import { getHousehold, householdFactor, portionsOf, portionsText } from "../../data/household.js";
 import { mealsToCook } from "../planner/logic.js";
 import { getFactor, setFactor, startFor } from "./portions.js";
 import { createTimers } from "./timers.js";
@@ -60,9 +60,15 @@ export function renderCook(container, id) {
   // target = Ziel-Portionen (wenn Basis bekannt), factor = Portions-Faktor
   // Ohne eigene Wahl gilt der Haushalt (#322), ohne Haushalt das Rezept, wie es dasteht.
   const portions = portionsOf(getHousehold());
-  let usual = householdFactor(r, portions) || 1;
+  // Dessen Menge ist exakt die der Einkaufsliste („2¼“), erst beim Tippen auf −/+ wird sie ganz.
+  let usual = 1;
+  const standard = (meals) => {
+    usual = householdFactor(r, portions, meals) || 1;
+    return usual === 1 ? startFor(baseServings, 1) : { target: portions * meals, factor: usual };
+  };
   let chosen = getFactor(id);
-  let { target, factor } = startFor(baseServings, chosen ?? usual);
+  let { target, factor } = standard(1);
+  if (chosen !== null) ({ target, factor } = startFor(baseServings, chosen));
   // QW-8: Timer-Zustand lebt außerhalb des DOM (timers.js) — paint() darf ihn nicht anfassen.
   const timers = createTimers();
   let ticker = null; // ein Intervall für alle Timer; läuft nur, solange einer läuft
@@ -97,9 +103,9 @@ export function renderCook(container, id) {
   // Hängen im Wochenplan Reste-Tage an diesem Gericht, kocht der Haushalt gleich für sie mit (so rechnet auch die Einkaufsliste).
   if (portions) db.get("plans", "current").then((plan) => {
     const before = usual;
-    usual = householdFactor(r, portions, mealsToCook(plan, id, new Date())) || 1;
+    const start = standard(mealsToCook(plan, id, new Date()));
     if (chosen !== null || usual === before) return;
-    ({ target, factor } = startFor(baseServings, usual));
+    ({ target, factor } = start);
     paint();
   }).catch(() => {});
 
@@ -204,7 +210,7 @@ export function renderCook(container, id) {
   function scalerHTML() {
     if (!ings.length) return "";
     const display = baseServings !== null
-      ? tn("cooking.portion", target)
+      ? tn("cooking.portion", target <= 1 ? 1 : target, { n: portionsText(target) })
       : `×${factor}`;
     return `<div class="scaler">
       <span class="lbl">${t("cooking.portions")}</span>
@@ -219,7 +225,7 @@ export function renderCook(container, id) {
     if (!ings.length) return "";
     return `<div class="cook-sec foldhead" data-fold="ing" role="button" tabindex="0" aria-expanded="${ingOpen}">${t("cooking.ingredients")} <span class="chev" aria-hidden="true">${ingOpen ? "▾" : "▸"}</span></div>
       <div class="foldbody-ing"${ingOpen ? "" : ' style="display:none"'}>
-        ${ings.map((txt, idx) => `<div class="cook-ing ${prog.ings[idx] ? "done" : ""}" data-ing="${idx}" role="checkbox" tabindex="0" aria-checked="${!!prog.ings[idx]}"><span class="tick"></span><span class="ing-ic" aria-hidden="true">${ingIcons[idx] || "·"}</span><span>${esc(factor !== 1 ? scaleIngredient(txt, factor) : txt)}</span></div>`).join("")}
+        ${ings.map((txt, idx) => `<div class="cook-ing ${prog.ings[idx] ? "done" : ""}" data-ing="${idx}" role="checkbox" tabindex="0" aria-checked="${!!prog.ings[idx]}"><span class="tick"></span><span class="ing-ic" aria-hidden="true">${ingIcons[idx] || "·"}</span><span>${esc(factor !== 1 ? scaleLine(txt, factor) : txt)}</span></div>`).join("")}
       </div>`;
   }
 
@@ -318,7 +324,7 @@ export function renderCook(container, id) {
     view.querySelectorAll("[data-scale]").forEach((b) => {
       b.onclick = () => {
         if (baseServings !== null) {
-          target = Math.max(1, Math.min(24, target + (b.dataset.scale === "+" ? 1 : -1)));
+          target = Math.max(1, Math.min(24, b.dataset.scale === "+" ? Math.floor(target) + 1 : Math.ceil(target) - 1));
           factor = target / baseServings;
         } else {
           const stepsF = [0.5, 1, 1.5, 2, 3, 4];
@@ -328,7 +334,7 @@ export function renderCook(container, id) {
           factor = stepsF[i];
         }
         chosen = factor;
-        setFactor(id, factor, { usual: startFor(baseServings, usual).factor }); // der übliche entfernt den gemerkten Wert
+        setFactor(id, factor, { usual }); // der übliche entfernt den gemerkten Wert
         paint();
       };
     });

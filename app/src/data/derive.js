@@ -178,7 +178,7 @@ export function parseIngredient(raw) {
   let s = raw.replace(/🛒/g, "").trim();
 
   // Gruppen-Prefix "Teig: 300g Mehl"
-  const g = s.match(/^([A-ZÄÖÜ][\wÄÖÜäöüß-]{1,20}):\s+(.*)$/);
+  const g = s.match(/^(\p{Lu}[\p{L}\d_-]{1,20}):\s+(.*)$/u);
   if (g) { out.group = g[1]; s = g[2]; }
 
   // Menge (inkl. Bereich "12–15", Bruch "½", Komma "1,5")
@@ -224,7 +224,7 @@ function fmtAmount(n, { metric = false } = {}) {
  */
 export function scaleIngredient(raw, factor) {
   const p = parseIngredient(raw);
-  if (p.amount === null) return raw;
+  if (p.amount === null || /^(?:%|-\p{L})/u.test(p.item)) return raw; // „70% chocolate“, „7-spice“: keine Menge
   const metric = p.unit !== null && METRIC_UNITS.test(p.unit);
   const lead = fmtAmount(p.amount * factor, { metric }) +
     (p.amountHigh !== null ? "–" + fmtAmount(p.amountHigh * factor, { metric }) : "");
@@ -234,6 +234,22 @@ export function scaleIngredient(raw, factor) {
   // 🛒 stand evtl. mitten im String — wir hängen ihn normiert ans Ende (Konvention laut SCHEMA.md)
   const item = p.item ? " " + p.item : "";
   return `${groupPart}${lead}${unitPart}${item}${buyPart}`.replace(/\s+/g, " ").trim();
+}
+
+// „, 1 egg“, „ and 2 tbsp water“, „ or 2 shallots“: hier beginnt die nächste Menge. Nicht in Klammern.
+const NEXT_AMOUNT = /(\s*,\s+|\s+(?:and|und|or|oder|plus)\s+|\s*[+&]\s*)(?=[\d½¼¾⅓⅔⅛])(?![^(]*\))/iu;
+const LINE_PREFIX = /^[^\d:,()½¼¾⅓⅔⅛]{2,40}:\s+(?=[\d½¼¾⅓⅔⅛])/u;
+const SIZE_NOTE = /^[^\p{L}°%]*(?:cm|mm|inch(?:es)?|min(?:utes?|uten)?|days?|hours?|°)(?!\p{L})/iu;
+
+/** Eine ganze Zeile zum Anzeigen skalieren, auch mit mehreren Mengen: „Dough: 125g flour, 125g butter, 1 egg“. */
+export function scaleLine(raw, factor) {
+  const prefix = (raw.match(LINE_PREFIX) || [""])[0];
+  return prefix + raw.slice(prefix.length).split(NEXT_AMOUNT)
+    .map((x, i) => {
+      if (i % 2 || (i && SIZE_NOTE.test(x))) return x;
+      const cart = (x + " 🛒").indexOf(" 🛒"); // die Marke bleibt an ihrer Zutat
+      return scaleIngredient(x.slice(0, cart), factor) + x.slice(cart);
+    }).join("");
 }
 
 /**

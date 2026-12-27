@@ -3,6 +3,7 @@ import { test, assertEqual, assertDeepEqual } from "./runner.js";
 import { HOUSEHOLD_KEY, cleanHousehold, getHousehold, householdFactor, portionsOf, portionsText, setHousehold } from "../src/data/household.js";
 import { aggregateIngredients } from "../src/features/shopping/logic.js";
 import { getFactor, setFactor } from "../src/features/cooking/portions.js";
+import { scaleLine } from "../src/data/derive.js";
 import { mealsPerRecipe, mealsToCook } from "../src/features/planner/logic.js";
 import { buildMoveFile, parseMoveFile } from "../src/data/moveFile.js";
 import { buildSystemPrompt } from "../src/ai/prompts.js";
@@ -31,6 +32,25 @@ test("household: whole things are rounded up only after adding up, weights and s
   assertDeepEqual(items.map((x) => x.amount), [1, 1, 1.5, 125]);
   // Ohne Umrechnen bleibt „½“ aus dem Rezept, wie es ist.
   assertEqual(aggregateIngredients([rec("c", "4", "½ cucumber 🛒")], { staples: [] }).items[0].amount, 0.5);
+});
+
+test("household: odd fractions become shoppable amounts", () => {
+  const r = rec("x", "4", "1 tsp cumin 🛒", "3 tbsp tahini 🛒", "1 pinch saffron 🛒", "125g feta 🛒", "3 cloves garlic 🛒");
+  assertDeepEqual(aggregateIngredients([r], { staples: [], factorById: { x: 0.375 } }).items.map((x) => x.amount), [0.5, 1.25, 1, 47, 2]);
+});
+
+test("cooking mode: every amount in a line is scaled, sizes and notes are not", () => {
+  const half = (line) => scaleLine(line, 0.5);
+  assertEqual(half("Dough: 125g flour, 125g butter (cold), 1 egg, 2 tbsp cold water"), "Dough: 62.5g flour, 62.5g butter (cold), ½ egg, 1 tbsp cold water");
+  assertEqual(half("Béchamel: 50g butter, 50g flour, 600ml milk"), "Béchamel: 25g butter, 25g flour, 300ml milk");
+  assertEqual(half("150g button mushrooms 🛒, 1 onion, 200ml heavy cream"), "75g button mushrooms 🛒, ½ onion, 100ml heavy cream");
+  assertEqual(half("Sauce: 3 tbsp tahini 🛒, 1 lemon 🛒, water, salt"), "Sauce: 1 ½ tbsp tahini 🛒, ½ lemon 🛒, water, salt");
+  assertDeepEqual(amounts(rec("x", "4", "Béchamel: 50g butter 🛒, 600ml milk 🛒"), 0.5), [["butter", 25, "g"], ["milk", 300, "ml"]]);
+  assertEqual(half("2 potatoes, 2 cm cubes"), "1 potatoes, 2 cm cubes");
+  assertEqual(half("2 onions (about 150g, 1 red)"), "1 onions (about 150g, 1 red)");
+  assertEqual(half("2 onions or 4 shallots"), "1 onions or 2 shallots");
+  assertEqual(half("70% dark chocolate"), "70% dark chocolate");
+  assertEqual(half("Salt, pepper"), "Salt, pepper");
 });
 
 test("household: appetite counts, portions read like in a kitchen", () => {
@@ -65,6 +85,7 @@ test("plan: meals per recipe with leftovers and repeats; cooking counts only thi
   assertEqual(mealsToCook(plan, "a", new Date(2027, 0, 5)), 1);
   assertEqual(mealsToCook(undefined, "a", today), 1);
   plan.days[0].cooked = true;
+  assertDeepEqual(mealsPerRecipe(plan), { b: 2 }, "Gekochtes und seine Reste sind schon gekauft");
   assertEqual(mealsToCook(plan, "a", today), 1);
 });
 

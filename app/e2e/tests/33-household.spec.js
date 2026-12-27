@@ -39,6 +39,13 @@ test("two people and a recipe for 4: half on the list and in cooking mode, and t
   await expect(page.locator(".scaler .val")).toHaveText("2 servings");
   await expect(page.locator(".scaler .note")).toContainText("for your household");
   await expect(page.locator(".cook-ing").first()).toContainText("200g salmon");
+  // „2¼“ bleibt genau so wie auf der Liste; erst ein Tipp macht ganze Portionen daraus.
+  await page.evaluate(() => localStorage.setItem("kochv2_household", JSON.stringify([{ name: "", appetite: "small" }, { name: "", appetite: "large" }])));
+  await page.reload();
+  await expect(page.locator(".scaler .val")).toHaveText("2¼ servings");
+  await expect(page.locator(".cook-ing").first()).toContainText("225g salmon");
+  await page.locator('[data-scale="-"]').click();
+  await expect(page.locator(".scaler .val")).toHaveText("2 servings");
   // Selbst gewählt gilt, auch wenn es die Portionen des Rezepts sind.
   await page.locator('[data-scale="+"]').click();
   await page.locator('[data-scale="+"]').click();
@@ -61,7 +68,7 @@ test("nobody added: list and cooking mode as before; a recipe without servings s
   await menu(page, "settings");
   await addPerson(page, "", "small");
   await toList(page, LOAF.name);
-  await expect(page.locator(".as-household")).toContainText("As written, because the recipe names no servings: Test loaf.");
+  await expect(page.locator(".as-household")).toHaveText("As written, because they aren’t counted in servings: Test loaf.");
   await expect.poll(() => list(page)).toEqual({ spinach: 500 });
 });
 

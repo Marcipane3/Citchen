@@ -8,7 +8,7 @@
 
 import { parseIngredient, scaleIngredient } from "../../data/derive.js";
 import { matchLine, isNear } from "../../data/ingredientMatch.js";
-import { UNITS, unitFromText, unitLabel } from "../../data/units.js";
+import { unitFromText, unitLabel } from "../../data/units.js";
 import { CATALOG, ingMatchCat, sectionRank, sectionIcon, sectionLabel, enForms, enNames, clearPaprika } from "../../data/catalog.js";
 import { pantryLabel } from "../lager/logic.js";
 
@@ -770,11 +770,15 @@ export function aggregateIngredients(recipes, { staples = DEFAULT_STAPLES, inSto
   return { items: [...map.values()], skipped };
 }
 
-/** Nach dem Umrechnen: Eier, Dosen und Knoblauchzehen kauft man ganz. Gewicht, Volumen und Löffel bleiben genau. */
+/** Nach dem Umrechnen: Eier, Dosen und Knoblauchzehen kauft man ganz, Löffel und Tassen auf ¼, Gewicht auf 1 g. */
 function roundUpPieces(row) {
   for (const p of [row, ...(row.more || [])]) {
+    if (p.amount === null) continue;
     const kind = unitKind(p.unit);
-    if (p.amount !== null && (kind === "" || (UNITS[kind]?.kind === "count" && kind !== "cm"))) p.amount = Math.ceil(p.amount - 0.01);
+    if (/^(?:kg|l|oz|lb|cm)$/.test(kind)) continue;
+    if (/^(?:g|ml)$/.test(kind)) p.amount = Math.ceil(p.amount - 0.01);
+    else if (/^(?:tsp|tbsp|cup)$/.test(kind)) p.amount = Math.ceil(p.amount * 4 - 0.01) / 4;
+    else p.amount = Math.ceil(p.amount - 0.01);
   }
 }
 

@@ -34,8 +34,9 @@ export const portionsOf = (people) => people.reduce((sum, p) => sum + APPETITES[
 
 /** 2.25 → "2¼" */
 export function portionsText(n) {
-  const whole = Math.floor(n), rest = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[n - whole] || "";
-  return (whole || !rest ? String(whole) : "") + rest;
+  const whole = Math.floor(n), rest = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[n - whole];
+  if (n !== whole && !rest) return String(Math.round(n * 100) / 100);
+  return (whole || !rest ? String(whole) : "") + (rest || "");
 }
 
 /** Faktor für ein Rezept, das `meals` Essen lang reicht. null: kein Haushalt oder keine lesbaren Portionen („1 loaf“, „12 pieces“). */
