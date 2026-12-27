@@ -99,12 +99,7 @@ function showNow(container) {
 
 function wireNow(container) {
   container.querySelector("#nowStock").onclick = () => navigate("lager");
-  const ideas = container.querySelector("#nowIdeas");
-  ideas.onclick = async () => {
-    if (ideas.disabled) return;
-    ideas.disabled = true;
-    try { await openIdeas(); } finally { ideas.disabled = false; }
-  };
+  container.querySelector("#nowIdeas").onclick = () => openIdeas();
   container.querySelectorAll("[data-now]").forEach((b) => { b.onclick = () => openDetail(b.dataset.now); });
 }
 

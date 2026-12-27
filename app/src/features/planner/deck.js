@@ -1,7 +1,7 @@
 // deck.js — „Swipe through dishes“: fünf Gerichte als Karten zum Durchwischen, oben ein Filter. Jede Karte führt direkt in
 // den Kochmodus oder in den Wochenplan; einen Tag muss niemand wählen. Wischen ist gewöhnliches Scrollen: es entscheidet nichts.
 
-import { getItemIndex, state } from "../../store.js";
+import { getItemIndex, getRecipe, state } from "../../store.js";
 import { getPantry, getFridge } from "../../data/lager.js";
 import { getTotalMinutes } from "../../data/derive.js";
 import { estimateNutrition, formatKcal } from "../../data/nutrition.js";
@@ -29,6 +29,8 @@ function whyHTML({ recipe, stock }) {
   return lines.map((x) => `<p>${esc(x)}</p>`).join("");
 }
 
+const weekLabel = (day) => (day ? t("ideas.planned", { d: tDay(day) }) : t("ideas.week"));
+
 function cardHTML(idea, i, count, day) {
   const r = idea.recipe, mins = getTotalMinutes(r), kcal = formatKcal(estimateNutrition(r, getItemIndex()));
   const lines = (r.ingredients || []).map((x) => x.replace(/🛒/gu, "").trim());
@@ -43,19 +45,20 @@ function cardHTML(idea, i, count, day) {
       <ul>${lines.slice(0, LINES).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <button class="idea-full" aria-describedby="${title}">${lines.length > LINES ? `${t("ideas.more", { n: lines.length - LINES })} · ` : ""}${t("ideas.full")} →</button>
       <div class="idea-actions">
-        <button class="btn-sec idea-week" aria-describedby="${title}" ${day ? "disabled" : ""}>${day ? t("ideas.planned", { d: tDay(day) }) : t("ideas.week")}</button>
+        <button class="btn-sec idea-week" aria-describedby="${title}" aria-disabled="${!!day}">${weekLabel(day)}</button>
         <button class="btn-primary idea-cook" aria-describedby="${title}">${t("ideas.cook")}</button>
       </div>
     </article>`;
 }
 
 /**
- * plannedIds/avoidIds: siehe rankIdeas. onWeek(recipe) plant ein → { day, text } oder null, wenn nichts geplant wurde.
+ * plannedIds/avoidIds: siehe rankIdeas. onWeek(recipe) plant ein → { day, text, newWeek } oder null, wenn nichts geplant wurde.
+ * newWeek: Der Plan hat neu begonnen, was hier vorher eingeplant wurde, steht nicht mehr darin.
  */
 export async function openDeck({ plannedIds, avoidIds, onWeek }) {
   const [pantry, fridge] = await Promise.all([getPantry(), getFridge()]);
   const index = getItemIndex();
-  const ideas = rankIdeas(state.recipes, {
+  let ideas = rankIdeas(state.recipes, {
     index, check: stockCheck({ pantry, fridge, index }), plannedIds, avoidIds, seed: Date.now() & 0xffffffff,
   });
   const plannedOn = new Map(); // hier eingeplant: Rezept-ID → Tag
@@ -100,15 +103,27 @@ export async function openDeck({ plannedIds, avoidIds, onWeek }) {
     const card = e.target.closest(".idea"), btn = e.target.closest("button");
     if (!card || !btn) return;
     const { recipe } = ideas.find((d) => d.recipe.id === card.dataset.id);
+    if (!getRecipe(recipe.id)) { // im vollen Rezept darüber gelöscht
+      ideas = ideas.filter((d) => d.recipe !== recipe);
+      from = 0;
+      paint();
+      return;
+    }
     if (btn.matches(".idea-full")) openDetail(recipe.id);
     if (btn.matches(".idea-cook")) { closeAllSheets(); navigate(`cook/${encodeURIComponent(recipe.id)}`); }
-    if (!btn.matches(".idea-week") || btn.disabled) return;
-    btn.disabled = true;
+    if (!btn.matches(".idea-week") || btn.getAttribute("aria-disabled") === "true") return;
+    btn.setAttribute("aria-disabled", "true"); // nicht disabled: der Fokus soll auf dem Knopf bleiben
     let done = null;
     try { done = await onWeek(recipe); } catch (err) { showNotice(t("ideas.failed", { e: err.message })); }
-    if (!done) { btn.disabled = false; return; }
-    plannedOn.set(recipe.id, done.day);
-    btn.textContent = t("ideas.planned", { d: tDay(done.day) });
+    if (done?.newWeek) plannedOn.clear();
+    if (done) plannedOn.set(recipe.id, done.day);
+    deck.querySelectorAll(".idea").forEach((c) => {
+      const b = c.querySelector(".idea-week"), day = plannedOn.get(c.dataset.id);
+      if (!done && b !== btn) return;
+      b.setAttribute("aria-disabled", String(!!day));
+      b.textContent = weekLabel(day);
+    });
+    if (!done) return;
     said.textContent = done.text;
   };
   paint();

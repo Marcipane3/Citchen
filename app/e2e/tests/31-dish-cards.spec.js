@@ -94,12 +94,55 @@ test("dish cards: on Sunday evening the app asks before it starts next week", as
   await expect(week(1)).toHaveText(/^✓ (Mon|Sat)$/);
   const next = await plan(page);
   expect(next.weekOf).toBe("2027-01-04");
-  expect(next.days.filter((d) => d.recipeId)).toHaveLength(1); // die Auswahl von Sonntag kommt nicht mit
+  expect(next.days.filter((d) => d.recipeId)).toHaveLength(1); // die Auswahl von Sonntag kommt nicht mit …
+  await expect(week(0)).toHaveText("🗓 This week"); // … und lässt sich neu einplanen
 
   await page.keyboard.press("Escape");
   await page.locator("#genBtn").click();
   await expect(page.locator(".pd-name")).toHaveCount(7);
   expect((await plan(page)).weekOf).toBe("2027-01-04");
+});
+
+test("dish cards: with every day locked the app says so instead of asking about next week", async ({ page }) => {
+  await openApp(page, "planner");
+  await ready(page);
+  await page.locator("#genBtn").click();
+  await expect(page.locator(".pd-name")).toHaveCount(7);
+  for (let i = 0; i < 7; i++) await page.locator(".pd-lock").nth(i).click();
+  const before = await plan(page);
+  await openIdeas(page);
+  await cards(page).first().locator(".idea-week").click();
+  await answerDialog(page, "Unlock a day there first");
+  await expect(cards(page).first().locator(".idea-week")).toBeEnabled();
+  expect(await plan(page)).toEqual(before);
+});
+
+test("dish cards: two cards tapped at once get two days, reroll fills only its own day, focus returns", async ({ page }) => {
+  await at(page, "2026-12-30");
+  await openApp(page, "planner");
+  await ready(page);
+  await page.locator("#ideasBtn").focus();
+  await page.keyboard.press("Enter");
+  await sheet(page);
+  await page.evaluate(() => [...document.querySelectorAll(".idea-week")].slice(0, 2).forEach((b) => b.click()));
+  await expect(page.locator(".idea-week", { hasText: "✓" })).toHaveCount(2);
+  await expect.poll(async () => (await plan(page)).days.filter((d) => d.recipeId).length).toBe(2);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ideasBtn")).toBeFocused();
+  await page.locator(".pd-reroll").first().click();
+  await expect(page.locator(".pd-name")).toHaveCount(3);
+});
+
+test("dish cards: a recipe that a sync removed meanwhile can’t be planned", async ({ page }) => {
+  await openApp(page, "planner");
+  await ready(page);
+  await openIdeas(page);
+  const id = await cards(page).first().getAttribute("data-id");
+  await page.evaluate(async (id) => (await import("/app/src/store.js")).deleteRecipe(id), id);
+  await cards(page).first().locator(".idea-week").click();
+  await expect(page.locator(`.idea[data-id="${id}"]`)).toHaveCount(0);
+  await expect(cards(page)).toHaveCount(5);
+  expect(await plan(page)).toBeUndefined();
 });
 
 test("dish cards: a plan that can’t be stored says so and the dish can be tried again", async ({ page }) => {

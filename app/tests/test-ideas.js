@@ -7,7 +7,7 @@ import { buildIndex, bilingualIndex } from "../src/data/ingredientMatch.js";
 import { stockCheck } from "../src/features/cookbook/cooknow.js";
 import { seedPantry } from "../src/features/lager/logic.js";
 import { rankIdeas, filterIdeas, ideaFilters, deckFrom, DECK_SIZE } from "../src/features/planner/ideas.js";
-import { DAYS, carryLocks, currentWeek, emptyWeek, followingWeek, generatePlan, mondayOf, placeInWeek } from "../src/features/planner/logic.js";
+import { DAYS, carryLocks, currentWeek, emptyWeek, followingWeek, generatePlan, mondayOf, placeInWeek, replaceDay, snapToMonday } from "../src/features/planner/logic.js";
 
 const json = (p) => JSON.parse(readFileSync(new URL("../data/" + p, import.meta.url), "utf8"));
 const master = json("ingredients.json");
@@ -80,6 +80,21 @@ test("ideas: five cards at a time, the last batch leads back to the top", () => 
 test("mondayOf: right after midnight it is already the new day", () => {
   assertEqual(mondayOf(new Date(2026, 11, 28, 0, 15)), "2026-12-28");
   assertEqual(mondayOf(new Date(2027, 0, 3, 23, 59)), "2026-12-28");
+});
+
+test("a week stored just after midnight by an older version still counts as the same week", () => {
+  assertEqual(snapToMonday("2026-12-27"), "2026-12-28");
+  assertEqual(snapToMonday("2026-12-28"), "2026-12-28");
+  assertEqual(snapToMonday("2026-12-29"), "2026-12-28");
+  assertEqual(snapToMonday("x"), "x");
+});
+
+test("reroll: only that day and its leftovers change, empty days stay empty", () => {
+  const plan = emptyWeek("2026-12-28");
+  placeInWeek(plan, quick, WED);
+  assertDeepEqual(replaceDay(plan, { day: "Fr", recipeId: "new", slot: "alltag" }).days.map((d) => d.recipeId), [null, null, "quick", null, "new", null, null]);
+  const left = replaceDay(full("2026-12-28", { Do: { leftoverOf: "Mi" } }), { day: "Mi", recipeId: "new", slot: "alltag" });
+  assertDeepEqual(left.days.slice(1, 5).map((d) => d.recipeId), ["old1", "new", "new", "old4"]);
 });
 
 test("this week: an empty day from today on, quick on a weekday, elaborate at the weekend", () => {

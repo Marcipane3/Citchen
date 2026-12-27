@@ -57,6 +57,15 @@ export function mondayOf(date) {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
 }
 
+/** Gespeicherter Wochenbeginn. Bis v3.0-a2 stand hier der UTC-Tag, kurz nach Mitternacht also ein Sonntag: auf den nächsten Montag rücken. */
+export function snapToMonday(weekOf) {
+  const [y, m, d] = String(weekOf).split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  if (Number.isNaN(date.getTime())) return weekOf;
+  if (weekdayIndex(date) === 6) date.setDate(date.getDate() + 1);
+  return mondayOf(date);
+}
+
 /** Wie gut passt ein Gericht an diesen Tag (Zeit, Aufwand, Abwechslung, Saison, lange nicht gekocht)? */
 export function score(r, { slot, prevCuisine, cuisineCount, currentSeason, avoidIds }) {
   let s = 0;
@@ -239,6 +248,15 @@ export function weekNutrition(plan, estOf) {
 
 /** Taugt die Schätzung als „eine Portion Abendessen“? */
 export function isDinner(est) { return !!(est && !est.none && est.perServing && est.per !== "piece"); }
+
+/** Einen Tag neu besetzen (`fresh` = neuer Eintrag); alle anderen bleiben, auch leere. Reste-Tage folgen ihrem Kochtag. */
+export function replaceDay(plan, fresh) {
+  const days = plan.days.map((d) => {
+    if (d.day === fresh.day) return { ...fresh, locked: false };
+    return d.leftoverOf === fresh.day ? { ...d, recipeId: fresh.recipeId } : d;
+  });
+  return { ...plan, days };
+}
 
 /** Rezept-IDs eines Plans (für Rotation/Einkauf; Reste-Tage nicht doppelt). */
 export function planRecipeIds(plan, { unique = true } = {}) {

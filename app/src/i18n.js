@@ -238,6 +238,7 @@ export const DICT = {
     pos: "{n} of {m}", next: "Show {n} others", again: "Start again from the top", none: "No dishes fit this filter.",
     planned: "✓ {d}", plannedSay: "{name} is planned for {d}.", plannedInstead: "{name} is planned for {d}, instead of {old}.",
     weekFull: "Every day left this week is taken. Start next week’s plan with this dish? It replaces the current plan.", nextWeek: "Start next week",
+    noRoom: "Every day in the meal plan is taken. Unlock a day there first.",
     failed: "Couldn’t add it to the plan: {e}",
   },
   assistant: {

@@ -14,7 +14,7 @@ import { openSheet } from "../../ui/sheet.js";
 import { askConfirm, askText, showNotice } from "../../ui/dialog.js";
 import { openDetail, markCooked } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
-import { generatePlan, carryLocks, currentWeek, followingWeek, placeInWeek, planRecipeIds, mondayOf, weekNutrition, isDinner, MEAL_CATEGORIES } from "./logic.js";
+import { generatePlan, carryLocks, currentWeek, followingWeek, placeInWeek, replaceDay, snapToMonday, planRecipeIds, mondayOf, weekNutrition, isDinner, MEAL_CATEGORIES } from "./logic.js";
 import { openDeck } from "./deck.js";
 import { addRecipesToList, showAddedSheet } from "../shopping/shopping.js";
 import { shortDate, t, tCat, tCuisine, tDay } from "../../i18n.js";
@@ -24,12 +24,14 @@ const RECENT_KEY = "plannerRecent";
 
 let PLAN = null;
 let leftovers = false;
+let opening = false; // „Swipe through dishes“ wird gerade geöffnet
 let goal = null; // Ernährungsziel, bei jedem Öffnen neu gelesen
 const cooking = new Set(); // „Gekocht“ getippt, Rezept noch nicht gespeichert (cookKey)
 let unsentWish = ""; // Wunsch einer gescheiterten KI-Anfrage: steht beim nächsten Versuch wieder im Feld
 
 async function loadPlan() {
   PLAN = await db.get("plans", PLAN_ID) || null;
+  if (PLAN && PLAN.weekOf) PLAN.weekOf = snapToMonday(PLAN.weekOf);
   leftovers = await db.kvGet("plannerLeftovers", false);
   goal = await getNutritionGoal();
 }
@@ -83,47 +85,55 @@ async function addToWeek(recipe) {
   await loadPlan();
   const today = new Date();
   const taken = (d) => !!d.recipeId && isCooked(d);
+  const say = (key, day, old = "") => t(key, { name: recipe.name, d: tDay(day), old });
   let plan = structuredClone(currentWeek(PLAN, today)); // scheitert das Speichern, bleibt der angezeigte Plan, wie er war
+  const there = plan.days.find((d) => d.recipeId === recipe.id && !d.leftoverOf && !taken(d));
+  if (there) return { day: there.day, text: say("ideas.plannedSay", there.day) }; // z. B. in einem zweiten Fenster eingeplant
   let spot = placeInWeek(plan, recipe, today, taken);
-  if (!spot) {
+  const newWeek = !spot;
+  if (newWeek) {
+    const next = plan.weekOf === mondayOf(today) ? followingWeek(plan) : null;
+    spot = next && placeInWeek(next, recipe, today, taken);
+    if (!spot) { showNotice(t("ideas.noRoom")); return null; }
     if (!(await askConfirm(t("ideas.weekFull"), { ok: t("ideas.nextWeek") }))) return null;
-    plan = followingWeek(plan);
-    spot = placeInWeek(plan, recipe, today, taken);
-    if (!spot) return null; // auch dort alles festgehalten
+    plan = next;
   }
-  await db.put("plans", { ...plan, id: PLAN_ID });
-  PLAN = plan;
-  await rememberPlan(PLAN);
+  const before = PLAN;
+  PLAN = plan; // vor dem Schreiben: ein „Gekocht“, das jetzt fertig wird, speichert dann schon diesen Stand
+  try { await db.put("plans", { ...plan, id: PLAN_ID }); } catch (e) { PLAN = before; throw e; }
+  await rememberPlan(PLAN).catch(() => {}); // nur für die Abwechslung: geplant ist es schon
   const old = spot.replaced && getRecipe(spot.replaced);
-  return { day: spot.day, text: t(old ? "ideas.plannedInstead" : "ideas.plannedSay", { name: recipe.name, d: tDay(spot.day), old: old ? old.name : "" }) };
+  return { day: spot.day, newWeek, text: say(old ? "ideas.plannedInstead" : "ideas.plannedSay", spot.day, old ? old.name : "") };
 }
 
 /** „Swipe through dishes“, vom Wochenplan und von der Startseite. onPlanned: Ansicht dahinter neu zeichnen. */
 export async function openIdeas({ onPlanned = () => {} } = {}) {
-  await loadPlan();
-  const plan = currentWeek(PLAN, new Date());
-  await openDeck({
-    plannedIds: planRecipeIds(plan), avoidIds: await buildAvoidSet(),
-    onWeek: async (recipe) => { const done = await addToWeek(recipe); if (done) onPlanned(); return done; },
-  });
+  if (opening) return; // ein Doppeltipp öffnet ein Blatt, nicht zwei
+  opening = true;
+  try {
+    await loadPlan();
+    const plan = currentWeek(PLAN, new Date());
+    let queue = Promise.resolve(); // zwei schnell getippte Karten nacheinander, sonst nehmen beide denselben Tag
+    await openDeck({
+      plannedIds: planRecipeIds(plan), avoidIds: await buildAvoidSet(),
+      onWeek: (recipe) => {
+        const job = queue.then(() => addToWeek(recipe));
+        queue = job.catch(() => {});
+        return job.then((done) => { if (done) onPlanned(); return done; });
+      },
+    });
+  } finally { opening = false; }
 }
 
 async function rerollDay(day) {
   const avoid = await buildAvoidSet();
   for (const d of PLAN.days) if (d.recipeId) avoid.add(d.recipeId); // Rest der Woche meiden
   const locked = {};
-  const wasLocked = {};
-  for (const d of PLAN.days) {
-    wasLocked[d.day] = !!d.locked;
-    if (d.day !== day) locked[d.day] = d;
-  }
+  for (const d of PLAN.days) if (d.day !== day) locked[d.day] = d;
   const fresh = generatePlan(state.recipes, {
     weekOf: PLAN.weekOf, avoidIds: avoid, locked, leftovers, seed: Date.now() & 0xffffffff,
   });
-  // Lock-Flags wiederherstellen: das Festhalten beim Reroll ist technisch,
-  // kein Nutzer-Lock — sonst wäre nach einem Reroll die ganze Woche gesperrt.
-  for (const d of fresh.days) d.locked = d.day === day ? false : (wasLocked[d.day] && !d.leftoverOf);
-  PLAN = fresh;
+  PLAN = replaceDay(PLAN, fresh.days.find((d) => d.day === day));
   savePlan();
 }
 
@@ -206,12 +216,7 @@ export function renderPlanner(container) {
     paintDays(container);
   };
 
-  const ideasBtn = container.querySelector("#ideasBtn");
-  ideasBtn.onclick = async () => {
-    if (ideasBtn.disabled) return;
-    ideasBtn.disabled = true; // ein Doppeltipp öffnet ein Blatt, nicht zwei
-    try { await openIdeas({ onPlanned: () => paintDays(container) }); } finally { ideasBtn.disabled = false; }
-  };
+  container.querySelector("#ideasBtn").onclick = () => openIdeas({ onPlanned: () => paintDays(container) });
 
   container.querySelector("#shopBtn").onclick = async (e) => {
     if (!PLAN) { showNotice(t("planner.needPlan")); return; }
