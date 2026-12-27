@@ -12,8 +12,8 @@
 // Umzug weiter funktioniert. Deshalb ist die Datei privat (Hinweis in der Oberfläche).
 //
 // Import-Regel (Marcel, 21.11.): leere Speicher werden gefüllt; ein Speicher, der auf der neuen
-// Adresse schon andere Daten hat, wird nur nach Rückfrage ersetzt. Einkaufsliste und
-// KI-Verbrauch werden stattdessen verlustfrei zusammengeführt (keine Rückfrage nötig).
+// Adresse schon andere Daten hat, wird nur nach Rückfrage ersetzt. Einkaufsliste,
+// KI-Verbrauch und Ess-Protokoll werden stattdessen verlustfrei zusammengeführt (keine Rückfrage nötig).
 
 import { DEFAULT_PROFILE } from "../ai/prompts.js";
 import { AI_LANGUAGES } from "../ai/languages.js";
@@ -22,6 +22,7 @@ import { MAX_ENTRIES, parseLimit } from "../ai/usage.js";
 import { SORTS } from "../features/cookbook/filter.js";
 import { sanitizeItem } from "./listFile.js";
 import { GOAL_KEY, cleanGoal } from "./nutritionGoal.js";
+import { LOG_KEY, TARGETS_KEY, addMeals, cleanTargets, importedMeals } from "./mealLog.js";
 import { adoptLegacy, mergeList, sameItems } from "../features/shopping/listMerge.js";
 
 export const MOVE_KIND = "citchen-move";
@@ -208,6 +209,8 @@ export const ENTRIES = Object.freeze([
   { name: "plan", section: "planner", src: { store: "plans", id: "current" }, check: plan },
   { name: "plannerRecent", section: "planner", src: { kv: "plannerRecent" }, check: strList(50, 100) },
   { name: "plannerLeftovers", section: "planner", src: { kv: "plannerLeftovers" }, check: (v) => (typeof v === "boolean" ? v : undefined) },
+  { name: "meals", section: "balance", src: { kv: LOG_KEY }, check: (v) => importedMeals(v), merge: addMeals },
+  { name: "balanceTargets", section: "balance", src: { kv: TARGETS_KEY }, check: (v) => (isObj(v) ? cleanTargets(v) : undefined) },
   { name: "shoppingList", section: "shopping", src: { store: "lists", id: "current" }, check: shoppingList, merge: mergeShopping },
   { name: "shoppingLink", section: "shoppingLink", src: { kv: "listMeta" }, check: shoppingLink, same: sameLink, adapt: safeLink },
   { name: "friendsLink", section: "friends", src: { kv: "friendInbox" }, check: friendsLink },
@@ -340,7 +343,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /**
  * incoming (geprüfte data) + current (collectValues der neuen Adresse) →
  *   { fill: {name: v}      — Speicher leer: wird ohne Frage geschrieben
- *     merge: {name: v}     — zusammengeführt (Einkaufsliste, KI-Verbrauch): ohne Frage
+ *     merge: {name: v}     — zusammengeführt (Einkaufsliste, KI-Verbrauch, Ess-Protokoll): ohne Frage
  *     replace: {name: v}   — Speicher hat ANDERE Daten: nur nach Rückfrage
  *     conflicts: [section] — Gruppen für die Rückfrage, in ENTRIES-Reihenfolge
  *     unchanged: [name] }

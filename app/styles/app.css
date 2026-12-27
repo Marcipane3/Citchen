@@ -332,6 +332,32 @@ label.check input { width: auto; }
 .cat-item.in { border-color: var(--accent); background: var(--line-soft); }
 .ci-badge { position: absolute; top: -7px; right: -7px; background: var(--accent-fill); color: var(--on-accent); border-radius: 11px; min-width: 22px; height: 22px; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
 
+/* ---------- „Your week“ (Longevity Kitchen) ---------- */
+.bal h2 { margin: 0 0 4px; font-size: 20px; }
+.bal ul { list-style: none; margin: 10px 0; padding: 0; }
+.bal-rows li { display: flex; align-items: center; gap: 10px; min-height: 34px; font-size: 14px; }
+.bal-name { flex: 0 0 116px; font-weight: 600; }
+.bal-dots { flex: 1; display: flex; flex-wrap: wrap; gap: 5px; }
+.bal-goal { flex-shrink: 0; font-size: 13px; color: var(--muted-strong); }
+.bal i { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ok); }
+.bal i.eaten { background: var(--ok); }
+.bal i.planned { background: color-mix(in srgb, var(--ok) 40%, transparent); }
+.bal i.open { border: 1.5px dashed var(--muted); }
+.bal-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: var(--muted-strong); }
+.bal-key i { width: 12px; height: 12px; margin-left: 6px; }
+.bal-key i:first-child { margin-left: 0; }
+.bal .btn-row button { min-height: 44px; padding: 8px 12px; font-size: 14px; }
+.bal-meals li { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; border-bottom: 1px solid var(--line-soft); }
+.bal-days { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.bal-days .chip { min-height: 44px; }
+.bal-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.bal-pick button { min-height: 56px; }
+.bal-targets > div { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.bal-targets span:first-child { flex: 1; font-weight: 600; }
+.sheet .bal-targets select { width: 68px; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--line); border-radius: 11px; background: var(--card); color: var(--ink); font: inherit; }
+.plan-balance { display: block; width: 100%; min-height: 44px; margin-bottom: 10px; padding: 0 4px; text-align: left; background: none; border: none; color: var(--accent); font-size: 14px; font-weight: 700; }
+.plan-balance[hidden] { display: none; }
+
 /* ---------- Wochenplan ---------- */
 .plan-controls { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
 .plan-controls .btn-primary, .plan-controls .btn-sec { padding: 10px 14px; font-size: 14px; }

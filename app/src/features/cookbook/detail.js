@@ -16,6 +16,10 @@ import { t, tn, tCat, tLastCooked } from "../../i18n.js";
 import { estimateNutrition, formatMacros } from "../../data/nutrition.js";
 import { goalShare } from "../../data/nutritionGoal.js";
 import { getNutritionGoal } from "../../data/settings.js";
+import { foodGroup } from "../../data/foodGroup.js";
+import { cookedMeal, dayString } from "../../data/mealLog.js";
+import { logMeals } from "../../data/mealStore.js";
+import { MEAL_CATEGORIES } from "../planner/logic.js";
 
 function tippsHTML(r) {
   if (!r.tips) return "";
@@ -248,12 +252,24 @@ export function openDetail(id, { cook = markCooked } = {}) {
   };
 }
 
-/** „Heute gekocht“: Monat und Zähler am Rezept (auch für den Wochenplan). onStored wie bei updateRecipe. */
-export function markCooked(id, opts) {
+/**
+ * „Heute gekocht“: Monat und Zähler am Rezept (auch für den Wochenplan), dazu ein Eintrag im Ess-Protokoll (#321).
+ * dates: der Tag, an dem es gegessen wurde (sonst heute), danach Tage mit Resten. onStored wie bei updateRecipe.
+ */
+export function markCooked(id, { dates = [dayString(new Date())], onStored } = {}) {
   return updateRecipe(id, (x) => {
     x.lastCooked = new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" });
     x.cookedCount = (x.cookedCount || 0) + 1;
-  }, opts);
+  }, {
+    onStored: () => {
+      const recipe = getRecipe(id);
+      if (recipe && MEAL_CATEGORIES.includes(recipe.category)) {
+        const group = foodGroup(recipe, getItemIndex());
+        logMeals(dates.map((date, i) => cookedMeal(date, id, group, i > 0))).catch((e) => console.warn("Ess-Protokoll nicht gespeichert:", e));
+      }
+      return onStored?.();
+    },
+  });
 }
 
 /** Rezept löschen wie in der Detailansicht: Drive-Fotos aufräumen, dann das Rezept entfernen (auch für den Assistenten, #74). */

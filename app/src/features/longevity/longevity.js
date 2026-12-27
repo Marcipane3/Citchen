@@ -7,6 +7,7 @@ import { navigate } from "../../router.js";
 import { t, shortDate } from "../../i18n.js";
 import { RATINGS } from "./logic.js";
 import { badge, evidenceHtml, recipeChips, loadJson } from "./parts.js";
+import { mountBalance } from "./balance.js";
 import { loadDailyTopics, dailyListHtml, wireDailyRows } from "./daily.js";
 
 function topicHtml(topic) {
@@ -33,6 +34,7 @@ export function renderLongevity(container, openId) {
           <p class="set-note">${t("longevity.ratedBy")}</p>
         </details>
       </div>
+      <div class="card set-card bal" id="lk-balance"></div>
       <div id="lk-topics"><p class="set-note" role="status">${t("longevity.loading")}</p></div>
       ${buildLine()}
     </main>`;
@@ -59,4 +61,5 @@ export function renderLongevity(container, openId) {
       console.warn("Longevity-Texte nicht ladbar:", err);
       box.innerHTML = `<p class="set-note" role="alert">${t("longevity.loadError")}</p>`;
     });
+  return mountBalance(container.querySelector("#lk-balance"));
 }

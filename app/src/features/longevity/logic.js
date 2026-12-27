@@ -34,7 +34,4 @@ export function topicOfDay(ids, date) {
   return order[day % ids.length];
 }
 
-/** Kalendertag des Geräts als YYYY-MM-DD. */
-export function dayKey(date) {
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-}
+export { dayString as dayKey } from "../../data/mealLog.js";
