@@ -125,6 +125,11 @@ test("#108 moveFile: Besitzer-Token des Freunde-Links ist dabei (Entscheidung 21
   assertEqual(file.created, "2026-12-03T12:00:00.000Z");
 });
 
+test("Daily topic: only the switched-off setting moves, not “hidden for today”", () => {
+  assertEqual(buildMoveFile({ dailyTopic: "off" }).data.dailyTopic, "off");
+  assert(!("dailyTopic" in buildMoveFile({ dailyTopic: "2027-01-10" }).data));
+});
+
 test("#108 moveFile: kaputte Datei wird mit Code abgelehnt", () => {
   const code = (fn) => { try { fn(); } catch (e) { assert(e instanceof MoveRejected, e.message); return e.code; } return "kein Fehler"; };
   const ok = { kind: MOVE_KIND, version: 1, data: {} };

@@ -483,9 +483,15 @@ export const DICT = {
       weak: "Small or disputed evidence, often oversold.",
       guideline: "Official or expert advice, not a study result.",
     },
-    kitchen: "In the kitchen", evidence: "Where this comes from", loading: "Loading…",
+    evidence: "Where this comes from", loading: "Loading…",
     loadError: "The topics could not be loaded. Check your connection and open this page again.",
-    checked: "Sources last checked: {d}",
+    checked: "Sources last checked: {d}.",
+    noAdvice: "General information, not medical advice.",
+    daily: {
+      title: "Topic of the day", hide: "Hide until tomorrow",
+      all: "All daily topics", allNote: "{n} short reads to look up again",
+      setting: "Show a short food topic on the start page each day",
+    },
   },
   feedback: {
     title: "Send feedback",

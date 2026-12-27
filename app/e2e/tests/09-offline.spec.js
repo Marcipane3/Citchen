@@ -50,6 +50,9 @@ test("Offline-Start: App, Daten und alle Ansichten kommen aus dem Cache", async 
 
   await menu(page, "longevity");
   await expect(page.locator(".lk-topic").first()).toBeVisible();
+  await page.locator("#lk-daily summary").click();
+  await page.locator("#lk-daily [data-daily]").first().click();
+  await expect((await sheet(page)).locator(".lk-claims li").first()).toBeVisible();
 
   // Kochmodus offline
   await page.goto("/app/#/cook/r01");
