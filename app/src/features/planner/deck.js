@@ -22,7 +22,9 @@ const filterLabel = (f) => t(["all", "home", "quick"].includes(f) ? "ideas." + f
 
 function whyHTML({ recipe, stock }) {
   const lines = [];
-  if (stock?.uses.length) lines.push(t("ideas.uses", { items: names(stock.uses) }));
+  const other = stock?.uses.filter((x) => !stock.soon.includes(x)) || [];
+  if (stock?.soon.length) lines.push(t("ideas.soon", { items: names(stock.soon) }));
+  if (other.length) lines.push(t("ideas.uses", { items: names(other) }));
   if (stock) lines.push(stock.missing.length ? t("ideas.missing", { items: names(stock.missing) }) : t("ideas.have"));
   if (recipe.favorite) lines.push(t("ideas.fav"));
   else if (recipe.toTry && !recipe.cookedCount) lines.push(t("ideas.totry"));

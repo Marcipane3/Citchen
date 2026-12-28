@@ -474,6 +474,14 @@ label.check input { width: auto; }
 .fridge-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
 .fridge-item .fi-ic { font-size: 18px; flex: 0 0 auto; }
 .fridge-item .fi-name { flex: 1; font-size: 15px; }
+.fridge-item .fi-days { font-size: 13px; color: var(--muted-strong); white-space: nowrap; }
+.used-up { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.used-up h3 { margin-top: 0; }
+.cooked-done { width: 100%; margin-top: 14px; }
+.used-up .stock-grid { margin: 12px 0; }
+.used-up .stock-chip { min-height: 44px; }
+.used-up .uu-take { width: 100%; }
+.used-up .uu-done { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .fridge-item .fi-qty { font-size: 13px; color: var(--muted); }
 .fridge-item .fi-used { background: transparent; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600; color: var(--ok); }
 .fridge-item .fi-del { background: none; border: none; color: var(--danger); font-size: 15px; padding: 6px; }

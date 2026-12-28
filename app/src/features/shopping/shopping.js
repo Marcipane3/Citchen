@@ -23,6 +23,7 @@ import { servingsText } from "../settings/household.js";
 import { getStaples } from "../../data/settings.js";
 import { getInStock, updateFridge } from "../../data/lager.js";
 import { stockFridge, unstockFridge } from "../lager/logic.js";
+import { dayString } from "../../data/mealLog.js";
 import { friendName } from "./friendMerge.js";
 import { t, tn, LOCALE } from "../../i18n.js";
 
@@ -99,7 +100,7 @@ async function moveToFridge(container) {
   const bought = boughtFresh(ITEMS);
   let changes = [];
   try {
-    await updateFridge((f) => { const res = stockFridge(f, bought); changes = res.changes; return res.fridge; });
+    await updateFridge((f) => { const res = stockFridge(f, bought, dayString(new Date())); changes = res.changes; return res.fridge; });
   } catch (e) { showSnack(container, t("shopping.toStockFailed")); return; }
   const ids = new Set(bought.map((x) => x.id));
   act(container, () => {

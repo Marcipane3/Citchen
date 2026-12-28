@@ -99,28 +99,43 @@ export function sameFridgeName(a, b) {
 }
 
 /** Frischware-Eintrag hinzufügen/aktualisieren (Dedup auf Namen, neue Menge gewinnt).
- *  icon optional (D1: Katalog-Symbol). Bei Dedup gewinnt ein neues Icon, sonst bleibt das alte. */
-export function addFridgeItem(fridge, name, menge = "", icon = "") {
+ *  icon optional (D1: Katalog-Symbol). Bei Dedup gewinnt ein neues Icon, sonst bleibt das alte.
+ *  added (#323): Tag des Einräumens (JJJJ-MM-TT) für „Use soon“; ein vorhandenes Datum bleibt: so ändert man auch
+ *  nur die Menge. Neu Gekauftes bekommt es in stockFridge. */
+export function addFridgeItem(fridge, name, menge = "", icon = "", added = "") {
   name = germanFridgeName(name);
   if (!name) return fridge;
   const i = fridge.findIndex((f) => sameFridgeName(f.name, name));
   if (i >= 0) {
     const out = fridge.slice();
     // alte englische Zeile wird dabei auf den deutschen Namen migriert
-    out[i] = { ...out[i], name: germanFridgeName(out[i].name), menge: menge || out[i].menge, icon: icon || out[i].icon };
+    out[i] = { ...out[i], name: germanFridgeName(out[i].name), menge: menge || out[i].menge, icon: icon || out[i].icon, ...(!out[i].added && added && { added }) };
     return out;
   }
-  return [...fridge, { name, menge, icon }];
+  return [...fridge, { name, menge, icon, ...(added && { added }) }];
 }
 
 export function removeFridgeItem(fridge, name) {
   return fridge.filter((f) => !sameFridgeName(f.name, name));
 }
 
+/** „Used up?“ nach dem Kochen (#323): Artikel herausnehmen → { fridge, taken: [{ item, at }] }; taken braucht putBack. */
+export function takeOut(fridge, names) {
+  const gone = (f) => names.some((n) => sameFridgeName(n, f.name));
+  return { fridge: fridge.filter((f) => !gone(f)), taken: fridge.flatMap((item, at) => (gone(item) ? [{ item, at }] : [])) };
+}
+
+/** Herausnehmen rückgängig, an der alten Stelle; was inzwischen neu eingeräumt wurde, bleibt, wie es ist. */
+export function putBack(fridge, taken) {
+  const out = fridge.slice();
+  for (const { item, at } of taken) if (!fridge.some((f) => sameFridgeName(f.name, item.name))) out.splice(at, 0, item);
+  return out;
+}
+
 /** Mehrere erkannte Artikel (aus dem Scan) zusammenführen. items = [{name, menge}]. */
-export function mergeFridge(fridge, items) {
+export function mergeFridge(fridge, items, added = "") {
   let out = fridge.slice();
-  for (const it of items || []) out = addFridgeItem(out, it.name, it.menge || "", it.icon || "");
+  for (const it of items || []) out = addFridgeItem(out, it.name, it.menge || "", it.icon || "", added);
   return out;
 }
 
@@ -132,12 +147,14 @@ const MENGE_MAX = 80; // so viel nimmt die Umzugsdatei mit (moveFile.js)
  * QW-5: Gekauftes einräumen. Ist noch ein Rest da, kommt die neue Menge dazu („200g + 500g“) statt ihn zu ersetzen.
  * → { fridge, changes: [{ before, after }] }; changes braucht unstockFridge für „Rückgängig“.
  */
-export function stockFridge(fridge, items) {
+export function stockFridge(fridge, items, added = "") {
   let out = fridge;
   for (const it of items) {
     const old = out.find((f) => sameFridgeName(f.name, it.name))?.menge;
     const sum = old && it.menge ? `${old} + ${it.menge}` : it.menge;
+    const prev = out;
     out = addFridgeItem(out, it.name, sum.length > MENGE_MAX ? it.menge : sum, it.icon);
+    if (added) out = out.map((f) => (prev.includes(f) ? f : { ...f, added })); // nur die eben geänderte Zeile
   }
   const changes = out.filter((f) => !fridge.includes(f))
     .map((after) => ({ before: fridge.find((f) => sameFridgeName(f.name, after.name)) || null, after }));
