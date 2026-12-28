@@ -7,13 +7,16 @@ import { aiErrorHtml } from "../../ai/errorText.js";
 import { complete, visionMessage, blobToBase64 } from "../../ai/client.js";
 import { extractJson } from "../../ai/parse.js";
 import { compressImage, esc, appHeader, wireHeader, buildLine, keepInPlace, keepFocus, clickOnKey } from "../../ui/helpers.js";
-import { t } from "../../i18n.js";
+import { t, tn } from "../../i18n.js";
 import * as store from "../../data/lager.js";
 import { CATALOG, ingMatchCat, itemIcon, catName, catTiles, sectionLabel } from "../../data/catalog.js";
 import {
   togglePantry, addPantryItem, removePantryItem, groupPantry,
   addFridgeItem, removeFridgeItem, mergeFridge, PANTRY_CATEGORIES, pantryLabel, pantryCatLabel, fridgeLabel, sameFridgeName,
 } from "./logic.js";
+import { daysIn, isDue } from "./fresh.js";
+import { dayString } from "../../data/mealLog.js";
+import { getItemIndex, onState } from "../../store.js";
 
 let pantry = [];
 let fridge = [];
@@ -21,8 +24,9 @@ let openCatSection = null; // D1: aufgeklappter Katalog-Gang im Kühlschrank
 
 /** Kühlschrank ändern: sofort hier, gespeichert wird auf dem aktuellen Stand (ein zweites Fenster kann inzwischen eingeräumt haben). */
 function changeFridge(fn) {
-  fridge = fn(fridge);
-  store.updateFridge(fn);
+  const today = dayString(new Date()); // Tag des Einräumens (#323), für beide Durchläufe derselbe
+  fridge = fn(fridge, today);
+  store.updateFridge((f) => fn(f, today));
 }
 
 /** Icon für einen Frischware-Namen: gespeichert → Katalog-Treffer → Default. */
@@ -93,7 +97,7 @@ export function renderLager(container) {
     const qty = container.querySelector("#fridge-qty").value.trim();
     if (!name) return;
     const m = ingMatchCat(name); // D1: passendes Symbol aus dem Katalog raten
-    changeFridge((f) => addFridgeItem(f, name, qty, (m && m.icon) || ""));
+    changeFridge((f, today) => addFridgeItem(f, name, qty, (m && m.icon) || "", today));
     container.querySelector("#fridge-name").value = "";
     container.querySelector("#fridge-qty").value = "";
     paintFridge(container);
@@ -104,6 +108,14 @@ export function renderLager(container) {
 
   // KI-Scan
   container.querySelector("#fridge-scan").onclick = () => startScan(container);
+
+  // Der Zutaten-Stamm kommt kurz nach dem Start; erst mit ihm stimmen die Tage je Zutat („Use soon“).
+  let index = getItemIndex();
+  return onState(() => {
+    if (getItemIndex() === index) return;
+    index = getItemIndex();
+    if (container.querySelector("#fridge-list")?.innerHTML) paintFridge(container);
+  });
 }
 
 function paintPantry(container) {
@@ -148,14 +160,19 @@ function paintFridge(container) {
 
 function drawFridge(container, el) {
   if (!fridge.length) { el.innerHTML = `<p class="empty" style="margin:14px 0">${t("lager.fridgeEmpty")}</p>`; return; }
-  el.innerHTML = fridge.map((f, i) => `
+  const today = new Date(), rows = fridge.map((f, i) => ({ f, i, due: isDue(f, today, getItemIndex()) }));
+  const soon = rows.filter((r) => r.due).sort((a, b) => daysIn(b.f, today) - daysIn(a.f, today)), rest = rows.filter((r) => !r.due);
+  const heading = (key) => `<div class="lager-cat" role="heading" aria-level="4">${t(key)}</div>`;
+  const rowHTML = ({ f, i, due }) => `
     <div class="fridge-item">
       <span class="fi-ic" aria-hidden="true">${esc(fridgeIcon(f))}</span>
-      <span class="fi-name" tabindex="-1">${esc(fridgeLabel(f.name))}</span>
+      <span class="fi-name" tabindex="-1">${esc(fridgeLabel(f.name))}${due ? ` <span class="fi-days">${tn("lager.daysIn", daysIn(f, today))}</span>` : ""}</span>
       <span class="fi-qty">${esc(f.menge || "")}</span>
       <button class="fi-used" data-used="${i}" data-key="${esc(f.name)}" aria-label="${esc(t("a11y.usedUp", { name: fridgeLabel(f.name) }))}">${t("lager.usedUp")}</button>
       <button class="fi-del" data-del="${i}" data-key="${esc(f.name)}" aria-label="${esc(t("a11y.remove", { name: fridgeLabel(f.name) }))}">✕</button>
-    </div>`).join("");
+    </div>`;
+  el.innerHTML = (soon.length ? heading("lager.soonHeading") + soon.map(rowHTML).join("") + (rest.length ? heading("lager.restHeading") : "") : "")
+    + rest.map(rowHTML).join("");
   el.onkeydown = clickOnKey;
   const remove = (i) => { const { name } = fridge[i]; changeFridge((f) => removeFridgeItem(f, name)); paintFridge(container); paintCatalog(container); };
   el.querySelectorAll("[data-used]").forEach((b) => { b.onclick = () => remove(+b.dataset.used); });
@@ -196,7 +213,7 @@ function drawCatalog(container, el) {
   });
   el.querySelectorAll(".cat-item").forEach((b) => {
     b.onclick = () => {
-      changeFridge((f) => addFridgeItem(f, b.dataset.name, "", b.dataset.icon));
+      changeFridge((f, today) => addFridgeItem(f, b.dataset.name, "", b.dataset.icon, today));
       // Die Kühlschrank-Liste darüber wächst — die Kachel bleibt unter dem Finger.
       const tile = keepInPlace(() => el.querySelector(`.cat-item[data-name="${CSS.escape(b.dataset.name)}"]`), () => {
         paintFridge(container);
@@ -283,7 +300,7 @@ function showStaging(container, items) {
       const menge = row.querySelector("[data-sq]").value.trim();
       if (name) picked.push({ name, menge });
     });
-    changeFridge((f) => mergeFridge(f, picked));
+    changeFridge((f, today) => mergeFridge(f, picked, today));
     area.innerHTML = "";
     paintFridge(container);
   };

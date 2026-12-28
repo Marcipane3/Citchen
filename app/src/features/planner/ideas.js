@@ -31,7 +31,7 @@ export function rankIdeas(recipes, { index = null, check = null, plannedIds = []
       const group = groupOf(recipe), stock = check && recipe.ingredients?.length ? check(recipe) : null;
       let s = score(recipe, day) + (recipe.favorite ? 1 : 0) + rng() * 3;
       if (group) s -= inWeek.filter((g) => g === group).length;
-      if (stock) s += 1.5 * Math.min(stock.uses.length, 2) - 0.5 * Math.min(stock.missing.length, 6);
+      if (stock) s += 1.5 * Math.min(stock.uses.length, 2) + 2 * Math.min(stock.soon.length, 2) - 0.5 * Math.min(stock.missing.length, 6);
       return { recipe, group, stock, s };
     })
     .sort((a, b) => b.s - a.s)

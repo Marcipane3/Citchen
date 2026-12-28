@@ -3,7 +3,9 @@
 // NICHT an, dass Eier, Zwiebeln oder Milch immer da sind: „jetzt kochen“ muss stimmen.
 
 import { aggregateIngredients, stripNote } from "../shopping/logic.js";
-import { DEFAULT_PANTRY, getInStockNames } from "../lager/logic.js";
+import { clearPaprika } from "../../data/catalog.js";
+import { DEFAULT_PANTRY, getInStockNames, germanFridgeName, sameFridgeName } from "../lager/logic.js";
+import { isDue } from "../lager/fresh.js";
 
 export const MAX_ROWS = 3;
 export const MAX_MISSING = 2;
@@ -21,10 +23,39 @@ export function isStockUntouched(pantry, fridge) {
 
 /** Namen der Zutaten, die für dieses Rezept fehlen (je Artikel einmal, ohne „optional“). */
 export function missingFor(recipe, inStock, index = null) {
-  const ingredients = (recipe.ingredients || []).filter((x) => !OPTIONAL.test(x)).map((x) => x.replace(/🛒/gu, "").trim());
+  const ingredients = (recipe.ingredients || []).filter((x) => !OPTIONAL.test(x)).map((x) => clearPaprika(x.replace(/🛒/gu, "").trim())); // vor dem Zerlegen: "salt, pepper, paprika" ist das Pulver
   // Ohne 🛒 entscheidet allein das Lager. Wasser hat jeder; mit Öl im Haus scheitert nichts am Olivenöl.
   const staples = inStock.includes("Öl") ? ["Wasser", "Olivenöl"] : ["Wasser"];
   return aggregateIngredients([{ id: recipe.id, ingredients }], { staples, inStock, index }).items.map((i) => stripNote(i.name) || i.name);
+}
+
+const OPTIONAL_ALL = new RegExp(OPTIONAL.source, "gi");
+/** „honey or banana for serving“, „chives/parsley“, „Feta (optional)“: vielleicht drin, vielleicht nicht („1/2 onion“ schon). */
+const MAYBE = new RegExp(`${OPTIONAL.source}|(?<!\\p{L})(?:or|oder)(?!\\p{L})|\\p{L}\\s*/\\s*\\p{L}|\\b(?:for|to) serv(?:e|ing)\\b|zum Servieren`, "iu");
+/** Im Kühlschrank steht oft nur der Oberbegriff (die Kachel „Hähnchen“), im Rezept das genaue Stück. */
+const COVERS = {
+  "Hähnchen": ["Hähnchenbrust", "Hähnchenschenkel", "Hähnchenflügel"],
+  "Hackfleisch": ["Rinderhackfleisch", "Schweinehackfleisch", "Lammhackfleisch", "Putenhackfleisch"],
+  "Tomaten": ["Kirschtomaten"],
+};
+
+/**
+ * Was vom Kühlschrank in diesem Gericht steckt (#323) → [{ item, sure }], jeder Artikel einmal.
+ * sure: false, wenn ihn nur eine Zeile nennt, die auch ohne ihn auskommt (MAYBE).
+ */
+export function fridgeUsedBy(recipe, fridge, index = null) {
+  const lines = (recipe.ingredients || []).map((x) => {
+    const line = { id: recipe.id, ingredients: [x.replace(OPTIONAL_ALL, "").replace(/\(\s*\)/g, "")] };
+    return { line, sure: !MAYBE.test(x), all: missingFor(line, [], index).length };
+  });
+  const out = [];
+  for (const item of fridge) {
+    if (out.some((x) => sameFridgeName(x.item.name, item.name))) continue;
+    const name = germanFridgeName(item.name);
+    const hits = lines.filter(({ line, all }) => all && missingFor(line, [name, ...(COVERS[name] || [])], index).length < all);
+    if (hits.length) out.push({ item, sure: hits.some((x) => x.sure) });
+  }
+  return out;
 }
 
 /* Das Kochbuch zeichnet bei jedem ♥ und jedem Abgleich neu; gerechnet wird nur, was sich geändert hat. */
@@ -41,37 +72,39 @@ function cached(slot, inStock, index) {
 }
 
 /**
- * Blick ins Lager je Rezept: (r) → { missing: [Namen], uses: [Namen aus dem Kühlschrank] }.
+ * Blick ins Lager je Rezept: (r) → { missing: [Namen], uses: [Namen aus dem Kühlschrank], soon: [davon bald zu verbrauchen] }.
  * null, solange niemand das Lager gepflegt hat.
  */
-export function stockCheck({ pantry = [], fridge = [], index = null } = {}) {
+export function stockCheck({ pantry = [], fridge = [], index = null, today = new Date() } = {}) {
   if (isStockUntouched(pantry, fridge)) return null;
   const missingNow = cached(0, getInStockNames(pantry, fridge), index);
   const missingDry = cached(1, getInStockNames(pantry, []), index);
+  const rest = fridge.filter((f) => !isDue(f, today, index));
+  const missingRest = cached(2, getInStockNames(pantry, rest), index);
   return (r) => {
-    const missing = missingNow(r);
-    return { missing, uses: fridge.length ? missingDry(r).filter((x) => !missing.includes(x)) : [] };
+    const missing = missingNow(r), without = (check) => check(r).filter((x) => !missing.includes(x));
+    return { missing, uses: fridge.length ? without(missingDry) : [], soon: rest.length < fridge.length && missingDry(r).length > missing.length ? without(missingRest) : [] };
   };
 }
 
 /**
  * Die besten Rezepte für jetzt: höchstens `MAX_MISSING` fehlen, wenigste zuerst; bei Gleichstand gewinnt,
- * was mehr aus dem Kühlschrank verbraucht, dann ♥, dann die Bewertung.
- * Rückgabe: { untouched, rows: [{ id, name, missing: [Namen] }] }
+ * was mehr Baldfälliges, dann was mehr aus dem Kühlschrank verbraucht, dann ♥, dann die Bewertung.
+ * Rückgabe: { untouched, rows: [{ id, name, missing: [Namen], soon: [Namen] }] }
  */
-export function cookNow(recipes, { pantry = [], fridge = [], index = null } = {}) {
-  const check = stockCheck({ pantry, fridge, index });
+export function cookNow(recipes, { pantry = [], fridge = [], index = null, today = new Date() } = {}) {
+  const check = stockCheck({ pantry, fridge, index, today });
   if (!check) return { untouched: true, rows: [] };
   const hits = [];
   for (const r of recipes) {
     if (!r.ingredients?.length || NOT_A_MEAL.has(r.category)) continue;
-    const { missing, uses } = check(r);
+    const { missing, uses, soon } = check(r);
     if (missing.length > MAX_MISSING) continue;
-    hits.push({ r, missing, fresh: uses.length });
+    hits.push({ r, missing, soon, fresh: uses.length });
   }
-  hits.sort((a, b) => a.missing.length - b.missing.length || b.fresh - a.fresh
+  hits.sort((a, b) => a.missing.length - b.missing.length || b.soon.length - a.soon.length || b.fresh - a.fresh
     || !!b.r.favorite - !!a.r.favorite || (b.r.rating || 0) - (a.r.rating || 0));
-  return { untouched: false, rows: hits.slice(0, MAX_ROWS).map(({ r, missing }) => ({ id: r.id, name: r.name, missing })) };
+  return { untouched: false, rows: hits.slice(0, MAX_ROWS).map(({ r, missing, soon }) => ({ id: r.id, name: r.name, missing, soon })) };
 }
 
 /** Höhe der Bildschirmtastatur über dem unteren Rand (iOS und Android verkleinern nur den sichtbaren Ausschnitt). */

@@ -877,10 +877,13 @@ const MADE_OF = /(?:pulver|saft|juice|chips|crumbs|paniermehl|semmelbrösel|sauc
 // „lemon (juice)“, „Beeren (frisch oder TK)“, „Parmesan (optional)“: gekauft wird die frische Zutat.
 const PLAIN_NOTE = /\s*\((?:optional|[^)]*(?<!\p{L})(?:juice|zest|saft|abrieb|schale|fresh|frisch)(?!\p{L})[^)]*)\)/giu;
 
+/** Haltbar gemacht (Dose, Tiefkühl, getrocknet, Pulver, Soße)? */
+export const isPreserved = (name) => NOT_FRESH.test(name) || MADE_OF.test(noBrackets(name));
+
 /** Gehört diese Zeile in den Kühlschrank? Getipptes („Sonstiges“) wird am Namen erkannt, Unbekanntes bleibt auf der Liste. */
 function isFresh(row) {
   const name = row.name.replace(PLAIN_NOTE, "");
-  if (NOT_FRESH.test(name) || MADE_OF.test(noBrackets(name)) || partsOf(row).some((p) => /^(?:can|jar)$/.test(unitKind(p.unit)))) return false;
+  if (isPreserved(name) || partsOf(row).some((p) => /^(?:can|jar)$/.test(unitKind(p.unit)))) return false;
   const known = CATALOG.some((sec) => sec.name === row.cat);
   return FRESH.has(known ? row.cat : ingMatchCat(name)?.cat);
 }

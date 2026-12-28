@@ -22,7 +22,7 @@ import { MAX_ENTRIES, parseLimit } from "../ai/usage.js";
 import { SORTS } from "../features/cookbook/filter.js";
 import { sanitizeItem } from "./listFile.js";
 import { GOAL_KEY, cleanGoal } from "./nutritionGoal.js";
-import { LOG_KEY, TARGETS_KEY, addMeals, cleanTargets, importedMeals } from "./mealLog.js";
+import { LOG_KEY, TARGETS_KEY, addMeals, cleanTargets, importedMeals, isDay } from "./mealLog.js";
 import { HOUSEHOLD_KEY, cleanHousehold } from "./household.js";
 import { adoptLegacy, mergeList, sameItems } from "../features/shopping/listMerge.js";
 
@@ -69,6 +69,7 @@ function fridgeItem(x) {
   if (!isObj(x) || nonEmpty(x.name, 200) === undefined) return undefined;
   const out = { name: x.name, menge: str(x.menge, 80) || "" };
   if (str(x.icon, 16)) out.icon = x.icon;
+  if (isDay(x.added)) out.added = x.added;
   return out;
 }
 

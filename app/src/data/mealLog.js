@@ -25,7 +25,7 @@ export function parseDay(day) {
   return new Date(y, m - 1, d);
 }
 
-const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && dayString(parseDay(v)) === v;
+export const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && dayString(parseDay(v)) === v;
 const isId = (v, max) => typeof v === "string" && v !== "" && v.length <= max;
 
 /** Eine gekochte Mahlzeit. Die id ist Tag + Rezept: dasselbe Kochen zählt so nur einmal, egal wo es angetippt wurde. leftover: Rest für einen späteren Tag, beim Kochen vorab eingetragen. */

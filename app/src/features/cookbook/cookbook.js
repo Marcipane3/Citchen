@@ -87,7 +87,7 @@ function nowBody({ untouched, rows }) {
   return rows.map((r) => `
     <button class="now-row" data-now="${esc(r.id)}">
       <span class="now-name">${esc(r.name)}</span>
-      <span class="now-sub${r.missing.length ? "" : " all"}">${r.missing.length ? esc(t("cookbook.now.missing", { items: r.missing.join(", ") })) : t("cookbook.now.all")}</span>
+      <span class="now-sub${r.missing.length ? "" : " all"}">${r.missing.length ? esc(t("cookbook.now.missing", { items: r.missing.join(", ") })) : t("cookbook.now.all")}${r.soon.length ? ` · ${esc(t("ideas.soon", { items: r.soon.join(", ") }))}` : ""}</span>
     </button>`).join("");
 }
 
