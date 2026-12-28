@@ -1,6 +1,6 @@
 // cooked.js — das kleine Blatt gleich nach dem Kochen: „How was it?“ mit 👍 👌 👎. Ein Tipp speichert und schließt; ✕ und
-// daneben tippen lassen die Bewertung, wie sie ist. Steckt etwas
-// aus dem Kühlschrank im Gericht, folgt „What’s used up?“ (lager/usedUp.js): dann bleibt das Blatt bis „Done“ offen. Ändern geht jederzeit mit den Sternen im Rezept.
+// daneben tippen lassen die Bewertung, wie sie ist. Ändern geht jederzeit mit den Sternen im Rezept.
+// Steckt etwas aus dem Kühlschrank im Gericht, folgt „What’s used up?“ (lager/usedUp.js); dann bleibt das Blatt bis „Done“ offen.
 
 import { getRecipe, updateRecipe } from "../../store.js";
 import { VERDICTS, ratingFor, verdictOf } from "../../data/taste.js";
@@ -24,7 +24,12 @@ export function afterCooked(id) {
       ${Object.keys(VERDICTS).map((v) => `<button class="btn-sec rate-btn" data-verdict="${v}" aria-pressed="${v === now}"><span aria-hidden="true">${ICON[v]}</span>${t("rate." + v)}</button>`).join("")}
     </div>
     <p class="dlg-note">${t("rate.note")}</p>
-    <div class="cooked-stock"></div>`);
+    <div class="cooked-stock"></div>`, { onClose: () => {
+    // Der Knopf, der gefragt hat, ist gerade gesperrt und nimmt den Fokus nicht zurück.
+    if (document.activeElement !== document.body) return;
+    const next = document.querySelector(".overlay:last-of-type .sheet") || document.querySelector(`[data-open="${CSS.escape(id)}"]`);
+    next?.focus({ preventScroll: true });
+  } });
   let asksStock = false;
   showUsedUp(el.querySelector(".cooked-stock"), id).then((shown) => {
     asksStock = shown;

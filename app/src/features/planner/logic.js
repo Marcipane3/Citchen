@@ -9,7 +9,7 @@
 //  - Locks: gesperrte Tage bleiben unangetastet.
 
 import { getTotalMinutes } from "../../data/derive.js";
-import { dayString } from "../../data/mealLog.js";
+import { dayString, parseDay } from "../../data/mealLog.js";
 import { isDisliked, isLoved } from "../../data/taste.js";
 
 export const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
@@ -75,7 +75,7 @@ export const LOVED_REST_DAYS = 14;
 /**
  * Rotation: IDs, die gerade nicht wieder dran sind. recent = zuletzt geplante IDs, meals = Ess-Protokoll dieses Geräts.
  * Am Rezept steht nur der Monat; den Tag kennt das Protokoll. Fehlt er dort (z. B. auf einem anderen Gerät gekocht),
- * zählt der späteste mögliche Tag des Monats.
+ * (ein paar Tage davor gelten auch: „Gekocht“ wird oft später angetippt), zählt der späteste mögliche Tag des Monats.
  */
 export function restingIds(recipes, { recent = [], meals = [], today = new Date() } = {}) {
   const monthName = (d) => d.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
@@ -89,7 +89,7 @@ export function restingIds(recipes, { recent = [], meals = [], today = new Date(
     const end = latest[r.lastCooked];
     if (!end) continue;
     const day = eaten.get(r.id);
-    const cooked = day && day.slice(0, 7) === end.slice(0, 7) ? day : end;
+    const cooked = day && day >= dayString(parseDay(end.slice(0, 7) + "-01"), -6) ? day : end;
     if (!isLoved(r) || cooked > since) out.add(r.id);
   }
   return out;
