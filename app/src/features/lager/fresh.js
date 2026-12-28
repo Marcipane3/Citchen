@@ -23,7 +23,7 @@ const EXCEPTIONS = [
 ];
 const DAYS_BY_ID = new Map(EXCEPTIONS.flatMap(([days, ids]) => ids.split(" ").map((id) => [id, days])));
 
-const IN_A_JAR = /eingelegt|pickle|roasted|geröstet|(?<!\p{L})(?:saure\p{L}*|gläser|glas|jar|uht|h-milch)(?!\p{L})/iu;
+const IN_A_JAR = /eingelegt|pickle|(?:roasted|geröstet).*(?:pepper|paprika)|(?<!\p{L})saure\p{L}* (?:gurke|kirsch)|(?<!\p{L})(?:im glas|jar|uht|h-milch)(?!\p{L})/iu;
 
 /** Zutat im Stamm; „rote Zwiebeln“ und „Bio-Eier“ zählen wie Zwiebeln und Eier, wenn der Stamm sie nicht so kennt. */
 const idOf = (name, index) => itemIng(name, index) ?? itemIng(name.replace(/^(?:bio-|\S+\s+)/i, ""), index);

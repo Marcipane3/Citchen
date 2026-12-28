@@ -152,8 +152,9 @@ export function stockFridge(fridge, items, added = "") {
   for (const it of items) {
     const old = out.find((f) => sameFridgeName(f.name, it.name))?.menge;
     const sum = old && it.menge ? `${old} + ${it.menge}` : it.menge;
+    const prev = out;
     out = addFridgeItem(out, it.name, sum.length > MENGE_MAX ? it.menge : sum, it.icon);
-    if (added) out = out.map((f) => (sameFridgeName(f.name, it.name) ? { ...f, added } : f));
+    if (added) out = out.map((f) => (prev.includes(f) ? f : { ...f, added })); // nur die eben geänderte Zeile
   }
   const changes = out.filter((f) => !fridge.includes(f))
     .map((after) => ({ before: fridge.find((f) => sameFridgeName(f.name, after.name)) || null, after }));

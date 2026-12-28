@@ -3,7 +3,7 @@
 // NICHT an, dass Eier, Zwiebeln oder Milch immer da sind: „jetzt kochen“ muss stimmen.
 
 import { isDisliked } from "../../data/taste.js";
-import { aggregateIngredients, stripNote } from "../shopping/logic.js";
+import { aggregateIngredients, isPreserved, stripNote } from "../shopping/logic.js";
 import { clearPaprika } from "../../data/catalog.js";
 import { DEFAULT_PANTRY, getInStockNames, germanFridgeName, sameFridgeName } from "../lager/logic.js";
 import { isDue } from "../lager/fresh.js";
@@ -33,6 +33,13 @@ export function missingFor(recipe, inStock, index = null) {
 const OPTIONAL_ALL = new RegExp(OPTIONAL.source, "gi");
 /** „honey or banana for serving“, „chives/parsley“, „Feta (optional)“: vielleicht drin, vielleicht nicht („1/2 onion“ schon). */
 const MAYBE = new RegExp(`${OPTIONAL.source}|(?<!\\p{L})(?:or|oder)(?!\\p{L})|\\p{L}\\s*/\\s*\\p{L}|\\b(?:for|to) serv(?:e|ing)\\b|zum Servieren`, "iu");
+/** „1 Dose Tomaten“, „spinach (frozen)“: gekocht wurde wohl nicht die frische Ware. */
+const TINNED = /(?<!\p{L})(?:cans?|tins?|jars?|dosen?|glas|gläser)(?!\p{L})/iu;
+/** „1 TL Paprika“, „Salz, Pfeffer, Paprika“: das Gewürz. Die Schote steht mit Anzahl oder Gewicht da. */
+const PAPRIKA = /(?<!\p{L})paprika(?!\p{L})/iu;
+const PAPRIKA_FRESH = /[\d½¼¾]\s*(?:k?g\s+)?(?:(?!(?:tl|el|tsps?|tbsps?|teaspoons?|tablespoons?|prisen?|pinch(?:es)?)(?!\p{L}))\p{L}+\s+)?paprika(?!\p{L})/iu;
+const isSure = (x) => !MAYBE.test(x) && !TINNED.test(x) && !isPreserved(x) && (!PAPRIKA.test(x) || PAPRIKA_FRESH.test(x));
+
 /** Im Kühlschrank steht oft nur der Oberbegriff (die Kachel „Hähnchen“), im Rezept das genaue Stück. */
 const COVERS = {
   "Hähnchen": ["Hähnchenbrust", "Hähnchenschenkel", "Hähnchenflügel"],
@@ -47,16 +54,17 @@ const COVERS = {
 export function fridgeUsedBy(recipe, fridge, index = null) {
   const lines = (recipe.ingredients || []).map((x) => {
     const line = { id: recipe.id, ingredients: [x.replace(OPTIONAL_ALL, "").replace(/\(\s*\)/g, "")] };
-    return { line, sure: !MAYBE.test(x), all: missingFor(line, [], index).length };
+    return { line, sure: isSure(x), all: missingFor(line, [], index).length };
   });
-  const out = [];
-  for (const item of fridge) {
-    if (out.some((x) => sameFridgeName(x.item.name, item.name))) continue;
-    const name = germanFridgeName(item.name);
-    const hits = lines.filter(({ line, all }) => all && missingFor(line, [name, ...(COVERS[name] || [])], index).length < all);
-    if (hits.length) out.push({ item, sure: hits.some((x) => x.sure) });
-  }
-  return out;
+  const items = fridge.filter((f, i) => fridge.findIndex((x) => sameFridgeName(x.name, f.name)) === i);
+  const hitBy = (names) => lines.filter(({ line, all }) => all && missingFor(line, names, index).length < all);
+  const direct = items.map((f) => hitBy([germanFridgeName(f.name)]));
+  const named = new Set(direct.flat());
+  return items.flatMap((item, i) => {
+    // Der Oberbegriff zählt nur, wo das genaue Stück nicht selbst im Kühlschrank steht.
+    const hits = [...direct[i], ...hitBy(COVERS[germanFridgeName(item.name)] || []).filter((x) => !named.has(x))];
+    return hits.length ? [{ item, sure: hits.some((x) => x.sure) }] : [];
+  });
 }
 
 /* Das Kochbuch zeichnet bei jedem ♥ und jedem Abgleich neu; gerechnet wird nur, was sich geändert hat. */

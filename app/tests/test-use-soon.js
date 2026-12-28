@@ -51,6 +51,9 @@ test("#323: buying again starts anew; a new amount or a photo scan of what is st
   const { fridge, changes } = stockFridge(old, [{ name: "Milk", menge: "1l", icon: "" }], "2026-12-30");
   assertEqual(fridge[0].added, "2026-12-30");
   assertDeepEqual(unstockFridge(fridge, changes), old);
+  const pair = [{ name: "Milk", menge: "1l" }, { name: "Milch", menge: "500ml" }]; // aus der Zeit vor #226
+  const again = stockFridge(pair, [{ name: "Milch", menge: "2l", icon: "" }], "2026-12-30");
+  assertDeepEqual(unstockFridge(again.fridge, again.changes), pair);
   assert(!("added" in addFridgeItem([], "Feta")[0]));
 });
 
@@ -72,8 +75,19 @@ test("#323: optional things and alternatives are offered as a maybe, never prese
   assertEqual(used(["150g feta", "extra feta (optional)"], "Feta"), "Feta");
 });
 
+test("#323: with the exact piece at home, the general one stays", () => {
+  assertEqual(used(["200g cherry tomatoes", "500g ground beef"], "Tomaten", "Kirschtomaten", "Hackfleisch", "ground beef"), "Kirschtomaten,ground beef");
+});
+
+test("#323: a can or frozen food in the recipe never preselects the fresh item", () => {
+  for (const line of ["1 can tomatoes", "1 Dose Tomaten", "400g Tomaten (Dose)", "2 cans of tomatoes"]) assertEqual(used([line], "Tomaten"), "Tomaten?", line);
+  assertEqual(used(["200g spinach (frozen)"], "Spinat"), "Spinat?");
+});
+
 test("#323: the spice paprika never takes fresh peppers out of the stock", () => {
   assertEqual(used(["1 bell pepper"], "Paprika"), "Paprika");
+  for (const line of ["2 rote Paprika", "200g Paprika", "½ Paprika"]) assertEqual(used([line], "Paprika"), "Paprika", line);
+  for (const line of ["1 TL Paprika", "Salz, Pfeffer, Paprika", "paprika, salt, pepper"]) assert(used([line], "Paprika") !== "Paprika", line);
   assertEqual(used(["salt, pepper, oil, paprika"], "Paprika"), "");
   for (const r of starters.filter((x) => !x.ingredients.some((l) => /bell pepper/i.test(l)))) assertEqual(fridgeUsedBy(r, [{ name: "Paprika" }], index).length, 0, r.name);
 });
