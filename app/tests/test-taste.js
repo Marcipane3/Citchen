@@ -37,7 +37,8 @@ test("week plan: a 👎 dish on a locked day stays", () => {
 });
 
 test("week plan: a 👍 dish is planned more often than before", () => {
-  const hits = (rest) => SEEDS.filter((seed) => generatePlan([...many(40), rec("x", rest)], { weekOf: "2026-12-28", seed })
+  // Die anderen passen besser zur Jahreszeit; das holt nur ein deutlicher Vorsprung auf.
+  const hits = (rest) => SEEDS.filter((seed) => generatePlan([...many(40, { season: "Winter" }), rec("x", rest)], { weekOf: "2026-12-28", seed })
     .days.some((d) => d.recipeId === "x")).length;
   assert(hits({ rating: 5 }) > hits({}) + 10, `${hits({ rating: 5 })} gegen ${hits({})}`);
 });
@@ -66,6 +67,10 @@ test("rotation: a favourite rests two weeks, everything else this month and the 
     { recipeId: "lovedFresh", date: "2026-12-01" }, { recipeId: "lovedFresh", date: "2026-12-20" },
   ];
   assertDeepEqual([...restingIds(list, { recent: ["planned"], meals, today })].sort(), ["lovedFresh", "lovedNoLog", "lovedPartner", "plain", "planned"]);
+  // Geplant am 30.11., am 1.12. angetippt: Das Rezept sagt Dezember, das Protokoll kennt den Tag.
+  const late = [{ recipeId: "loved", date: "2026-11-30" }];
+  assert(!restingIds([list[3]], { meals: late, today: new Date(2026, 11, 14) }).has("loved"));
+  assert(restingIds([list[3]], { meals: late, today: new Date(2026, 11, 10) }).has("loved"));
   // Anfang Januar: „Dezember“ ohne Tag kann gestern gewesen sein.
   assert(restingIds([list[5]], { today: new Date(2027, 0, 3) }).has("lovedNoLog"));
 });

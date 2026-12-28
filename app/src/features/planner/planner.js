@@ -14,10 +14,11 @@ import { openSheet } from "../../ui/sheet.js";
 import { askConfirm, askText, showNotice } from "../../ui/dialog.js";
 import { openDetail, markCooked } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
-import { generatePlan, carryLocks, currentWeek, followingWeek, placeInWeek, replaceDay, snapToMonday, planRecipeIds, mealsPerRecipe, mondayOf, weekNutrition, isDinner, restingIds, MEAL_CATEGORIES } from "./logic.js";
+import { generatePlan, carryLocks, currentWeek, followingWeek, placeInWeek, replaceDay, snapToMonday, planRecipeIds, mealsPerRecipe, mondayOf, weekNutrition, isDinner, restingIds, weekdayIndex, DAYS, MEAL_CATEGORIES } from "./logic.js";
 import { openDeck } from "./deck.js";
 import { balanceLine } from "../longevity/balance.js";
-import { cookedMeal, dayString, mealDates } from "../../data/mealLog.js";
+import { cookedToday, noteCooked } from "../../data/cookedToday.js";
+import { mealDates } from "../../data/mealLog.js";
 import { isDisliked } from "../../data/taste.js";
 import { dropMovedLeftovers, getMeals } from "../../data/mealStore.js";
 import { addRecipesToList, showAddedSheet } from "../shopping/shopping.js";
@@ -268,6 +269,7 @@ export function renderPlanner(container) {
         if (!parsed) { showNotice(t("planner.aiBad")); return; }
         for (const d of PLAN.days) {
           if (d.locked || isCooked(d) || !parsed.days[d.day]) continue;
+          if (isDisliked(getRecipe(parsed.days[d.day]))) continue; // steht schon im Plan, kommt aber auf keinen weiteren Tag
           d.recipeId = parsed.days[d.day];
           delete d.leftoverOf;
         }
@@ -409,24 +411,22 @@ async function cookDay(entry, { now = false } = {}) {
   }
 }
 
-const finished = new Set(); // im Kochmodus fertig gekocht (Tag|Rezept); das Ess-Protokoll kennt nur Hauptgerichte
-
 /**
- * „Fertig“ im Kochmodus: heute gekocht. Steht das Gericht noch offen im Plan dieser Woche, ist es dieses Kochen. Wer heute schon
- * „Gekocht“ getippt hat oder den Kochmodus ein zweites Mal beendet, zählt nicht doppelt.
+ * „Fertig“ im Kochmodus: heute gekocht. Steht das Gericht noch offen im Plan dieser Woche, ist es dieses Kochen; bei
+ * mehreren Tagen der, der heute am nächsten liegt. Zählt es heute schon, passiert nichts.
  */
 export async function finishCooking(id) {
-  const today = new Date();
-  const { id: key } = cookedMeal(dayString(today), id);
-  if (finished.has(key)) return;
-  finished.add(key);
+  if (await cookedToday(id)) return;
   try {
-    if ((await getMeals().catch(() => [])).some((m) => m.id === key && !m.leftover)) return;
     await loadPlan();
-    const entry = PLAN && PLAN.weekOf === mondayOf(today) && PLAN.days.find((d) => d.recipeId === id && !d.leftoverOf && !isCooked(d));
-    await (entry ? cookDay(entry, { now: true }) : markCooked(id));
+    const today = new Date();
+    const away = (d) => Math.abs(DAYS.indexOf(d.day) - weekdayIndex(today));
+    const [entry] = PLAN && PLAN.weekOf === mondayOf(today)
+      ? PLAN.days.filter((d) => d.recipeId === id && !d.leftoverOf && !isCooked(d)).sort((a, b) => away(a) - away(b)) : [];
+    const saved = entry ? cookDay(entry, { now: true }) : markCooked(id);
+    noteCooked(id, { finished: true });
+    await saved;
   } catch (e) {
-    finished.delete(key);
     showNotice(t("planner.cookedFailed", { e: e.message }));
   }
 }

@@ -58,6 +58,58 @@ test("rating: finishing cooking mode counts as cooked once, marks the planned da
   await expect(page.locator('.plan-day[data-day="So"] .pd-cooked')).toBeDisabled();
   await expect(ask(page)).toHaveCount(0);
   expect((await stored(page)).cookedCount).toBe((R.cookedCount || 0) + 1);
+
+  // Gewohnheit von früher: danach noch „Cooked today“ im Rezept. Fragt wieder, zählt aber nicht.
+  await tab(page, "cookbook");
+  await (await openRecipe(page, R.name)).locator(".cooked").click();
+  await rate(page, "ok");
+  await expect.poll(async () => (await stored(page)).rating).toBe(3);
+  expect((await stored(page)).cookedCount).toBe((R.cookedCount || 0) + 1);
+});
+
+const finish = async (page, id) => {
+  await page.evaluate((id) => { location.hash = `#/cook/${id}`; }, id);
+  await page.locator(".cook-done-btn").click();
+  await expect(page).toHaveURL(/#\/cookbook$/);
+};
+
+test("rating: cooked in the plan, then cooking mode finished → one meal, also while a sync holds the save", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-30T18:00:00")); // Mittwoch
+  await openApp(page);
+  await savePlan(page, { Mo: { recipeId: R.id } });
+  await tab(page, "planner");
+  await page.evaluate(async () => { // die echte Warteschlange anhalten, wie ein hängender Abgleich
+    const { saveChange } = await import("/app/src/data/sync.js");
+    await new Promise((started) => {
+      saveChange((l) => l, { onStored: () => { started(); return new Promise((r) => { window.__release = r; }); } });
+    });
+  });
+  await page.locator('.plan-day[data-day="Mo"] .pd-cooked').click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator('.plan-day[data-day="Mo"] .pd-recipe')).toBeFocused();
+  await finish(page, R.id);
+  await page.evaluate(() => window.__release());
+  await expect.poll(async () => (await stored(page)).cookedCount).toBe((R.cookedCount || 0) + 1);
+  await finish(page, R.id);
+  await tab(page, "planner");
+  expect((await stored(page)).cookedCount).toBe((R.cookedCount || 0) + 1);
+  expect((await idb(page, "kv", "mealLog")).value.map((m) => m.date)).toEqual(["2026-12-28"]);
+});
+
+test("rating: a cake counts once across a restart; a dish planned twice marks the day nearest to today", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-30T18:00:00"));
+  const cake = snapshot("en").recipes.find((r) => /Kuchen/.test(r.category));
+  await openApp(page);
+  await finish(page, cake.id);
+  await rate(page, "up");
+  await expect.poll(async () => (await stored(page, cake.id)).rating).toBe(5);
+  await page.reload();
+  await finish(page, cake.id);
+  await savePlan(page, { Mo: { recipeId: R.id }, Mi: { recipeId: R.id } });
+  await finish(page, R.id);
+  await rate(page, "up");
+  await expect.poll(async () => (await plan(page)).days.map((d) => !!d.cooked)).toEqual([false, false, true, false, false, false, false]);
+  expect((await stored(page, cake.id)).cookedCount).toBe((cake.cookedCount || 0) + 1);
 });
 
 test("rating: 👎 in the meal plan → no longer on the swipe cards, in a new week or offered to the AI", async ({ page, ai }) => {

@@ -19,6 +19,7 @@ import { goalShare } from "../../data/nutritionGoal.js";
 import { getNutritionGoal } from "../../data/settings.js";
 import { foodGroup } from "../../data/foodGroup.js";
 import { cookedMeal, dayString } from "../../data/mealLog.js";
+import { cookedToday, forgetCooked, noteCooked } from "../../data/cookedToday.js";
 import { logMeals } from "../../data/mealStore.js";
 import { MEAL_CATEGORIES } from "../planner/logic.js";
 
@@ -247,7 +248,9 @@ export function openDetail(id, { cook = markCooked } = {}) {
     btn.disabled = true;
     btn.textContent = t("detail.cookedDone");
     try {
-      await cook(r.id);
+      // Der Kochmodus hat es heute schon gezählt: dasselbe Kochen, also nur noch einmal fragen.
+      if ((await cookedToday(id))?.finished) afterCooked(id);
+      else await cook(id);
     } catch (err) { showNotice(err.message); }
     setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.textContent = t("detail.cookedToday"); } }, 1600);
   };
@@ -264,6 +267,7 @@ export function openDetail(id, { cook = markCooked } = {}) {
  * dates: der Tag, an dem es gegessen wurde (sonst heute), danach Tage mit Resten. onStored wie bei updateRecipe.
  */
 export function markCooked(id, { dates = [dayString(new Date())], onStored } = {}) {
+  noteCooked(id);
   const saved = updateRecipe(id, (x) => {
     x.lastCooked = new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" });
     x.cookedCount = (x.cookedCount || 0) + 1;
@@ -278,6 +282,7 @@ export function markCooked(id, { dates = [dayString(new Date())], onStored } = {
     },
   });
   afterCooked(id);
+  saved.catch(() => forgetCooked(id));
   return saved;
 }
 

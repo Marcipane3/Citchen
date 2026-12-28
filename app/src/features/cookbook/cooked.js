@@ -21,7 +21,12 @@ export function afterCooked(id) {
     <div class="rate-btns" role="group" aria-label="${t("rate.title")}">
       ${Object.keys(VERDICTS).map((v) => `<button class="btn-sec rate-btn" data-verdict="${v}" aria-pressed="${v === now}"><span aria-hidden="true">${ICON[v]}</span>${t("rate." + v)}</button>`).join("")}
     </div>
-    <p class="dlg-note">${t("rate.note")}</p>`);
+    <p class="dlg-note">${t("rate.note")}</p>`, { onClose: () => {
+    // Der Knopf, der gefragt hat, ist gerade gesperrt und nimmt den Fokus nicht zurück.
+    if (document.activeElement !== document.body) return;
+    const next = document.querySelector(".overlay:last-of-type .sheet") || document.querySelector(`[data-open="${CSS.escape(id)}"]`);
+    next?.focus({ preventScroll: true });
+  } });
   el.querySelectorAll(".rate-btn").forEach((b) => {
     b.onclick = () => {
       close();

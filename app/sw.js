@@ -48,6 +48,7 @@ const SHELL = [
   "./src/ai/usage.js",
   "./src/app.js",
   "./src/data/catalog.js",
+  "./src/data/cookedToday.js",
   "./src/data/db.js",
   "./src/data/decideSync.js",
   "./src/data/derive.js",
