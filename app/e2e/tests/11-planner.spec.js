@@ -179,6 +179,7 @@ test("cooked: tapped while a sync is running, then leaving and coming back count
     });
   });
   await cooked.click();
+  await page.keyboard.press("Escape"); // „How was it?“
   await tab(page, "cookbook");
   await tab(page, "planner");
   await expect(cooked).toBeDisabled();

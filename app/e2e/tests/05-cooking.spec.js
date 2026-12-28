@@ -57,8 +57,9 @@ test("Kochmodus: aus dem Rezept öffnen, skalieren, abhaken, Seitenansicht, schl
   await expect(page.locator(".pager-step")).not.toHaveClass(/done/);
 
   // Schließen → Kochbuch, Tab-Leiste wieder da.
-  await page.locator(".cook-done-btn").click();
+  await page.locator(".cook-top .close").click();
   await expect(page).toHaveURL(/#\/cookbook$/);
+  await expect(page.locator(".overlay")).toHaveCount(0); // ✕ zählt nicht als gekocht
   await expect(page.locator("body")).not.toHaveClass(/no-tabbar/);
   await expect(page.locator("nav.tabbar")).toBeVisible();
 });

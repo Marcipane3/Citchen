@@ -2,12 +2,15 @@
 // Regeln (03_FEATURES §3 / 02_DATA_SCHEMA §5):
 //  - Mo–Fr: bevorzugt effort=alltag und ≤30 Min; Sa/So: bevorzugt effort=besonders.
 //  - Rotation: avoidIds (kürzlich geplant/gekocht) werden gemieden.
+//  - Geschmack: was mit 1–2 Sternen (👎) bewertet ist, kommt nie von selbst in den Plan; Lieblingsgerichte öfter.
 //  - Abwechslung: nicht zweimal dieselbe Küche hintereinander, max. 2× pro Woche.
 //  - Saison: passende Saison belohnt, falsche bestraft.
 //  - Reste-Tage (optional): Mo→Di und Mi→Do als Leftover eines Meal-Prep-Gerichts.
 //  - Locks: gesperrte Tage bleiben unangetastet.
 
 import { getTotalMinutes } from "../../data/derive.js";
+import { dayString, parseDay } from "../../data/mealLog.js";
+import { isDisliked, isLoved } from "../../data/taste.js";
 
 export const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
@@ -66,6 +69,32 @@ export function snapToMonday(weekOf) {
   return mondayOf(date);
 }
 
+/** So lange pausiert ein Lieblingsgericht nach dem Kochen; alles andere diesen und den nächsten Monat. */
+export const LOVED_REST_DAYS = 14;
+
+/**
+ * Rotation: IDs, die gerade nicht wieder dran sind. recent = zuletzt geplante IDs, meals = Ess-Protokoll dieses Geräts.
+ * Am Rezept steht nur der Monat; den Tag kennt das Protokoll. Fehlt er dort (z. B. auf einem anderen Gerät gekocht),
+ * (ein paar Tage davor gelten auch: „Gekocht“ wird oft später angetippt), zählt der späteste mögliche Tag des Monats.
+ */
+export function restingIds(recipes, { recent = [], meals = [], today = new Date() } = {}) {
+  const monthName = (d) => d.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
+  const now = dayString(today), since = dayString(today, -LOVED_REST_DAYS);
+  const lastDay = new Date(today.getFullYear(), today.getMonth(), 0);
+  const latest = { [monthName(lastDay)]: dayString(lastDay), [monthName(today)]: now };
+  const eaten = new Map(); // meals ist nach Tag sortiert: der letzte Eintrag gewinnt
+  for (const m of meals) if (m.recipeId && m.date <= now) eaten.set(m.recipeId, m.date);
+  const out = new Set(recent);
+  for (const r of recipes) {
+    const end = latest[r.lastCooked];
+    if (!end) continue;
+    const day = eaten.get(r.id);
+    const cooked = day && day >= dayString(parseDay(end.slice(0, 7) + "-01"), -6) ? day : end;
+    if (!isLoved(r) || cooked > since) out.add(r.id);
+  }
+  return out;
+}
+
 /** Wie gut passt ein Gericht an diesen Tag (Zeit, Aufwand, Abwechslung, Saison, lange nicht gekocht)? */
 export function score(r, { slot, prevCuisine, cuisineCount, currentSeason, avoidIds }) {
   let s = 0;
@@ -89,7 +118,7 @@ export function score(r, { slot, prevCuisine, cuisineCount, currentSeason, avoid
   if (sm === true) s += 1;
   else if (sm === false) s -= 2;
   if (avoidIds.has(r.id)) s -= 3;
-  if (r.rating >= 4) s += 0.5;
+  if (isLoved(r)) s += 2;
   return s;
 }
 
@@ -113,6 +142,7 @@ export function generatePlan(recipes, {
 } = {}) {
   const rng = makeRng(seed);
   const pool = recipes.filter((r) => MEAL_CATEGORIES.includes(r.category));
+  const wanted = pool.filter((r) => !isDisliked(r));
   const currentSeason = seasonOf(weekOf);
 
   const usedIds = new Set(Object.values(locked).map((e) => e && e.recipeId).filter(Boolean));
@@ -147,8 +177,8 @@ export function generatePlan(recipes, {
       continue;
     }
 
-    let candidates = pool.filter((r) => !usedIds.has(r.id) && !avoidIds.has(r.id));
-    if (candidates.length < 3) candidates = pool.filter((r) => !usedIds.has(r.id)); // Rotation lockern
+    let candidates = wanted.filter((r) => !usedIds.has(r.id) && !avoidIds.has(r.id));
+    if (candidates.length < 3) candidates = wanted.filter((r) => !usedIds.has(r.id)); // Rotation lockern
     if (!candidates.length) { days.push({ day, recipeId: null, slot }); continue; }
 
     // Reste-Modus: an Koch-Tagen Meal-Prep bevorzugen
