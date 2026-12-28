@@ -147,8 +147,8 @@
 .dlg-ok:disabled { opacity: .5; }
 .rate-name { font-size: 16px; margin: 6px 0 14px; overflow-wrap: anywhere; }
 .rate-btns { display: flex; gap: 10px; }
-.rate-btn { flex: 1; min-width: 0; min-height: 84px; padding: 10px 4px; font-size: 14px; }
-.rate-btn span { display: block; font-size: 30px; line-height: 1.3; }
+.rate-btn { flex: 1; flex-direction: column; gap: 2px; min-width: 0; min-height: 84px; padding: 10px 4px; font-size: 14px; }
+.rate-btn span { font-size: 30px; line-height: 1.3; }
 .rate-btn[aria-pressed="true"] { border-color: var(--accent); }
 
 /* ---------- Detail ---------- */
