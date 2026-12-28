@@ -2,6 +2,7 @@
 // Zählt nur, was im Lager steht (Vorrat an + Kühlschrank). Anders als die Einkaufsliste nimmt die Karte
 // NICHT an, dass Eier, Zwiebeln oder Milch immer da sind: „jetzt kochen“ muss stimmen.
 
+import { isDisliked } from "../../data/taste.js";
 import { aggregateIngredients, stripNote } from "../shopping/logic.js";
 import { clearPaprika } from "../../data/catalog.js";
 import { DEFAULT_PANTRY, getInStockNames, germanFridgeName, sameFridgeName } from "../lager/logic.js";
@@ -90,6 +91,7 @@ export function stockCheck({ pantry = [], fridge = [], index = null, today = new
 /**
  * Die besten Rezepte für jetzt: höchstens `MAX_MISSING` fehlen, wenigste zuerst; bei Gleichstand gewinnt,
  * was mehr Baldfälliges, dann was mehr aus dem Kühlschrank verbraucht, dann ♥, dann die Bewertung.
+ * Mit 1–2 Sternen (👎) steht es hinter allen anderen.
  * Rückgabe: { untouched, rows: [{ id, name, missing: [Namen], soon: [Namen] }] }
  */
 export function cookNow(recipes, { pantry = [], fridge = [], index = null, today = new Date() } = {}) {
@@ -102,7 +104,8 @@ export function cookNow(recipes, { pantry = [], fridge = [], index = null, today
     if (missing.length > MAX_MISSING) continue;
     hits.push({ r, missing, soon, fresh: uses.length });
   }
-  hits.sort((a, b) => a.missing.length - b.missing.length || b.soon.length - a.soon.length || b.fresh - a.fresh
+  hits.sort((a, b) => isDisliked(a.r) - isDisliked(b.r) || a.missing.length - b.missing.length
+    || b.soon.length - a.soon.length || b.fresh - a.fresh
     || !!b.r.favorite - !!a.r.favorite || (b.r.rating || 0) - (a.r.rating || 0));
   return { untouched: false, rows: hits.slice(0, MAX_ROWS).map(({ r, missing, soon }) => ({ id: r.id, name: r.name, missing, soon })) };
 }

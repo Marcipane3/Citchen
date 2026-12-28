@@ -72,11 +72,14 @@ test("used up: after “Cooked today” one tap takes it out of the stock; closi
   let s = await cook();
   await expect(s.locator(".used-up .stock-chip")).toHaveText([/Spinach/, /Onions/]); // Milch steckt nicht im Gericht
   await expect(s.locator('.stock-chip[aria-pressed="true"]')).toHaveText([/Spinach/]); // Zwiebeln sind selten ganz weg
-  await s.locator(".icon-btn.close").click();
+  await s.locator(".cooked-done").click();
+  await expect(page.locator(".used-up")).toHaveCount(0);
   expect(await fridge(page)).toEqual(["Milch", "Spinat", "Zwiebeln"]);
   await (await sheet(page)).locator(".icon-btn.close").click();
 
   s = await cook();
+  await s.locator('[data-verdict="up"]').click(); // bewerten schließt nicht, solange die Lager-Frage dasteht
+  await expect(s.locator('[data-verdict="up"]')).toHaveAttribute("aria-pressed", "true");
   await s.locator(".stock-chip", { hasText: "Onions" }).click();
   await expect(s.locator(".uu-take")).toHaveText("Take 2 items out of stock");
   await s.locator(".uu-take").click();
@@ -90,4 +93,17 @@ test("used up: after “Cooked today” one tap takes it out of the stock; closi
   await s.locator(".stock-chip", { hasText: "Onions" }).click();
   await expect(s.locator(".uu-take")).toBeDisabled();
   await expect(s.locator(".uu-take")).toHaveText(await ui(page, "lager.takeOutNone"));
+});
+
+test("used up: finishing cooking mode asks too", async ({ page }) => {
+  await openApp(page, "lager");
+  await ready(page);
+  await stock(page, "Spinach");
+  await addDish(page);
+  const id = await page.evaluate(async (name) => (await import("/app/src/store.js")).state.recipes.find((r) => r.name === name).id, DISH);
+  await page.evaluate((id) => { location.hash = `#/cook/${id}`; }, id);
+  await page.locator(".cook-done-btn").click();
+  const s = await sheet(page);
+  await s.locator(".uu-take").click();
+  await expect.poll(() => fridge(page)).toEqual([]);
 });

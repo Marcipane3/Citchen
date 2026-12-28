@@ -145,6 +145,11 @@
 .dlg-btns { display: flex; gap: 10px; margin-top: 18px; }
 .dlg-btns > * { flex: 1; min-height: 48px; }
 .dlg-ok:disabled { opacity: .5; }
+.rate-name { font-size: 16px; margin: 6px 0 14px; overflow-wrap: anywhere; }
+.rate-btns { display: flex; gap: 10px; }
+.rate-btn { flex: 1; flex-direction: column; gap: 2px; min-width: 0; min-height: 84px; padding: 10px 4px; font-size: 14px; }
+.rate-btn span { font-size: 30px; line-height: 1.3; }
+.rate-btn[aria-pressed="true"] { border-color: var(--accent); }
 
 /* ---------- Detail ---------- */
 .hero { width: 100%; height: 210px; border-radius: 18px; background: var(--line-soft) center/cover no-repeat; margin: 8px 0 6px; display: none; }
@@ -470,7 +475,9 @@ label.check input { width: auto; }
 .fridge-item .fi-ic { font-size: 18px; flex: 0 0 auto; }
 .fridge-item .fi-name { flex: 1; font-size: 15px; }
 .fridge-item .fi-days { font-size: 13px; color: var(--muted-strong); white-space: nowrap; }
-.used-up { margin-bottom: 18px; }
+.used-up { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.used-up h3 { margin-top: 0; }
+.cooked-done { width: 100%; margin-top: 14px; }
 .used-up .stock-grid { margin: 12px 0; }
 .used-up .stock-chip { min-height: 44px; }
 .used-up .uu-take { width: 100%; }

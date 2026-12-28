@@ -89,7 +89,7 @@
 | `time` | string | nein | Frei, z.B. `"25 min"`. |
 | `servings` | string | nein | Frei, z.B. `"~4"` oder `"1 Zucchini, 2 Paprika"`. |
 | `lastCooked` | string | nein | Z.B. `"Mai 2026"` oder `""`. Die App schreibt deutsche Monatsnamen; beim Sortieren werden zusätzlich gelesen: Monatsnamen/-kürzel in DE/EN (`"May 2026"`, `"Mär 2026"`, `"Okt. 2026"`), `"06/2026"` und `"2026-06"`. Nicht lesbar → zählt als „nie gekocht“. |
-| `rating` | number | nein | Bewertung `0`–`5` (Sterne). `0` = nicht bewertet. |
+| `rating` | number | nein | Bewertung `0`–`5` (Sterne). `0` = nicht bewertet. „How was it?" nach dem Kochen schreibt dasselbe Feld: 👍 = 5, 👌 = 3, 👎 = 1. `1`–`2` wird nicht mehr vorgeschlagen. |
 | `favorite` | boolean | nein | Favorit (♥). Default `false`. |
 | `cookedCount` | number | nein | Wie oft gekocht. Wird vom „Heute gekocht"-Button hochgezählt. |
 | `image` | string | nein | **URL** zu einem Titelbild (z.B. ein Bild aus dem Web). Claude darf das setzen. |
