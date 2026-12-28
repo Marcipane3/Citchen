@@ -89,7 +89,7 @@ test("Favorit, Bewertung und „Heute gekocht“ werden gespeichert", async ({ p
   await detail.locator(".heart").click();
   await detail.locator('[data-rate] .star[data-v="4"]').click();
   await detail.locator(".cooked").click();
-  await expect(detail.locator(".cooked")).toHaveText(await ui(page, "detail.cookedDone"));
+  await expect(page.locator(".overlay .cooked")).toHaveText(await ui(page, "detail.cookedDone"));
 
   await expect.poll(async () => {
     const x = await idb(page, "recipes", r.id);

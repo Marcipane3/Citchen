@@ -33,12 +33,14 @@ test("weekly balance: planned is pale, cooked is filled, and the same dish count
   await expect(page.locator("#plan-balance")).toHaveText("🌱 Weekly balance: 🫘 2 · 🐟 1 ›");
   await page.locator('.plan-day[data-day="Mi"] .pd-cooked').click();
   await expect.poll(async () => (await log(page)).map((m) => m.date)).toEqual(["2026-12-30", "2026-12-31"]);
+  await page.keyboard.press("Escape"); // „How was it?“
 
   // Dasselbe noch einmal im Kochbuch angetippt: bleibt ein Essen.
   await tab(page, "cookbook");
   const s = await openRecipe(page, legumes.name);
   await s.locator(".cooked").click();
   await expect.poll(async () => (await idb(page, "recipes", legumes.id)).cookedCount).toBe(2);
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 
   await tab(page, "planner");

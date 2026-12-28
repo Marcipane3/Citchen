@@ -1,7 +1,7 @@
 // detail.js — Rezept-Detailansicht (Bottom-Sheet). v1-Parität P5.1–P5.13
 // plus v2: strukturierte Tipps prominent (Priorität laut Spec).
 
-import { getItemIndex, getRecipe, getStoredRecipe, updateRecipe, deleteRecipe } from "../../store.js";
+import { getItemIndex, getRecipe, getStoredRecipe, updateRecipe, deleteRecipe, onState } from "../../store.js";
 import * as drive from "../../data/drive.js";
 import { parseTipps, hasStructuredTipps, formatTime } from "../../data/derive.js";
 import { esc, metaBadges, loadHeroInto, compressImage, clickOnKey } from "../../ui/helpers.js";
@@ -10,6 +10,7 @@ import { openSheet, closeAllSheets } from "../../ui/sheet.js";
 import { askConfirm, showNotice } from "../../ui/dialog.js";
 import { recipeToMarkdown, shareRecipeText } from "./export.js";
 import { openForm } from "./form.js";
+import { afterCooked } from "./cooked.js";
 import { navigate } from "../../router.js";
 import { isPremium } from "../../ai/gate.js";
 import { t, tn, tCat, tLastCooked } from "../../i18n.js";
@@ -109,7 +110,17 @@ export function openDetail(id, { cook = markCooked } = {}) {
     <button class="btn-sec back" style="width:100%;margin-top:10px">${t("detail.backToList")}</button>
   `;
 
-  const { el, close } = openSheet(html);
+  // Die Sterne folgen der gespeicherten Bewertung: „How was it?“ liegt nach dem Kochen über diesem Blatt.
+  const paintStars = () => {
+    const rating = getRecipe(id)?.rating || 0;
+    el.querySelectorAll("[data-rate] .star").forEach((x) => {
+      x.classList.toggle("on", +x.dataset.v <= rating);
+      x.setAttribute("aria-pressed", String(+x.dataset.v === rating));
+    });
+    el.querySelector("[data-rate]").setAttribute("aria-label", ratingText(rating));
+  };
+  const offState = onState(() => paintStars());
+  const { el, close } = openSheet(html, { onClose: offState });
 
   // Bilder laden
   loadHeroInto(el.querySelector(".hero"), r);
@@ -125,13 +136,8 @@ export function openDetail(id, { cook = markCooked } = {}) {
   el.querySelectorAll("[data-rate] .star").forEach((s) => {
     s.onclick = async () => {
       const v = +s.dataset.v;
-      const newRating = (r.rating === v) ? v - 1 : v;
-      el.querySelectorAll("[data-rate] .star").forEach((x) => {
-        x.classList.toggle("on", +x.dataset.v <= newRating);
-        x.setAttribute("aria-pressed", String(+x.dataset.v === newRating));
-      });
-      el.querySelector("[data-rate]").setAttribute("aria-label", ratingText(newRating));
-      try { await updateRecipe(r.id, (x) => { x.rating = newRating; }); r.rating = newRating; } catch (err) { showNotice(err.message); }
+      const newRating = getRecipe(id)?.rating === v ? v - 1 : v;
+      try { await updateRecipe(id, (x) => { x.rating = newRating; }); } catch (err) { showNotice(err.message); }
     };
   });
 
@@ -254,10 +260,11 @@ export function openDetail(id, { cook = markCooked } = {}) {
 
 /**
  * „Heute gekocht“: Monat und Zähler am Rezept (auch für den Wochenplan), dazu ein Eintrag im Ess-Protokoll (#321).
+ * Fragt dabei „How was it?“ (cooked.js): gleich beim Tippen, das Speichern kann hinter einem Drive-Abgleich warten.
  * dates: der Tag, an dem es gegessen wurde (sonst heute), danach Tage mit Resten. onStored wie bei updateRecipe.
  */
 export function markCooked(id, { dates = [dayString(new Date())], onStored } = {}) {
-  return updateRecipe(id, (x) => {
+  const saved = updateRecipe(id, (x) => {
     x.lastCooked = new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" });
     x.cookedCount = (x.cookedCount || 0) + 1;
   }, {
@@ -270,6 +277,8 @@ export function markCooked(id, { dates = [dayString(new Date())], onStored } = {
       return onStored?.();
     },
   });
+  afterCooked(id);
+  return saved;
 }
 
 /** Rezept löschen wie in der Detailansicht: Drive-Fotos aufräumen, dann das Rezept entfernen (auch für den Assistenten, #74). */

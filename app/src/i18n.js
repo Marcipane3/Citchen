@@ -146,6 +146,10 @@ export const DICT = {
     allInStock: "All in stock already — nothing to buy.",
     tippTopping: "🧀 Topping", tippVariation: "🔄 Variation", tippUpgrade: "✨ Everyday upgrade", tippTechnik: "🧑‍🍳 Technique",
   },
+  rate: {
+    title: "How was it?", up: "Loved it", ok: "It was okay", down: "Not for me", failed: "Couldn’t save your rating: {e}",
+    note: "👍 comes up more often in your suggestions, 👎 no longer does. The recipe stays in your cookbook, and you can change this any time with the stars in the recipe.",
+  },
   sync: { confirmDrop: "{n} of {total} recipes are missing on Google Drive. Is the file damaged? OK = apply the deletions · Cancel = keep your local recipes." },
   form: {
     apply: "Apply",
@@ -166,7 +170,7 @@ export const DICT = {
     title: "Cooking mode", overview: "Overview", pager: "Step by step",
     portions: "Servings", portion_one: "{n} serving", portion_other: "{n} servings",
     amountsAdjusted: "Amounts adjusted", ingredients: "Ingredients", tips: "Tips", steps: "Method",
-    step: "Step {a} / {b}", check: "Check off", checked: "✓ done", finish: "Done — back",
+    step: "Step {a} / {b}", check: "Check off", checked: "✓ done", finish: "✓ Done, I cooked this",
     screenOn: "📱 Screen stays on. Progress is remembered.",
     screenMayTurnOff: "📱 Your phone isn’t letting the screen stay on right now (battery saver can cause this). Progress is remembered.", reset: "reset",
     resetConfirm: "Reset checked-off progress?", timerTitle: "Timer", timerPrompt: "How many minutes?", timerStart: "⏱ Start",

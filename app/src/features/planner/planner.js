@@ -14,10 +14,11 @@ import { openSheet } from "../../ui/sheet.js";
 import { askConfirm, askText, showNotice } from "../../ui/dialog.js";
 import { openDetail, markCooked } from "../cookbook/detail.js";
 import { navigate } from "../../router.js";
-import { generatePlan, carryLocks, currentWeek, followingWeek, placeInWeek, replaceDay, snapToMonday, planRecipeIds, mealsPerRecipe, mondayOf, weekNutrition, isDinner, MEAL_CATEGORIES } from "./logic.js";
+import { generatePlan, carryLocks, currentWeek, followingWeek, placeInWeek, replaceDay, snapToMonday, planRecipeIds, mealsPerRecipe, mondayOf, weekNutrition, isDinner, restingIds, MEAL_CATEGORIES } from "./logic.js";
 import { openDeck } from "./deck.js";
 import { balanceLine } from "../longevity/balance.js";
-import { mealDates } from "../../data/mealLog.js";
+import { cookedMeal, dayString, mealDates } from "../../data/mealLog.js";
+import { isDisliked } from "../../data/taste.js";
 import { dropMovedLeftovers, getMeals } from "../../data/mealStore.js";
 import { addRecipesToList, showAddedSheet } from "../shopping/shopping.js";
 import { shortDate, t, tCat, tCuisine, tDay } from "../../i18n.js";
@@ -47,18 +48,10 @@ function savePlan() {
 const cookKey = (d) => `${PLAN.weekOf}|${d.day}|${d.recipeId}`;
 const isCooked = (d) => !!d.cooked || cooking.has(cookKey(d));
 
-/** Rotation: kürzlich gekocht (lastCooked = aktueller/voriger Monat) + letzte Pläne. */
+/** Rotation: kürzlich gekocht + letzte Pläne (Regeln in logic.js). */
 async function buildAvoidSet() {
-  const recent = await db.kvGet(RECENT_KEY, []);
-  const avoid = new Set(recent);
-  const now = new Date();
-  const fmt = (d) => d.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
-  const thisMonth = fmt(now);
-  const lastMonth = fmt(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-  for (const r of state.recipes) {
-    if (r.lastCooked === thisMonth || r.lastCooked === lastMonth) avoid.add(r.id);
-  }
-  return avoid;
+  const [recent, meals] = await Promise.all([db.kvGet(RECENT_KEY, []), getMeals().catch(() => [])]);
+  return restingIds(state.recipes, { recent, meals });
 }
 
 async function rememberPlan(plan) {
@@ -264,12 +257,14 @@ export function renderPlanner(container) {
         ]);
         const [staples, profile, goal, language] = await Promise.all([getStaples(), getProfile(), getNutritionGoal(), getAiLanguage()]);
         const lockedDays = PLAN.days.filter((d) => d.locked || isCooked(d)).map((d) => d.day);
+        const planned = new Set(PLAN.days.map((d) => d.recipeId));
+        const recipes = state.recipes.filter((r) => !isDisliked(r) || planned.has(r.id)); // 👎 schlägt auch die KI nicht vor
         const { text } = await complete({
-          system: buildSystemPrompt({ recipes: state.recipes, staples, profile, goal, language, nutritionOf: (r) => estimateNutrition(r, getItemIndex()) }),
+          system: buildSystemPrompt({ recipes, staples, profile, goal, language, nutritionOf: (r) => estimateNutrition(r, getItemIndex()) }),
           messages: [{ role: "user", content: planUserPrompt({ wish, plan: PLAN, lockedDays }) }],
           action: "planner",
         });
-        const parsed = coercePlanDays(extractJson(text), new Set(state.recipes.map((r) => r.id)));
+        const parsed = coercePlanDays(extractJson(text), new Set(recipes.map((r) => r.id)));
         if (!parsed) { showNotice(t("planner.aiBad")); return; }
         for (const d of PLAN.days) {
           if (d.locked || isCooked(d) || !parsed.days[d.day]) continue;
@@ -411,6 +406,28 @@ async function cookDay(entry, { now = false } = {}) {
     cooking.delete(key);
     paintCooked();
     paintBalance();
+  }
+}
+
+const finished = new Set(); // im Kochmodus fertig gekocht (Tag|Rezept); das Ess-Protokoll kennt nur Hauptgerichte
+
+/**
+ * „Fertig“ im Kochmodus: heute gekocht. Steht das Gericht noch offen im Plan dieser Woche, ist es dieses Kochen. Wer heute schon
+ * „Gekocht“ getippt hat oder den Kochmodus ein zweites Mal beendet, zählt nicht doppelt.
+ */
+export async function finishCooking(id) {
+  const today = new Date();
+  const { id: key } = cookedMeal(dayString(today), id);
+  if (finished.has(key)) return;
+  finished.add(key);
+  try {
+    if ((await getMeals().catch(() => [])).some((m) => m.id === key && !m.leftover)) return;
+    await loadPlan();
+    const entry = PLAN && PLAN.weekOf === mondayOf(today) && PLAN.days.find((d) => d.recipeId === id && !d.leftoverOf && !isCooked(d));
+    await (entry ? cookDay(entry, { now: true }) : markCooked(id));
+  } catch (e) {
+    finished.delete(key);
+    showNotice(t("planner.cookedFailed", { e: e.message }));
   }
 }
 

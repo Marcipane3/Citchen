@@ -13,6 +13,7 @@ import { navigate } from "../../router.js";
 import { t, tn } from "../../i18n.js";
 import { getHousehold, householdFactor, portionsOf, portionsText } from "../../data/household.js";
 import { mealsToCook } from "../planner/logic.js";
+import { finishCooking } from "../planner/planner.js";
 import { getFactor, setFactor, startFor } from "./portions.js";
 import { createTimers } from "./timers.js";
 import { reconcileChips } from "./chips.js";
@@ -311,7 +312,11 @@ export function renderCook(container, id) {
       if (b) onChipClick(+b.dataset.chip);
     };
     view.querySelector(".close").onclick = exit;
-    view.querySelector(".done-btn").onclick = exit;
+    view.querySelector(".done-btn").onclick = () => {
+      // Erst nach dem Ansichtswechsel (der Router hört zuerst): er schließt alle Blätter, auch „How was it?“.
+      window.addEventListener("hashchange", () => finishCooking(id), { once: true });
+      exit();
+    };
     view.querySelectorAll(".ms").forEach((b) => {
       b.onclick = () => { if (mode !== b.dataset.mode) { mode = b.dataset.mode; paint(); } };
     });
